@@ -231,7 +231,7 @@ function handle(){
   }
   if(e.type==='flow'){leave(e);if(e.stop!==game.last&&e.out&&game.mood>80&&Math.random()<.4){chat.lines=[['talk',22+Math.round(Math.random())]];chat.busy=Math.max(chat.busy,game.time+2.4)}continue}
   if(e.type==='depart'){chat.pa={kind:'next',i:e.to,at:game.time+1.6};continue}
-  sound.play(e.type);if(reply[e.type]&&(e.type!=='pothole'||Math.random()<.6))passenger(reply[e.type]);if(e.type==='jolt'){passenger(e.kind==='bend'?'bend':'brake');message('jolt-'+e.kind,'bad',2.2);continue}
+  sound.play(e.type);if(reply[e.type]&&(e.type!=='pothole'||Math.random()<.6))passenger(reply[e.type]);if(e.type==='jolt'){passenger(e.kind);message('jolt-'+e.kind,'bad',2.2);continue}
   message(e.type==='ready'&&game.i===game.last?'empty':e.type,bad.has(e.type)?'bad':good.has(e.type)?'good':'')
   if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points')+' · '+game.carried+' '+t('carried'),t('again'),()=>begin(false),game.marks)}
   if(e.type==='crash')setTimeout(()=>{if(state==='run'&&game.phase==='crash')panel(t('crashed'),t('crashText'),t('replace'),()=>{game.recover();$('end').hidden=true;$('again').blur();around()})},1500)

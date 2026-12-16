@@ -939,5 +939,67 @@
    "Ai! Ma hammustasin keelde.",
    "Ow! I bit my tongue."
   ]
+ ],
+ "launch": [
+  [
+   0,
+   "Oi! Ma polnud veel istunudki!",
+   "Oh! I hadn't even sat down yet!"
+  ],
+  [
+   1,
+   "Mu kott jäi tagumisse ritta!",
+   "My bag's in the back row now!"
+  ],
+  [
+   2,
+   "Kas me stardime kosmosesse?",
+   "Are we launching into space?"
+  ],
+  [
+   3,
+   "Rahulikumalt selle gaasiga!",
+   "Easy on the power!"
+  ],
+  [
+   4,
+   "Vau, nagu lennuki õhkutõus!",
+   "Wow, like a plane taking off!"
+  ],
+  [
+   5,
+   "Elektrimootor, jah? Sain aru!",
+   "Electric motor, right? I get it!"
+  ],
+  [
+   6,
+   "Juht! See ei ole kiirendusrada!",
+   "Driver! This isn't a drag strip!"
+  ],
+  [
+   7,
+   "Minu kübar jäi eelmisesse peatusse.",
+   "My hat is still at the last stop."
+  ],
+  [
+   8,
+   "Appi, ma lendan tahapoole!",
+   "Help, I'm flying backwards!"
+  ],
+  [
+   9,
+   "Nagu raketis!",
+   "Like being in a rocket!"
+  ],
+  [
+   10,
+   "Hoiatage ometi, enne kui gaasi annate!",
+   "Give us a warning before you hit the power!"
+  ],
+  [
+   11,
+   "Nüüd on kogu kohv mu salli peal!",
+   "Now my scarf is covered in coffee!"
+  ]
  ]
 }

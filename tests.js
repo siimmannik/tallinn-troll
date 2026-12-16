@@ -103,7 +103,7 @@ check('every spoken line has its recording',()=>{
  const V=JSON.parse(readFileSync('src/voices.json','utf8')),has=k=>assert(existsSync('public/haaled/et-'+k+'.mp3'),k)
  for(const k in V)for(const [i] of V[k])has(k+'-'+i);stops.forEach((s,i)=>{has('stop-'+i);if(i)has('next-'+i)})
  const used=new Set();for(let i=0;i<18;i++)for(const kind of ['kuiv','vihm','lumi','lorts'])for(const [k,n] of pick({i,kind,aboard:30,left:200,bus:{live:true,v:5,s:100}},used)||[])assert(V[k].some(v=>v[0]===n),k+n)
- for(const k of ['brake','bend','hole','late','saved','smooth'])assert(V[k].length>=9,k)
+ for(const k of ['launch','brake','bend','hole','late','saved','smooth'])assert(V[k].length>=9,k)
 })
 check('the trolley backs up slowly and stays on its lane',()=>{
  const b=new Trolley(O+1000);b.v=4;assert.equal(b.toggleWay(),'moving');b.v=0;assert.equal(b.toggleWay(),undefined)

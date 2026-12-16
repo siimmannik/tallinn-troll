@@ -148,9 +148,9 @@ export class Shift{
   // What the passengers feel. Everyone can brace for a steady push below about 1.9 m/s²;
   // above it, and on a sudden change, they are thrown about.
   const push=Math.hypot(b.a/(b.a>0?1.85:2.1),b.lateral/2.1)
-  this.sway+=(push-this.sway)*Math.min(1,dt*6)
+  this.sway+=(push-this.sway)*Math.min(1,dt*6);this.thrown=(this.thrown||0)+(b.a-(this.thrown||0))*Math.min(1,dt*6)
   if(this.sway>1&&this.time>this.calm){
-   const kind=Math.abs(b.lateral)/2.1>Math.abs(b.a)/2?'bend':b.a>0?'launch':'brake',hard=this.sway>1.45
+   const kind=Math.abs(b.lateral)/2.1>Math.abs(this.thrown)/2?'bend':this.thrown>0?'launch':'brake',hard=this.sway>1.45
    this.calm=this.time+3.2;this.faults.rough++;this.score=Math.max(0,this.score-(hard?4:2));this.mood=Math.max(0,this.mood-(hard?22:12));this.say('jolt',{kind,hard,points:hard?4:2})
   }
   this.mood=Math.min(100,this.mood+dt*.35)
