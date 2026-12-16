@@ -84,7 +84,7 @@ button:disabled{opacity:.45;cursor:wait}
 #end p{margin-top:10px;font-size:17px}
 @media(min-width:561px) and (pointer:fine){
  .cab #speed{left:var(--left);transform:none}
- .cab #dock,.cab #wire{--up:200px}
+ .cab #dock,.cab #wire{--up:max(200px,31vh)}
 }
 /* In the cab the dashboard itself shows speed and battery, and its buttons stay in reach. */
 @media(min-width:900px) and (min-height:520px) and (pointer:fine){

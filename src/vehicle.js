@@ -44,17 +44,19 @@ function screenOf(mesh){
   }}
 }
 export async function vehicle(scene){
- const gltf=await loadModel('troll/troll.glb?v=9'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
+ const gltf=await loadModel('troll/troll.glb?v=10'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
  const body=new T.Group();body.add(model);scene.add(body)
  model.traverse(o=>{if(o.isMesh){o.receiveShadow=true;const g=/Klaas/.test(o.material.name);o.castShadow=!g;mat[o.material.name]=o.material;if(g){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.renderOrder=2}}})
  const screen=(name,w,h)=>{const t=canvas(w,h,()=>{});t.flipY=false;const m=mat[name];if(m){m.map=t;m.color.set(0);m.emissive.set(0xffffff);m.emissiveMap=t;m.emissiveIntensity=.9;m.needsUpdate=true}return {t,c:t.image.getContext('2d'),w,h}}
  const dash=screen('Ekraan_spido',896,400),info=screen('Ekraan_info',640,404)
  // Rear-view cameras in place of mirrors, drawn in turn.
  const mirrors=['V','P'].map((n,i)=>{const t=new T.WebGLRenderTarget(220,362),m=new T.MeshBasicMaterial({map:t.texture}),o=get('Ekr_peegel_'+n);t.texture.colorSpace=T.SRGBColorSpace;t.texture.wrapS=t.texture.wrapT=T.RepeatWrapping;t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=m;const cam=new T.PerspectiveCamera(38,220/362,.1,1600);return {t,cam,side:i?1:-1}})
+ // The mirror above the windscreen looks down the saloon.
+ const saloon=(()=>{const t=new T.WebGLRenderTarget(512,192),o=get('Ekr_salongipeegel'),cam=new T.PerspectiveCamera(30,512/192,.05,160);t.texture.colorSpace=T.SRGBColorSpace;t.texture.wrapS=t.texture.wrapT=T.RepeatWrapping;t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=new T.MeshBasicMaterial({map:t.texture});return {t,cam}})()
  const monitor=screenOf(get('Ekr_uksed'))
  const wheels=['0_P','0_V','1_P','1_V'].map(n=>{const o=get('Ratas_'+n);o.rotation.order='YXZ';return o}),rool=get('Rool'),tilt=rool.quaternion.clone(),spin=new T.Quaternion(),axis=new T.Vector3(0,1,0)
  const leaves=[];for(let i=0;i<3;i++)for(const s of ['a','b'])leaves.push([get('Uks_'+i+s),s==='a'?1:-1])
- const buttons=['uks','sarv','koja','signaal'].map(n=>get('Vajuta_'+n)).filter(Boolean),tree=get('Lohnakuusk')
+ const buttons=['uks','sarv','koja','signaal','kaik'].map(n=>get('Vajuta_'+n)).filter(Boolean),tree=get('Lohnakuusk')
  const swing={x:0,vx:0,y:0,vy:0}
  const booms=[['Varras_V',-1],['Varras_P',1]].map(([n,s])=>[get(n),s])
  const pilot=actor('driver');model.add(pilot.root);pilot.root.position.set(1.62,.52,.62);pilot.root.rotation.y=-Math.PI/2
@@ -71,7 +73,9 @@ export async function vehicle(scene){
  function world(back,right,up,out=new T.Vector3()){return out.set(-(size.base+size.front)+back,up,-right).applyMatrix4(body.matrixWorld)}
  model.position.x=-(size.base+size.front)
  let throwX=0,throwY=0,lean=0,dip=0,shown=-1,flail=0
- return {body,model,world,buttons,mirrors,monitor,mat,pilot,
+ // Passengers are left out of the driver's own view, but the cameras and the mirror see them.
+ const show=(on,n)=>{riders.forEach((p,i)=>{p.visible=on&&taken.has(i)});standing.forEach((p,i)=>{p.visible=on&&riders.length>0&&i<n-riders.length})}
+ return {body,model,world,show,saloon,buttons,mirrors,monitor,mat,pilot,
   update(g,dt,mode,input,people){
    const b=g.bus
    lean+=(b.lateral*.017-lean)*Math.min(1,dt*4);dip+=(b.a*.0105-dip)*Math.min(1,dt*5)
@@ -99,7 +103,7 @@ export async function vehicle(scene){
    // Seated people swing with the push, each a little differently.
    throwX+=(b.a-throwX)*Math.min(1,dt*5);throwY+=(b.lateral-throwY)*Math.min(1,dt*5)
    const full=Math.min(people,riders.length);while(taken.size<full){let k=Math.floor(r()*riders.length);while(taken.has(k))k=(k+1)%riders.length;taken.add(k)}while(taken.size>full)taken.delete([...taken][Math.floor(r()*taken.size)])
-   standing.forEach((p,i)=>{p.visible=mode!==0&&riders.length>0&&i<people-riders.length&&!(mode===3&&Math.abs(p.position.x-9)<2.4);if(p.visible){p.userData.pose(g.time,0,0,9);p.rotation.set(throwX*.05,p.userData.face,throwY*.05)}})
+   standing.forEach((p,i)=>{p.visible=mode!==0&&riders.length>0&&i<people-riders.length&&!(mode===3&&Math.abs(p.position.x-9)<2.4);if(p.visible||mode===0&&g.time%.5<dt){p.userData.pose(g.time,0,0,9);p.rotation.set(throwX*.05,p.userData.face,throwY*.05)}})
    riders.forEach((p,i)=>{const k=.8+i*.37%1*.5,face=Math.cos(p.userData.turn);p.rotation.set(throwX*.05*k*face,p.userData.turn-Math.PI/2,Math.max(-.05,Math.min(.05,throwY*.045*k))*face);p.visible=mode!==0&&taken.has(i)&&!(mode===3&&Math.abs(p.position.x-9)<1.15)})
    if(mat.Tagurdustuli)mat.Tagurdustuli.emissiveIntensity=b.way<0?4:.1
    if(mat.Pidurituli)mat.Pidurituli.emissiveIntensity=input.brake>.05||b.a<-.6?3.5:.5
@@ -108,7 +112,7 @@ export async function vehicle(scene){
    if(tree&&dt>0){for(const [k,v,a] of [['x','vx',b.a*.11],['y','vy',b.lateral*.11]]){swing[v]+=(-58*(swing[k]-a)-1.7*swing[v])*dt;swing[k]+=swing[v]*dt}tree.rotation.set(-swing.y,tree.userData.turn??=tree.rotation.y,swing.x)}
    // Lit rings show what can be pressed and what is on.
    const pulse=.5+.5*Math.sin(g.time*6),glow=(n,v)=>{if(mat[n])mat[n].emissiveIntensity=v}
-   glow('Lamp_uks',g.doors==='closed'?g.atStop?.5+2.5*pulse:.25:g.board<=0?.5+2.5*pulse:2.4);glow('Lamp_sarv',b.live?2.4:b.v<.1&&(b.poles==='off'||b.poles==='down'&&b.underWire)?.5+2.5*pulse:.2);glow('Lamp_koja',g.wiper?1.2+g.wiper*.7:g.weather.wet+g.weather.snow>.3?.4+2*pulse:.2);glow('Lamp_kaik',b.way<0?1+1.6*pulse:.15);glow('Klahvid',g.weather.wet>.2||g.weather.snow?1.15:.8)
+   glow('Lamp_uks',g.doors==='closed'?g.atStop?.5+2.5*pulse:.25:g.board<=0?.5+2.5*pulse:2.4);glow('Lamp_sarv',b.live?2.4:b.v<.1&&(b.poles==='off'||b.poles==='down'&&b.underWire)?.5+2.5*pulse:.2);glow('Lamp_koja',g.wiper?1.2+g.wiper*.7:g.weather.wet+g.weather.snow>.3?.4+2*pulse:.2);glow('Lamp_kaik',b.way<0?1+1.6*pulse:.15);glow('Klahvid',g.weather.wet>.2||g.weather.snow?.75:.42)
    if(mode===0&&g.time-shown>.1||g.time<shown){shown=g.time;paint(g)}
   }}
  function paint(g){

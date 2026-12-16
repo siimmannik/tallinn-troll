@@ -63,22 +63,27 @@ def grain():
 grain()
 def keys():
     S=128;im=Image.new('RGB',(8*S,4*S),(17,18,20));p=ImageDraw.Draw(im);W=(232,240,244);B=(70,170,255);A=(255,176,50);R=(255,84,66);G=(80,230,130)
-    names=('uks1','uks2','uks3','kogu','sarv','aku','koja','signaal','tuled','udu','ohutuli','soojus','jahutus','peegel','polvitus','ramp','mikrofon','salongituli','stopp','piletid','kaart','pidur','abi','vent','tagasi','edasi','kuum','raadio')
+    names=('uks1','uks2','uks3','kogu','sarv','aku','koja','signaal','tuled','udu','ohutuli','soojus','jahutus','peegel','polvitus','ramp','mikrofon','salongituli','stopp','piletid','kaart','pidur','abi','vent','tagasi','edasi','kuum','raadio','neutraal','katus','voti','luuk')
     def door(x,y,c,w=40,h=62):
         p.rounded_rectangle([x-w/2,y-h/2,x+w/2,y+h/2],5,outline=c,width=5);p.line([(x,y-h/2),(x,y+h/2)],fill=c,width=5)
     for i,n in enumerate(names):
         x,y=(i%8)*S+S/2,(i//8)*S+S/2;L=lambda pts,c=W,w=6:p.line([(x+a,y+b) for a,b in pts],fill=c,width=w,joint='curve');E=lambda a,b,r,c=W,w=6:p.ellipse([x+a-r,y+b-r,x+a+r,y+b+r],outline=c,width=w)
-        p.rounded_rectangle([x-58,y-58,x+58,y+58],10,fill=(25,27,30))
+        p.rectangle([x-64,y-64,x+64,y+64],fill={'ramp':(236,190,20),'ohutuli':(196,28,30),'stopp':(196,28,30),'kuum':(222,74,30),'salongituli':(222,74,30),'pidur':(222,74,30)}.get(n,(27,29,32)))
         if n.startswith('uks'):door(x-10,y,G);p.text((x+18,y-22),n[-1],font=F(42),fill=W)
         elif n=='kogu':door(x,y,G,54,66);L([(-44,0),(-32,-9)],W);L([(-44,0),(-32,9)],W);L([(44,0),(32,-9)],W);L([(44,0),(32,9)],W)
         elif n=='sarv':p.rounded_rectangle([x-36,y+8,x+36,y+34],6,outline=W,width=6);L([(-8,8),(30,-34)],A);L([(10,8),(44,-30)],A);L([(-48,-40),(48,-40)],A,4)
-        elif n in('tagasi','edasi'):p.text((x,y),'R' if n=='tagasi' else 'D',font=F(84),fill=W,anchor='mm')
+        elif n in('tagasi','edasi','neutraal'):p.text((x,y),dict(tagasi='R',edasi='D',neutraal='N')[n],font=F(84),fill=W,anchor='mm')
+        elif n=='kuum':
+            for a in(-22,0,22):L([(a,30),(a-9,12),(a+9,-8),(a,-28)],W,7)
+        elif n=='katus':p.rounded_rectangle([x-40,y-6,x+40,y+28],8,outline=W,width=6);L([(-24,-6),(18,-34)],A,7)
+        elif n=='luuk':p.rectangle([x-34,y-30,x+34,y+30],outline=W,width=6);L([(0,-16),(0,16)],W,6);L([(-10,6),(0,17),(10,6)],W,6)
+        elif n=='raadio':p.arc([x-34,y-34,x+34,y+34],200,340,fill=W,width=6);p.arc([x-20,y-18,x+20,y+22],200,340,fill=W,width=6);E(0,12,6)
         elif n=='aku':p.rectangle([x-36,y-20,x+36,y+26],outline=G,width=6);p.rectangle([x-24,y-30,x-10,y-20],fill=G);p.rectangle([x+10,y-30,x+24,y-20],fill=G);L([(-22,4),(-8,4)]);L([(8,4),(22,4)]);L([(15,-3),(15,11)])
         elif n=='koja':p.arc([x-46,y-34,x+46,y+58],200,340,fill=W,width=6);L([(0,34),(26,-22)],B,7);L([(-30,34),(30,34)],W)
         elif n=='signaal':L([(-34,-8),(-12,-8),(18,-28),(18,28),(-12,8),(-34,8),(-34,-8)]);p.arc([x+10,y-26,x+48,y+26],300,60,fill=A,width=6)
         elif n=='tuled':p.chord([x-40,y-28,x+16,y+28],90,270,outline=G,width=6);[L([(0,v),(42,v)],G) for v in(-22,-7,8,23)]
         elif n=='udu':p.chord([x-40,y-28,x+16,y+28],90,270,outline=A,width=6);[L([(0,v),(42,v+8)],A) for v in(-22,-4,14)];L([(22,-30),(28,-8),(20,10),(26,32)],A,4)
-        elif n=='ohutuli':L([(0,-38),(40,32),(-40,32),(0,-38)],R,8);L([(0,-16),(20,20),(-20,20),(0,-16)],R,5)
+        elif n=='ohutuli':L([(0,-38),(40,32),(-40,32),(0,-38)],W,8);L([(0,-16),(20,20),(-20,20),(0,-16)],W,5)
         elif n=='soojus':[L([(v,-32),(v+8,-12),(v-4,8),(v+4,30)],R) for v in(-24,0,24)]
         elif n=='jahutus':[L([(-34*c,-34*s),(34*c,34*s)],B) for c,s in((1,0),(.5,.87),(-.5,.87))]
         elif n=='peegel':p.rounded_rectangle([x-20,y-36,x+26,y+28],10,outline=W,width=6);L([(-20,10),(-42,24)])
@@ -115,3 +120,10 @@ def phone():
     for i,(a,b) in enumerate((('Ema','Osta piima'),('Garaaž','Troll 6351 pessu kl 18'))):p.rounded_rectangle([14,240+i*92,250,318+i*92],14,fill=(236,241,246));p.text((28,252+i*92),a,font=F(22),fill=(20,30,40));p.text((28,282+i*92),b,font=F(19,False),fill=(60,70,80))
     im.save(os.path.join(OUT,'telefon.png'))
 phone()
+
+def seat():
+    im=Image.new('RGB',(512,512),(18,30,74));p=ImageDraw.Draw(im)
+    for i in range(2600):
+        x,y=random.random()*512,random.random()*512;c=random.choice(((46,84,170),(70,120,200),(28,48,110),(28,48,110),(190,70,60),(200,170,80)));l=2+random.random()*3;p.line([(x,y),(x+random.uniform(-l,l),y+random.uniform(-l,l))],fill=c,width=2)
+    im.filter(ImageFilter.GaussianBlur(.5)).save(os.path.join(OUT,'juhikangas.png'))
+seat()

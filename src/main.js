@@ -317,7 +317,7 @@ function view(dt,chosen){
  // A collision is shown from in front, with the car in the picture.
  const mode=game.crash?2:chosen
  if(mode===0){
-  bus.world(1.74+lurch.x*.022,-.62-lurch.y*.018,1.86,cam.position);bus.world(-6,-.54,.34,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan-b.steer*.3);fov=portrait?84:66
+  bus.world(1.74+lurch.x*.022,-.62-lurch.y*.018,1.86,cam.position);bus.world(-6,-.54,-.04,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan-b.steer*.3);fov=portrait?84:66
  }else if(mode===1){
   bus.world(21,-3.4,5.4,goal);if(eye.distanceTo(goal)>30)eye.copy(goal);eye.lerp(goal,1-Math.exp(-dt*5))
   bus.world(3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));cam.lookAt(v);fov=portrait?74:52
@@ -347,10 +347,14 @@ function loop(now,once){
  sound.drive(game,input,state==='run');if(state!=='menu')hud()
  weather.step(game,state==='paused'||state==='done'?0:dt,cam,game.crash?2:mode,poses,frame%3)
  // The rear-view cameras take turns, so that at most one extra picture is drawn per frame.
- const seen=mode===0&&(frame%4===0?bus.mirrors[0]:game.doors!=='closed'?bus.monitor:frame%4===2&&(game.bus.way<0||frame%8===2)?bus.monitor:frame%4===1&&pan>.2?bus.mirrors[1]:null)
+ const seen=mode===0&&(frame%4===0?bus.mirrors[0]:game.doors!=='closed'?bus.monitor:frame%4===2&&(game.bus.way<0||frame%8===2)?bus.monitor:frame%4===1&&pan>.2?bus.mirrors[1]:frame%8===3?bus.saloon:null)
  if(seen){
-  if(seen===bus.monitor){seen.aim(game,bus.world);seen.label(game)}else{bus.world(.28,seen.side*1.4,2.6,seen.cam.position);bus.world(12,seen.side*2.5,.6,v);seen.cam.lookAt(v)}
-  renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(seen.t);renderer.render(scene,seen.cam);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=true
+  const inside=seen===bus.saloon||seen===bus.monitor&&game.doors!=='closed'
+  if(inside)bus.show(true,game.aboard)
+  if(seen===bus.saloon){bus.world(.75,.05,2.22,seen.cam.position);bus.world(8,.02,1.28,v);seen.cam.up.set(0,1,0);seen.cam.lookAt(v)}
+  else if(seen===bus.monitor){seen.aim(game,bus.world);seen.label(game)}else{bus.world(.28,seen.side*1.4,2.6,seen.cam.position);bus.world(12,seen.side*2.5,.6,v);seen.cam.lookAt(v)}
+  renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(seen.t);if(inside)renderer.setClearColor(0xaab6be);renderer.render(scene,seen.cam);renderer.setRenderTarget(null);renderer.setClearColor(0);renderer.shadowMap.autoUpdate=true
+  if(inside)bus.show(false)
  }
  renderer.render(scene,cam)
 }
