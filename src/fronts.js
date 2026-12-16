@@ -46,7 +46,7 @@ let skin
 function material(){
  if(skin)return skin
  const map=canvas(W,H,c=>{c.fillStyle='#fff';c.fillRect(0,0,W,H);for(let k=0;k<4;k++)shop(c,k%2*SHOP[0],(k>>1)*SHOP[1],k);for(let k=0;k<8;k++)door(c,k*256,768,k);c.fillStyle='#fff';c.fillRect(W-14,H-14,14,14)})
- skin=new T.MeshLambertMaterial({name:'vitriin',map,vertexColors:true,emissive:0x2c2924,emissiveMap:map});weathered(skin,'build');return skin
+ skin=new T.MeshLambertMaterial({name:'vitriin',map,vertexColors:true,emissive:0x2c2924,emissiveMap:map});skin.userData.glow=.5;weathered(skin,'build');return skin
 }
 // Gathers the fronts of one stretch. `on` gives the wall: a point on it, the direction
 // along it and the direction out of it.

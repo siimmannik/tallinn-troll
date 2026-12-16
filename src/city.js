@@ -99,7 +99,7 @@ function shopSigns(scene,bin){
   a=Math.atan2(-n.z,n.x);x=hit.point.x+n.x*.17;y=-hit.point.z-n.z*.17
   // Both ends need wall behind them too.
   for(const e of [-.5,-.25,.25,.5]){from.set(x+Math.sin(a)*w*e+n.x,3.3,-(y-Math.cos(a)*w*e)+n.z);ray.set(from,dir.copy(n).negate());ray.far=2;const b=ray.intersectObjects(walls,false)[0];if(!b||Math.abs(b.distance-1.17)>.3)return}
-  const h=Math.min(.95,w/6.4),g=new T.PlaneGeometry(w,h),tex=canvas(512,Math.round(512*h/w),(c,W,H)=>{const dark=i%3!==1;c.fillStyle=dark?ink[i%ink.length]:'#f4f1e8';c.fillRect(0,0,W,H);c.fillStyle=dark?'#fff':ink[i%ink.length];c.font='700 '+Math.round(H*.66)+'px Barlow, Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(name,W/2,H*.54,W*.92)}),face=new T.MeshLambertMaterial({map:tex,emissive:0x333333,emissiveMap:tex})
+  const h=Math.min(.95,w/6.4),g=new T.PlaneGeometry(w,h),tex=canvas(512,Math.round(512*h/w),(c,W,H)=>{const dark=i%3!==1;c.fillStyle=dark?ink[i%ink.length]:'#f4f1e8';c.fillRect(0,0,W,H);c.fillStyle=dark?'#fff':ink[i%ink.length];c.font='700 '+Math.round(H*.66)+'px Barlow, Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(name,W/2,H*.54,W*.92)}),face=new T.MeshLambertMaterial({userData:{glow:.75},map:tex,emissive:0x333333,emissiveMap:tex})
   const up=Math.min(top-.6,3.55),s=new T.Mesh(g,face),b=new T.Mesh(new T.BoxGeometry(w+.06,h+.06,.14),edge);s.position.set(x,up,-y);s.rotation.y=a+Math.PI/2;b.position.copy(s.position);b.rotation.copy(s.rotation);b.translateZ(-.075);scene.add(b,s);hung.get(bin).push(b,s)
   const out=new T.Vector3(Math.cos(a),0,-Math.sin(a)),along=new T.Vector3(-out.z,0,out.x).negate(),o=new T.Vector3(x,0,-y).addScaledVector(out,-.15);if(flat(o,along,out,w/2,1.3))fronts.shop(o,along,out,w*.97,i)
  }
@@ -129,8 +129,8 @@ const poster=(r,c,w,h)=>{
 }
 export function boards(scene){
  const r=rand(41),steel=new T.MeshLambertMaterial({color:0x3d4448}),cap=new T.MeshLambertMaterial({color:0x2c3a36})
- const skins=Array.from({length:6},()=>new T.MeshLambertMaterial({map:canvas(256,384,(c,w,h)=>poster(r,c,w,h))}))
- const wide=Array.from({length:4},()=>new T.MeshLambertMaterial({map:canvas(512,256,(c,w,h)=>poster(r,c,w,h))}))
+ const skins=Array.from({length:6},()=>new T.MeshLambertMaterial({userData:{glow:.8},map:canvas(256,384,(c,w,h)=>poster(r,c,w,h))}))
+ const wide=Array.from({length:4},()=>new T.MeshLambertMaterial({userData:{glow:.8},map:canvas(512,256,(c,w,h)=>poster(r,c,w,h))}))
  for(const [kind,x,y] of city.boards){
   const p=main.project(x,y),a=main.heading(p.s),o=new T.Group();o.position.set(x,.12,-y)
   // Nothing may stand on the carriageway.
@@ -147,7 +147,7 @@ export function boards(scene){
 }
 // Pedestrian crossing signs at both kerbs.
 export function crossingSigns(scene){
- const face=new T.MeshLambertMaterial({emissive:0x222222,map:canvas(128,128,c=>{
+ const face=new T.MeshLambertMaterial({userData:{glow:.12},emissive:0x222222,map:canvas(128,128,c=>{
   c.fillStyle='#fff';c.fillRect(0,0,128,128);c.fillStyle='#1659a8';c.fillRect(4,4,120,120);c.fillStyle='#fff';c.beginPath();c.moveTo(64,16);c.lineTo(114,106);c.lineTo(14,106);c.fill()
   c.fillStyle='#111';c.beginPath();c.arc(66,44,7,0,7);c.fill();c.lineWidth=8;c.strokeStyle='#111';c.lineCap='round';c.beginPath();c.moveTo(64,56);c.lineTo(61,74);c.lineTo(48,94);c.moveTo(61,74);c.lineTo(76,94);c.moveTo(64,60);c.lineTo(50,70);c.moveTo(64,60);c.lineTo(79,70);c.stroke();for(const x of [30,48,66,84])c.fillRect(x,98,11,5)
  })}),post=new T.MeshLambertMaterial({color:0x9aa1a5}),pole=new T.CylinderGeometry(.03,.03,2.9,7),plate=new T.PlaneGeometry(.66,.66),rear=new T.BoxGeometry(.68,.68,.02)

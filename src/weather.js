@@ -1,6 +1,7 @@
 // How the weather looks: wet reflections, puddles, snow on every surface, falling
 // rain and snow, drops on the windscreen, wipers and spray. What it does to driving
 // is in conditions.js and trolley.js.
+import {night,tone,shine,lanterns} from './night.js'
 import * as T from 'three'
 import {conditions} from './conditions.js'
 import {main,opp,stops,paved} from './road.js'
@@ -18,7 +19,7 @@ function cloudy(){
  const data=new Uint8Array(n*n*4);for(let i=0;i<n*n;i++){data.fill(Math.round(255*out[i]/top),i*4,i*4+3);data[i*4+3]=255}
  const t=new T.DataTexture(data,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t
 }
-const size=new T.Vector2()
+const size=new T.Vector2(),fogged=new T.Color()
 const reflectVertex=s=>{
  s.vertexShader='uniform mat4 project;varying vec4 vMirror;varying vec3 vPlace,vUpward;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vec4 place=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n place=instanceMatrix*place;\n#endif\n place=modelMatrix*place;vPlace=place.xyz;vMirror=project*place;\n vec3 upward=objectNormal;\n#ifdef USE_INSTANCING\n upward=mat3(instanceMatrix)*upward;\n#endif\n vUpward=normalize(mat3(modelMatrix)*upward);')
 }
@@ -38,6 +39,7 @@ const mirrorCode=`
 `
 // Adds weather to a material that may already have a shader of its own.
 export function weathered(m,kind){
+ if(kind==='build'&&m.name!=='vitriin')m.userData.windows=true
  const own=m.onBeforeCompile,key=m.customProgramCacheKey?.bind(m)
  m.onBeforeCompile=(s,r)=>{
   own?.call(m,s,r);Object.assign(s.uniforms,air);reflectVertex(s)
@@ -187,7 +189,7 @@ function spray(scene){
   vertexShader:'attribute float life;uniform float tall;varying float a;void main(){vec4 v=viewMatrix*vec4(position,1.);a=clamp(life,0.,1.);gl_Position=projectionMatrix*v;gl_PointSize=life>0.?min(60.,tall*(.13+.5*(1.-a))/max(.5,-v.z)):0.;}',
   fragmentShader:'varying float a;uniform float brown;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(mix(vec3(.90,.93,.96),vec3(.42,.40,.37),brown),(1.-smoothstep(.08,.5,d))*a*mix(.55,.62,brown));}'})
  const o=new T.Points(g,m);o.frustumCulled=false;o.renderOrder=19;scene.add(o)
- return {u,add(x,y,z,vx,vy,vz,l=1){const i=next;next=(next+1)%n;pos.set([x,y,z],i*3);vel.set([vx,vy,vz],i*3);life[i]=l},
+ return {u,o,add(x,y,z,vx,vy,vz,l=1){const i=next;next=(next+1)%n;pos.set([x,y,z],i*3);vel.set([vx,vy,vz],i*3);life[i]=l},
   step(dt){for(let i=0;i<n;i++)if(life[i]>0){life[i]-=dt*1.5;vel[i*3+1]-=7.5*dt;for(let k=0;k<3;k++)pos[i*3+k]+=vel[i*3+k]*dt;if(pos[i*3+1]<.02)life[i]=0}g.attributes.position.needsUpdate=g.attributes.life.needsUpdate=true}}
 }
 // Head and tail lamps that show from afar in bad weather, and in the wet road.
@@ -216,9 +218,9 @@ function windscreen(bus,renderer){
  // Unwiped water bends the light: what is behind it is read back from the picture
  // drawn so far and shown out of focus. `veil` says how thick the film is where.
  const vw=256,vh=160,film=canvas(vw,vh,()=>{}),f=film.image.getContext('2d'),buffer=new T.Vector2()
- const blur=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,uniforms:{seen:{value:null},film:{value:film},cloudy:air.cloudy,clock:air.clock,snow:air.snow,slush:air.slush,size:{value:buffer}},
+ const blur=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,uniforms:{seen:{value:null},film:{value:film},cloudy:air.cloudy,clock:air.clock,snow:air.snow,slush:air.slush,dark:night.dark,size:{value:buffer}},
   vertexShader:'varying vec2 vPane;void main(){vPane=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`uniform sampler2D seen,film,cloudy;uniform float clock,snow,slush;uniform vec2 size;varying vec2 vPane;
+  fragmentShader:`uniform sampler2D seen,film,cloudy;uniform float clock,snow,slush,dark;uniform vec2 size;varying vec2 vPane;
    void main(){
     float m=texture2D(film,vPane).a;if(m<.015)discard;
     // Rivulets creep down the glass.
@@ -226,7 +228,7 @@ function windscreen(bus,renderer){
     vec2 bend=vec2(run-.5,drop-.5)*m*vec2(.085,.06),at=gl_FragCoord.xy/size+bend;float lod=1.2+4.4*m;vec2 px=exp2(lod)*.8/size;
     vec3 c=texture2D(seen,at,lod).rgb*.36+(texture2D(seen,at+px*vec2(1.,.4),lod).rgb+texture2D(seen,at+px*vec2(-.4,1.),lod).rgb+texture2D(seen,at-px*vec2(1.,.4),lod).rgb+texture2D(seen,at+px*vec2(.4,-1.),lod).rgb)*.16;
     float rime=smoothstep(.2,.85,m*.8+drop*.45);
-    c=mix(c*(1.+.10*m),vec3(.83,.87,.92),snow*(1.-slush)*rime*.86*m);c=mix(c,vec3(.47,.46,.44),slush*rime*.66*m);
+    c=mix(c*(1.+.10*m),vec3(.83,.87,.92)*(1.-.8*dark),snow*(1.-slush)*rime*.86*m);c=mix(c,vec3(.47,.46,.44)*(1.-.8*dark),slush*rime*.66*m);
     gl_FragColor=vec4(c,smoothstep(.015,.2,m));
    }`})
  const lens=new T.Mesh(g,blur);lens.renderOrder=30;lens.visible=false;bus.model.add(lens)
@@ -253,7 +255,7 @@ function windscreen(bus,renderer){
   for(const [c,W,H] of [[pane.image.getContext('2d'),768,480],[f,vw,vh]]){
   const X=y=>(y-y0)/(y1-y0)*W,Z=z=>(1-(z-z0)/(z1-z0))*H,s=W/(y1-y0),t=H/(z1-z0);c.save();c.translate(X(y),Z(1.17));c.scale(s,t);c.beginPath();for(let i=0;i<=6;i++){const q=a+(b-a)*i/6;c.lineTo(-Math.sin(q)*(L+.02),-Math.cos(q)*(L+.02))}for(let i=6;i>=0;i--){const q=a+(b-a)*i/6;c.lineTo(-Math.sin(q)*.24,-Math.cos(q)*.24)}c.closePath();c.restore();c.globalCompositeOperation='destination-out';c.fillStyle='#000';c.fill();c.globalCompositeOperation='source-over'}
  }
- return {clear,veil:()=>wet,step(g,dt,on,weather,splat){
+ return {clear,veil:()=>wet,dim(d){mat.color.setScalar(1-.72*d)},step(g,dt,on,weather,splat){
   glass.visible=on&&(weather.wet>0||weather.snow>0)
   const park=1.49,far=-.28,before=phase
   // Slow wipers rest between strokes, fast ones never stop. Switched off, they finish the stroke.
@@ -285,13 +287,16 @@ function windscreen(bus,renderer){
  }}
 }
 export function weatherSystem(scene,renderer,bus,sky,sun,hemi,carCount){
+ const lamplight=lanterns(scene)
  air.cloudy.value=cloudy()
  for(const [k,n] of [...Object.keys(mats).filter(n=>n.includes('#')).map(n=>[{asphalt:'road',walk:'walk',grass:'ground'}[n.split('#')[0]],n]),['ground','farland'],['ground','kerb'],['build','roof'],['build','plain'],...Object.keys(mats).filter(n=>/^(lehed|okkad)_/.test(n)).map(n=>[n[0]==='l'?'leaves':'needles',n]),['track','wheel'],['paint','paint'],...['gutter','patchDark','patchPale','seam','crack0','crack1','crack2','crack3','cover','hole','slab'].map(n=>['decal',n]),...Object.keys(mats).filter(n=>n.startsWith('maja_')).map(n=>['build',n])])weathered(mats[n],k)
  const water=pools(scene),bank=banks(scene),fall=falling(scene),mist=spray(scene),glow=lamps(scene,carCount),pane=windscreen(bus,renderer)
  // A low-resolution picture of the world upside down, for everything wet.
  const target=new T.WebGLRenderTarget(512,288,{type:T.HalfFloatType}),under=new T.PerspectiveCamera(),aim=new T.Vector3(),flat=[];air.mirror.value=target.texture
  scene.traverse(o=>{if(o.isMesh&&['asphalt','walk','grass','kerb','paint','wheel','gutter','patchDark','patchPale','seam','crack0','crack1','crack2','crack3','cover','hole','slab','steel','farland','water'].includes(o.material.name?.split('#')[0]))flat.push(o)});flat.push(...water.children)
- let kind=null,frame=0
+ // Rain, snow and spray are only as bright as the hour.
+ for(const m of [fall.rain.material,fall.snow.material,mist.o.material]){m.uniforms.dark=night.dark;m.fragmentShader='uniform float dark;\n'+m.fragmentShader.replace(/}\s*$/,'gl_FragColor.rgb*=1.-.74*dark;}')}
+ let kind=null,hour=null,frame=0
  function reflect(cam,inside){
   const e=cam.matrixWorld.elements;under.fov=cam.fov;under.aspect=cam.aspect;under.near=.3;under.far=1650;under.updateProjectionMatrix()
   under.position.set(cam.position.x,-cam.position.y,cam.position.z);aim.set(-e[8],e[9],-e[10]).add(under.position);under.up.set(e[4],-e[5],e[6]);under.lookAt(aim);under.updateMatrixWorld();under.matrixWorldInverse.copy(under.matrixWorld).invert()
@@ -319,15 +324,18 @@ export function weatherSystem(scene,renderer,bus,sky,sun,hemi,carCount){
     mist.add(v.x,v.y,v.z,rx*out+fx*f,up,rz*out+fz*f,1.15+Math.random()*.5)
    }
   },
-  step(g,dt,cam,mode,poses,mirrorTurn){
+  step(g,dt,cam,mode,poses,mirrorTurn,when='paev'){
    const w=conditions[g.kind];frame++;air.clock.value+=dt
-   if(kind!==g.kind){
-    kind=g.kind;air.wet.value=w.wet;air.snow.value=w.snow;air.slush.value=w.slush;air.rain.value=kind==='vihm'?1:kind==='lorts'?.5:0
+   if(kind!==g.kind||hour!==when){
+    kind=g.kind;hour=when;air.wet.value=w.wet;air.snow.value=w.snow;air.slush.value=w.slush;air.rain.value=kind==='vihm'?1:kind==='lorts'?.5:0
     const grey=kind==='kuiv'?0:1;sky.material.uniforms.grey.value=kind==='kuiv'?0:kind==='lumi'?.86:1
     sun.intensity=grey?(kind==='lumi'?1.15:.5):3.1;hemi.intensity=grey?(kind==='lumi'?2.5:kind==='vihm'?1.7:1.9):1.75
     hemi.groundColor.set(w.snow>.5?0xdfe6ee:0x9c9a86);hemi.color.set(grey?0xd5dde6:0xdbeaff)
     scene.fog.color.set(kind==='kuiv'?0xc6d3dc:kind==='lumi'?0xcfd6dd:kind==='vihm'?0xa3adb5:0xa9afb3);scene.fog.density=kind==='kuiv'?.0017:kind==='lumi'?.0062:kind==='vihm'?.0036:.0052
-    scene.environmentIntensity=grey?.4:.55;water.visible=w.wet>.5;pane.clear()
+    scene.environmentIntensity=grey?.4:.55;
+    const z=tone[when];night.dark.value=z.dark;sun.color.set(z.sunColor||0xfff0d8);sun.intensity*=z.sun;hemi.intensity*=z.hemi*(w.snow>.5&&z.dark?1.5:1);scene.environmentIntensity*=z.env;renderer.toneMappingExposure=z.exposure;sky.material.uniforms.hour.value.set(...z.sky)
+    if(z.hemiColor){hemi.color.set(z.hemiColor);hemi.groundColor.multiplyScalar(.6);scene.fog.color.lerp(fogged.set(z.fog),w.snow>.5&&when==='oo'?.88:.94)}lamplight.visible=z.dark>0;pane.dim(z.dark)
+    water.visible=w.wet>.5;pane.clear()
    }
    bank(g.bus.s,w)
    const inside=mode===0,saloon=mode===3;renderer.getDrawingBufferSize(size)
@@ -339,7 +347,8 @@ export function weatherSystem(scene,renderer,bus,sky,sun,hemi,carCount){
     g.traffic.cars.forEach((c,i)=>{if(c.away||c.v<3)return;const {at,h}=poses[i],dx=at[0]-cam.position.x,dz=-at[1]-cam.position.z;if(dx*dx+dz*dz>4900)return;if(Math.random()<c.v*dt*3.4){const side=Math.random()<.5?1:-1,fx=Math.cos(h),fz=-Math.sin(h);mist.add(at[0]-fx*1.9-fz*side*.7,.12,-at[1]-fz*1.9+fx*side*.7,fx*c.v*.35+(Math.random()-.5),.8+Math.random()*1.2,fz*c.v*.35+(Math.random()-.5),.8)}
      if(c.path===main&&Math.abs(c.s-c.length-b.s-7)<9&&Math.abs(c.path.lane(c.s,0)-3.25*c.k-b.off)<4)splat=Math.max(splat,c.v/12)})
    }
-   mist.u.tall.value=size.y;mist.step(dt);glow(g.traffic.cars,poses,cam,g.kind!=='kuiv')
+   mist.u.tall.value=size.y;mist.step(dt);glow(g.traffic.cars,poses,cam,g.kind!=='kuiv'||night.dark.value>0)
+   if(night.dark.value&&frame%3===1)shine(bus,g.traffic.cars,poses)
    pane.step(g,dt,inside,w,splat)
    // In the cab this takes the one frame in three that the rear-view cameras leave free.
    if(w.wet>.5&&(inside?mirrorTurn===2:frame%2===0)){const t=Math.min(560,size.x>>1);if(target.width!==t){target.setSize(t,Math.round(t*size.y/size.x))}reflect(cam,inside||saloon)}

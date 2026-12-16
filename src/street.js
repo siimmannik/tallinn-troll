@@ -7,6 +7,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {plate,squares,flatTone} from './materials.js'
 import {trees} from './trees.js'
 import {picture} from './assets.js'
+import {hanging,night} from './night.js'
 import {list as photographed,boards,crossingSigns} from './city.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}
@@ -157,6 +158,7 @@ function houses(scene){
 }
 // Masts, span wires and the two pairs of contact wires.
 export const oppWire=s=>opp.halfAt(s)-.55-1.275-.5
+const hang=([x,y],h)=>hanging.push([x,h,-y,hanging.length])
 function overhead(scene){
  const b=new Batch(),r=.011
  const run=(path,from,to,off)=>{for(let s=from;s<to;s+=6)for(const d of [-wire.gap/2,wire.gap/2]){const e=Math.min(to,s+6),[x,y]=path.at(s,off(s)+d),[u,v]=path.at(e,off(e)+d);b.beam([x,wire.height,y],[u,wire.height,v],r,'wire',0xffffff,3)}}
@@ -166,7 +168,7 @@ function overhead(scene){
   b.post(x,y,[[0,.152],[8.4,.095]],'plain',0xb4b5b1);b.post(x,y,[[8.4,.095],[8.43,.07],[8.45,.0]],'plain',0x7d8182);b.post(x,y,[[0,.235],[.10,.232],[.16,.19],[.17,.165]],'plain',0x9b9b96);b.post(x,y,[[1.5,.153],[1.5,.158],[1.56,.158],[1.56,.152]],'plain',0x84898b);b.box(at,-.163,-.135,.55,.95,-.055,.055,'plain',0x9da09d)
   for(const h of [5.92,6.06,7.06])b.post(x,y,[[h,.10],[h,.135],[h+.07,.135],[h+.07,.10]],'plain',0x5f676b)
   b.beam([x,7.1,y],[u,6.15,v],.016,'wire',0xffffff,3);b.beam([x,6.1,y],[u,5.95,v],.034,'metal',0x6a7074,5)
-  const arm2=[[0,8.3],[-.12,8.85],[-.5,9.22],[-1.1,9.38],[-1.9,9.42]].map(([r,h])=>{const p=at(0,r);return [p[0],h,p[1]]});for(let i=1;i<arm2.length;i++)b.beam(arm2[i-1],arm2[i],.042,'plain',0xa9adaf,5);b.box(at,-.15,.15,9.34,9.46,-2.5,-1.8,'plain',0x5b6164)
+  const arm2=[[0,8.3],[-.12,8.85],[-.5,9.22],[-1.1,9.38],[-1.9,9.42]].map(([r,h])=>{const p=at(0,r);return [p[0],h,p[1]]});for(let i=1;i<arm2.length;i++)b.beam(arm2[i-1],arm2[i],.042,'plain',0xa9adaf,5);b.box(at,-.15,.15,9.34,9.46,-2.5,-1.8,'plain',0x5b6164);hang(at(0,-2.15),9.34)
   for(const d of [-.3,.3]){const [p,q]=at(0,-arm+.25+d);b.beam([p,5.95,q],[p,wire.height,q],.012,'wire',0xffffff,3)}
  }
  const clear=(path,s)=>!path.cross[Math.round(s)]
@@ -179,13 +181,14 @@ function overhead(scene){
    // The rusty lattice masts that Paldiski maantee kept from its old overhead line.
    const at=frame(path,s,path.halfAt(s)+1.1),rust=0x7a4a38,H=9.6,leg=(i,y)=>{const w=.30-.19*y/H,[u,v]=at([-1,1,1,-1][i%4]*w,[-1,-1,1,1][i%4]*w);return [u,y,v]}
    for(let i=0;i<4;i++){b.beam(leg(i,0),leg(i,H),.035,'metal',rust,4,.022);for(let y=.2,k=0;y<H-.7;y+=.74,k++)b.beam(leg(i+k%2,y),leg(i+1-k%2,y+.74),.013,'metal',rust,3)}
-   b.box(at,-.4,.4,0,.32,-.4,.4,'plain',0x8f8d87);for(const d of [-1.5,1.5]){const l=at(0,d);b.beam([...at(0,0).slice(0,1),H,at(0,0)[1]],[l[0],H+.28,l[1]],.026,'metal',0x565b5e,5);b.box(at,-.13,.13,H+.2,H+.32,d*1.1-.3,d*1.1+.3,'plain',0x3f4447)}
+   b.box(at,-.4,.4,0,.32,-.4,.4,'plain',0x8f8d87);for(const d of [-1.5,1.5]){const l=at(0,d);b.beam([...at(0,0).slice(0,1),H,at(0,0)[1]],[l[0],H+.28,l[1]],.026,'metal',0x565b5e,5);b.box(at,-.13,.13,H+.2,H+.32,d*1.1-.3,d*1.1+.3,'plain',0x3f4447);hang(at(0,d*1.3),H+.2)}
    continue
   }
-  const at=frame(path,s,path.halfAt(s)+.8),[x,y]=at(0,0),l=at(0,-1.9);b.post(x,y,[[0,.088],[1.15,.088],[1.22,.072],[8.4,.052]],'metal',0x8d9498);b.post(x,y,[[0,.15],[.03,.15],[.035,.09]],'metal',0x767d80);b.box(at,-.094,-.06,.5,.9,-.04,.04,'plain',0x7b8387);b.beam([x,8.3,y],[l[0],8.8,l[1]],.035,'metal',0x8d9498,5);b.box(at,-.15,.15,8.72,8.84,-2.5,-1.75,'plain',0xd7dadb)
+  const at=frame(path,s,path.halfAt(s)+.8),[x,y]=at(0,0),l=at(0,-1.9);b.post(x,y,[[0,.088],[1.15,.088],[1.22,.072],[8.4,.052]],'metal',0x8d9498);b.post(x,y,[[0,.15],[.03,.15],[.035,.09]],'metal',0x767d80);b.box(at,-.094,-.06,.5,.9,-.04,.04,'plain',0x7b8387);b.beam([x,8.3,y],[l[0],8.8,l[1]],.035,'metal',0x8d9498,5);b.box(at,-.15,.15,8.72,8.84,-2.5,-1.75,'plain',0xd7dadb);hang(at(0,-2.12),8.72)
  }
  b.finish(scene,{cast:['metal']})
 }
+const lit=(m,k)=>(m.userData.glow=k,m)
 function signs(scene){
  const b=new Batch()
  const ad=(h)=>plate(256,384,(c,w,q)=>{c.fillStyle='hsl('+h+' 60% 42%)';c.fillRect(0,0,w,q);c.fillStyle='hsl('+(h+45)+' 80% 70%)';c.beginPath();c.arc(w*.55,q*.4,w*.3,0,7);c.fill();c.fillStyle='#fff';c.fillRect(0,q*.78,w,q*.22)})
@@ -197,12 +200,12 @@ function signs(scene){
   for(const x of [-w,-w/3,w/3,w])b.beam([at(x,.72)[0],0,at(x,.72)[1]],[at(x,.72)[0],2.42,at(x,.72)[1]],.03,'metal',ink,6)
   b.box(at,-w-.2,w+.2,2.42,2.52,-.75,.9,'plain',ink);b.box(at,-w,w,.3,2.35,.71,.73,'pane');b.box(at,w-.01,w+.01,.3,2.35,-.45,.7,'pane')
   b.box(at,-w-.09,-w+.09,.2,2.3,-.62,.68,'plain',ink)
-  for(const d of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(1.14,1.78),ad(n*67%360+(d>0?0:140))),[u,v]=at(-w+d*.1,.03);m.position.set(u,1.3,-v);m.rotation.y=path.heading(st.s-9)+d*Math.PI/2;scene.add(m)}
+  for(const d of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(1.14,1.78),lit(ad(n*67%360+(d>0?0:140)),.95)),[u,v]=at(-w+d*.1,.03);m.position.set(u,1.3,-v);m.rotation.y=path.heading(st.s-9)+d*Math.PI/2;scene.add(m)}
   b.box(at,-1.5,1.4,.55,.61,.28,.6,'plain',0x8a6a4a);for(const x of [-1.3,1.2])b.box(at,x-.04,x+.04,.14,.55,.3,.56,'metal',ink)
   b.box(at,w+.5,w+.95,.14,.95,.2,.62,'plain',0x2e3336)
   const pole=frame(path,st.s+.4,path.halfAt(st.s)+.75);b.box(pole,-.07,.07,.1,3.0,-.21,.21,'plain',ink)
   const art=plate(128,912,c=>{c.fillStyle='#22282b';c.fillRect(0,0,128,912);c.fillStyle='#fff';c.beginPath();c.arc(64,70,50,0,7);c.fill();c.fillStyle='#1b7fce';c.beginPath();c.arc(64,70,42,0,7);c.fill();c.fillStyle='#fff';c.fillRect(42,48,44,38);c.fillStyle='#1b7fce';c.fillRect(47,54,34,14);c.fillStyle='#fff';for(const x of [48,74])c.fillRect(x,86,7,7);c.textAlign='center';c.font='bold 58px Arial';c.fillText(line.no,64,196);c.save();c.translate(64,470);c.rotate(-Math.PI/2);c.font='bold 50px Arial';c.textBaseline='middle';c.fillText(st.name,0,0,400);c.restore();c.fillStyle='#e9eef0';c.fillRect(16,700,96,140)})
-  for(const d of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(.4,2.85),art),[u,v]=pole(-.078*d,0);m.position.set(u,1.56,-v);m.rotation.y=path.heading(st.s)-d*Math.PI/2;scene.add(m)}
+  for(const d of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(.4,2.85),lit(art,.42)),[u,v]=pole(-.078*d,0);m.position.set(u,1.56,-v);m.rotation.y=path.heading(st.s)-d*Math.PI/2;scene.add(m)}
   // Only Hipodroom has its kerb painted.
   if(st.name==='Hipodroom')for(let s=st.s-16;s<st.s+3;s+=2){const P=(t,o,y)=>{const [x,n]=path.at(t,path.halfAt(t)+o);return [x,y,n]};b.quad(P(s,-.004,0),P(s+2,-.004,0),P(s+2,-.004,kerbH+.02),P(s,-.004,kerbH+.02),'plain',[0,0,1,1],0xc99a35);b.quad(P(s,0,kerbH+.02),P(s,.17,kerbH+.02),P(s+2,.17,kerbH+.02),P(s+2,0,kerbH+.02),'plain',[0,0,1,1],0xc99a35)}
  })
@@ -266,7 +269,10 @@ function lights(scene){
   const set=keys.map((k,i)=>{const m=add(lens,dim[k],face,lampY[i]);m.rotation.y=turn-Math.PI/2;return [k,m]}),shine=add(veil,halo.red,face-.16,lampY[0]);shine.rotation.y=turn-Math.PI/2
   posts.push({l,set,shine})
  }
- return time=>{for(const {l,set,shine} of posts){const a=aspect(l,time);if(set.shown===a)continue;set.shown=a;for(const [k,m] of set)m.material=a===k||a==='redamber'&&k!=='green'?on[k]:dim[k];const k=a==='redamber'?'red':a;shine.material=halo[k];shine.position.y=lampY[keys.indexOf(k)]}}
+ let was=0
+ return time=>{
+  if(was!==night.dark.value){was=night.dark.value;for(const k of keys)dim[k].color.setScalar(1-.78*was)}
+  for(const {l,set,shine} of posts){const a=aspect(l,time);if(set.shown===a)continue;set.shown=a;for(const [k,m] of set)m.material=a===k||a==='redamber'&&k!=='green'?on[k]:dim[k];const k=a==='redamber'?'red':a;shine.material=halo[k];shine.position.y=lampY[keys.indexOf(k)]}}
 }
 // The railway crosses Paldiski maantee on low concrete bridges.
 function bridges(scene){

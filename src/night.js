@@ -1,0 +1,77 @@
+// Dusk and night. Every lit surface reads one small picture, the street seen from above
+// with the light that falls on it: lamps, headlights, the glow of the trolley's windows.
+// So any number of lamps costs the same as one.
+import * as T from 'three'
+import {canvas} from './mesh.js'
+export const hours=['paev','hamar','oo']
+const N=512,reach=230,sheet=canvas(N,N,()=>{}),c=sheet.image.getContext('2d')
+sheet.flipY=false;sheet.wrapS=sheet.wrapT=T.ClampToEdgeWrapping;sheet.generateMipmaps=false;sheet.minFilter=T.LinearFilter
+export const night={dark:{value:0},sheet:{value:sheet},area:{value:new T.Vector3(0,0,reach)},cabin:{value:new T.Matrix4().makeTranslation(0,1e6,0)}}
+// Where street lamps hang: east, height, minus north. Filled in as the street is built.
+export const hanging=[]
+const varyings='varying vec3 vNight,vNightUp;\n'
+function light(m,s){
+ if(s.night||!s.fragmentShader.includes('#include <opaque_fragment>')||!s.fragmentShader.includes('#include <lights_fragment_begin>'))return
+ s.night=true;Object.assign(s.uniforms,{dark:night.dark,nightSheet:night.sheet,nightArea:night.area,cabin:night.cabin,nightGlow:{value:m.userData.glow||0}})
+ s.vertexShader=varyings+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+ {mat4 full=modelMatrix;
+#ifdef USE_INSTANCING
+ full=full*instanceMatrix;
+#endif
+ vNight=(full*vec4(transformed,1.)).xyz;vNightUp=mat3(full)*objectNormal;}`)
+ s.fragmentShader='uniform float dark,nightGlow;uniform sampler2D nightSheet;uniform vec3 nightArea;uniform mat4 cabin;\n'+varyings+s.fragmentShader.replace('#include <opaque_fragment>',`
+ if(dark>0.){
+  vec3 q=(cabin*vec4(vNight,1.)).xyz,fall=vec3(0.),face=normalize(vNightUp);
+  if(abs(q.z)<1.2&&q.y>.25&&q.y<2.74&&q.x>-8.62&&q.x<3.28)fall=q.x>-6.5?vec3(1.05,.99,.88)*(.55+.45*smoothstep(.3,2.2,q.y)):vec3(.105,.115,.135);
+  else{vec2 u=(vNight.xz-nightArea.xy)/nightArea.z;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){fall=texture2D(nightSheet,u).rgb;fall*=fall*2.1*mix(.42,1.,clamp(face.y,0.,1.))*smoothstep(12.5,5.5,vNight.y);}}
+  outgoingLight+=diffuseColor.rgb*(fall+nightGlow)*dark;${m.userData.windows?`
+  // Somebody is at home behind about every fourth window.
+  float wall=1.-smoothstep(.3,.6,abs(face.y)),run=vNight.x*face.z-vNight.z*face.x;vec2 g=vec2(run/2.9,(vNight.y-.8)/2.9),cell=floor(g),f=fract(g);
+  float home=fract(sin(dot(cell+floor(face.xz*3.),vec2(127.1,311.7)))*43758.5),tint=fract(home*97.3);
+  float pane=smoothstep(.20,.25,f.x)*smoothstep(.80,.75,f.x)*smoothstep(.24,.29,f.y)*smoothstep(.82,.77,f.y),deep=1.-smoothstep(.05,.30,dot(diffuseColor.rgb,vec3(.333)));
+  outgoingLight+=mix(vec3(1.,.66,.30),vec3(.86,.90,1.),step(.82,tint))*pane*wall*step(home,.25*dark)*step(1.,cell.y+step(3.,vNight.y))*(.22+.78*deep)*(.35+.6*tint)*dark;`:''}
+ }
+ #include <opaque_fragment>`)
+}
+// Every material gets this on top of whatever shader of its own it has.
+Object.defineProperty(T.Material.prototype,'onBeforeCompile',{configurable:true,
+ get(){const own=this.shading;return (s,r)=>{own?.call(this,s,r);light(this,s)}},
+ set(f){this.shading=f}})
+T.Material.prototype.customProgramCacheKey=function(){return String(this.shading||'')}
+// ---- Drawing the light.
+const blob=(tone,hard)=>{const e=document.createElement('canvas');e.width=e.height=128;const x=e.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);for(const [t,a] of [[0,1],[.18,.93],[.4,.62],[.65,.28],[.85,.07],[1,0]])g.addColorStop(t,`rgba(${tone},${Math.pow(a,hard)})`);x.fillStyle=g;x.fillRect(0,0,128,128);return e}
+const beam=()=>{
+ const e=document.createElement('canvas');e.width=256;e.height=128;const x=e.getContext('2d'),d=x.createImageData(256,128)
+ for(let j=0;j<128;j++)for(let i=0;i<256;i++){const u=i/255,v=(j-63.5)/63.5,w=.10+.62*u**.8,side=Math.exp(-((v/w)**2)*2.6),a=side*Math.min(1,u*9)*(1-u)**1.15*1.05,k=(j*256+i)*4;d.data[k]=255;d.data[k+1]=244;d.data[k+2]=224;d.data[k+3]=255*Math.min(1,a)}
+ x.putImageData(d,0,0);return e
+}
+let warm,cool,red,cone
+export function shine(bus,cars,poses){
+ const b=bus.body,k=N/reach;night.cabin.value.copy(b.matrixWorld).invert()
+ if(!warm){warm=blob('255,224,178',1);cool=blob('236,240,255',1);red=blob('255,40,24',1);cone=beam()}
+ const h=b.rotation.y-Math.PI,fx=Math.cos(h),fz=-Math.sin(h),x0=Math.round(b.position.x+fx*45-reach/2),z0=Math.round(b.position.z+fz*45-reach/2);night.area.value.set(x0,z0,reach)
+ const at=(x,z)=>[(x-x0)*k,(z-z0)*k],spot=(e,x,z,r,a)=>{const [u,v]=at(x,z),q=r*k;if(u<-q||v<-q||u>N+q||v>N+q)return;c.globalAlpha=a;c.drawImage(e,u-q,v-q,q*2,q*2)}
+ c.globalCompositeOperation='source-over';c.globalAlpha=1;c.fillStyle='#000';c.fillRect(0,0,N,N);c.globalCompositeOperation='lighter'
+ for(const [x,,z,i] of hanging)spot(i%5?warm:cool,x,z,19,.80)
+ const throwLight=(x,z,a,l,w,s)=>{const [u,v]=at(x,z);if(u<-90||v<-90||u>N+90||v>N+90)return;c.save();c.translate(u,v);c.rotate(a);c.globalAlpha=s;c.drawImage(cone,0,-w*k/2,l*k,w*k);c.restore()}
+ cars.forEach((o,i)=>{
+  if(o.away)return;const {at:p,h:a}=poses[i],x=p[0],z=-p[1],ux=Math.cos(a),uz=-Math.sin(a),l=o.length/2
+  throwLight(x+ux*l,z+uz*l,-a,27,13,.62);spot(red,x-ux*(l+.6),z-uz*(l+.6),2.6,.28+.45*(o.slowing||0))
+ })
+ const nose=6+2.7;throwLight(b.position.x+fx*(nose-.2),b.position.z+fz*(nose-.2),-h,46,19,.95)
+ // What spills from the saloon windows.
+ for(const d of [5,1,-2])spot(warm,b.position.x+fx*d,b.position.z+fz*d,4.6,.20)
+ c.globalAlpha=1;sheet.needsUpdate=true
+}
+// The lamps themselves, seen from afar.
+export function lanterns(scene){
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(hanging.flatMap(([x,y,z])=>[x,y-.12,z]),3));g.setAttribute('color',new T.Float32BufferAttribute(hanging.flatMap(([,,,i])=>i%5?[1,.78,.50]:[.88,.92,1]),3))
+ const m=new T.PointsMaterial({size:2.1,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,map:canvas(64,64,x=>{const q=x.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'#fff');q.addColorStop(.12,'#fffffff0');q.addColorStop(.3,'#ffffff42');q.addColorStop(1,'#ffffff00');x.fillStyle=q;x.fillRect(0,0,64,64)})})
+ const o=new T.Points(g,m);o.frustumCulled=false;o.renderOrder=17;o.visible=false;scene.add(o);return o
+}
+// How each hour changes what the weather has set.
+export const tone={
+ paev:{dark:0,sun:1,hemi:1,env:1,exposure:1.02,sky:[0,0]},
+ hamar:{dark:.72,sun:.34,hemi:.40,env:.42,exposure:1.08,sky:[1,0],sunColor:0xff9c5e,hemiColor:0x9aa4d8,fog:0x6d6879},
+ oo:{dark:1,sun:.075,hemi:.15,env:.16,exposure:1.25,sky:[0,1],sunColor:0xa9bfff,hemiColor:0x5d72b0,fog:0x0d121c}
+}

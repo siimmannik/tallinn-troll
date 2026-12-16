@@ -18,6 +18,7 @@ import {record,history,best} from './log.js'
 import {Sound} from './sound.js'
 import {weatherSystem,air} from './weather.js'
 import {kinds} from './conditions.js'
+import {hours} from './night.js'
 import voices from './voices.json' with {type:'json'}
 import {t,say,setLanguage,language} from './text.js'
 
@@ -53,6 +54,8 @@ sun.shadow.bias=-.0003;sun.shadow.normalBias=.04;scene.add(sun,sun.target)
 
 let sort='kuiv';try{sort=localStorage.getItem('troll-ilm')||sort}catch{}
 if(!kinds.includes(sort))sort='kuiv'
+let when='paev';try{when=localStorage.getItem('troll-aeg')||when}catch{}
+if(!hours.includes(when))when='paev'
 let part='koik';try{part=localStorage.getItem('troll-osa')||part}catch{}
 if(!parts[part])part='koik'
 let watched=false,strolling,weather,game=new Shift({weather:sort,part}),mode=2,state='menu',auto=false,lights,bus,sky,pan=0,last=performance.now(),tipped=false,messageUntil=0,frame=0
@@ -61,8 +64,8 @@ const cars=[],crowd=[],walkers=[],keys=new Set(),held=new Set(),input={gas:0,bra
 const passing='varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
 async function load(){
  const [tex]=await Promise.all([materials(renderer),loadActors(),fetch('linn'+town+'.json').then(r=>r.json()).then(setCity),buildings(),document.fonts?.load('800 40px Barlow')])
- sky=new T.Mesh(new T.SphereGeometry(1400,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{map:{value:tex.clouds},grey:{value:0}},vertexShader:passing,fragmentShader:`
-  uniform sampler2D map;uniform float grey;varying vec3 d;
+ sky=new T.Mesh(new T.SphereGeometry(1400,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{map:{value:tex.clouds},grey:{value:0},hour:{value:new T.Vector2()}},vertexShader:passing,fragmentShader:`
+  uniform sampler2D map;uniform float grey;uniform vec2 hour;varying vec3 d;
   void main(){
    vec3 n=normalize(d);float h=max(0.,n.y);
    vec3 c=mix(vec3(.60,.69,.76),vec3(.13,.33,.62),pow(h,.55));
@@ -70,7 +73,24 @@ async function load(){
    float k=texture2D(map,u).r*.65+texture2D(map,u*2.3+.3).r*.35;
    vec3 fair=mix(c,vec3(.93,.95,.97),smoothstep(.36,.82,k)*smoothstep(.02,.22,h)*.75);
    vec3 dull=mix(vec3(.50,.55,.59),vec3(.36,.40,.45),smoothstep(0.,.8,h))*(.82+.36*k);
-   gl_FragColor=vec4(mix(fair,dull,grey),1.);
+   vec3 tone=mix(fair,dull,grey);
+   if(hour.x>0.){
+    // The last light lies low in the west; clouds catch it from below.
+    float west=.5+.5*dot(normalize(n.xz+1e-4),normalize(vec2(-.86,-.5)));
+    vec3 glow=mix(mix(vec3(.30,.29,.42),vec3(.98,.50,.22),west*west),vec3(.075,.105,.25),pow(h,.42)),puff=mix(vec3(.17,.16,.25),vec3(.85,.40,.30),west*(1.-h)*.9);
+    tone=mix(mix(glow,puff,smoothstep(.40,.85,k)*smoothstep(.02,.25,h)*.7),vec3(.15,.16,.22)*(.8+.4*k),grey*.85);
+   }
+   if(hour.y>0.){
+    vec3 dark=mix(vec3(.060,.060,.078),vec3(.0045,.008,.022),pow(h,.36));
+    vec2 g=vec2(atan(n.z,n.x)*64.,n.y*86.),cell=floor(g),at=fract(g)-.5;float s=fract(sin(dot(cell,vec2(41.3,289.1)))*45758.5);
+    float star=step(.955,s)*(1.-smoothstep(.02,.16,length(at-(vec2(fract(s*57.),fract(s*131.))-.5)*.6)))*(.3+.7*fract(s*977.))*smoothstep(.05,.3,h);
+    float cloud=smoothstep(.40,.82,k)*smoothstep(.02,.22,h);
+    float moon=dot(n,normalize(vec3(.55,.46,.70)));
+    dark+=vec3(.9,.93,1.)*star*(1.-cloud)*(1.-grey);dark=mix(dark,vec3(.030,.032,.044),cloud*.8);
+    dark+=(vec3(.95,.93,.85)*smoothstep(.99965,.99975,moon)+vec3(.10,.11,.14)*pow(max(0.,moon),240.))*(1.-cloud*.8)*(1.-grey);
+    tone=mix(dark,vec3(.038,.039,.050)*(.8+.4*k),grey);
+   }
+   gl_FragColor=vec4(tone,1.);
    #include <colorspace_fragment>
   }`}))
  sky.renderOrder=-10;scene.add(sky)
@@ -134,6 +154,9 @@ function pick(k){
 }
 for(const b of document.querySelectorAll('[data-sky]'))b.onclick=()=>pick(b.dataset.sky)
 pick(sort)
+function pickHour(k){when=k;try{localStorage.setItem('troll-aeg',k)}catch{}for(const b of document.querySelectorAll('[data-hour]'))b.setAttribute('aria-pressed',b.dataset.hour===k)}
+for(const b of document.querySelectorAll('[data-hour]'))b.onclick=()=>pickHour(b.dataset.hour)
+pickHour(when)
 $('start').onclick=()=>begin(false)
 $('demo').onclick=()=>begin(true)
 // ---- Which line to drive. The street is built for one run, so another one loads the page anew.
@@ -157,7 +180,7 @@ const clock=s=>Math.floor(s/60)+':'+String(Math.round(s)%60).padStart(2,'0')
 // The log: what was driven, when and how well.
 function diary(){
  const rides=history().rides,ol=$('diary').querySelector('ol')
- ol.replaceChildren(...(rides.length?rides.map(r=>{const li=document.createElement('li'),no=document.createElement('b'),a=document.createElement('div'),s=document.createElement('small'),p=document.createElement('strong');no.textContent=r.run.slice(0,2);a.textContent=first(r.run)+' → '+runs[r.run].to;s.textContent=new Date(r.at).toLocaleDateString(language()==='et'?'et-EE':'en-GB',{day:'numeric',month:'short'})+' · '+t(r.sky)+' · '+t(r.part)+' · '+clock(r.time)+' · '+r.carried+' '+t('people');a.append(s);p.textContent=Math.round(r.score);li.append(no,a,p);return li}):[Object.assign(document.createElement('li'),{textContent:t('noRides')})]))
+ ol.replaceChildren(...(rides.length?rides.map(r=>{const li=document.createElement('li'),no=document.createElement('b'),a=document.createElement('div'),s=document.createElement('small'),p=document.createElement('strong');no.textContent=r.run.slice(0,2);a.textContent=first(r.run)+' → '+runs[r.run].to;s.textContent=new Date(r.at).toLocaleDateString(language()==='et'?'et-EE':'en-GB',{day:'numeric',month:'short'})+' · '+t(r.sky)+(r.when&&r.when!=='paev'?', '+t(r.when).toLowerCase():'')+' · '+t(r.part)+' · '+clock(r.time)+' · '+r.carried+' '+t('people');a.append(s);p.textContent=Math.round(r.score);li.append(no,a,p);return li}):[Object.assign(document.createElement('li'),{textContent:t('noRides')})]))
  $('title').hidden=true;$('diary').hidden=false
 }
 $('openDiary').onclick=diary;$('diary').querySelector('button').onclick=()=>{$('diary').hidden=true;$('title').hidden=false}
@@ -355,7 +378,7 @@ function handle(){
   if(e.type==='depart'){chat.pa={kind:'next',i:e.to,at:game.time+1.6};continue}
   sound.play(e.type);if(reply[e.type]&&(e.type!=='pothole'||Math.random()<.6))passenger(reply[e.type]);if(e.type==='jolt'){passenger(e.kind);message('jolt-'+e.kind,'bad',2.2);continue}
   message(e.type==='ready'&&game.i===game.last?'empty':e.type,bad.has(e.type)?'bad':good.has(e.type)?'good':'')
-  if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points')+' · '+clock(game.time)+' · '+game.carried+' '+t('carried'),t('again'),()=>begin(false),game.marks);$('back').hidden=part!=='koik';if(!watched)$('record').textContent=record({run,part,sky:sort,score:Math.round(game.score),time:Math.round(game.time),carried:game.carried,at:Date.now()})?t('newBest'):''}
+  if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points')+' · '+clock(game.time)+' · '+game.carried+' '+t('carried'),t('again'),()=>begin(false),game.marks);$('back').hidden=part!=='koik';if(!watched)$('record').textContent=record({run,part,sky:sort,when,score:Math.round(game.score),time:Math.round(game.time),carried:game.carried,at:Date.now()})?t('newBest'):''}
   if(e.type==='crash')setTimeout(()=>{if(state==='run'&&game.phase==='crash')panel(t('crashed'),t('crashText'),t('replace'),()=>{game.recover();$('end').hidden=true;$('again').blur();around()})},1500)
  }
  if(state==='run'&&!tipped&&wire.from<100&&game.time>9&&game.bus.underWire&&game.bus.poles==='down'){tipped=true;message('tip3','',6)}
@@ -470,9 +493,9 @@ function loop(now,once){
  game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];m.visible=!c.away&&Math.hypot(at[0]-game.bus.x,at[1]-game.bus.y)<340;m.position.set(at[0],0,-at[1]);m.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h));if(m.visible)m.userData.update?.(c,game.time)})
  if(frame%15===0)around()
  view(dt,mode);people(dt);strollers();if(state==='run'||state==='menu')strolling(game,dt,cam);if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()
- bus.world(0,0,0,v);sun.target.position.set(v.x+Math.cos(b.h)*18,0,v.z-Math.sin(b.h)*18);sun.position.copy(sun.target.position).add(w.set(70,105,82))
+ bus.world(0,0,0,v);sun.target.position.set(v.x+Math.cos(b.h)*18,0,v.z-Math.sin(b.h)*18);sun.position.copy(sun.target.position).add(when==='hamar'?w.set(-150,44,-88):when==='oo'?w.set(88,78,112):w.set(70,105,82))
  sound.drive(game,input,state==='run',mode===1||mode===2);if(state!=='menu')hud(dt)
- weather.step(game,state==='paused'||state==='done'?0:dt,cam,game.crash?2:mode,poses,frame%3)
+ weather.step(game,state==='paused'||state==='done'?0:dt,cam,game.crash?2:mode,poses,frame%3,when)
  // The rear-view cameras take turns, so that at most one extra picture is drawn per frame.
  const seen=mode===0&&(frame%4===0?bus.mirrors[0]:game.doors!=='closed'?bus.monitor:frame%4===2&&(game.bus.way<0||frame%8===2)?bus.monitor:frame%4===1&&pan>.2?bus.mirrors[1]:frame%8===3?bus.saloon:null)
  if(seen){
