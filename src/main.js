@@ -6,6 +6,8 @@ import {buildings,stretch,clearView} from './city.js'
 import {vehicle} from './vehicle.js'
 import {loadActors,vehicle as car,human} from './actors.js'
 import {dressCar,cityBus,ownCar} from './fleet.js'
+import {tramcars} from './rails.js'
+import {cyclists} from './cyclists.js'
 import {announce,announcements,fitting,speaking,listen} from './intercom.js'
 import {within} from './trolley.js'
 import {model as modelFile} from './assets.js'
@@ -58,7 +60,7 @@ let when='paev';try{when=localStorage.getItem('troll-aeg')||when}catch{}
 if(!hours.includes(when))when='paev'
 let part='koik';try{part=localStorage.getItem('troll-osa')||part}catch{}
 if(!parts[part])part='koik'
-let watched=false,strolling,weather,game=new Shift({weather:sort,part}),mode=2,state='menu',auto=false,lights,bus,sky,pan=0,last=performance.now(),tipped=false,messageUntil=0,frame=0
+let watched=false,strolling,cycling,railway,weather,game=new Shift({weather:sort,part}),mode=2,state='menu',auto=false,lights,bus,sky,pan=0,last=performance.now(),tipped=false,messageUntil=0,frame=0
 const cars=[],crowd=[],walkers=[],keys=new Set(),held=new Set(),input={gas:0,brake:0,turn:0,emergency:false}
 
 const passing='varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
@@ -99,6 +101,7 @@ async function load(){
  env.add(new T.Mesh(new T.SphereGeometry(50,24,16),new T.ShaderMaterial({side:T.BackSide,vertexShader:passing,fragmentShader:'varying vec3 d;void main(){float h=normalize(d).y;gl_FragColor=vec4(h>0.?mix(vec3(.82,.88,.94),vec3(.25,.45,.75),h):mix(vec3(.42,.43,.42),vec3(.16),-h),1.);}'})))
  scene.environment=new T.PMREMGenerator(renderer).fromScene(env,.03).texture;scene.environmentIntensity=.55
  const autos=await modelFile('street/autod.glb?v=2')
+ if(game.traffic.trams.list.length)railway=tramcars(scene,(await modelFile('street/tramm.glb?v=1')).scene,game.traffic.trams.list)
  lights=street(scene);bus=await vehicle(scene)
  for(const c of game.traffic.cars){
   if(c.shade===6){const e=cityBus(bus.bare,c.line);scene.add(e.root);e.root.userData.update=e.update;cars.push(e.root);continue}
@@ -113,7 +116,7 @@ async function load(){
   }
  })
  for(let j=0;j<13;j++){const p=human(j*7+2,(j*.41+.2)%1);p.visible=false;scene.add(p);if(j<12)walkers.push(p);else runner=p}
- strolling=footway(scene)
+ strolling=footway(scene);cycling=cyclists(scene)
  weather=weatherSystem(scene,renderer,bus,sky,sun,hemi,game.traffic.cars.length)
  await around();$('start').disabled=$('demo').disabled=false
  // Straight on from the other terminus.
@@ -491,8 +494,9 @@ function loop(now,once){
  bus.update(game,dt,game.crash?2:mode,input,game.aboard);lights(game.time)
  const poses=game.traffic.cars.map(c=>game.traffic.pose(c))
  game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];m.visible=!c.away&&Math.hypot(at[0]-game.bus.x,at[1]-game.bus.y)<340;m.position.set(at[0],0,-at[1]);m.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h));if(m.visible)m.userData.update?.(c,game.time)})
+ railway?.(game.traffic.trams,game.bus)
  if(frame%15===0)around()
- view(dt,mode);people(dt);strollers();if(state==='run'||state==='menu')strolling(game,dt,cam);if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()
+ view(dt,mode);people(dt);strollers();if(state==='run'||state==='menu'){strolling(game,dt,cam);cycling(game,dt,cam,strolling.folk)};if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()
  bus.world(0,0,0,v);sun.target.position.set(v.x+Math.cos(b.h)*18,0,v.z-Math.sin(b.h)*18);sun.position.copy(sun.target.position).add(when==='hamar'?w.set(-150,44,-88):when==='oo'?w.set(88,78,112):w.set(70,105,82))
  sound.drive(game,input,state==='run',mode===1||mode===2);if(state!=='menu')hud(dt)
  weather.step(game,state==='paused'||state==='done'?0:dt,cam,game.crash?2:mode,poses,frame%3,when)

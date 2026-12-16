@@ -229,5 +229,17 @@ export function human(id,variant=0){
 
   }
  }
+ // On a bicycle: the hips rest on the saddle and the feet follow the pedals.
+ body.userData.ride=(turn,distance,now,{seat,crank,arm})=>{
+  mesh.geometry=list[id*2+(distance<24?1:0)]
+  const a=.216*h,b=.225*h,k=1/scale,hip=[(seat[0]+.075)*k,(seat[1]+.02)*k]
+  pelvis.position.set(0,hip[0],hip[1]);pelvis.rotation.set(.16,0,.03*Math.sin(turn));spine.rotation.set(.26,-.03*Math.sin(turn),-.03*Math.sin(turn));neck.rotation.set(-.30,.18*Math.sin(now*.7+variant*9),0)
+  for(let i=0;i<2;i++){
+   const q=turn+(i?0:Math.PI),py=(crank[0]-Math.cos(q)*arm+.10)*k,pz=(crank[1]-Math.sin(q)*arm-.05)*k,dy=py-hip[0],dz=pz-hip[1],d=Math.min(a+b-.004,Math.hypot(dy,dz))
+   const way=Math.atan2(-dz,-dy),up=Math.acos(Math.max(-1,Math.min(1,(a*a+d*d-b*b)/(2*a*d)))),bend=Math.PI-Math.acos(Math.max(-1,Math.min(1,(a*a+b*b-d*d)/(2*a*b))))
+   bones[3+i*3].rotation.x=way-up-.16;bones[4+i*3].rotation.x=bend;bones[5+i*3].rotation.x=-(way-up+bend)+.12
+   bones[9+i].rotation.set(-1.22,0,(i?-1:1)*.09);const e=bones[11+i];if(e)e.rotation.set(-.12,0,0)
+  }
+ }
  return body
 }

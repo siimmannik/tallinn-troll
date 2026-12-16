@@ -39,7 +39,7 @@ check('the road is worn, and a pothole is felt only when a wheel meets it',()=>{
  assert(felt.filter(f=>f[0]).length>=holes.length-1);assert(missed.filter(f=>f[0]).length<holes.length/2);for(const f of felt)assert(f[1]>-.09)
 })
 check('the aid holds the lane',()=>{
- const alone=b=>({traffic:{cars:[]},weather:{pace:1,grip:7.8},limit:main.limitAt(b.s),doors:'closed',time:0,bus:b})
+ const alone=b=>({traffic:{cars:[],trams:{list:[]},boxes:()=>[]},weather:{pace:1,grip:7.8},limit:main.limitAt(b.s),doors:'closed',time:0,bus:b})
  const b=new Trolley(78);let worst=0
  while(b.s<main.length-60){const c=autopilot(alone(b));b.step(dt,{...c,turn:0});worst=Math.max(worst,Math.abs(b.off-guide(b.s)));assert(!b.curb,'curb at '+b.s.toFixed(0)+' off '+(b.off-guide(b.s)).toFixed(2))}
  assert(worst<1.9,'off by '+worst.toFixed(2))

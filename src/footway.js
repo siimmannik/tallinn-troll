@@ -13,7 +13,7 @@ export function footway(scene){
   if(s<12||s>path.length-12||path===main&&stops.some(t=>s>t.s-18&&s<t.s+4)||!free(path,s,o)){f.p.visible=false;f.path=null;return}
   Object.assign(f,{path,s,side:o-path.halfAt(s),dir:r()<.5?1:-1,turn:0})
  }
- return (g,dt,cam)=>{
+ const go=(g,dt,cam)=>{
   const b=g.bus,[bx,by]=b.point(6)
   for(const f of folk){
    if(!f.path){if((f.wait-=dt)<0){f.wait=.4+r();settle(f,b,g.time>1)}continue}
@@ -33,4 +33,5 @@ export function footway(scene){
   })
   for(const w of people)if(w.slot==null){const used=new Set(people.map(q=>q.slot)),k=pool.findIndex((_,i)=>!used.has(i));if(k>=0)w.slot=k}
  }
+ go.folk=[...folk.map(f=>f.p),...pool];return go
 }

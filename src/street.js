@@ -37,7 +37,10 @@ function ground(scene){
   if(kind!=='tram')continue
   for(let i=0;i+3<line.length;i+=2){
    const [ax,ay,bx,by]=line.slice(i,i+4),l=Math.hypot(bx-ax,by-ay);if(l<.05)continue
-   const nx=(by-ay)/l,ny=-(bx-ax)/l;for(const o of [-.54,.54])for(const [w,m,y] of [[.10,'seam',.0085],[.035,'steel',.0105]])b.quad([ax+nx*(o-w),y,ay+ny*(o-w)],[ax+nx*(o+w),y,ay+ny*(o+w)],[bx+nx*(o+w),y,by+ny*(o+w)],[bx+nx*(o-w),y,by+ny*(o-w)],m,[0,0,1,l/6])
+   const nx=(by-ay)/l,ny=-(bx-ax)/l,green=!paved((ax+bx)/2,(ay+by)/2)
+   // On grass the track lies on its own bed.
+   if(green)b.quad([ax+nx*-1.15,.158,ay+ny*-1.15],[ax+nx*1.15,.158,ay+ny*1.15],[bx+nx*1.15,.158,by+ny*1.15],[bx+nx*-1.15,.158,by+ny*-1.15],'plain',[0,0,1,1],0x5f5a52)
+   for(const o of [-.54,.54])for(const [w,m,y] of green?[[.035,'steel',.185]]:[[.10,'seam',.0085],[.035,'steel',.0105]])b.quad([ax+nx*(o-w),y,ay+ny*(o-w)],[ax+nx*(o+w),y,ay+ny*(o+w)],[bx+nx*(o+w),y,by+ny*(o+w)],[bx+nx*(o-w),y,by+ny*(o-w)],m,[0,0,1,l/6])
   }
  }
  mats.kerb.side=T.DoubleSide

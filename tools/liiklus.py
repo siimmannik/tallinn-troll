@@ -1,0 +1,112 @@
+# Muu liiklus: trammiteed ühes tükis ja kõrvaltänavad, kuhu autod ristmikel pööravad või kust nad tulevad.
+# python tools/liiklus.py [81|84|83|72] → public/liiklus{N}.json (pärast kaart.py-d)
+import json,math,os,sys,collections
+import numpy as np
+from shapely.geometry import LineString,Polygon,Point,MultiLineString
+from shapely.ops import unary_union
+from shapely.prepared import prep
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+NO=sys.argv[1] if len(sys.argv)>1 else '81';LAST='' if NO=='81' else NO
+BASE=('osm85b.json','osm85a.json','osm2.json','osm.json') if NO=='81' else ('osm%sb.json'%NO,'osm%sa.json'%NO)
+W={}
+for f in BASE:
+    for e in json.load(open(os.path.join(ROOT,'andmed',f),encoding='utf8'))['elements']:
+        if e['type']=='way' and e.get('geometry') and e.get('tags'):W[e['id']]=e
+xy=lambda p:(round((p['lon']-24.72)*56750,2),round((p['lat']-59.433)*111400,2))
+K=json.load(open(os.path.join(ROOT,'public','kaart%s.json'%LAST),encoding='utf8'));C=json.load(open(os.path.join(ROOT,'public','linn%s.json'%LAST),encoding='utf8'))
+A={k:np.stack([p['x'],p['y']],1) for k,p in K['paths'].items()};H={k:np.arctan2(np.gradient(a[:,1]),np.gradient(a[:,0])) for k,a in A.items()}
+turn=lambda a,b:math.atan2(math.sin(b-a),math.cos(b-a));ang=lambda a,b:math.atan2(b[1]-a[1],b[0]-a[0])
+def project(k,p):
+    d=np.hypot(A[k][:,0]-p[0],A[k][:,1]-p[1]);i=int(d.argmin());h=H[k][i];return i,float((p[0]-A[k][i,0])*math.sin(h)-(p[1]-A[k][i,1])*math.cos(h)),float(d[i])
+def even(pts,step):
+    d=[0]
+    for a,b in zip(pts,pts[1:]):d.append(d[-1]+math.dist(a,b))
+    s=np.arange(0,d[-1],step);return np.stack([np.interp(s,d,[p[0] for p in pts]),np.interp(s,d,[p[1] for p in pts])],1)
+# --- Trammid: lõigud otsapidi kokku, kuni jätk on peaaegu sirge.
+rail=[[xy(p) for p in e['geometry']] for e in W.values() if e['tags'].get('railway')=='tram' and e['tags'].get('service')!='yard' and not e['tags'].get('tunnel')]
+start=collections.defaultdict(list)
+for i,l in enumerate(rail):start[l[0]].append(i);
+ends=collections.defaultdict(list)
+for i,l in enumerate(rail):ends[l[-1]].append(i)
+used=set();chains=[]
+for i in sorted(range(len(rail)),key=lambda i:-LineString(rail[i]).length):
+    if i in used:continue
+    used.add(i);line=list(rail[i])
+    while True:
+        h=ang(line[-2],line[-1]);opt=[(abs(turn(h,ang(rail[j][0],rail[j][1]))),j) for j in start[line[-1]] if j not in used]
+        if not opt or min(opt)[0]>.6:break
+        j=min(opt)[1];used.add(j);line+=rail[j][1:]
+    while True:
+        h=ang(line[0],line[1]);opt=[(abs(turn(h,ang(rail[j][-2],rail[j][-1]))),j) for j in ends[line[0]] if j not in used]
+        if not opt or min(opt)[0]>.6:break
+        j=min(opt)[1];used.add(j);line=rail[j][:-1]+line
+    if LineString(line).length>160:chains.append(line)
+near=unary_union([LineString(a).simplify(2).buffer(150) for a in A.values()]);trams=[]
+for l in chains:
+    g=LineString(l).intersection(near)
+    for q in getattr(g,'geoms',[g]):
+        if q.geom_type=='LineString' and q.length>160:trams.append([round(float(v),2) for p in even(list(q.coords),4) for v in p])
+print(NO,'trammiteid',len(trams),[len(t)*2 for t in trams])
+# --- Kõrvaltänavad: suunatud graaf kõigist autoteedest.
+SIZE=('primary','secondary','tertiary','residential','unclassified','living_street','primary_link','secondary_link','tertiary_link')
+go=collections.defaultdict(list);come=collections.defaultdict(list)
+for e in W.values():
+    t=e['tags']
+    if t.get('highway') not in SIZE or t.get('tunnel') or t.get('bridge') or t.get('access') in('no','private'):continue
+    l=[xy(p) for p in e['geometry']];one=t.get('oneway') in('yes','-1') or t.get('junction')=='roundabout'
+    if t.get('oneway')=='-1':l=l[::-1]
+    lanes=int(float((t.get('lanes') or '0').split(';')[0]) or (1 if one else 2))
+    # Kui kaugel teljest sõidab parempoolse raja auto.
+    off=(lanes-1)*1.6 if one else max(1.5,(lanes*3.2)/2-1.6)
+    for a,b in zip(l,l[1:]):
+        if a==b:continue
+        go[a].append((b,off));come[b].append((a,off))
+        if not one:go[b].append((a,off));come[a].append((b,off))
+asphalt=prep(unary_union([Polygon(p[0] and list(zip(p[0][::2],p[0][1::2])),[list(zip(r[::2],r[1::2])) for r in p[1:]]).buffer(.15) for c in C['cells'] for p in c['asphalt']]))
+def on(p,lim=5.5):return any(project(k,p)[2]<K['paths'][k]['half'][project(k,p)[0]]+lim-3 for k in A)
+inside={p:on(p) for p in set(go)|set(come)}
+def walk(a,b,off,graph):
+    # Edasi kõige otsemat teed pidi, kuni 190 m või tagasi trolliteeni.
+    pts=[a,b];offs=[off];L=math.dist(a,b)
+    while L<190:
+        h=ang(pts[-2],pts[-1]);o=[(abs(turn(h,ang(pts[-1],q))),q,w) for q,w in graph[pts[-1]] if q!=pts[-2]]
+        if not o or min(o)[0]>.9 or inside[min(o)[1]]:break
+        _,q,w=min(o);pts.append(q);offs.append(w);L+=math.dist(pts[-2],q)
+    return pts,offs
+def lane(pts,offs,out):
+    # Parempoolne rada sõidusuunas; tuleb silutult ja lõpeb seal, kus asfalt otsa saab.
+    if not out:pts=pts[::-1];offs=offs[::-1]
+    p=even(pts,2)
+    if len(p)<14:return None
+    d=[0]
+    for a,b in zip(pts,pts[1:]):d.append(d[-1]+math.dist(a,b))
+    o=np.interp(np.arange(len(p))*2,[(a+b)/2 for a,b in zip(d,d[1:])],offs);k=np.array([1,2,3,2,1])/9
+    p=np.stack([np.convolve(np.pad(p[:,i],2,'edge'),k,'valid') for i in(0,1)],1);h=np.arctan2(np.gradient(p[:,1]),np.gradient(p[:,0]))
+    p=p+np.stack([np.sin(h)*o,-np.cos(h)*o],1);good=[asphalt.contains(Point(q)) for q in p];good=good if out else good[::-1]
+    n=next((i for i in range(4,len(good)) if not good[i]),len(good))
+    if n<24:return None
+    return p[:n] if out else p[-n:]
+side=[];seen=set()
+for a in list(inside):
+    if not inside[a]:continue
+    for graph,out in((go,True),(come,False)):
+        for b,off in graph[a]:
+            if inside[b] and not(len([1 for q in graph[b]])<=2 and math.dist(a,b)<25 and False):continue
+            pts,offs=walk(a,b,off,graph);p=lane(pts,offs,out)
+            if p is None:continue
+            # Pool ristmikust, kust haru algab, ja kõrvaleminek peab olema selge.
+            e=p[0] if out else p[-1];key=(out,round(e[0]/7),round(e[1]/7))
+            if key in seen:continue
+            seen.add(key);f=p[min(12,len(p)-1)] if out else p[max(0,len(p)-13)]
+            if min(project(k,f)[2] for k in A)<13:continue
+            side.append((out,p))
+R={}
+for k in A:
+    P=K['paths'][k];R[k]=[]
+    for out,p in side:
+        tip,nxt=(p[0],p[3]) if out else (p[-1],p[-4]);i,o,d=project(k,tip)
+        if d>40 or not 60<i<len(P['x'])-60:continue
+        h=ang(nxt,tip) if not out else ang(tip,nxt);t=turn(H[k][i],h)
+        R[k].append(dict(s=i,out=int(out),off=round(o,1),turn=round(t,2),xy=[round(float(v),2) for q in p for v in q]))
+    R[k].sort(key=lambda r:r['s']);print(k,'harusid',len(R[k]),'välja paremale',sum(r['out'] and -2.2<r['turn']<-.7 and r['off']>0 for r in R[k]),'välja vasakule',sum(r['out'] and .7<r['turn']<2.2 and r['off']<0 for r in R[k]),'sisse paremalt',sum(not r['out'] and .7<r['turn']<2.2 and r['off']>0 for r in R[k]),'sisse vasakult',sum(not r['out'] and -2.2<r['turn']<-.7 and r['off']<0 for r in R[k]))
+json.dump(dict(trams=trams,side=R),open(os.path.join(ROOT,'public','liiklus%s.json'%LAST),'w'),separators=(',',':'));print(os.path.getsize(os.path.join(ROOT,'public','liiklus%s.json'%LAST))//1024,'KB')
