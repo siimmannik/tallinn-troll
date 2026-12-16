@@ -53,7 +53,7 @@ export class Sound{
  async announce(kind,i){
   if(!this.ac||this.mute)return
   const b=await this.fetch('et-'+kind+'-'+i);if(!b||this.mute)return
-  const chime=kind==='next'?.62:0;if(chime){this.tone('sine',660,.5,.16,0,.01);this.tone('sine',523,.6,.16,.26,.01)}
+  const chime=kind==='next'||kind==='driver'?.62:0;if(chime){this.tone('sine',660,.5,.16,0,.01);this.tone('sine',523,.6,.16,.26,.01)}
   const ac=this.ac,s=ac.createBufferSource(),hp=ac.createBiquadFilter(),mid=ac.createBiquadFilter(),lp=ac.createBiquadFilter(),g=ac.createGain()
   hp.type='highpass';hp.frequency.value=330;mid.type='peaking';mid.frequency.value=1900;mid.gain.value=4;lp.type='lowpass';lp.frequency.value=5200;g.gain.value=1.35
   s.buffer=b;s.connect(hp);hp.connect(mid);mid.connect(lp);lp.connect(g);g.connect(this.out);s.start(ac.currentTime+chime)

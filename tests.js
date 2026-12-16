@@ -4,6 +4,7 @@ import {Trolley,size,within} from './src/trolley.js'
 import {Shift,autopilot,waiting,parts} from './src/shift.js'
 import {pick} from './src/talk.js'
 import {crossings} from './src/walkers.js'
+import {announce,fitting,listen} from './src/intercom.js'
 import {readFileSync,existsSync} from 'node:fs'
 import {flaws,oppFlaws} from './src/surface.js'
 // Places in the older tests are counted from the beginning of the first trial section.
@@ -147,6 +148,13 @@ check('people at a crossing are let over, by the trolley and by the cars',()=>{
  const c=crossings.find(c=>c.s>2900),ride=brake=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.walkers.rnd=()=>.9;g.bus.place(c.s-34);g.bus.v=9;g.i=7
   g.walkers.people=[{c,s:c.s,look:1,dir:-1,off:c.near+.7,state:'waiting',t:0,fair:true,speed:1.3}];while(g.bus.s<c.s+10&&g.time<40)g.step(dt,{...idle,gas:brake&&g.walkers.ahead(g.bus.s)!=null?0:g.bus.v<9?.4:0,brake:brake&&g.walkers.ahead(g.bus.s)!=null?.45:0});return g}
  const rude=ride(false),kind=ride(true);assert.equal(rude.faults.yield,1);assert(!kind.faults.yield);assert(kind.bus.s>=c.s+10,'the trolley never got away again')
+})
+check('an announcement helps when it fits, and only then',()=>{
+ const fresh=(o={})=>{const g=new Shift({seed:5});g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(3800);g.mood=60;g.random=()=>.9;return Object.assign(g,o)},wait=(g,s)=>{let r=null;for(let i=0;i<s*60;i++){g.time+=dt;r??=listen(g)}return r}
+ {const g=fresh();g.due=g.time-60;assert(fitting(g)[0]);assert(announce(g,0));assert(!announce(g,0),'one at a time');assert(g.mood>=70);assert.equal(wait(g,5),0);announce(g,0);assert(g.mood<71,'the same apology helps once')}
+ {const g=fresh();g.due=g.time+90;announce(g,0);assert.equal(g.mood,60);assert.equal(wait(g,5),2);for(let k=0;k<3;k++){announce(g,0);wait(g,4)}assert(g.mood<60,'chatter annoys')}
+ // A warning keeps people on their feet.
+ for(const warn of [true,false]){const g=fresh();g.load=Array(20).fill(18);g.bus.v=12;if(warn)announce(g,4);for(let i=0;i<120;i++)g.step(dt,{...idle,brake:1});assert.equal(!!g.fall,!warn)}
 })
 check('people inside the body are known, those beside it are not',()=>{
  const b=new Trolley(3800),at=(ahead,side)=>[b.x+Math.cos(b.h)*ahead+Math.sin(b.h)*side,b.y+Math.sin(b.h)*ahead-Math.cos(b.h)*side]

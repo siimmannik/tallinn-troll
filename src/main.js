@@ -6,6 +6,7 @@ import {buildings,stretch,clearView} from './city.js'
 import {vehicle} from './vehicle.js'
 import {loadActors,vehicle as car,human} from './actors.js'
 import {dressCar,cityBus,ownCar} from './fleet.js'
+import {announce,announcements,fitting,speaking,listen} from './intercom.js'
 import {within} from './trolley.js'
 import {model as modelFile} from './assets.js'
 import {footway} from './footway.js'
@@ -107,7 +108,7 @@ async function begin(demo){
  for(const p of walkers)p.userData.way=null
  Object.assign(chat,{used:new Set(),next:16,lines:[],busy:0,pa:null,called:-1})
  for(const p of crowd){p.userData.gone=0;p.userData.soak=0;dress(p,false)}
- document.body.classList.remove('menu');$('end').hidden=true;document.activeElement?.blur()
+ document.body.classList.remove('menu');talk(false);$('end').hidden=true;document.activeElement?.blur()
  message(demo||sort==='kuiv'?'tip1':'tip-'+sort,'',7)
 }
 // Choosing the weather changes the view behind the menu at once.
@@ -135,16 +136,17 @@ const act={
  doors(){game.toggleDoors()},poles(){game.togglePoles()},gear(){if(!auto)game.toggleGear()},camera(){mode=(mode+1)%4;pan=0},horn(){sound.horn()},
  assist(){const b=game.bus;b.assist=!b.assist;b.aim=b.off-guide(b.s);message(b.assist?'assistOn':'assistOff')},
  wiper(){game.wiper=(game.wiper+1)%3;message('wiper'+game.wiper,'',1.6)},
- mute(){sound.mute=!sound.mute}
+ mute(){sound.mute=!sound.mute},mic(){talk()}
 }
-const bind={KeyE:'doors',KeyP:'poles',KeyT:'gear',KeyC:'camera',KeyH:'horn',KeyR:'assist',KeyM:'mute',KeyV:'wiper'}
+const bind={KeyE:'doors',KeyP:'poles',KeyT:'gear',KeyC:'camera',KeyH:'horn',KeyR:'assist',KeyM:'mute',KeyV:'wiper',KeyK:'mic'}
 addEventListener('keydown',e=>{
  if(state!=='run'||e.ctrlKey||e.metaKey)return
  if(/Arrow|Space/.test(e.code))e.preventDefault()
  keys.add(e.code)
  if(auto&&/^Key[WASD]$|Arrow/.test(e.code)){auto=false;mode=0}
  if(!e.repeat&&bind[e.code])act[bind[e.code]]()
- if(e.code==='Escape')pause()
+ const n=/^(?:Digit|Numpad)([1-6])$/.exec(e.code);if(n&&!$('mic').hidden)tell(n[1]-1)
+ if(e.code==='Escape'){if($('mic').hidden)pause();else talk(false)}
 })
 addEventListener('keyup',e=>keys.delete(e.code))
 for(const b of document.querySelectorAll('[data-do]'))b.onclick=()=>{if(state==='run')act[b.dataset.do]();b.blur()}
@@ -152,6 +154,13 @@ for(const b of document.querySelectorAll('[data-hold]')){
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held.add(b.dataset.hold);b.classList.add('on');auto=false}
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{held.delete(b.dataset.hold);b.classList.remove('on')}
 }
+// The microphone panel stays open over the running game; 1–6 pick a line directly.
+const lines=announcements.map((_,i)=>{const b=document.createElement('button');b.innerHTML='<kbd>'+(i+1)+'</kbd><span></span>';b.onclick=()=>{tell(i);b.blur()};$('mic').querySelector('div').append(b);return b})
+function talk(open=$('mic').hidden){
+ $('mic').hidden=!open||state!=='run'||auto;lines.forEach((b,i)=>{b.querySelector('span').textContent=t('micLines')[i]})
+ document.querySelector('[data-do=mic]').classList.toggle('call',!$('mic').hidden)
+}
+function tell(i){if(state==='run'&&!auto&&announce(game,i))talk(false)}
 // Drag to look around.
 let drag=null
 // The four large buttons in the cab can be pressed with a click or a tap.
@@ -160,7 +169,7 @@ function pressed(e){
  if(state!=='run'||mode!==0||!bus?.buttons.length)return null
  spot.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);finger.setFromCamera(spot,cam);finger.far=1.8
  let o=finger.intersectObjects(bus.buttons,true)[0]?.object;while(o&&!o.name.startsWith('Vajuta_'))o=o.parent
- return o?{uks:'doors',sarv:'poles',koja:'wiper',kaik:'gear',signaal:'horn'}[o.name.slice(7).split('_')[0]]:null
+ return o?{uks:'doors',sarv:'poles',koja:'wiper',kaik:'gear',signaal:'horn',mikrofon:'mic'}[o.name.slice(7).split('_')[0]]:null
 }
 renderer.domElement.addEventListener('pointerdown',e=>{const k=pressed(e);if(k){act[k]();return}drag={x:e.clientX,p:pan}})
 renderer.domElement.addEventListener('pointermove',e=>{renderer.domElement.style.cursor=pressed(e)?'pointer':''})
@@ -228,6 +237,11 @@ const bad=new Set(['yield','red','speed','curb','dewired','missed','pothole','sk
 function handle(){
  for(const e of game.events.splice(0)){
   if(state!=='run')continue
+  if(e.type==='announce'){
+   // The driver has the loudspeakers now: whoever was talking stops.
+   const [,et,en]=voices.driver[e.id];sound.line?.stop();sound.line=null;chat.lines=[];chat.pa=null;chat.busy=Math.max(chat.busy,game.micUntil+3.5);captionUntil=0;sound.announce('driver',e.id)
+   $('message').textContent='“'+(language()==='en'?en:et)+'”';$('message').className='on';messageUntil=performance.now()+4200;continue
+  }
   if(e.type==='bump'){sound.bump(e.force);continue}
   if(e.type==='splash'){sound.splash(e.force);weather.splash(e.side,e.force,game.bus);continue}
   if(e.type==='soaked'){
@@ -248,6 +262,7 @@ function handle(){
  if(state==='run'&&!tipped&&game.bus.s>wire.from-180&&game.bus.s<wire.from+400&&game.bus.poles==='down'){tipped=true;message('tip2','',7)}
 }
 const call=Object.fromEntries(['doors','poles','wiper','gear'].map(n=>[n,document.querySelector('[data-do='+n+']')]))
+const ear=()=>{const i=listen(game);if(i!=null){captionUntil=0;speak('reply',voices.reply.find(v=>v[0]===i),3)}}
 const marker=id=>$(id).querySelector('i')
 function hud(){
  const b=game.bus,k=b.v*3.6,p=$('power');document.body.classList.toggle('cab',mode===0)
@@ -259,6 +274,7 @@ function hud(){
   $('stop').textContent=game.stop.name;$('far').textContent=Math.max(0,Math.round(game.left))+' m'
   $('due').textContent=(d<0?'+':'−')+Math.floor(Math.abs(d)/60)+':'+String(Math.abs(d)%60).padStart(2,'0');$('due').className=d<-30?'late':''
  }
+ ear();if(!$('mic').hidden){const now=fitting(game),busy=speaking(game);lines.forEach((b,i)=>{b.classList.toggle('fits',now[i]);b.disabled=busy});if(auto||game.phase!=='drive')talk(false)}
  const near=game.stop&&game.left<48&&game.left>-11;$('dock').className=near?'on':''
  if(near){const g=b.gap,i=marker('dock');i.style.left=clamp(96-g/1.2*90,2,99)+'%';i.className=g<0?'bad':g>.6?'warn':'';$('gap').textContent=Math.round(g*100)+' cm'}
  const w=b.live||b.underWire&&b.poles!=='down';$('wire').className=w?'on':''

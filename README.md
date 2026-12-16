@@ -23,4 +23,6 @@ Autod on failides `src/cars.js` ja `src/fleet.js`, jalakäijad ja ülekäigureeg
 Reisijad lähevad peale ja maha kolmest uksest (`src/shift.js`), nende jutud valib `src/talk.js`. Helifailid on
 kaustas `public/haaled`: `et-next-N` ja `et-stop-N` on peatuse number N teadaanded, ülejäänud `src/voices.json` repliigid.
 
+Juhi mikrofon (klahv K, teated ja nende mõju) on failis `src/intercom.js`; salvestised `et-driver-N` ja `et-reply-N`.
+
 Allikad ja litsentsid: `public/credits.txt`.

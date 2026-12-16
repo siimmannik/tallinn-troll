@@ -142,8 +142,9 @@ export class Shift{
   // Doors and passengers.
   if(this.doors==='opening'){this.door=Math.min(1,this.door+dt/1.6);if(this.door===1)this.doors='open'}
   if(this.flow&&this.doors==='open'){
-   this.flow.t+=dt
-   if(this.board>0){this.board-=dt;if(this.board<=0&&!this.elsewhere)this.say(this.runner?.state==='coming'?'runner':'ready')}
+   // Asked to move down inside, people get on faster.
+   const pace=this.flow.hurry&&this.board>0?1.45:1;this.flow.t+=dt*pace
+   if(this.board>0){this.board-=dt*pace;if(this.board<=0&&!this.elsewhere)this.say(this.runner?.state==='coming'?'runner':'ready')}
    if(this.runner?.state==='coming'&&this.flow.t>=this.runner.at){this.runner.state='in';this.load.push(this.goal(this.i));this.carried++;this.flow.base++;this.board=.9;this.mood=Math.min(100,this.mood+6);this.say('saved')}
   }
   if(this.stop&&this.left<230&&this.asked!==this.i&&this.load.some(d=>d<=this.i)){this.asked=this.i;this.say('request')}
@@ -166,15 +167,16 @@ export class Shift{
   if(b.v*3.6>Math.max(this.limit,main.limitAt(b.s-25))+5){this.over+=dt;if(this.over>2){this.over=-6;this.lose('speed',3)}}else this.over=Math.max(0,this.over-dt)
   // What the passengers feel. Everyone can brace for a steady push below about 2.1 m/s², or 2.6 when braking;
   // above it, and on a sudden change, they are thrown about.
-  const push=Math.hypot(b.a/(b.a>0?2.1:2.6),b.lateral/2.1)
+  this.still=b.v<.3&&this.doors==='closed'?(this.still||0)+dt:0
+  const warned=this.time<(this.braced??-1)?.72:1,push=Math.hypot(b.a/(b.a>0?2.1:2.6),b.lateral/2.1)*warned
   this.sway+=(push-this.sway)*Math.min(1,dt*6);this.thrown=(this.thrown||0)+(b.a-(this.thrown||0))*Math.min(1,dt*6)
   if(this.sway>1&&this.time>this.calm){
    const kind=Math.abs(b.lateral)/2.1>Math.abs(this.thrown)/2.3?'bend':this.thrown>0?'launch':'brake',hard=this.sway>1.45
-   this.calm=this.time+3.2;this.faults.rough++;this.score=Math.max(0,this.score-(hard?3:1));this.mood=Math.max(0,this.mood-(hard?15:8));this.say('jolt',{kind,hard,points:hard?3:1})
+   this.calm=this.time+3.2;this.shook=this.time;this.faults.rough++;this.score=Math.max(0,this.score-(hard?3:1));this.mood=Math.max(0,this.mood-(hard?15:8));this.say('jolt',{kind,hard,points:hard?3:1})
   }
   // A stamp on either pedal takes the feet from under some of those who stand.
   const along=Math.abs(this.thrown)/2.3>Math.abs(b.lateral)/2.1
-  if(along&&this.aboard>1&&this.sway>(this.thrown>0?1.04:1.4)&&!(this.time-this.fall?.time<7)){this.fall={time:this.time,ahead:(this.thrown>0?-1:1)*b.way};this.mood=Math.max(0,this.mood-6)}
+  if(along&&this.aboard>1&&this.sway>(this.thrown>0?1.04:1.4)&&this.time>(this.braced??-1)&&!(this.time-this.fall?.time<7)){this.fall={time:this.time,ahead:(this.thrown>0?-1:1)*b.way};this.mood=Math.max(0,this.mood-6)}
   this.mood=Math.min(100,this.mood+dt*.35)
   this.traffic.step(dt,this.time,b)
   const hit=this.traffic.hit(b)

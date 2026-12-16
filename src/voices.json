@@ -1001,5 +1001,74 @@
    "Nüüd on kogu kohv mu salli peal!",
    "Now my scarf is covered in coffee!"
   ]
+ ],
+ "driver": [
+  [
+   0,
+   "Lugupeetud reisijad, vabandame hilinemise pärast.",
+   "Ladies and gentlemen, we apologise for the delay."
+  ],
+  [
+   1,
+   "Vabandust järsu sõidu pärast! Edaspidi sõidan rahulikumalt.",
+   "Sorry about the rough ride! I'll take it easier from now on."
+  ],
+  [
+   2,
+   "Palun liikuge trolli keskele, siis mahuvad kõik peale.",
+   "Please move down inside so that everyone can get on."
+  ],
+  [
+   3,
+   "Liikluses on takistus. Palun jääge rahulikuks, sõidame edasi esimesel võimalusel.",
+   "There is an obstruction ahead. Please stay calm, we will move on as soon as we can."
+  ],
+  [
+   4,
+   "Palun hoidke kinni!",
+   "Please hold on!"
+  ],
+  [
+   5,
+   "Täname, et sõitsite meiega. Ilusat päeva!",
+   "Thank you for travelling with us. Have a nice day!"
+  ]
+ ],
+ "reply": [
+  [
+   0,
+   "Pole hullu, juht! Jõuame ikka.",
+   "No harm done, driver! We will get there."
+  ],
+  [
+   1,
+   "No lõpuks ometi öeldi midagi.",
+   "At last somebody tells us something."
+  ],
+  [
+   2,
+   "Mis hilinemine? Me oleme ju graafikus!",
+   "What delay? We're on time!"
+  ],
+  [
+   3,
+   "No olgu, seekord andestame!",
+   "All right, we forgive you this time!"
+  ],
+  [
+   4,
+   "Ilusat päeva teile ka!",
+   "Have a nice day too!"
+  ],
+  [
+   5,
+   "Kas see juht kunagi vait ka jääb?",
+   "Does this driver ever stop talking?"
+  ],
+  [
+   6,
+   "Aitäh hoiatamast, juba hoian!",
+   "Thanks for the warning, holding on!"
+  ]
  ]
 }

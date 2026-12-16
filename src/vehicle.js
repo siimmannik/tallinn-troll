@@ -45,7 +45,7 @@ function screenOf(mesh){
   }}
 }
 export async function vehicle(scene){
- const gltf=await loadModel('troll/troll.glb?v=19'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
+ const gltf=await loadModel('troll/troll.glb?v=21'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
  const body=new T.Group();body.add(model);scene.add(body)
  model.traverse(o=>{if(o.isMesh){o.receiveShadow=true;const g=/Klaas/.test(o.material.name);o.castShadow=!g;mat[o.material.name]=o.material;if(g){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.renderOrder=2}}})
  const screen=(name,w,h)=>{const t=canvas(w,h,()=>{});t.flipY=false;const m=mat[name];if(m){m.map=t;m.color.set(0);m.emissive.set(0xffffff);m.emissiveMap=t;m.emissiveIntensity=.9;m.needsUpdate=true}return {t,c:t.image.getContext('2d'),w,h}}
@@ -57,7 +57,7 @@ export async function vehicle(scene){
  const monitor=screenOf(get('Ekr_uksed'))
  const wheels=['0_P','0_V','1_P','1_V'].map(n=>{const o=get('Ratas_'+n);o.rotation.order='YXZ';return o}),rool=get('Rool'),tilt=rool.quaternion.clone(),spin=new T.Quaternion(),axis=new T.Vector3(0,1,0)
  const leaves=[];for(let i=0;i<3;i++)for(const s of ['a','b'])leaves.push([get('Uks_'+i+s),s==='a'?1:-1])
- const buttons=['uks','sarv','koja','signaal','kaik'].map(n=>get('Vajuta_'+n)).filter(Boolean),tree=get('Lohnakuusk')
+ const buttons=['uks','sarv','koja','signaal','kaik','mikrofon'].map(n=>get('Vajuta_'+n)).filter(Boolean),tree=get('Lohnakuusk')
  const swing={x:0,vx:0,y:0,vy:0}
  const booms=[['Varras_V',-1],['Varras_P',1]].map(([n,s])=>[get(n),s])
  const pilot=actor('driver');model.add(pilot.root);let hands;pilot.root.position.set(1.47,.25,.62);pilot.root.rotation.y=-Math.PI/2
@@ -142,6 +142,7 @@ export async function vehicle(scene){
    if(tree&&dt>0){for(const [k,v,a] of [['x','vx',b.a*b.way*.11],['y','vy',b.lateral*.11]]){swing[v]+=(-58*(swing[k]-a)-1.7*swing[v])*dt;swing[k]+=swing[v]*dt}tree.rotation.set(-swing.y,tree.userData.turn??=tree.rotation.y,swing.x)}
    // Lit rings show what can be pressed and what is on.
    const pulse=.5+.5*Math.sin(g.time*6),glow=(n,v)=>{if(mat[n])mat[n].emissiveIntensity=v}
+   glow('Lamp_mikrofon',g.time<(g.micUntil??-1)?3.2:.12)
    glow('Lamp_uks',g.doors==='closed'?g.atStop?.5+2.5*pulse:.25:g.board<=0?.5+2.5*pulse:2.4);glow('Lamp_sarv',b.live?2.4:b.v<.1&&(b.poles==='off'||b.poles==='down'&&b.underWire)?.5+2.5*pulse:.2);glow('Lamp_koja',g.wiper?1.2+g.wiper*.7:g.weather.wet+g.weather.snow>.3?.4+2*pulse:.2);glow('Lamp_kaik',b.way<0?1+1.6*pulse:.15);glow('Klahvid',g.weather.wet>.2||g.weather.snow?.75:.42)
    if(mode===0&&g.time-shown>.1||g.time<shown){shown=g.time;paint(g)}
   }}

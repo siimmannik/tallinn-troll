@@ -141,10 +141,22 @@ def build(obj,mat,M,root,DOORS):
     EZ=max(zz);print('HADASTOPP vahe mm',round((max(zz)-min(zz))*1000,1))
     q.box((2*hs,2*hs,.022),(EX,EY,EZ-.006),klots);q.box((2*hs-.008,2*hs-.008,.003),(EX,EY,EZ+.0062),kollane);q.cyl(.021,.008,(EX,EY,EZ+.010),klots,seg=32);q.cyl(.0135,.014,(EX,EY,EZ+.018),teras,seg=24);q.cyl(.0215,.008,(EX,EY,EZ+.026),M['punane'],seg=36);q.ball(.0215,(EX,EY,EZ+.0300),M['punane'],(1,1,.40),28,12)
     for i,j in((-1,-1),(-1,1),(1,-1),(1,1)):q.cyl(.0020,.002,(EX+i*.025,EY+j*.025,EZ+.0082),ring,seg=10)
-    # painduva varrega mikrofon
-    g=[(.655,-1.00,1.183),(.655,-1.00,1.27),(.690,-.985,1.345),(.785,-.955,1.395),(.85,-.935,1.405)]
-    for a,b in zip(g,g[1:]):q.tube(a,b,.0055,klots,10)
-    q.cyl(.02,.02,g[0],klots,seg=18);q.ball(.016,(.866,-.930,1.402),plast,(1.5,1,1),14,9)
+    # hanekaelamikrofon nagu trammis: kruvidega plaat, jalg, soonikkael, vahtkate ja tuluke. Mängus saab seda vajutada.
+    mik=MB();mikx,miky=.655,-1.0;mz=pind(mikx,miky) or 1.185;vaht=mat('Vahtkate',(.012,.012,.013),.95);tuli=mat('Lamp_mikrofon',(.05,.95,.35),.35,0,.12)
+    mik.box((.066,.066,.008),(mikx,miky,mz+.002),klots)
+    for a in(-1,1):
+        for b in(-1,1):mik.cyl(.0032,.003,(mikx+a*.025,miky+b*.025,mz+.007),ring,seg=12)
+    mik.cyl(.0175,.016,(mikx,miky,mz+.012),plast,seg=28);mik.cyl(.0165,.004,(mikx,miky,mz+.021),tuli,seg=28);mik.cyl(.0155,.014,(mikx,miky,mz+.029),plast,seg=28,r2=.0085)
+    kaelus=[(mikx,miky,mz+.034),(mikx+.002,miky+.002,mz+.10),(mikx+.020,miky+.010,mz+.165),(mikx+.075,miky+.030,mz+.212),(mikx+.150,miky+.052,mz+.214)];pts=[]
+    for s in range(len(kaelus)-1):
+        p0,p1,p2,p3=(Vector(kaelus[max(0,min(len(kaelus)-1,s+d))]) for d in(-1,0,1,2))
+        for q_ in range(14):
+            h_=q_/14;pts.append(.5*((2*p1)+(p2-p0)*h_+(2*p0-5*p1+4*p2-p3)*h_*h_+(3*p1-p0-3*p2+p3)*h_**3))
+    pts.append(Vector(kaelus[-1]))
+    for s,(a,b) in enumerate(zip(pts,pts[1:])):mik.tube(a,b,.0062 if s%2 else .0049,klots if s%2 else ring,12)
+    e=pts[-1];d=(pts[-1]-pts[-2]).normalized();r_=d.to_track_quat('Z','Y').to_euler()
+    mik.cyl(.0105,.012,e+d*.004,ring,seg=24,rot=r_);mik.ball(.0185,e+d*.030,vaht,(1,1,1.45),22,14,rot=r_)
+    obj(mik,'Vajuta_mikrofon',parent=root)
     # topsihoidja ja kohvitops
     cx,cy=.70,.655;q.cyl(.048,.05,(cx,cy,1.20),klots,seg=26);q.cyl(.034,.11,(cx,cy,1.245),tass,seg=26,r2=.042);q.cyl(.044,.010,(cx,cy,1.302),klots,seg=26);q.cyl(.0395,.045,(cx,cy,1.245),sinine,seg=26,r2=.0415)
     # piletiarvuti: ekraan jalal
