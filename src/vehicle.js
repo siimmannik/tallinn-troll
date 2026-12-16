@@ -7,6 +7,7 @@ import {wire,main,wireOffset} from './road.js'
 import {roughness} from './shift.js'
 import {actor,seated} from './cast.js'
 import {human} from './actors.js'
+import {grip} from './grip.js'
 // The monitor beside the driver. With the doors open it shows all three doorways, in
 // reverse gear the road behind, and otherwise the kerb side.
 function screenOf(mesh){
@@ -44,7 +45,7 @@ function screenOf(mesh){
   }}
 }
 export async function vehicle(scene){
- const gltf=await loadModel('troll/troll.glb?v=13'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
+ const gltf=await loadModel('troll/troll.glb?v=14'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
  const body=new T.Group();body.add(model);scene.add(body)
  model.traverse(o=>{if(o.isMesh){o.receiveShadow=true;const g=/Klaas/.test(o.material.name);o.castShadow=!g;mat[o.material.name]=o.material;if(g){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.renderOrder=2}}})
  const screen=(name,w,h)=>{const t=canvas(w,h,()=>{});t.flipY=false;const m=mat[name];if(m){m.map=t;m.color.set(0);m.emissive.set(0xffffff);m.emissiveMap=t;m.emissiveIntensity=.9;m.needsUpdate=true}return {t,c:t.image.getContext('2d'),w,h}}
@@ -59,7 +60,7 @@ export async function vehicle(scene){
  const buttons=['uks','sarv','koja','signaal','kaik'].map(n=>get('Vajuta_'+n)).filter(Boolean),tree=get('Lohnakuusk')
  const swing={x:0,vx:0,y:0,vy:0}
  const booms=[['Varras_V',-1],['Varras_P',1]].map(([n,s])=>[get(n),s])
- const pilot=actor('driver');model.add(pilot.root);pilot.root.position.set(1.62,.52,.62);pilot.root.rotation.y=-Math.PI/2
+ const pilot=actor('driver');model.add(pilot.root);let hands;pilot.root.position.set(1.47,.25,.62);pilot.root.rotation.y=-Math.PI/2
  // Seated passengers.
  const seats=[];model.traverse(o=>{if(/^Koht_/.test(o.name))seats.push(o)});const riders=[],r=rand(31)
  Promise.all(['granny','sing','argue','film'].map(k=>seated(k))).then(list=>{
@@ -103,6 +104,7 @@ export async function vehicle(scene){
     o.rotation.set(0,yaw,pitch,'YZX')
    }
    pilot.root.visible=mode!==0&&pilot.ready;if(pilot.root.visible)pilot.pose(g.time,{istu:1},0,.15*Math.sin(g.time*.4)+b.steer*-.5)
+   if(pilot.root.visible){hands??=grip(pilot.root,rool,tilt);hands?.(-b.steer*8.5)}
    // Seated people swing with the push, each a little differently.
    throwX+=(b.a-throwX)*Math.min(1,dt*5);throwY+=(b.lateral-throwY)*Math.min(1,dt*5)
    const full=Math.min(people,riders.length);while(taken.size<full){let k=Math.floor(r()*riders.length);while(taken.has(k))k=(k+1)%riders.length;taken.add(k)}while(taken.size>full)taken.delete([...taken][Math.floor(r()*taken.size)])

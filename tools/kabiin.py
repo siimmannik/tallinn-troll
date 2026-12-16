@@ -239,7 +239,7 @@ def build(obj,mat,M,root,DOORS):
     for y,wd in((Yd+.13,.085),(Yd-.02,.10)):p.box((.15,wd,.016),(.66,y,CF+.075),klots,(0,-.6,0));p.box((.13,wd-.02,.006),(.668,y,CF+.088),hall,(0,-.6,0))
     obj(p,'Pedaalid',bevel=.004,parent=root)
     # ---- juhiiste küljetugede, peatoe, käetugede ja oranži vööga
-    j=MB();X=1.66
+    j=MB();X=1.50
     j.box((.50,.40,.11),(X,Yd,1.005),juhikangas,uv=.5)
     for sg in(-1,1):
         j.box((.46,.085,.135),(X,Yd+sg*.215,1.02),nahk,(sg*.22,0,0),.4);j.box((.11,.085,.60),(X+.29,Yd+sg*.215,1.38),nahk,(0,.16,sg*-.25),.4);j.box((.32,.055,.045),(X+.02,Yd+sg*.30,1.24),nahk,(0,-.06,0),.4);j.tube((X+.20,Yd+sg*.30,1.24),(X+.27,Yd+sg*.25,1.22),.016,klots,10)
