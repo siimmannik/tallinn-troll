@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {materials} from './materials.js'
+import {clearing} from './trees.js'
 import {street,surroundings,headroom} from './street.js'
 import {buildings,stretch,clearView} from './city.js'
 import {vehicle} from './vehicle.js'
@@ -324,6 +325,7 @@ function view(dt,chosen){
  }else if(mode===2){
   bus.world(-9,5.2,2.1,w);bus.world(4.5,.2,1.7,v);cam.position.copy(w.sub(v).applyAxisAngle(up,pan).add(v));bus.world(-1.2,1.5,2,w);clearView(w,cam.position);cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));cam.lookAt(v);fov=portrait?78:50
  }else{bus.world(9.2+lurch.x*.05,.1-lurch.y*.04,1.95,cam.position);bus.world(0,.15,1.55,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan);fov=portrait?86:68}
+ clearing.value=mode===1||mode===2?1:0
  if(game.crash){const k=Math.max(0,1-(game.time-game.crash.time)*1.6);cam.rotateZ(Math.sin(game.time*38)*.03*k)}
  if(!drag)pan*=Math.exp(-dt*(b.v>1?1.6:.25))
  if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}

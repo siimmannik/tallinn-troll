@@ -4,6 +4,7 @@ import {map,main,opp,stops,signals,oppSignals,wire,wireOffset,LANE,aspect,guide,
 import {flaws,oppFlaws,slabs} from './surface.js'
 import {Batch,mats,rand} from './mesh.js'
 import {plate,squares,flatTone} from './materials.js'
+import {trees} from './trees.js'
 import {list as photographed,boards,crossingSigns} from './city.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}
@@ -151,34 +152,6 @@ function houses(scene){
  })
  mats.roof.side=mats.plain.side=T.DoubleSide
  b.finish(scene,{cast:[...Object.keys(mats).filter(k=>k.startsWith('maja_')),'roof','plain']})
-}
-function trees(scene){
- // Two levels of detail: full crowns beside the street, simpler ones further away.
- const grow=(v,full)=>{
-  const q=rand(v+20),b=new Batch(),H=8+v*1.1,n=full?46:13
-  b.beam([0,0,0],[.1,H*.5,0],.19,'bark',0xffffff,full?7:4,.11)
-  if(full)for(let i=0;i<6;i++){const a=i*1.05+q();b.beam([.05,H*(.26+.04*i),0],[Math.cos(a)*1.7,H*(.5+.05*i),Math.sin(a)*1.7],.07,'bark',0xffffff,5,.025)}
-  for(let i=0;i<n;i++){
-   const a=q()*6.283,u=q()*2-1,w=Math.sqrt(1-u*u),d=(full?.62:.45)+.38*q(),x=Math.cos(a)*w*2.5*d,z=Math.sin(a)*w*2.5*d,y=H*.66+u*H*.31*d,s=(full?1.15:1.9)+q()*.75,t=q()*6.283,e=q()*1.2-.6
-   const X=[Math.cos(t)*s,e*s*.4,Math.sin(t)*s],Y=[-Math.sin(t)*e*s*.7,s,Math.cos(t)*e*s*.7],P=(i,j)=>[x+X[0]*i+Y[0]*j,y+X[1]*i+Y[1]*j,z+X[2]*i+Y[2]*j]
-   const l=.62+.3*(u+1)/2+.14*q();b.quad(P(-1,-1),P(1,-1),P(1,1),P(-1,1),'leaves',[0,0,1,1],new T.Color(.47*l,.60*l,.25*l))
-  }
-  return b.finish(new T.Group()).children
- }
- const near=[0,1,2].map(v=>grow(v,true)),far=[0,1,2].map(v=>grow(v,false)),o=new T.Object3D(),tint=new T.Color(),groups=new Map()
- city.trees.forEach(([x,y],i)=>{const p=main.project(x,y),d=Math.abs(p.off),key=[Math.floor(p.s/330),d<75?1:0,i%3].join();if(!groups.has(key))groups.set(key,[]);groups.get(key).push([x,y,i])})
- for(const [key,mine] of groups){
-  const [,close,v]=key.split(',').map(Number)
-  for(const m of (close?near:far)[v]){
-   const inst=new T.InstancedMesh(m.geometry,m.material,mine.length);inst.castShadow=!!close;inst.receiveShadow=m.material===mats.bark
-   mine.forEach(([x,y,i],k)=>{
-    const s=(i<city.omad?1.12:.8)+((x*7.3+y*3.1)%1+1)%1*.62,w=.9+((x*3.7+y*9.1)%1+1)%1*.3;o.position.set(x,0,-y);o.rotation.y=i*2.4;o.scale.set(s*w,s,s*w);o.updateMatrix();inst.setMatrixAt(k,o.matrix)
-    // May greens: from fresh yellowish birch to dark maple.
-    if(m.material===mats.leaves){const g=((x*5.1+y*1.7)%1+1)%1;inst.setColorAt(k,tint.setRGB(.82+.42*g,.86+.26*g,.8+.1*g))}
-   })
-   inst.computeBoundingSphere();inst.userData.reach=close?760:640;scene.add(inst)
-  }
- }
 }
 // Masts, span wires and the two pairs of contact wires.
 export const oppWire=s=>opp.halfAt(s)-.55-1.275-.5

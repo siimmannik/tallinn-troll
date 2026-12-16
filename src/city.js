@@ -7,6 +7,7 @@ import {main,opp,paved,city} from './road.js'
 import {Batch,canvas,rand} from './mesh.js'
 import {bytes} from './assets.js'
 import {weathered} from './weather.js'
+import {Fronts} from './fronts.js'
 export {list}
 // Photographed buildings. Each sheet of pictures covers one stretch of the street,
 // so sheets behind the trolley are simply not drawn.
@@ -24,13 +25,29 @@ export async function buildings(){
  sheets=list.counts.map((n,i)=>{const s={i,n,o,at:list.at[i],mesh:null};o+=n*10;return s})
 }
 const load=new T.TextureLoader()
+// The photographs were taken from the air and are soft from close by. Their edges are
+// brought out, and up close the wall gets a grain, a plinth and a little dirt.
+function crisp(m){
+ m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
+  {vec2 side=vec2(textureSize(map,0)),t=vMapUv*side-.5,f=fract(t),w=fwidth(vMapUv*side);float big=clamp(1.-max(w.x,w.y)*1.4,0.,1.);
+  // Between two picture points the change is made quicker the more the picture is enlarged.
+  vec2 g=mix(f,f*f*(3.-2.*f),big*.55);vec4 seen=texture2D(map,(floor(t)+.5+g)/side),soft=texture2D(map,vMapUv,2.2);
+  seen.rgb=clamp(seen.rgb+(seen.rgb-soft.rgb)*(.55+.15*big),0.,1.);
+  vec3 up=normalize(vUpward);float wall=1.-smoothstep(.35,.6,abs(up.y)),close=wall*(1.-smoothstep(14.,46.,distance(cameraPosition,vPlace)));
+  vec2 p=vec2(vPlace.x*up.z-vPlace.z*up.x,vPlace.y);float grain=texture2D(cloudy,p*.83).r*.5+texture2D(cloudy,p*3.1+.4).r*.5,stain=texture2D(cloudy,vec2(p.x*.31,p.y*.045)).r;
+  seen.rgb*=1.+close*((grain-.5)*.42+(stain-.5)*.16);
+  float foot=smoothstep(.62,.56,p.y+(grain-.5)*.03)*wall;seen.rgb=mix(seen.rgb,vec3(dot(seen.rgb,vec3(.333)))*.62+.035,foot*.7);seen.rgb*=1.-.22*wall*smoothstep(1.7,.2,p.y)*(.5+stain);
+  diffuseColor*=seen;}`)}
+ m.customProgramCacheKey=()=>'fassaad'
+ return m
+}
 async function raise(scene,renderer,s){
  const n=s.n,[x0,y0,z0]=list.origin,q=list.step,view=new Uint16Array(raw.buffer.slice(raw.byteOffset+s.o,raw.byteOffset+s.o+n*10)),pos=new Float32Array(n*3)
  const map=await load.loadAsync('majad/a'+s.i+'.webp');map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.anisotropy=8
  if(!s.wanted){map.dispose();return}
  for(let k=0;k<n;k++){pos[k*3]=x0+view[k*3]*q;pos[k*3+1]=z0+view[k*3+2]*q;pos[k*3+2]=-(y0+view[k*3+1]*q)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(view.slice(n*3),2,true));g.computeVertexNormals()
- const m=new T.Mesh(g,new T.MeshLambertMaterial({name:'linnamaja',map,side:T.DoubleSide,color:new T.Color(1.28,1.25,1.2)}));weathered(m.material,'build')
+ const m=new T.Mesh(g,crisp(new T.MeshLambertMaterial({name:'linnamaja',map,side:T.DoubleSide,color:new T.Color(1.28,1.25,1.2)})));weathered(m.material,'build')
  m.castShadow=m.receiveShadow=true;m.updateMatrixWorld();renderer.initTexture(map);scene.add(m);walls.push(m);s.mesh=m
 }
 // Resolves once everything beside the given place is standing.
@@ -51,7 +68,7 @@ export function stretch(scene,renderer,at){
  return Promise.all(near)
 }
 const hung=new Map()
-function takeDown(scene,bin){for(const o of hung.get(bin)||[]){scene.remove(o);o.geometry.dispose();if(o.material!==edge){o.material.map.dispose();o.material.dispose()}}hung.delete(bin)}
+function takeDown(scene,bin){for(const o of hung.get(bin)||[]){scene.remove(o);o.geometry.dispose();if(o.material!==edge&&!o.userData.shared){o.material.map.dispose();o.material.dispose()}}hung.delete(bin)}
 const ink=['#b3261e','#1f5f3a','#17457c','#2b2f33','#7a3b12','#0f6b78','#5b2a6e','#274018']
 // Names stand on a plain band of their own: the companies' real logos are not copied.
 function shopSigns(scene,bin){
@@ -59,11 +76,13 @@ function shopSigns(scene,bin){
  names??=city.signs.map((s,i)=>({s,i,at:main.project(s[1],s[2]).s}))
  // The photographed walls differ a little from the map, so each sign is moved onto
  // the wall it faces. A sign with no wall behind it is left out.
- const ray=new T.Raycaster(),from=new T.Vector3(),dir=new T.Vector3(),n=new T.Vector3()
+ const fronts=new Fronts(),ray=new T.Raycaster(),from=new T.Vector3(),dir=new T.Vector3(),n=new T.Vector3()
  for(const {s:[name,x,y,a,w,top],i,at} of names){
   if(at<bin||at>=bin+list.span)continue
   sign(name,x,y,a,w,top,i)
  }
+ doors()
+ const all=fronts.finish(scene);if(all)hung.get(bin).push(all)
  function sign(name,x,y,a,w,top,i){
   dir.set(-Math.cos(a),0,Math.sin(a));from.set(x,3.3,-y).addScaledVector(dir,-7);ray.set(from,dir);ray.far=15
   const hit=ray.intersectObjects(walls,false)[0];if(!hit)return
@@ -73,6 +92,23 @@ function shopSigns(scene,bin){
   for(const e of [-.5,-.25,.25,.5]){from.set(x+Math.sin(a)*w*e+n.x,3.3,-(y-Math.cos(a)*w*e)+n.z);ray.set(from,dir.copy(n).negate());ray.far=2;const b=ray.intersectObjects(walls,false)[0];if(!b||Math.abs(b.distance-1.17)>.3)return}
   const h=Math.min(.95,w/6.4),g=new T.PlaneGeometry(w,h),tex=canvas(512,Math.round(512*h/w),(c,W,H)=>{const dark=i%3!==1;c.fillStyle=dark?ink[i%ink.length]:'#f4f1e8';c.fillRect(0,0,W,H);c.fillStyle=dark?'#fff':ink[i%ink.length];c.font='700 '+Math.round(H*.66)+'px Barlow, Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(name,W/2,H*.54,W*.92)}),face=new T.MeshLambertMaterial({map:tex,emissive:0x333333,emissiveMap:tex})
   const up=Math.min(top-.6,3.55),s=new T.Mesh(g,face),b=new T.Mesh(new T.BoxGeometry(w+.06,h+.06,.14),edge);s.position.set(x,up,-y);s.rotation.y=a+Math.PI/2;b.position.copy(s.position);b.rotation.copy(s.rotation);b.translateZ(-.075);scene.add(b,s);hung.get(bin).push(b,s)
+  const out=new T.Vector3(Math.cos(a),0,-Math.sin(a)),along=new T.Vector3(-out.z,0,out.x).negate(),o=new T.Vector3(x,0,-y).addScaledVector(out,-.15);if(flat(o,along,out,w/2,1.3))fronts.shop(o,along,out,w*.97,i)
+ }
+ // Whether the wall runs straight for `half` metres both ways at height `y`.
+ function flat(o,along,out,half,y){
+  for(const e of [-1,-.5,0,.5,1]){from.copy(o).addScaledVector(along,e*half).addScaledVector(out,1.2);from.y=y;ray.set(from,dir.copy(out).negate());ray.far=1.6;const b=ray.intersectObjects(walls,false)[0];if(!b||Math.abs(b.distance-1.2)>.22)return false}
+  return true
+ }
+ // A front door every so often in the walls that face the street.
+ function doors(){
+  const r=rand(bin+7)
+  for(let s=Math.max(8,bin+6);s<Math.min(main.length-8,bin+list.span);s+=15+r()*9)for(const side of [1,-1]){
+   const [x,y]=main.at(s,side*(main.halfAt(s)+1)),h=main.heading(s);dir.set(Math.sin(h)*side,0,Math.cos(h)*side);from.set(x,4.6,-y);ray.set(from,dir);ray.far=side>0?26:38
+   const hit=ray.intersectObjects(walls,false)[0];if(!hit)continue
+   n.copy(hit.face.normal);if(n.dot(dir)>0)n.negate();if(Math.abs(n.y)>.2||n.dot(dir)>-.6)continue
+   const out=n.clone().setY(0).normalize(),along=new T.Vector3(out.z,0,-out.x),o=hit.point.clone().setY(0);if(!fronts.far(o,7)||paved(o.x+out.x*1.3,-(o.z+out.z*1.3)))continue
+   if(flat(o,along,out,1.3,1.5)&&flat(o,along,out,1.3,3.2))fronts.door(o,along,out,r()*8|0)
+  }
  }
 }
 const edge=new T.MeshLambertMaterial({color:0x3b4044})

@@ -10,6 +10,8 @@ mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustam
   (päringud `andmed/q.txt`, `q2.txt`, Overpass API; vajab shapely't ja matplotlibi).
 - `python tools/majad_lae.py 135`, `tools/majad.py` ja `tools/maapind.py` (selles järjekorras pärast
   `kaart.py`) lisavad Maa- ja Ruumiameti majad, maapinna toonid, puud ja poesildid.
+- `python tools/puuliigid.py` (pärast `maapind.py`) lisab puudele kaardi järgi liigi. Puud ise on failis `src/trees.js`,
+  vitriinid ja uksed failis `src/fronts.js`.
 - `python tools/varvid.py` ja `blender --background --python tools/troll3d.py -- troll3d`
   teevad trolli mudeli (juhikabiin on failis `tools/kabiin.py`); kopeeri `troll3d/troll.glb` kausta `public/troll`.
 

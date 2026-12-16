@@ -89,6 +89,9 @@ export function weathered(m,kind){
   }else if(kind==='track'){
    // Wheel tracks: faint wear in summer, bare wet strips through the snow.
    early='float keep=diffuseColor.a;float edge=smoothstep(.0,.16,keep);vec3 strip=mix(vec3(.085,.087,.092),vec3(.062,.060,.056),slush);float melt=max(snow*(1.-slush),slush*.92);diffuseColor.rgb=mix(diffuseColor.rgb,strip,melt);float ragged=smoothstep(.25,.75,texture2D(cloudy,vPlace.xz*.19).r);diffuseColor.a=mix(keep,smoothstep(.0,.17,keep-.03*ragged)*(.58+.28*ragged),melt);'
+  }else if(kind==='needles'){
+   // Conifers keep their needles and carry the snow.
+   early=noise+'diffuseColor.rgb*=1.-.22*wet;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.81,.86),snow*(1.-slush*.6)*(.10+.62*smoothstep(.42,.80,fine*.62+patchy*.18+vUpward.y*.22)));'
   }else if(kind==='leaves'){
    head+='uniform sampler2D twigs;\n';s.uniforms.twigs={value:twigs()}
   }
@@ -283,7 +286,7 @@ function windscreen(bus,renderer){
 }
 export function weatherSystem(scene,renderer,bus,sky,sun,hemi,carCount){
  air.cloudy.value=cloudy()
- for(const [k,n] of [...Object.keys(mats).filter(n=>n.includes('#')).map(n=>[{asphalt:'road',walk:'walk',grass:'ground'}[n.split('#')[0]],n]),['ground','farland'],['ground','kerb'],['build','roof'],['build','plain'],['leaves','leaves'],['track','wheel'],['paint','paint'],...['gutter','patchDark','patchPale','seam','crack0','crack1','crack2','crack3','cover','hole','slab'].map(n=>['decal',n]),...Object.keys(mats).filter(n=>n.startsWith('maja_')).map(n=>['build',n])])weathered(mats[n],k)
+ for(const [k,n] of [...Object.keys(mats).filter(n=>n.includes('#')).map(n=>[{asphalt:'road',walk:'walk',grass:'ground'}[n.split('#')[0]],n]),['ground','farland'],['ground','kerb'],['build','roof'],['build','plain'],...Object.keys(mats).filter(n=>/^(lehed|okkad)_/.test(n)).map(n=>[n[0]==='l'?'leaves':'needles',n]),['track','wheel'],['paint','paint'],...['gutter','patchDark','patchPale','seam','crack0','crack1','crack2','crack3','cover','hole','slab'].map(n=>['decal',n]),...Object.keys(mats).filter(n=>n.startsWith('maja_')).map(n=>['build',n])])weathered(mats[n],k)
  const water=pools(scene),bank=banks(scene),fall=falling(scene),mist=spray(scene),glow=lamps(scene,carCount),pane=windscreen(bus,renderer)
  // A low-resolution picture of the world upside down, for everything wet.
  const target=new T.WebGLRenderTarget(512,288,{type:T.HalfFloatType}),under=new T.PerspectiveCamera(),aim=new T.Vector3(),flat=[];air.mirror.value=target.texture

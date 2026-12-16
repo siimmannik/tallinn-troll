@@ -99,7 +99,6 @@ export async function materials(renderer){
  mats.shadow=new T.MeshBasicMaterial({map:canvas(128,128,c=>{const g=c.createRadialGradient(64,64,0,64,64,64);for(const [t,a] of [[0,.75],[.35,.5],[.65,.17],[1,0]])g.addColorStop(t,'rgba(12,14,22,'+a+')');c.fillStyle=g;c.fillRect(0,0,128,128)}),transparent:true,depthWrite:false})
  const r=rand(12)
  for(const [k,draw] of Object.entries(bays))L('maja_'+k,{map:canvas(256,256,c=>draw(c,r))})
- L('leaves',{side:T.DoubleSide,alphaTest:.42,map:canvas(256,256,c=>{for(let i=0;i<620;i++){const a=r()*6.283,d=Math.sqrt(r())*104,x=128+Math.cos(a)*d,y=128+Math.sin(a)*d,v=150+r()*95|0;c.fillStyle='rgb('+v+','+v+','+v+')';c.beginPath();c.ellipse(x,y,5+r()*7,3+r()*3.5,r()*6.3,0,7);c.fill()}})})
  return tex
 }
 export function plate(w,h,draw){return new T.MeshLambertMaterial({map:canvas(w,h,draw),side:T.FrontSide})}

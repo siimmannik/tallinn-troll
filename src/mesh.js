@@ -26,10 +26,10 @@ export class Batch{
    z.i.push(n+a,n+(up?b:c),n+(up?c:b))
   }
  }
- beam(a,b,r,mat,col=0xffffff,n=6,r2=r){
+ beam(a,b,r,mat,col=0xffffff,n=6,r2=r,wrap=0){
   const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A).normalize(),u=new T.Vector3(Math.abs(d.y)>.8?1:0,Math.abs(d.y)>.8?0:1,0).cross(d).normalize(),v=d.clone().cross(u)
   const P=(c,i,q)=>c.clone().addScaledVector(u,q*Math.cos(i/n*6.2832)).addScaledVector(v,q*Math.sin(i/n*6.2832)).toArray()
-  for(let i=0;i<n;i++)this.quad(P(A,i,r),P(A,i+1,r),P(B,i+1,r2),P(B,i,r2),mat,[0,0,1,1],col)
+  for(let i=0;i<n;i++)this.quad(P(A,i,r),P(A,i+1,r),P(B,i+1,r2),P(B,i,r2),mat,wrap?[i/n,0,(i+1)/n,wrap]:[0,0,1,1],col)
  }
  // A box standing on a street frame: `at` gives east, north for (forward, right).
  box(at,x0,x1,y0,y1,z0,z1,mat,col=0xffffff){
