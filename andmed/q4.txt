@@ -1,0 +1,11 @@
+[out:json][timeout:180];
+relation(id:18964844,18964845)->.r;way(r.r)->.w;
+(
+relation(around.w:420)["building"];
+relation(around.w:200)["highway"]["type"="multipolygon"];
+relation(around.w:200)["amenity"="parking"];
+relation(around.w:200)["landuse"];
+relation(around.w:200)["leisure"];
+relation(around.w:160)["natural"="water"];
+);
+out geom;

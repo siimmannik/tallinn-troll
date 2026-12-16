@@ -5,7 +5,7 @@
 import json,math,os,re
 import numpy as np
 from shapely.geometry import LineString,Polygon,Point,box,MultiPolygon
-from shapely.ops import unary_union
+from shapely.ops import unary_union,polygonize
 from shapely.strtree import STRtree
 from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -123,6 +123,11 @@ for rel,r,ax in((OUT,main,axis),(IN,opp,axis2)):
             a=offset(r,r['half']);b=offset(r,r['half']+4.2);zone.append(Polygon(np.concatenate([a[s-24:s+6],b[s-24:s+6][::-1]])).buffer(0))
             if rel==OUT:stopsAt.append([N[m['ref']]['tags']['name'],round(float(ax.project(p)),1)])
     asphalt=asphalt.difference(unary_union(zone).difference(unary_union(carriage)));paths+=zone
+# Siseõuega ja mitmest joonest koosnevad majad (nt Estonia teater) on kaardil relatsioonid.
+for e in load('osm4.json'):
+    if 'building' not in e.get('tags',{}):continue
+    lines=[LineString([(p['lon'],p['lat']) for p in m['geometry']]) for m in e['members'] if m['type']=='way' and m.get('role')!='inner' and len(m.get('geometry',[]))>1]
+    for k,p in enumerate(polygonize(unary_union(lines))):W[('r',e['id'],k)]=dict(tags=e['tags'],geometry=[dict(lon=a,lat=b) for a,b in p.exterior.coords])
 houses=[];distant=[];PW=prep(both.buffer(420))
 for i,w in W.items():
     t=w['tags']
