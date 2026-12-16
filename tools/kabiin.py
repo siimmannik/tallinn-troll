@@ -273,6 +273,11 @@ def build(obj,mat,M,root,DOORS):
     j.box((.012,.05,.62),(X+.225,Yd-.15,1.42),oranz,(.28,.16,0));j.box((.04,.06,.05),(X+.33,Yd-.23,1.74),klots)
     obj(j,'Juhiiste',bevel=.026,parent=root)
     # ---- rippuv lõhnakuusk, mida mäng kiigutab
-    a=MB();a.tube((0,0,0),(0,0,-.085),.0012,klots,5);G=mat('Kuusk',(.03,.34,.12),.8)
-    for i,(zt,wd) in enumerate(((-.085,.036),(-.107,.050),(-.130,.062))):a.face([(0,-wd/2,zt-.033),(0,wd/2,zt-.033),(0,0,zt)],G,[(0,0)]*3);a.face([(.002,wd/2,zt-.033),(.002,-wd/2,zt-.033),(.002,0,zt)],G,[(0,0)]*3)
-    a.box((.003,.012,.014),(0,0,-.170),puit);obj(a,'Lohnakuusk',(.50,-.14,2.36),parent=root)
+    from kuusk import piir
+    a=MB();G=mat('Kuusk',(1,1,1),.55,tex='kuusk');niit=mat('Kuuse_niit',(.80,.70,.42),.8);papp=mat('Kuuse_serv',(.42,.55,.36),.9)
+    KW,KH,KT=.046,.128,-.070;ring_=piir();U=[(.5+x*.46,.03+z*.94) for x,z in ring_];P=lambda s:[(s*.0011,x*KW,KT-KH+z*KH) for x,z in ring_]
+    f,b_=P(1),P(-1);a.face(list(reversed(f)),G,list(reversed(U)));a.face(b_,G,U)
+    for q in range(len(f)):n_=(q+1)%len(f);a.face([f[q],f[n_],b_[n_],b_[q]],papp,[(0,0)]*4)
+    for s in(-1,1):a.tube((0,s*.0005,0),(0,s*.0042,-.030),.0007,niit,6);a.tube((0,s*.0042,-.030),(0,s*.0006,KT+.003),.0007,niit,6)
+    a.ball(.0021,(0,0,KT+.003),niit,(1,1,1),10,6);a.tube((0,0,KT+.003),(.0018,0,KT-.007),.0007,niit,6);a.cyl(.0021,.0030,(0,0,KT-.0075),ring,'X',14)
+    obj(a,'Lohnakuusk',(.50,-.14,2.36),parent=root)

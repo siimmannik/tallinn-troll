@@ -2,7 +2,8 @@
 import * as T from 'three'
 import {map,main,opp,stops,signals,oppSignals,wire,wireOffset,LANE,aspect,guide,paved,city} from './road.js'
 import {flaws,oppFlaws,slabs} from './surface.js'
-import {Batch,mats,rand} from './mesh.js'
+import {Batch,mats,rand,canvas} from './mesh.js'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {plate,squares,flatTone} from './materials.js'
 import {trees} from './trees.js'
 import {list as photographed,boards,crossingSigns} from './city.js'
@@ -161,7 +162,8 @@ function overhead(scene){
  run(main,wire.from,wire.to,wireOffset);run(opp,4,map.wireOpp[1],oppWire)
  const mast=(path,s,arm)=>{
   const at=frame(path,s,path.halfAt(s)+.75),[x,y]=at(0,0),[u,v]=at(0,-arm)
-  b.beam([x,0,y],[x,8.4,y],.16,'plain',0xb4b5b1,10,.095);b.beam([x,0,y],[x,.35,y],.21,'plain',0x9b9b96,10)
+  b.post(x,y,[[0,.152],[8.4,.095]],'plain',0xb4b5b1);b.post(x,y,[[8.4,.095],[8.43,.07],[8.45,.0]],'plain',0x7d8182);b.post(x,y,[[0,.235],[.10,.232],[.16,.19],[.17,.165]],'plain',0x9b9b96);b.post(x,y,[[1.5,.153],[1.5,.158],[1.56,.158],[1.56,.152]],'plain',0x84898b);b.box(at,-.163,-.135,.55,.95,-.055,.055,'plain',0x9da09d)
+  for(const h of [5.92,6.06,7.06])b.post(x,y,[[h,.10],[h,.135],[h+.07,.135],[h+.07,.10]],'plain',0x5f676b)
   b.beam([x,7.1,y],[u,6.15,v],.016,'wire',0xffffff,3);b.beam([x,6.1,y],[u,5.95,v],.034,'metal',0x6a7074,5)
   const arm2=[[0,8.3],[-.12,8.85],[-.5,9.22],[-1.1,9.38],[-1.9,9.42]].map(([r,h])=>{const p=at(0,r);return [p[0],h,p[1]]});for(let i=1;i<arm2.length;i++)b.beam(arm2[i-1],arm2[i],.042,'plain',0xa9adaf,5);b.box(at,-.15,.15,9.34,9.46,-2.5,-1.8,'plain',0x5b6164)
   for(const d of [-.3,.3]){const [p,q]=at(0,-arm+.25+d);b.beam([p,5.95,q],[p,wire.height,q],.012,'wire',0xffffff,3)}
@@ -179,7 +181,7 @@ function overhead(scene){
    b.box(at,-.4,.4,0,.32,-.4,.4,'plain',0x8f8d87);for(const d of [-1.5,1.5]){const l=at(0,d);b.beam([...at(0,0).slice(0,1),H,at(0,0)[1]],[l[0],H+.28,l[1]],.026,'metal',0x565b5e,5);b.box(at,-.13,.13,H+.2,H+.32,d*1.1-.3,d*1.1+.3,'plain',0x3f4447)}
    continue
   }
-  const at=frame(path,s,path.halfAt(s)+.8),[x,y]=at(0,0),l=at(0,-1.9);b.beam([x,0,y],[x,8.4,y],.085,'metal',0x8d9498,8,.055);b.beam([x,8.3,y],[l[0],8.8,l[1]],.035,'metal',0x8d9498,5);b.box(at,-.15,.15,8.72,8.84,-2.5,-1.75,'plain',0xd7dadb)
+  const at=frame(path,s,path.halfAt(s)+.8),[x,y]=at(0,0),l=at(0,-1.9);b.post(x,y,[[0,.088],[1.15,.088],[1.22,.072],[8.4,.052]],'metal',0x8d9498);b.post(x,y,[[0,.15],[.03,.15],[.035,.09]],'metal',0x767d80);b.box(at,-.094,-.06,.5,.9,-.04,.04,'plain',0x7b8387);b.beam([x,8.3,y],[l[0],8.8,l[1]],.035,'metal',0x8d9498,5);b.box(at,-.15,.15,8.72,8.84,-2.5,-1.75,'plain',0xd7dadb)
  }
  b.finish(scene,{cast:['metal']})
 }
@@ -203,17 +205,65 @@ function signs(scene){
  })
  b.finish(scene,{cast:['plain','metal']})
 }
-function lights(scene){
- const b=new Batch(),glow={red:0xff3a28,amber:0xffb02a,green:0x2bf07c},lens=new T.CircleGeometry(.1,18),lamps=[]
- const dim=new T.MeshBasicMaterial({color:0x14181a}),on=Object.fromEntries(Object.entries(glow).map(([k,c])=>[k,new T.MeshBasicMaterial({color:c})]))
- for(const [path,list] of [[main,signals],[opp,oppSignals]])for(const l of list)for(const side of [1,-1]){
-  const o=side*(path.halfAt(l.s)+.55),at=frame(path,l.s+1.6,o),[x,y]=at(0,0);if(side<0&&paved(x,y))continue
-  b.beam([x,0,y],[x,3.5,y],.055,'metal',0x70777b,7);b.box(at,-.12,.08,2.45,3.45,-.17,.17,'plain',0x15191b)
-  const set=['red','amber','green'].map((k,i)=>{const m=new T.Mesh(lens,dim),[u,v]=at(-.13,0);m.position.set(u,3.27-.32*i,-v);m.rotation.y=path.heading(l.s)-Math.PI/2;scene.add(m);return [k,m]})
-  lamps.push({l,set})
+// ---- Traffic lights. One head and one mast are modelled once and shared by all.
+// In the model the lamps look along −X, Y is up and Z points to the right.
+const lampY=[3.30,2.98,2.66],face=-.335
+function tinted(g,hex){const c=new T.Color(hex),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)c.toArray(a,i*3);g=g.index?g.toNonIndexed():g;const m=g.attributes.position.count,b=new Float32Array(m*3);for(let i=0;i<m;i++)c.toArray(b,i*3);g.setAttribute('color',new T.BufferAttribute(b,3));return g}
+const rounded=(w,h,r)=>{const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.absarc(x+w-r,y+r,r,-Math.PI/2,0);s.lineTo(x+w,y+h-r);s.absarc(x+w-r,y+h-r,r,0,Math.PI/2);s.lineTo(x+r,y+h);s.absarc(x+r,y+h-r,r,Math.PI/2,Math.PI);s.lineTo(x,y+r);s.absarc(x+r,y+r,r,Math.PI,Math.PI*1.5);return s}
+// A flat shape pushed out between two depths along X.
+const pressed=(shape,x0,x1,y,bevel=0)=>{const g=new T.ExtrudeGeometry(shape,{depth:x1-x0-2*bevel,bevelEnabled:bevel>0,bevelSize:bevel,bevelThickness:bevel,bevelSegments:3,curveSegments:6});g.translate(0,0,x0+bevel);g.rotateY(Math.PI/2);g.translate(0,y,0);return g}
+function head(){
+ const l=[],black=0x24292c,put=(g,c)=>l.push(tinted(g,c))
+ // The board behind, with its white edge.
+ const rim=rounded(.60,1.24,.11);rim.holes.push(rounded(.545,1.185,.085));put(pressed(rounded(.585,1.225,.10),-.200,-.188,lampY[1]),0x090a0b);put(pressed(rim,-.206,-.186,lampY[1]),0xe9ebe8)
+ for(const y of lampY){
+  put(pressed(rounded(.272,.284,.055),-.320,-.125,y,.012),black)
+  put(new T.TorusGeometry(.112,.009,8,36).rotateY(Math.PI/2).translate(-.322,y,0),0x3a4044)
+  // The hood is longest at the top and open below.
+  const P=[],I=[],n=26
+  for(let i=0;i<=n;i++){const a=-.62+i/n*(Math.PI+1.24),up=Math.max(0,Math.sin(a)),len=.055+.175*up**.7;for(const r of [.119,.1225])for(const [x,f] of [[-.318,1],[-.318-len,1.05]])P.push(x,y+Math.sin(a)*r*f-(x<-.4?.010:0),Math.cos(a)*r*f)}
+  for(let i=0;i<n;i++){const k=i*4;for(const [a,b,c,d] of [[0,1,5,4],[2,6,7,3],[1,3,7,5]])I.push(k+a,k+b,k+c,k+a,k+c,k+d)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(P.length/3*2),2));put(g,0x2b3034)
  }
- b.finish(scene,{cast:['metal','plain']})
- return time=>{for(const {l,set} of lamps){const a=aspect(l,time);if(l.shown===a&&set.shown===a)continue;set.shown=a;for(const [k,m] of set)m.material=a===k||a==='redamber'&&k!=='green'?on[k]:dim}}
+ // Brackets that hold it to the mast, and a button for people on foot.
+ for(const y of [3.36,2.60]){put(new T.BoxGeometry(.13,.045,.055).translate(-.085,y,0),0x2a2f32);put(new T.CylinderGeometry(.074,.074,.05,20).translate(0,y,0),0x2a2f32);for(const z of [-.078,.078])put(new T.CylinderGeometry(.009,.009,.06,8).translate(.0,y,z),0x9aa0a3)}
+ put(pressed(rounded(.10,.185,.022),-.125,-.055,1.08,.008),0xe3a90c);put(new T.CylinderGeometry(.027,.030,.014,22).rotateZ(Math.PI/2).translate(-.131,1.055,0),0x15181a);put(new T.CylinderGeometry(.006,.006,.006,10).rotateZ(Math.PI/2).translate(-.128,1.125,0),0xd8281c)
+ return mergeGeometries(l)
+}
+function mast(){
+ const l=[],put=(g,c)=>l.push(tinted(g,c)),steel=0x8f979b
+ put(new T.CylinderGeometry(.054,.062,3.42,22).translate(0,1.83,0),steel);put(new T.CylinderGeometry(.084,.084,.95,24).translate(0,.59,0),0x858d91);put(new T.CylinderGeometry(.060,.084,.07,24).translate(0,1.10,0),0x858d91)
+ put(new T.SphereGeometry(.056,20,8,0,7,0,Math.PI/2).scale(1,.6,1).translate(0,3.54,0),0x23282b)
+ put(pressed(rounded(.085,.34,.018),.066,.089,.62,.003),0x737b7f);put(new T.CylinderGeometry(.007,.007,.006,8).rotateZ(Math.PI/2).translate(.091,.74,0),0x2a2e30)
+ put(new T.BoxGeometry(.30,.022,.30).translate(0,.125,0),0x767d80);for(const x of [-.115,.115])for(const z of [-.115,.115]){put(new T.CylinderGeometry(.015,.015,.020,6).translate(x,.146,z),0xa9afb1);put(new T.CylinderGeometry(.008,.008,.045,8).translate(x,.158,z),0x8d9396)}
+ for(let k=0;k<4;k++)put(new T.BoxGeometry(.055,.075,.009).translate(.105,.172,0).rotateY(k*Math.PI/2+Math.PI/4),0x7d8588)
+ put(new T.BoxGeometry(.46,.14,.46).translate(0,.045,0),0x9b9992)
+ return mergeGeometries(l)
+}
+// Lenses: a field of small diodes behind ribbed glass, lit or dark.
+function lensArt(hex,lit){
+ return canvas(128,128,c=>{
+  const k=new T.Color(hex),css=(f,w=0)=>'rgb('+[k.r,k.g,k.b].map(v=>Math.round(255*Math.min(1,(v**.4545)*f+w))).join()+')',g=c.createRadialGradient(58,50,4,64,64,64)
+  if(lit){g.addColorStop(0,css(1,.35));g.addColorStop(.45,css(1,.08));g.addColorStop(1,css(.72))}else{g.addColorStop(0,css(.20,.03));g.addColorStop(.7,css(.11,.015));g.addColorStop(1,css(.05))}
+  c.fillStyle=g;c.fillRect(0,0,128,128)
+  for(let y=0;y<13;y++)for(let x=0;x<13;x++){const X=4+x*10+(y%2)*5,Y=4+y*10;if(Math.hypot(X-64,Y-64)>60)continue;c.beginPath();c.arc(X,Y,3.1,0,7);c.fillStyle=lit?css(1,.42):css(.30,.035);c.fill()}
+  if(!lit){const h=c.createLinearGradient(0,8,0,60);h.addColorStop(0,'rgba(215,230,240,.34)');h.addColorStop(1,'rgba(215,230,240,0)');c.fillStyle=h;c.beginPath();c.ellipse(64,32,46,22,0,0,7);c.fill()}
+ })
+}
+function lights(scene){
+ const glow={red:0xff2a1c,amber:0xffa51e,green:0x1fe67a},keys=Object.keys(glow),posts=[],H=head(),M=mast()
+ const basic=o=>new T.MeshBasicMaterial({toneMapped:false,...o}),dim=Object.fromEntries(keys.map(k=>[k,basic({map:lensArt(glow[k],false)})])),on=Object.fromEntries(keys.map(k=>[k,basic({map:lensArt(glow[k],true)})]))
+ const lens=new T.CircleGeometry(.108,32);{const p=lens.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,.016*(1-(p.getX(i)**2+p.getY(i)**2)/.108**2))}
+ const soft=canvas(64,64,c=>{const g=c.createRadialGradient(32,32,3,32,32,32);g.addColorStop(0,'rgba(255,255,255,.62)');g.addColorStop(.3,'rgba(255,255,255,.20)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,64,64)})
+ const halo=Object.fromEntries(keys.map(k=>[k,basic({map:soft,color:glow[k],transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false})])),veil=new T.PlaneGeometry(.62,.62)
+ for(const [path,list] of [[main,signals],[opp,oppSignals]])for(const l of list)for(const side of [1,-1]){
+  const o=side*(path.halfAt(l.s)+.62),at=frame(path,l.s+1.6,o),[x,y]=at(0,0);if(side<0&&paved(x,y))continue
+  const turn=path.heading(l.s),ball=new T.Sphere(new T.Vector3(x,2,-y),3),add=(g,m,f,up)=>{const q=new T.Mesh(g,m),[u,v]=at(f,0);q.position.set(u,up,-v);q.userData.ball=ball;scene.add(q);return q}
+  for(const [g,m] of [[H,mats.plain],[M,mats.metal]]){const q=add(g,m,0,0);q.rotation.y=turn;q.castShadow=q.receiveShadow=true}
+  const set=keys.map((k,i)=>{const m=add(lens,dim[k],face,lampY[i]);m.rotation.y=turn-Math.PI/2;return [k,m]}),shine=add(veil,halo.red,face-.16,lampY[0]);shine.rotation.y=turn-Math.PI/2
+  posts.push({l,set,shine})
+ }
+ return time=>{for(const {l,set,shine} of posts){const a=aspect(l,time);if(set.shown===a)continue;set.shown=a;for(const [k,m] of set)m.material=a===k||a==='redamber'&&k!=='green'?on[k]:dim[k];const k=a==='redamber'?'red':a;shine.material=halo[k];shine.position.y=lampY[keys.indexOf(k)]}}
 }
 // The railway crosses Paldiski maantee on low concrete bridges.
 function bridges(scene){

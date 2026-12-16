@@ -31,6 +31,13 @@ export class Batch{
   const P=(c,i,q)=>c.clone().addScaledVector(u,q*Math.cos(i/n*6.2832)).addScaledVector(v,q*Math.sin(i/n*6.2832)).toArray()
   for(let i=0;i<n;i++)this.quad(P(A,i,r),P(A,i+1,r),P(B,i+1,r2),P(B,i,r2),mat,wrap?[i/n,0,(i+1)/n,wrap]:[0,0,1,1],col)
  }
+ // A round upright post through rings of [height, radius]; neighbouring faces share their
+ // corners, so it looks smooth.
+ post(x,y,rings,mat,col=0xffffff,n=16){
+  const z=this.part(mat,x,y),k=new T.Color(col),at=z.p.length/3
+  for(const [h,r] of rings)for(let i=0;i<=n;i++){const a=i/n*Math.PI*2;z.p.push(x+Math.cos(a)*r,h,-(y+Math.sin(a)*r));z.uv.push(i/n,h);z.c.push(k.r,k.g,k.b)}
+  for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++){const a=at+j*(n+1)+i,b=a+n+1;z.i.push(a,a+1,b+1,a,b+1,b)}
+ }
  // A box standing on a street frame: `at` gives east, north for (forward, right).
  box(at,x0,x1,y0,y1,z0,z1,mat,col=0xffffff){
   const P=(x,y,z)=>{const [e,n]=at(x,z);return [e,y,n]}

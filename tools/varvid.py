@@ -121,9 +121,42 @@ def phone():
     im.save(os.path.join(OUT,'telefon.png'))
 phone()
 
+# Lõhnakuusk: trükitud papp okkaridade, heledate oksaservade ja tüvel oleva kirjaga
+def freshener():
+    import random,math
+    from kuusk import piir,KORRUSED,LADV
+    W,H=768,1280;S=2;q=lambda x,z:((.5+x*.46)*W*S,(1-(.03+z*.94))*H*S);R=random.Random(4)
+    im=Image.new('RGB',(W*S,H*S),(9,58,34));d=ImageDraw.Draw(im)
+    for y in range(H*S):
+        k=y/(H*S);d.line([(0,y),(W*S,y)],fill=(int(16-8*k),int(112-52*k),int(58-24*k)))
+    top=LADV
+    tiers=[]
+    for w,z,iw,iz in KORRUSED:tiers.append((top,w,z,iw,iz));top=(iw,iz)
+    # okkad: iga korrus alt üles, et ülemine kataks alumise
+    for (tx,tz),w,z,iw,iz in reversed(tiers):
+        for row in range(9,-1,-1):
+            f=row/9;zz=tz+(z-tz)*f;half=tx+(w-tx)*f**1.35
+            n=int(10+half*46)
+            for c in range(n+1):
+                x=-half+2*half*c/n;g=1-f*.45;l=.030+.016*R.random();a=x/max(half,.01)*.55
+                col=(int((26+34*g)*(.8+.4*R.random())),int((118+62*g)*(.85+.25*R.random())),int((62+28*g)*(.8+.3*R.random())))
+                z0=zz-.018*abs(x/max(half,.01));d.line([q(x,z0+.012),q(x+math.sin(a)*l*1.3,z0-l*math.cos(a))],fill=col,width=5*S)
+        # valgus korruse alumisel serval
+        pts=[q(-w+2*w*c/40,z-.004+(iz-z)*(1-abs(-1+2*c/40))**.8*.9) for c in range(41)];d.line(pts,fill=(170,222,150),width=4*S,joint='curve')
+    d.rectangle([*q(-.17,.135),*q(.17,0)],fill=(122,78,44))
+    for c in range(9):x=-.16+c*.04;d.line([q(x,.135),q(x+.006,0)],fill=(92,56,30),width=3*S)
+    # silt
+    f=lambda s:ImageFont.truetype('C:/Windows/Fonts/ariblk.ttf',s*S)
+    x,y=q(0,.265);d.rounded_rectangle([x-170*S,y-46*S,x+170*S,y+46*S],30*S,fill=(250,247,232),outline=(196,160,74),width=6*S);d.text((x,y),'METSA LÕHN',font=f(42),fill=(14,92,50),anchor='mm')
+    x,y=q(0,.075);d.text((x,y),'81',font=f(58),fill=(250,240,214),anchor='mm')
+    for _ in range(26):
+        z=R.uniform(.2,.9);x=R.uniform(-.55,.55)*(1-z);a,b=q(x,z);r=R.choice((3,4,5))*S;d.ellipse([a-r,b-r,a+r,b+r],fill=(232,244,226))
+    o=[q(*p) for p in piir()];d.line(o+[o[0]],fill=(206,232,178),width=11*S,joint='curve')
+    im.resize((W//2,H//2),Image.LANCZOS).save(os.path.join(OUT,'kuusk.png'))
 def seat():
     im=Image.new('RGB',(512,512),(18,30,74));p=ImageDraw.Draw(im)
     for i in range(2600):
         x,y=random.random()*512,random.random()*512;c=random.choice(((46,84,170),(70,120,200),(28,48,110),(28,48,110),(190,70,60),(200,170,80)));l=2+random.random()*3;p.line([(x,y),(x+random.uniform(-l,l),y+random.uniform(-l,l))],fill=c,width=2)
     im.filter(ImageFilter.GaussianBlur(.5)).save(os.path.join(OUT,'juhikangas.png'))
 seat()
+freshener()
