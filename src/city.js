@@ -2,13 +2,17 @@
 // advertising columns and crossing signs, all at their mapped places.
 import * as T from 'three'
 import {gunzipSync} from 'three/addons/libs/fflate.module.js'
-import list from '../public/majad/majad.json' with {type:'json'}
-import {main,opp,paved,city,refAt,refOf,outward} from './road.js'
+import list81 from '../public/majad/majad.json' with {type:'json'}
+import list84 from '../public/majad84/majad.json' with {type:'json'}
+import list83 from '../public/majad83/majad.json' with {type:'json'}
+import list72 from '../public/majad72/majad.json' with {type:'json'}
+import {main,opp,paved,city,refAt,refOf,outward,town} from './road.js'
 import {Batch,canvas,rand} from './mesh.js'
-import {bytes} from './assets.js'
+import {bytes,picture} from './assets.js'
 import {weathered} from './weather.js'
 import {Fronts} from './fronts.js'
-export {list}
+export const list={84:list84,83:list83,72:list72}[town]||list81
+const folder='majad'+town+'/'
 // Photographed buildings. Each sheet of pictures covers one stretch of the street,
 // so sheets behind the trolley are simply not drawn.
 // How far a camera can be from a point before a wall gets in between.
@@ -21,8 +25,12 @@ export const walls=[]
 // Sheets are fetched some way ahead of the trolley and let go behind it.
 let raw,sheets=[],names
 export async function buildings(){
- raw=gunzipSync(new Uint8Array(await bytes('majad/majad.bin')));let o=0
+ raw=gunzipSync(new Uint8Array(await bytes(folder+'majad.bin')));let o=0
  sheets=list.counts.map((n,i)=>{const s={i,n,o,at:list.at[i],mesh:null};o+=n*10;return s})
+ // The ground each sheet covers: where the line turns back on itself, houses of a much
+ // earlier stretch can stand right beside it.
+ const [x0,y0]=list.origin,q=list.step
+ for(const s of sheets){const v=new Uint16Array(raw.buffer.slice(raw.byteOffset+s.o,raw.byteOffset+s.o+s.n*6)),b=s.box=[1e9,1e9,-1e9,-1e9];for(let k=0;k<v.length;k+=3){const x=x0+v[k]*q,y=y0+v[k+1]*q;b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],y)}}
 }
 const load=new T.TextureLoader()
 // The photographs were taken from the air and are soft from close by. Their edges are
@@ -43,7 +51,7 @@ function crisp(m){
 }
 async function raise(scene,renderer,s){
  const n=s.n,[x0,y0,z0]=list.origin,q=list.step,view=new Uint16Array(raw.buffer.slice(raw.byteOffset+s.o,raw.byteOffset+s.o+n*10)),pos=new Float32Array(n*3)
- const map=await load.loadAsync('majad/a'+s.i+'.webp');map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.anisotropy=8
+ const map=await (PACKED&&town?picture(load,folder+'p'+(s.i>>3),'a'+s.i):load.loadAsync(folder+'a'+s.i+'.webp'));map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.anisotropy=8
  if(!s.wanted){map.dispose();return}
  for(let k=0;k<n;k++){pos[k*3]=x0+view[k*3]*q;pos[k*3+1]=z0+view[k*3+2]*q;pos[k*3+2]=-(y0+view[k*3+1]*q)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(view.slice(n*3),2,true));g.computeVertexNormals()
@@ -52,12 +60,12 @@ async function raise(scene,renderer,s){
 }
 // Resolves once everything beside the given place is standing.
 export function stretch(scene,renderer,place){
- const at=refAt(place)
+ const at=refAt(place),[px,py]=main.at(place)
  const near=[],span=list.span
  for(const s of sheets){
-  const on=s.at-at,past=at-(s.at+span),ahead=outward?on:past,behind=outward?past:on,want=ahead<620&&behind<330
+  const on=s.at-at,past=at-(s.at+span),ahead=outward?on:past,behind=outward?past:on,aside=Math.hypot(Math.max(s.box[0]-px,0,px-s.box[2]),Math.max(s.box[1]-py,0,py-s.box[3])),want=ahead<620&&behind<330||aside<110
   if(want&&!s.wanted){s.wanted=true;s.ready=raise(scene,renderer,s).catch(e=>{console.error(e);s.wanted=false})}
-  else if(!want&&s.wanted&&(ahead>900||behind>520)){
+  else if(!want&&s.wanted&&(ahead>900||behind>520)&&aside>240){
    s.wanted=false;const m=s.mesh;s.mesh=null
    if(m){scene.remove(m);m.geometry.dispose();m.material.map.dispose();m.material.dispose();walls.splice(walls.indexOf(m),1)}
    takeDown(scene,s.at)

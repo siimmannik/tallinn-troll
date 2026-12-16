@@ -1,6 +1,6 @@
 // Other traffic on both carriageways. Each car follows the one ahead in its lane,
 // the signals and the trolley, using the intelligent driver model.
-import {main,opp,outward,signals,oppSignals,aspect,guide,LANE,clamp} from './road.js'
+import {main,opp,outward,signals,oppSignals,aspect,guide,clamp} from './road.js'
 // The last of the opposite carriageway is the same road as the start of ours.
 // Cars coming the other way leave before the turning loop at Mustamäe, where the trolley stands
 // at the start of a run back; they also move to the kerb lane in good time.
@@ -42,7 +42,7 @@ export class Traffic{
   Object.assign(c,{s,away:false,v:7,drift:0,k:this.rnd()<.45?0:Math.max(0,Math.min(1,c.path.laneCount(s)-1))})
  }
  pose(c){
-  const off=c.path.lane(c.s,0)-LANE*(c.k+c.drift)
+  const off=c.path.drive(c.s,c.k+c.drift)
   return {at:c.path.at(c.s-c.length/2,off),h:c.path.heading(c.s-c.length/2)}
  }
  step(dt,time,bus){
@@ -50,7 +50,7 @@ export class Traffic{
   for(const c of this.cars){
    this.recycle(c,bus);if(c.away)continue
    const limit=!outward&&c.path===opp&&c.s>edge-320?0:Math.max(0,c.path.laneCount(c.s)-1)
-   if(c.k>limit&&c.drift===0){c.k=limit;c.drift=1}
+   if(c.k>limit&&c.drift===0){c.drift=c.k-limit;c.k=limit}
    c.drift*=Math.exp(-dt*1.1);if(Math.abs(c.drift)<.01)c.drift=0
    let gap=Infinity,lead=0
    const see=(s,v)=>{const d=s-c.s;if(d>-1.5&&d<gap){gap=d;lead=v}}
@@ -67,15 +67,17 @@ export class Traffic{
     const tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35,ends=main.laneCount(c.s+28)-1<c.k
     if((tight||ends)&&c.s<bus.s+3&&c.s>tail-14){if(c.s>tail-1)see(c.s+.3,Math.max(0,bus.pace-3.5));else see(tail,bus.pace)}
     if(!clear&&c.s>tail&&c.s-c.length<bus.s){
-     const off=c.path.lane(c.s,0)-LANE*(c.k+c.drift),
+     const off=c.path.drive(c.s,c.k+c.drift),
       // Where its lane is about to lead it counts too.
-      soon=guide(bus.s+45)-guide(bus.s)+bus.off,next=c.path.lane(c.s+45,0)-LANE*(c.k+c.drift),side=Math.min(Math.abs(bus.off-off),Math.abs(bus.tail.off-off),Math.abs(soon-next))
+      soon=guide(bus.s+45)-guide(bus.s)+bus.off,next=c.path.drive(c.s+45,c.k+c.drift),side=Math.min(Math.abs(bus.off-off),Math.abs(bus.tail.off-off),Math.abs(soon-next))
      if(side<2.75){if(c.s<bus.s+2.6)see(c.s+.3,Math.max(0,bus.pace-3));else gap=Infinity}
     }
    }
    if(c.path===main&&bus.s>c.s-2&&tail>c.s-c.length){
-    const off=c.path.lane(c.s,0)-LANE*c.k
-    if(Math.min(Math.abs(bus.off-off),Math.abs(bus.tail.off-off))<2.3){
+    const off=c.path.drive(c.s,c.k)
+    // Where the street widens its lane may lead into the trolley only a little later.
+    const then=c.path.drive(c.s+9,c.k)
+    if(Math.min(Math.abs(bus.off-off),Math.abs(bus.tail.off-off),Math.abs(bus.tail.off-then))<2.55){
      see(tail,bus.pace)
      // Pull out around a trolley standing at a stop when the next lane is free.
      if(bus.pace<2&&tail-c.s<34&&tail-c.s>6&&c.k<limit&&!this.cars.some(o=>o!==c&&o.path===main&&o.k===c.k+1&&Math.abs(o.s-c.s)<14)){c.k++;c.drift=-1}
@@ -103,7 +105,7 @@ export class Traffic{
   const cos=Math.cos(bus.h),sin=Math.sin(bus.h)
   for(let d=0;d<34;d+=1.5){
    const s=c.s+d;if(s>endOf(c.path)-2)break
-   const [x,y]=c.path.at(s,c.path.lane(s,0)-LANE*(c.k+c.drift)),dx=x-mx,dy=y-my,h=c.path.heading(s),side=.9+.35*Math.abs(Math.cos(h-bus.h))
+   const [x,y]=c.path.at(s,c.path.drive(s,c.k+c.drift)),dx=x-mx,dy=y-my,h=c.path.heading(s),side=.9+.35*Math.abs(Math.cos(h-bus.h))
    if(Math.abs(dx*cos+dy*sin)<6+side&&Math.abs(dx*sin-dy*cos)<1.275+side)return Math.max(0,d-1)
   }
   return null

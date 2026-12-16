@@ -74,9 +74,9 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;
 #list li.past::after{box-shadow:inset 0 0 0 3px #8298a5}
 #list li.now{font-weight:750}
 #list li.now::after{background:var(--warn);box-shadow:0 0 0 3px #fff3}
-#lines{display:flex;gap:8px;margin:14px 0 4px}
-#lines button{flex:1;display:flex;gap:11px;align-items:center;text-align:left;background:#ffffff14;border-radius:10px;padding:9px 12px;min-height:54px;line-height:1.2;font-weight:600;font-size:14.5px}
-#lines button b{font:800 26px/1 Barlow;background:#ffffff26;border-radius:6px;padding:6px 8px}
+#lines{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:12px 0 4px}
+#lines button{display:flex;gap:11px;align-items:center;text-align:left;background:#ffffff14;border-radius:10px;padding:6px 10px;min-height:46px;line-height:1.2;font-weight:600;font-size:14px}
+#lines button b{font:800 23px/1 Barlow;background:#ffffff26;border-radius:6px;padding:6px 8px}
 #lines button:hover{background:#ffffff26}
 #lines button[aria-pressed=true]{background:#1b7fce40;box-shadow:inset 0 0 0 2px var(--blue)}
 #lines button[aria-pressed=true] b{background:var(--blue)}
@@ -84,7 +84,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;
 #turn{margin-left:auto;background:#ffffff1f;border-radius:8px;padding:8px 13px;font-size:14px;white-space:nowrap}
 #turn:hover{background:#ffffff33}
 #plan{display:none}
-@media(min-width:1000px) and (min-height:560px){.menu #plan{display:block;position:absolute;right:clamp(20px,4vw,70px);top:50%;transform:translateY(-50%);width:min(46vw,640px);height:min(64vh,500px);background:#0d1a22ed;border-radius:16px;cursor:pointer}}
+@media(min-width:1000px) and (min-height:560px){.menu #plan{display:block;position:absolute;right:clamp(20px,4vw,70px);top:50%;transform:translateY(-50%);width:min(46vw,640px);height:min(76vh,600px);background:#0d1a22ed;border-radius:16px;cursor:pointer}}
 #mic{left:50%;top:22%;transform:translateX(-50%);z-index:3;width:min(540px,92vw);padding:14px 16px;background:#0d1a22ed;border-radius:12px}
 #mic>b{display:block;font-size:15px;margin-bottom:10px}
 #mic div{display:grid;grid-template-columns:1fr 1fr;gap:8px}

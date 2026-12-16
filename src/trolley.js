@@ -1,6 +1,6 @@
 // The trolleybus itself: a single-track model driven from the rear axle, with the
 // current collectors, the battery and the driver's steering aid.
-import {main,guide,wire,wireOffset,clamp} from './road.js'
+import {main,guide,wire,wireOffset,shared,clamp} from './road.js'
 export const size={length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3}
 // Whether a point of the street is inside the trolley. People there are not drawn, so that
 // nobody walks through the saloon when it is driven over the pavement or a crossing.
@@ -97,7 +97,7 @@ export class Trolley{
   }else if(this.assist){
    // `aim` is the sideways distance from the lane the trolley should be in, so
    // the aid follows the lane by itself where the street widens or narrows.
-   const here=guide(this.s),lo=-main.halfAt(this.s)+1.9-here,hi=main.halfAt(this.s)-size.width/2-.06-here
+   const here=guide(this.s),lo=Math.min(0,-main.halfAt(this.s)+1.9-here),hi=Math.max(0,main.halfAt(this.s)-size.width/2-.10-here)
    // Turning the wheel steers the trolley directly. Let go, and the aid straightens
    // it out along the street wherever it is, without looking for a lane.
    const off=this.off-here,drift=this.v*Math.sin(wrap(main.heading(this.s)-this.h))
@@ -127,7 +127,7 @@ export class Trolley{
   this.locate()
   // Over the kerb, outside junctions where there is none.
   const open=main.cross[clamp(Math.round(this.s-3),0,main.length)]
-  const over=!open&&(this.gap<-.06||this.off-size.width/2<-main.halfAt(this.s)-.06)
+  const over=!open&&(this.gap<-.06||this.off-size.width/2<-main.halfAt(this.s)-(shared(this.s)?1.6:.06))
   const back=this.way<0&&!main.cross[clamp(Math.round(this.s-size.length+2),0,main.length)]&&this.tailGap<-.06
   if((over||back)&&!this.curb&&this.v>.5){events.push('curb');this.v*=.82}
   this.curb=over||back

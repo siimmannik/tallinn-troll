@@ -1,6 +1,7 @@
 # Pakib Maa- ja Ruumiameti tekstuuriga hooned mängu jaoks: python tools/majad.py
 # Enne: python tools/majad_lae.py. Tulemus: public/majad/*.webp ja majad.bin, lisaks kattuvad OSM-i majad.
-import json,os,math,gzip,struct,glob
+import json,os,math,gzip,struct,glob,sys
+NO=sys.argv[1] if len(sys.argv)>1 else '81';LAST='' if NO=='81' else NO # python tools/majad.py 84
 import numpy as np
 from PIL import Image
 from pyproj import Transformer
@@ -8,16 +9,16 @@ from shapely.geometry import LineString,MultiLineString,MultiPoint,Point,Polygon
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 Image.MAX_IMAGE_PIXELS=None
-ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));SRC=os.path.join(ROOT,'andmed','majad');OUT=os.path.join(ROOT,'public','majad')
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));SRC=os.path.join(ROOT,'andmed','majad');OUT=os.path.join(ROOT,'public','majad'+LAST)
 os.makedirs(OUT,exist_ok=True)
 for f in glob.glob(OUT+'/*'):os.remove(f)
-K=json.load(open(os.path.join(ROOT,'public','kaart.json'),encoding='utf8'))
-K.update(json.load(open(os.path.join(ROOT,'public','linn.json'),encoding='utf8')))
+K=json.load(open(os.path.join(ROOT,'public','kaart%s.json'%LAST),encoding='utf8'))
+K.update(json.load(open(os.path.join(ROOT,'public','linn%s.json'%LAST),encoding='utf8')))
 # Pildid jagatakse lehtedeks liini 81 telje järgi; teised liinid leiavad lehed samuti selle kaudu.
-axes={k:LineString(list(zip(p['x'],p['y']))) for k,p in K['paths'].items()};axis=axes['81v'];both=MultiLineString([a.simplify(.3) for a in axes.values()])
+axes={k:LineString(list(zip(p['x'],p['y']))) for k,p in K['paths'].items()};axis=axes[NO+'v'];both=MultiLineString([a.simplify(.3) for a in axes.values()])
 road=unary_union([LineString(list(zip(p['x'],p['y']))[::4]).buffer(sum(p['half'])/len(p['half'])) for p in K['paths'].values()])
 back=Transformer.from_crs(3301,4326,always_xy=True)
-leaves=json.load(open(os.path.join(SRC,'lehed2.json')))
+leaves=json.load(open(os.path.join(SRC,'lehed2%s.json'%(LAST and '_'+LAST))))
 feats=[]
 for n in leaves:
     m=n['mesh'];g=open(os.path.join(SRC,'g2_%d.bin'%m['geometry']['resource']),'rb').read()
@@ -128,7 +129,7 @@ for c in charts:bins.setdefault(int(c['s']//span),[]).append(c)
 where=[]
 for b in sorted(bins):
     done=pack(bins[b]);sheets+=done;where+=[round(b*span)]*len(done)
-buf=bytearray();meta=[];X0,Y0=-4200.,-4200.;Q=.11
+buf=bytearray();meta=[];X0,Y0=(-4200.,-4200.) if NO=='81' else tuple(min(c['t'][...,i].min() for c in charts)-5 for i in(0,1));Q=.11 if NO=='81' else max(.11,math.ceil(max(c['t'][...,i].max()-o for c in charts for i,o in((0,X0),(1,Y0)))/65500*1000)/1000)
 for i,pg in enumerate(sheets):
     h=min(S,2**math.ceil(math.log2(max(64,pg['y']))));pg['im'].crop((0,0,S,h)).save(os.path.join(OUT,'a%d.webp'%i),quality=74,method=6)
     P=[];U=[]
@@ -144,5 +145,5 @@ def covered(p):
     return sum(hull[j].intersection(p).area for j in tree.query(p))>.3*p.area
 fill=[i for i,h in enumerate(K['houses']) if not covered(Polygon(np.array(h['p']).reshape(-1,2)).buffer(0))]
 far=[i for i,h in enumerate(K['distant']) if not covered(Polygon(np.array(h[:-1]).reshape(-1,2)).buffer(0))]
-json.dump(dict(origin=[X0,Y0,-1],step=Q,counts=meta,at=where,span=span,fill=fill,far=far),open(os.path.join(OUT,'majad.json'),'w'),separators=(',',':'))
+json.dump(dict(origin=[round(float(X0),3),round(float(Y0),3),-1],step=Q,counts=meta,at=where,span=span,fill=fill,far=far),open(os.path.join(OUT,'majad.json'),'w'),separators=(',',':'))
 print('lehti',len(sheets),'tippe',sum(meta),'MB',sum(os.path.getsize(f) for f in glob.glob(OUT+'/*'))/1e6,'OSM-ist',len(fill),len(far))

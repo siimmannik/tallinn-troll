@@ -1,0 +1,53 @@
+# Lõikab liinide ümbruse OpenStreetMapi Eesti väljavõttest (https://download.geofabrik.de/europe/estonia.html):
+# python tools/osm_lae.py estonia-latest.osm.pbf 84 83 72
+# Tulemus andmed/osm<liin>a.json (teekond), b (tänavad, majad, puud), c (poed), d (mitmeosalised majad).
+import osmium,json,os,sys
+from shapely.geometry import LineString,Point
+from shapely.ops import unary_union
+from shapely.prepared import prep
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PBF=sys.argv[1]
+REL={'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
+ids={i for n in want for i in REL[n]};X0,Y0,X1,Y1=24.55,59.37,24.86,59.50
+PLACE={'fuel','restaurant','cafe','fast_food','pharmacy','bank','bar','school','kindergarten','theatre','cinema','library'}
+routes={};multi={}
+for o in osmium.FileProcessor(PBF,osmium.osm.RELATION):
+    t=dict(o.tags);mem=[dict(type={'n':'node','w':'way','r':'relation'}[m.type],ref=m.ref,role=m.role) for m in o.members] if o.id in ids or 'building' in t or t.get('natural')=='water' else None
+    if o.id in ids:routes[o.id]=dict(type='relation',id=o.id,tags=t,members=mem)
+    elif mem:multi[o.id]=dict(type='relation',id=o.id,tags=t,members=mem)
+need={m['ref'] for r in list(routes.values())+list(multi.values()) for m in r['members'] if m['type']=='way'};halts={m['ref'] for r in routes.values() for m in r['members'] if m['type']=='node'}
+ways={};nodes={}
+for o in osmium.FileProcessor(PBF,osmium.osm.NODE|osmium.osm.WAY).with_locations():
+    if o.is_node():
+        if o.id in halts or (len(o.tags) and X0<o.location.lon<X1 and Y0<o.location.lat<Y1):nodes[o.id]=dict(type='node',id=o.id,lat=round(o.location.lat,7),lon=round(o.location.lon,7),tags=dict(o.tags))
+    elif o.is_way():
+        g=[(n.location.lon,n.location.lat) for n in o.nodes if n.location.valid()]
+        if len(g)<2 or not(X0<g[0][0]<X1 and Y0<g[0][1]<Y1):continue
+        t=dict(o.tags)
+        if o.id in need or t:ways[o.id]=dict(type='way',id=o.id,tags=t,geometry=[dict(lat=round(b,7),lon=round(a,7)) for a,b in g])
+print('teid',len(ways),'punkte',len(nodes),'relatsioone',len(multi))
+xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
+line=lambda w:LineString([xy(p) for p in w['geometry']])
+shop=lambda t:'shop' in t or t.get('amenity') in PLACE or 'office' in t or 'advertising' in t
+for n in want:
+    R=[routes[i] for i in REL[n]];mine={m['ref'] for r in R for m in r['members'] if m['type']=='way' and not m['role'].startswith('platform')};axis=[line(ways[i]).simplify(1) for i in mine if i in ways]
+    near={d:prep(unary_union([a.buffer(d) for a in axis])) for d in(30,80,100,120,160,200,420)}
+    save=lambda k,e:(json.dump(dict(elements=e),open(os.path.join(ROOT,'andmed','osm%s%s.json'%(n,k)),'w',encoding='utf8'),ensure_ascii=False),print(n,k,len(e)))
+    save('a',R+[ways[i] for i in mine if i in ways]+[nodes[m['ref']] for r in R for m in r['members'] if m['type']=='node' and m['ref'] in nodes])
+    B=[];C=[]
+    for w in ways.values():
+        t=w['tags']
+        if not t:continue
+        d=420 if 'building' in t else 200 if 'highway' in t or t.get('amenity')=='parking' else 80 if 'railway' in t else 160 if t.get('natural')=='water' else 0
+        if not d and not shop(t):continue
+        g=line(w)
+        if d and near[d].intersects(g):B.append(w)
+        if shop(t) and near[100].intersects(g):c=g.centroid;C.append(dict(type='way',id=w['id'],tags=t,center=dict(lon=c.x/56750+24.72,lat=c.y/111400+59.433)))
+    for e in nodes.values():
+        t=e['tags'];p=Point(xy(e))
+        if t.get('natural')=='tree' and near[120].contains(p) or (t.get('highway') in('traffic_signals','crossing')) and near[30].contains(p):B.append(e)
+        if shop(t) and near[100].contains(p):C.append(e)
+    save('b',B);save('c',C);D=[]
+    for r in multi.values():
+        m=[dict(q,geometry=ways[q['ref']]['geometry']) for q in r['members'] if q['type']=='way' and q['ref'] in ways]
+        if m and any(near[420].intersects(LineString([xy(p) for p in q['geometry']])) for q in m):D.append(dict(r,members=m))
+    save('d',D)

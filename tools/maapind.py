@@ -1,12 +1,13 @@
 # Maapinna toonid Maa- ja Ruumiameti ortofotost ning poodide sildid: python tools/maapind.py
-import json,os,math,io,urllib.request,numpy as np
+import json,os,math,io,sys,urllib.request,numpy as np
+NO=sys.argv[1] if len(sys.argv)>1 else '81';LAST='' if NO=='81' else NO # python tools/maapind.py 84
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 from pyproj import Transformer
 from shapely.geometry import LineString,MultiLineString,Polygon,Point
 from shapely.ops import nearest_points
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));T=os.path.join(ROOT,'andmed','foto');os.makedirs(T,exist_ok=True)
-K=json.load(open(os.path.join(ROOT,'public','kaart.json'),encoding='utf8'));C=json.load(open(os.path.join(ROOT,'public','linn.json'),encoding='utf8'));axes=[LineString(list(zip(p['x'],p['y']))).simplify(.3) for p in K['paths'].values()];both=MultiLineString(axes)
+K=json.load(open(os.path.join(ROOT,'public','kaart%s.json'%LAST),encoding='utf8'));C=json.load(open(os.path.join(ROOT,'public','linn%s.json'%LAST),encoding='utf8'));axes=[LineString(list(zip(p['x'],p['y']))).simplify(.3) for p in K['paths'].values()];both=MultiLineString(axes)
 to=Transformer.from_crs(4326,3301,always_xy=True)
 def lest(x,y):return to.transform(24.72+np.asarray(x)/56750,59.433+np.asarray(y)/111400)
 Z=13;R=4000/2**Z;S=C['cell'];N=800
@@ -47,7 +48,7 @@ for c in C['cells']:
         if n>=110:break
 C['trees']=real+add;print('puid',len(real),'+',len(add),'maapind MB',size/1e6)
 asphalt=[]
-el=[e for f in('osm3.json','osm85c.json') for e in json.load(open(os.path.join(ROOT,'andmed',f),encoding='utf8'))['elements']];hp=[Polygon(np.array(h['p']).reshape(-1,2)).buffer(0) for h in C['houses']]
+el=[e for f in(('osm3.json','osm85c.json') if NO=='81' else ('osm%sc.json'%NO,)) for e in json.load(open(os.path.join(ROOT,'andmed',f),encoding='utf8'))['elements']];hp=[Polygon(np.array(h['p']).reshape(-1,2)).buffer(0) for h in C['houses']]
 signs=[];boards=[];seen=set()
 kinds=dict(fuel=0,supermarket=0,fast_food=1,mall=1,pharmacy=1,restaurant=2,cafe=2,car=2,company=3)
 items=[]
@@ -81,4 +82,4 @@ for _,d,name,q,kind in sorted(items,key=lambda i:i[:2]):
     if not best or any(math.hypot(best[1]-s[1],best[2]-s[2])<8 for s in signs):continue
     seen.add(name);signs.append([name,round(best[1],2),round(best[2],2),round(best[3],3),round(min(6.5,best[4]-1,.42*len(name)+1.2),1),C['houses'][h]['h']])
 C['signs']=signs[:220];C['boards']=boards;print('silte',len(signs),[s[0] for s in signs][:60],'reklaame',len(boards))
-json.dump(C,open(os.path.join(ROOT,'public','linn.json'),'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
+json.dump(C,open(os.path.join(ROOT,'public','linn%s.json'%LAST),'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))

@@ -9,11 +9,11 @@ import {Walkers,crossings} from './walkers.js'
 export const roughness=unevenness
 // Parts of the line that can be driven on their own, as first and last stop.
 const L=stops.findIndex(s=>s.name==='Lille'),W=stops.findIndex(s=>s.name==='Löwenruh'),end=stops.length-1
-export const parts=outward?{koik:[0,end],kesklinn:[0,L],kristiine:[L,W],mustamae:[W,end]}:{koik:[0,end],mustamae:[0,W],kristiine:[W,L],kesklinn:[L,end]}
+export const parts=L<0||W<0?{koik:[0,end],algus:[0,end>>1],lopp:[end>>1,end]}:outward?{koik:[0,end],kesklinn:[0,L],kristiine:[L,W],mustamae:[W,end]}:{koik:[0,end],mustamae:[0,W],kristiine:[W,L],kesklinn:[L,end]}
 // Metres of wire left ahead of the collectors.
 export const wireLeft=b=>wire.to-b.poleAt
 // Anywhere along the waiting area will do: metres short of the marker and past it.
-export const zone={before:15,after:10}
+export const zone={before:15,after:10},reachable=3.8 // metres from the kerb that people will still step across
 export const waiting=i=>5+i%3
 // Passengers come out of three doors first; then the people at the stop get in.
 class Flow{
@@ -50,7 +50,7 @@ export class Shift{
  get stop(){return this.i<=this.last?stops[this.i]:undefined}
  get limit(){return main.limitAt(this.bus.s)}
  get left(){return this.stop?this.stop.s-this.bus.s:Infinity}
- get atStop(){return !!this.stop&&this.left<zone.before&&this.left>-zone.after&&this.bus.v<.05&&this.bus.gap<2.6}
+ get atStop(){return !!this.stop&&this.left<zone.before&&this.left>-zone.after&&this.bus.v<.05&&this.bus.gap<reachable}
  get light(){return signals.find(l=>l.s>this.bus.s-.5)}
  toggleDoors(){
   if(this.phase==='over'||this.phase==='crash')return
@@ -87,7 +87,7 @@ export class Shift{
  // Standing anywhere else the doors open too. Nobody gets on, but whoever wanted the
  // stop just ahead may hop off if the pavement is beside them.
  openElsewhere(){
-  const near=this.stop&&this.left<90&&this.left>-60&&this.bus.gap<2.6,before=this.load.length
+  const near=this.stop&&this.left<90&&this.left>-60&&this.bus.gap<reachable,before=this.load.length
   if(near)this.load=this.load.filter(d=>d>this.i)
   const out=before-this.load.length;this.elsewhere=true;this.runner=null
   this.flow=new Flow(before,out,0,1);this.board=this.flow.end;this.doors='opening';this.say('open');if(this.bus.way<0)this.bus.toggleWay()
@@ -204,12 +204,12 @@ export function autopilot(g){
   // On amber: stop if that is easy, or if the line can't be reached in time and the brakes allow it.
   const late=c==='amber'&&d>b.v*2.5&&d>b.v*b.v/4.4;if(c!=='green'&&(c!=='amber'||d>b.v*b.v/3.4||late||g.halting===l.s)&&d>-.4){room=Math.min(room,d-1);g.halting=l.s;if(d<b.v*b.v/3.2)hard=.68}else if(c==='green')g.halting=0}
  const people=g.walkers?.ahead(b.s,b.off);if(people!=null&&(b.v<.5||people-b.s>b.v*b.v/4.2))room=Math.min(room,people-b.s)
- for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+2.5&&c.s-b.s<90&&(main.value(main.swing,b.s+5)>.35&&c.s-c.length<b.s+3||Math.min(Math.abs(main.lane(c.s,0)-3.25*(c.k+c.drift)-b.off),Math.abs(main.lane(c.s+6,0)-3.25*(c.k+c.drift)-guide(c.s+6)-b.off+guide(b.s)))<2.45))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
+ for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+2.5&&c.s-b.s<90&&(main.value(main.swing,b.s+5)>.35&&c.s-c.length<b.s+3||Math.min(Math.abs(main.drive(c.s,c.k+c.drift)-b.off),Math.abs(main.drive(c.s+6,c.k+c.drift)-guide(c.s+6)-b.off+guide(b.s)))<2.45))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  const slow=g.weather.pace,firm=Math.min(1,.45+g.weather.grip/10);let top=Math.min(g.limit,main.limitAt(b.s+12))/3.6*.95*slow
  for(let d=0;d<48;d+=3){const e=main.ease[Math.min(main.length,Math.round(b.s+d-3))];if(e<top)top=Math.min(top,Math.hypot(e*Math.min(1,.4+g.weather.grip/8),Math.sqrt(2*.8*firm*Math.max(0,d-2))))}
  const safe=Math.min(top,Math.sqrt(Math.max(0,2*.95*Math.min(1,.45+g.weather.grip/10)*(room-.25))))
  if(b.v<safe-.5)out.gas=b.v<6?.6:.85;else if(b.v>safe)out.brake=clamp((b.v-safe)*.5+.35,0,hard)
  if(room<.4&&b.v<.6)out.brake=.4
- if(g.stop&&g.left<40&&g.left>-2&&b.v>.5&&(g.left<12||Math.abs(main.curvature(b.s))<.012)){const need=b.gap-.24,slide=b.v*Math.sin(main.heading(b.s)-b.h);if(need-slide*.9>.05)out.turn=clamp((need-slide*.9)*.5,.03,.3)}
+ if(g.stop&&g.left<40&&g.left>-2&&b.v>.5&&Math.abs(main.curvature(b.s))<(g.left<12?.02:.012)){const need=b.gap-(main.halfAt(b.s)<2?.46:.24),slide=b.v*Math.sin(main.heading(b.s)-b.h);if(need-slide*.9>.05)out.turn=clamp((need-slide*.9)*.5,.03,.3)}
  return out
 }

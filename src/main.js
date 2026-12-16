@@ -12,7 +12,7 @@ import {model as modelFile} from './assets.js'
 import {footway} from './footway.js'
 import {pick as topic} from './talk.js'
 import {Shift,autopilot,parts,waiting,wireLeft} from './shift.js'
-import {main,stops,wire,clamp,guide,paved,setCity,map,lines as runs,run,line,outward} from './road.js'
+import {main,stops,wire,clamp,guide,paved,setCity,map,lines as runs,numbers,town,run,line,outward} from './road.js'
 import {heard as recording} from './calls.js'
 import {Sound} from './sound.js'
 import {weatherSystem,air} from './weather.js'
@@ -59,7 +59,7 @@ const cars=[],crowd=[],walkers=[],keys=new Set(),held=new Set(),input={gas:0,bra
 
 const passing='varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
 async function load(){
- const [tex]=await Promise.all([materials(renderer),loadActors(),fetch('linn.json').then(r=>r.json()).then(setCity),buildings(),document.fonts?.load('800 40px Barlow')])
+ const [tex]=await Promise.all([materials(renderer),loadActors(),fetch('linn'+town+'.json').then(r=>r.json()).then(setCity),buildings(),document.fonts?.load('800 40px Barlow')])
  sky=new T.Mesh(new T.SphereGeometry(1400,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{map:{value:tex.clouds},grey:{value:0}},vertexShader:passing,fragmentShader:`
   uniform sampler2D map;uniform float grey;varying vec3 d;
   void main(){
@@ -116,6 +116,7 @@ async function begin(demo){
  message(demo||sort==='kuiv'?'tip1':'tip-'+sort,'',7);$('list').hidden=true
 }
 // Choosing the weather changes the view behind the menu at once.
+for(const k in parts){const b=document.createElement('button');b.dataset.part=b.dataset.t=k;b.textContent=t(k);$('parts').append(b)}
 function pickPart(k){
  part=k;try{localStorage.setItem('troll-osa',k)}catch{}
  for(const b of document.querySelectorAll('[data-part]'))b.setAttribute('aria-pressed',b.dataset.part===k)
@@ -142,20 +143,20 @@ function take(k){
  try{location.hash=k}catch{}
  setTimeout(()=>location.reload(),30)
 }
-for(const no of ['81','85']){
- const b=document.createElement('button'),way=run[2];b.innerHTML='<b></b><span></span>';b.firstChild.textContent=no;b.lastChild.textContent=runs[no+'t'].to+' – Mustamäe'
+for(const no of numbers){
+ const b=document.createElement('button'),way=run[2];b.innerHTML='<b></b><span></span>';b.firstChild.textContent=no;b.lastChild.textContent=runs[no+'t'].to+' – '+runs[no+'v'].to
  b.setAttribute('aria-pressed',no===line.no);b.onclick=()=>take(no+way);$('lines').append(b)
 }
 $('turn').onclick=()=>take(line.no+(outward?'t':'v'))
 // The map beside the menu: both lines, the chosen run with its stops.
-const tone={81:'#3aa0f0',85:'#ffb13d'},shape=k=>{const p=map.paths[k],o=[];for(let i=0;i<p.x.length;i+=12)o.push([p.x[i],p.y[i]]);return o}
+const tone={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c'},shape=k=>{const p=map.paths[k],o=[];for(let i=0;i<p.x.length;i+=12)o.push([p.x[i],p.y[i]]);return o}
 let drawn=[]
 function plan(){
  const c=$('plan'),w=c.clientWidth,h=c.clientHeight;if(!w||state!=='menu')return
  const r=Math.min(2,devicePixelRatio||1);c.width=w*r;c.height=h*r;const g=c.getContext('2d');g.scale(r,r)
- const all=[...shape('81v'),...shape('85v')],x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1])),k=Math.min((w-190)/(x1-x0),(h-84)/(y1-y0)),at=([x,y])=>[(w-(x1-x0)*k)/2+(x-x0)*k-12,h-40-(y-y0)*k]
+ const all=numbers.flatMap(no=>shape(no+'v')),x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1])),k=Math.min((w-190)/(x1-x0),(h-70)/(y1-y0)),at=([x,y])=>[(w-(x1-x0)*k)/2+(x-x0)*k-12,h-36-(y-y0)*k]
  g.lineCap=g.lineJoin='round';drawn=[]
- for(const no of ['81','85'].sort(n=>n===line.no?1:-1)){
+ for(const no of [...numbers].sort((a,b)=>(a===line.no)-(b===line.no))){
   const pts=shape(no+run[2]).map(at),mine=no===line.no;drawn.push({no,pts});g.beginPath();pts.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y));g.strokeStyle=mine?tone[no]:tone[no]+'70';g.lineWidth=mine?7:4;g.stroke()
  }
  // Names step aside for one another; the ends are written first.
@@ -170,7 +171,7 @@ function plan(){
   taken.push(free);g.fillStyle=end?'#fff':'#c6d6df';g.fillText(name,free[0],free[1])
  }
  // Which line is which, in the empty corner.
- ['81','85'].forEach((no,i)=>{const y=34+i*40,mine=no===line.no;g.globalAlpha=mine?1:.6;g.fillStyle=tone[no];g.beginPath();g.roundRect(24,y-14,42,29,6);g.fill();g.fillStyle='#0d1a22';g.font='800 24px Barlow';g.textAlign='center';g.fillText(no,45,y+9);g.textAlign='left';g.fillStyle='#fff';g.font=(mine?'700':'500')+' 15px Inter,Arial';g.fillText(runs[no+'t'].to+' – Mustamäe',78,y+6);g.globalAlpha=1})
+ numbers.forEach((no,i)=>{const x=w-248,y=h-28-(numbers.length-1-i)*34,mine=no===line.no;g.globalAlpha=mine?1:.6;g.fillStyle=tone[no];g.beginPath();g.roundRect(x,y-14,42,29,6);g.fill();g.fillStyle='#0d1a22';g.font='800 24px Barlow';g.textAlign='center';g.fillText(no,x+21,y+9);g.textAlign='left';g.fillStyle='#fff';g.font=(mine?'700':'500')+' 15px Inter,Arial';g.fillText(runs[no+'t'].to+' – '+runs[no+'v'].to,x+54,y+6);g.globalAlpha=1})
 }
 $('plan').onclick=e=>{const b=$('plan').getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,far=d=>Math.min(...d.pts.map(([a,c])=>Math.hypot(a-x,c-y)));const [d]=drawn.slice().sort((a,b)=>far(a)-far(b));if(d&&far(d)<60)take(d.no+run[2])}
 addEventListener('resize',plan);document.fonts?.ready.then(plan);plan()
@@ -341,8 +342,8 @@ function handle(){
   if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points')+' · '+game.carried+' '+t('carried'),t('again'),()=>begin(false),game.marks)}
   if(e.type==='crash')setTimeout(()=>{if(state==='run'&&game.phase==='crash')panel(t('crashed'),t('crashText'),t('replace'),()=>{game.recover();$('end').hidden=true;$('again').blur();around()})},1500)
  }
- if(state==='run'&&!tipped&&!outward&&game.time>9&&game.bus.underWire&&game.bus.poles==='down'){tipped=true;message('tip3','',6)}
- if(state==='run'&&!tipped&&outward&&game.bus.s>wire.from-180&&game.bus.s<wire.from+400&&game.bus.poles==='down'){tipped=true;message('tip2','',7)}
+ if(state==='run'&&!tipped&&wire.from<100&&game.time>9&&game.bus.underWire&&game.bus.poles==='down'){tipped=true;message('tip3','',6)}
+ if(state==='run'&&!tipped&&wire.from>=100&&game.bus.s>wire.from-180&&game.bus.s<wire.from+400&&game.bus.poles==='down'){tipped=true;message('tip2','',7)}
 }
 const call=Object.fromEntries(['doors','poles','wiper','gear'].map(n=>[n,document.querySelector('[data-do='+n+']')]))
 const ear=()=>{const i=listen(game);if(i!=null){captionUntil=0;speak('reply',voices.reply.find(v=>v[0]===i),3)}}

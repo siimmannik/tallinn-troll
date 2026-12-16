@@ -141,7 +141,7 @@ check('people at a crossing are let over, by the trolley and by the cars',()=>{
  for(let seed=1;seed<=5;seed++){const g=new Shift({seed:seed*41});while(g.phase!=='over'&&g.time<3000){g.step(1/30,autopilot(g))
   for(const p of g.walkers.people){if(p.state==='gone'&&!p.counted){p.counted=1;crossed++}if(p.state==='waiting'&&p.t>45&&!p.long){p.long=1;stuck++}
    if(p.state!=='crossing')continue
-   for(const c of g.traffic.cars){if(c.away||c.v<1||c.path!==main)continue;const lane=main.lane(c.s,0)-3.25*(c.k+c.drift);if(p.s<c.s+.3&&p.s>c.s-c.length&&Math.abs(lane-p.off)<.9)close++}
+   for(const c of g.traffic.cars){if(c.away||c.v<1||c.path!==main)continue;const lane=main.drive(c.s,c.k+c.drift);if(p.s<c.s+.3&&p.s>c.s-c.length&&Math.abs(lane-p.off)<.9)close++}
    if(g.bus.v>1&&p.s<g.bus.s&&p.s>g.bus.s-12&&Math.abs(g.bus.off-p.off)<1.2)close++}}
   refused+=g.faults.yield||0;assert.equal(g.phase,'over','stuck at '+g.bus.s)}
  console.log('    '+crossed+' crossed, '+refused+' refused, '+close+' too close, '+stuck+' waited long');assert(crossed>15);assert(refused<=2);assert.equal(close,0);assert(stuck<4)

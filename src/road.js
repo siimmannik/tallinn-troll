@@ -1,8 +1,14 @@
 // The street as the driver meets it: two one-way carriageways sampled every metre,
 // in east/north metres. Offsets are to the right of the direction of travel.
-import map from '../public/kaart.json' with {type:'json'}
-// The runs that can be driven: towards Mustamäe (v) and back (t). All share one city.
-export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'}}
+import near81 from '../public/kaart.json' with {type:'json'}
+import near84 from '../public/kaart84.json' with {type:'json'}
+import near83 from '../public/kaart83.json' with {type:'json'}
+import near72 from '../public/kaart72.json' with {type:'json'}
+const all=[near81,near84,near83,near72],join=k=>Object.assign({},...all.map(m=>m[k])),map={lane:near81.lane,paths:join('paths'),stops:join('stops'),wire:join('wire')}
+// The runs that can be driven: out to Mustamäe (v) and back (t). 81 and 85 share their city,
+// the others have one each.
+export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'},'84v':{no:'84',to:'Keskuse'},'84t':{no:'84',to:'Balti jaam'},'83v':{no:'83',to:'Mustamäe'},'83t':{no:'83',to:'Kaubamaja'},'72v':{no:'72',to:'Keskuse'},'72t':{no:'72',to:'Kopli'}}
+export const numbers=[...new Set(Object.values(lines).map(l=>l.no))]
 // The choice is made before the street is built; changing it loads the page again.
 function chosen(){
  const g=globalThis;let k=g.process?.env?.LIIN||(g.location?.hash||'').slice(1)
@@ -10,6 +16,9 @@ function chosen(){
  return lines[k]?k:'81v'
 }
 export const run=chosen(),line=lines[run],back=run.slice(0,2)+(run[2]==='v'?'t':'v'),outward=run[2]==='v'
+// Which city to load: '' for 81 and 85, otherwise the line number. `home` is its first path.
+export const town=line.no==='81'||line.no==='85'?'':line.no
+const home=(town||'81')+'v'
 export {map}
 export const LANE=map.lane
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
@@ -20,6 +29,10 @@ export class Path{
   // inside of a right turn and its nose sweeps the outside of a left one. Also the speed that each bend can be taken at.
   const n=d.x.length,bend=new Float32Array(n);this.swing=new Float32Array(n);this.ease=new Float32Array(n).fill(99)
   for(let i=0;i<n;i++)bend[i]=this.curvature(i)
+  // How much wider than its lanes the street is in a bend. That room belongs to the kerb
+  // lane; the others keep to the left of it.
+  this.spare=new Float32Array(n);const bell=Array.from({length:46},(_,k)=>Math.exp(-.5*(k/15)**2))
+  for(let i=0;i<n;i++){let v=0,w=0;for(let k=-45;k<=45;k+=3){const g=bell[Math.abs(k)];v+=d.lanes[Math.max(0,Math.min(n-1,i+k))]*g;w+=g}this.spare[i]=Math.max(0,d.half[i]-v/w*LANE/2)}
   for(let i=0;i<n;i++){let right=0,w=0,most=0;for(let k=-17;k<=17;k++){const j=Math.max(0,Math.min(n-1,i+k)),g=1-Math.abs(k)/18;right+=(bend[j]<0?Math.max(0,-bend[j]-.012):Math.max(0,bend[j]-.008)*1.15)*g;w+=g;if(Math.abs(k)<7)most=Math.max(most,Math.abs(bend[j]))}this.swing[i]=Math.min(2.6,right/w*30);if(most>.006)this.ease[i]=Math.sqrt(1.25/most)}
  }
  run(list,s){let v=list[0][1];for(const [at,x] of list){if(at>s)break;v=x}return v}
@@ -50,13 +63,18 @@ export class Path{
  laneCount(s){return this.lanes[clamp(Math.round(s),0,this.length)]}
  // Lane 0 is the one beside the kerb.
  lane(s,k){return this.halfAt(s)-LANE/2-LANE*k}
+ // Where a car in lane k drives, also between lanes; it never leans over the left edge.
+ drive(s,k){return Math.max(-this.halfAt(s)+1.05,this.lane(s,k)-this.value(this.spare,s)*clamp(k,0,1))}
 }
 export const main=new Path(map.paths[run]),opp=new Path(map.paths[back])
 // Mustamäe lies right behind a bend; a vehicle needs a few metres more to stand straight.
-const halts=k=>map.stops[k].map(([name,s],i,all)=>({name,s:i===all.length-1&&k[2]==='v'?s+13:s}))
+const halts=k=>map.stops[k].map(([name,s],i,all)=>({name,s:i===all.length-1&&name==='Mustamäe'?s+13:s}))
 export const stops=halts(run),oppStops=halts(back)
-// The photographed houses are kept in sheets along line 81; this finds the place there.
-const ref=run==='81v'?main:new Path(map.paths['81v']),near=ref===main?null:Array.from({length:Math.ceil(main.length/20)+1},(_,i)=>ref.project(...main.at(i*20)).s)
+// The photographed houses are kept in sheets along one path of the city; this finds the place there.
+const ref=run===home?main:new Path(map.paths[home]),near=ref===main?null:Array.from({length:Math.ceil(main.length/20)+1},(_,i)=>ref.project(...main.at(i*20)).s)
+// On a two-way street the left edge of our half is a line, not a kerb.
+const beside=Array.from({length:Math.ceil(main.length/4)+1},(_,i)=>{const s=i*4,q=opp.project(...main.at(s)),gap=Math.abs(q.off)-main.halfAt(s)-opp.halfAt(q.s);return q.off<0&&gap<1.2&&Math.cos(main.heading(s)-opp.heading(q.s))<-.6})
+export const shared=s=>beside[clamp(Math.round(s/4),0,beside.length-1)]
 export const refAt=s=>near?near[clamp(Math.round(s/20),0,near.length-1)]:s
 export const refOf=(x,y)=>ref.project(x,y).s
 // The trolley keeps to the kerb lane all the way: where that lane turns right, public

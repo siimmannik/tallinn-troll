@@ -6,6 +6,7 @@ import {Batch,mats,rand,canvas} from './mesh.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {plate,squares,flatTone} from './materials.js'
 import {trees} from './trees.js'
+import {picture} from './assets.js'
 import {list as photographed,boards,crossingSigns} from './city.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}
@@ -294,7 +295,7 @@ export function surroundings(x,z){
  const wait=[]
  for(const p of photos){
   const S=city.cell,d=Math.hypot(Math.max(p.c.i*S-x,0,x-(p.c.i+1)*S),Math.max(p.c.j*S+z,0,-z-(p.c.j+1)*S))
-  if(d<420&&!p.state){p.state=1;p.ready=loader.loadAsync('street/maa_'+p.c.i+'_'+p.c.j+'.webp').then(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(p.state)p.photo.value=p.image=t;else t.dispose()}).catch(()=>{p.state=0})}
+  if(d<420&&!p.state){p.state=1;p.ready=(city.packs?.[p.c.i+'_'+p.c.j]?picture(loader,city.packs[p.c.i+'_'+p.c.j],p.c.i+'_'+p.c.j):loader.loadAsync('street/maa_'+p.c.i+'_'+p.c.j+'.webp')).then(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(p.state)p.photo.value=p.image=t;else t.dispose()}).catch(()=>{p.state=0})}
   else if(d>760&&p.state){p.state=0;if(p.image){p.photo.value=flatTone(p.c.tone);p.image.dispose();p.image=null}}
   if(p.state&&d<250)wait.push(p.ready)
  }
