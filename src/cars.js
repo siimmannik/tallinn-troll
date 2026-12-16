@@ -1,6 +1,8 @@
 // Other traffic on both carriageways. Each car follows the one ahead in its lane,
 // the signals and the trolley, using the intelligent driver model.
 import {main,opp,signals,oppSignals,aspect,guide,LANE,clamp} from './road.js'
+// The last of the opposite carriageway is the same road as the start of ours.
+const endOf=path=>path===opp?path.length-102:path.length
 export class Traffic{
  constructor(seed=7,count=30,weather={grip:7.8,pace:1}){
   this.weather=weather
@@ -15,7 +17,7 @@ export class Traffic{
  // Traffic keeps to the surroundings of the trolley, from well behind it to well ahead.
  spread(bus){
   const q=opp.project(...main.at(bus.s,0)).s;let a=0,b=0
-  for(const c of this.cars){const n=c.path===main?a++:b++;c.s=c.path===main?bus.s-150+n*46+(bus.s-150+n*46>bus.s-30?45:0):q-560+n*50;c.s+=this.rnd()*16;c.k=Math.min(c.k,c.path.laneCount(c.s)-1);c.away=c.s<4||c.s>c.path.length-6;c.drift=0}
+  for(const c of this.cars){const n=c.path===main?a++:b++;c.s=c.path===main?bus.s-150+n*46+(bus.s-150+n*46>bus.s-30?45:0):q-560+n*50;c.s+=this.rnd()*16;c.k=Math.min(c.k,c.path.laneCount(c.s)-1);c.away=c.s<4||c.s>endOf(c.path)-6;c.drift=0}
  }
  recycle(c,bus){
   if(this.here==null||Math.abs(this.hereAt-bus.s)>15){this.here=opp.project(...main.at(bus.s,0),this.here).s;this.hereAt=bus.s}
@@ -23,7 +25,7 @@ export class Traffic{
   if(!far&&!c.away)return
   // Come back at the edge of sight: slow streets feed cars in from behind, or from ahead.
   const s=c.path===main?(d>0&&this.rnd()<.55||bus.pace<3?at-200-this.rnd()*30:at+430+this.rnd()*110):at-520-this.rnd()*110
-  if(s<5||s>c.path.length-8||this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&Math.abs(o.s-s)<15)){c.away=true;return}
+  if(s<5||s>endOf(c.path)-8||this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&Math.abs(o.s-s)<15)){c.away=true;return}
   Object.assign(c,{s,away:false,v:7,drift:0,k:this.rnd()<.45?0:Math.max(0,Math.min(1,c.path.laneCount(s)-1))})
  }
  pose(c){
@@ -64,6 +66,7 @@ export class Traffic{
      if(bus.pace<2&&tail-c.s<34&&tail-c.s>6&&c.k<limit&&!this.cars.some(o=>o!==c&&o.path===main&&o.k===c.k+1&&Math.abs(o.s-c.s)<14)){c.k++;c.drift=-1}
     }
    }
+   const way=this.blocked(c,bus);if(way!=null)see(c.s+way,0)
    for(const l of c.path===main?signals:oppSignals){
     const d=l.s-c.s
     if(d>-.5&&d<90&&aspect(l,time)!=='green'&&(aspect(l,time)!=='amber'||d>c.v*c.v/(5*Math.min(1,this.weather.grip/5))))see(l.s,0)
@@ -73,15 +76,28 @@ export class Traffic{
    const f=this.weather,g=Math.max(.3,gap-2),star=2+Math.max(0,c.v*1.3/f.pace+c.v*(c.v-lead)/(5*Math.min(1,f.grip/5)))
    const a=1.6*(1-Math.min(3,(c.v/want)**4)-(gap<Infinity?(star/g)**2:0))
    c.v=Math.max(0,c.v+clamp(a,-Math.min(7,f.grip*.92),Math.min(1.6,f.grip*.5))*dt);c.s+=c.v*dt
-   if(c.s>c.path.length-6)c.away=true
+   if(c.s>endOf(c.path)-6)c.away=true
   }
  }
- // The car touching the trolley, if any.
+ // How far a car can go before the trolley stands in its way, whatever the angle. Cars
+ // going the same way use this only when the trolley is turned across the road.
+ blocked(c,bus){
+  const [mx,my]=bus.point(6),[x0,y0]=c.path.at(c.s,0);if(Math.hypot(x0-mx,y0-my)>48)return null
+  if(c.path===main&&Math.abs(Math.sin(main.heading(bus.s-6)-bus.h))<.3)return null
+  const cos=Math.cos(bus.h),sin=Math.sin(bus.h)
+  for(let d=0;d<34;d+=1.5){
+   const s=c.s+d;if(s>endOf(c.path)-2)break
+   const [x,y]=c.path.at(s,c.path.lane(s,0)-LANE*(c.k+c.drift)),dx=x-mx,dy=y-my,h=c.path.heading(s),side=.9+.35*Math.abs(Math.cos(h-bus.h))
+   if(Math.abs(dx*cos+dy*sin)<6+side&&Math.abs(dx*sin-dy*cos)<1.275+side)return Math.max(0,d-1)
+  }
+  return null
+ }
+ // The car touching the trolley, if any, on either side of the street.
  hit(bus){
   for(const c of this.cars){
-   if(c.away||c.path!==main||Math.abs(c.s-bus.s+4)>14)continue
+   if(c.away||c.path===main&&Math.abs(c.s-bus.s+4)>14)continue
    const {at,h}=this.pose(c),cos=Math.cos(bus.h),sin=Math.sin(bus.h)
-   const [mx,my]=bus.point(6),dx=at[0]-mx,dy=at[1]-my
+   const [mx,my]=bus.point(6),dx=at[0]-mx,dy=at[1]-my;if(Math.hypot(dx,dy)>11)continue
    const along=dx*cos+dy*sin,side=dx*sin-dy*cos,t=Math.abs(Math.sin(h-bus.h)),u=Math.abs(Math.cos(h-bus.h))
    if(Math.abs(along)<6+2.15*u+.85*t&&Math.abs(side)<1.275+.85*u+2.15*t-.05)return {car:c,along,side}
   }

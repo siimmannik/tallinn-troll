@@ -114,6 +114,17 @@ check('the trolley backs up slowly and stays on its lane',()=>{
  const g=new Shift();g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(stops[0].s+9);g.toggleGear();for(let i=0;i<60*20&&g.left<1;i++)g.step(dt,{...idle,gas:.4});while(g.bus.v>0)g.step(dt,{...idle,brake:.6})
  assert(Math.abs(g.left)<3,'left '+g.left);g.bus.gap=.2;g.toggleDoors();assert.equal(g.doors,'opening');assert.equal(g.bus.way,1)
 })
+check('cars on either side stop for a trolley standing across the street',()=>{
+ for(const [path,at] of [[opp,0],[main,-60]]){
+  const g=new Shift({seed:5}),b=g.bus;b.place(O+1000);b.h+=1.15;const [x,y]=main.at(O+1000,-main.halfAt(O+1000)-3);b.x=x-Math.cos(b.h)*4;b.y=y-Math.sin(b.h)*4;b.locate()
+  const c=g.traffic.cars.find(c=>c.path===path);g.traffic.cars=[c];g.traffic.recycle=()=>{};c.away=false;c.v=12;c.k=0;c.s=path===opp?opp.project(x,y).s-70:main.project(b.x,b.y).s-60
+  for(let i=0;i<60*14;i++){g.traffic.step(dt,0,b);assert(!g.traffic.hit(b),'drove through, '+(path===opp?'opposite':'same')+' side')}
+  assert(c.v<.3,'still moving '+c.v)
+ }
+ // Steering into an oncoming car is a collision.
+ const g=new Shift({seed:5}),b=g.bus;b.place(O+1000);const c=g.traffic.cars.find(c=>c.path===opp);g.traffic.cars=[c];g.traffic.recycle=()=>{};c.away=false;c.v=0;c.k=0;c.s=opp.project(b.x,b.y).s
+ const p=g.traffic.pose(c).at;b.x=p[0];b.y=p[1];b.locate();g.step(dt,idle);assert.equal(g.phase,'crash');g.recover();for(let i=0;i<30;i++)g.step(dt,idle);assert.equal(g.phase,'drive')
+})
 check('a red light and a collision are noticed',()=>{
  const g=new Shift();g.traffic.cars=[];const l=signals.find(l=>l.s>O+300);g.bus.place(l.s-30);while(aspect(l,g.time+2)!=='red')g.time++;g.bus.v=12
  while(g.bus.s<l.s+2)g.step(dt,idle);assert.equal(g.faults.red,1)

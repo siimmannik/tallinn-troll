@@ -236,27 +236,30 @@ function windscreen(bus,renderer){
   const gl=r.getContext(),id=r.properties.get(copy).__webglTexture;r.state.bindTexture(gl.TEXTURE_2D,id);gl.generateMipmap(gl.TEXTURE_2D);r.state.unbindTexture()
  }
  let wet=0,owed=0,rest=0
- const black=new T.MeshLambertMaterial({color:0x121315}),arms=[-.30,.62].map(y=>{
-  const hub=new T.Group();hub.position.set(.045,1.17,-y);hub.rotation.order='ZXY'
-  const arm=new T.Mesh(new T.BoxGeometry(.018,.62,.022),black),blade=new T.Mesh(new T.BoxGeometry(.022,.82,.03),black);arm.position.y=.31;blade.position.set(.012,.66,.02);hub.add(arm,blade);hub.rotation.z=-.115;bus.model.add(hub);return {hub,y}
+ const black=new T.MeshLambertMaterial({color:0x121315}),arms=[[-.10,1.0],[.82,1.07]].map(([y,L])=>{
+  const hub=new T.Group();hub.position.set(deep(y,1.17)-.115,1.17,-y)
+  const arm=new T.Mesh(new T.BoxGeometry(.018,.62,.022),black),blade=new T.Mesh(new T.BoxGeometry(.022,.82,.03),black);arm.position.y=.31;blade.position.set(.012,.66,.02);hub.add(arm,blade);hub.scale.y=L/1.07;bus.model.add(hub);return {hub,y,L}
  })
+ const UP=new T.Vector3(0,1,0),lean=new T.Vector3()
  const still=bus.model.getObjectByName('Kojamehed');if(still)still.visible=false
  let phase=0,last=0,drops=0
  const X=y=>(y-y0)/(y1-y0)*W,Z=z=>(1-(z-z0)/(z1-z0))*H,r=Math.random
  const clear=()=>{c.clearRect(0,0,W,H);f.clearRect(0,0,vw,vh);film.needsUpdate=true;wet=0}
- const sector=(y,a,b)=>{
+ const sector=(y,L,a,b)=>{
   // Angles are from straight up, towards the driver's side.
   for(const [c,W,H] of [[pane.image.getContext('2d'),768,480],[f,vw,vh]]){
-  const X=y=>(y-y0)/(y1-y0)*W,Z=z=>(1-(z-z0)/(z1-z0))*H,s=W/(y1-y0),t=H/(z1-z0);c.save();c.translate(X(y),Z(1.17));c.scale(s,t);c.beginPath();for(let i=0;i<=6;i++){const q=a+(b-a)*i/6;c.lineTo(-Math.sin(q)*1.09,-Math.cos(q)*1.09)}for(let i=6;i>=0;i--){const q=a+(b-a)*i/6;c.lineTo(-Math.sin(q)*.24,-Math.cos(q)*.24)}c.closePath();c.restore();c.globalCompositeOperation='destination-out';c.fillStyle='#000';c.fill();c.globalCompositeOperation='source-over'}
+  const X=y=>(y-y0)/(y1-y0)*W,Z=z=>(1-(z-z0)/(z1-z0))*H,s=W/(y1-y0),t=H/(z1-z0);c.save();c.translate(X(y),Z(1.17));c.scale(s,t);c.beginPath();for(let i=0;i<=6;i++){const q=a+(b-a)*i/6;c.lineTo(-Math.sin(q)*(L+.02),-Math.cos(q)*(L+.02))}for(let i=6;i>=0;i--){const q=a+(b-a)*i/6;c.lineTo(-Math.sin(q)*.24,-Math.cos(q)*.24)}c.closePath();c.restore();c.globalCompositeOperation='destination-out';c.fillStyle='#000';c.fill();c.globalCompositeOperation='source-over'}
  }
  return {clear,veil:()=>wet,step(g,dt,on,weather,splat){
   glass.visible=on&&(weather.wet>0||weather.snow>0)
-  const park=1.50,far=-.12,before=phase
+  const park=1.49,far=-.28,before=phase
   // Slow wipers rest between strokes, fast ones never stop. Switched off, they finish the stroke.
   if(rest>0)rest-=dt
   else if(g.wiper||phase>0){phase+=dt*(g.wiper===2?6.2:4.2);if(phase>=6.2832){phase=0;rest=g.wiper===2?0:g.wiper?1.5:0}}
   const ang=p=>park+(far-park)*(.5-.5*Math.cos(p)),a=ang(before),b=ang(phase)
-  for(const {hub} of arms)hub.rotation.x=-b
+  // At rest both blades lie to the driver's side, inside the width of the glass, and
+  // they lean with its curve.
+  for(const {hub,y,L} of arms){const dy=Math.sin(b)*L,up=Math.cos(b)*L;hub.quaternion.setFromUnitVectors(UP,lean.set((deep(y-dy,1.17+up)-deep(y,1.17))*(.65+.35*Math.cos(b)),up,dy).normalize())}
   if(!glass.visible){lens.visible=false;return}
   // The film thickens faster at speed. Without wipers it hides the road in some fifteen seconds.
   if(on&&dt>0){
@@ -265,7 +268,7 @@ function windscreen(bus,renderer){
   }
   lens.visible=glass.visible
   if(a!==b)film.needsUpdate=true
-  if(a!==b)for(const {y} of arms)sector(y,Math.min(a,b)-.03,Math.max(a,b)+.03)
+  if(a!==b)for(const {y,L} of arms)sector(y,L,Math.min(a,b)-.03,Math.max(a,b)+.03)
   const heavy=weather.slush?1:0,flake=weather.snow&&!heavy,rate=(flake?46:heavy?60:95)*(.45+g.bus.v/13);drops+=rate*dt
   while(drops>1){
    drops--;const x=r()*W,y=r()*H

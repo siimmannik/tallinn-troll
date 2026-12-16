@@ -84,7 +84,7 @@ export class Shift{
  // After a collision the trolley is replaced on the road a little further back.
  recover(){
   const b=this.bus,s=clamp(b.s-25,40,main.length-40)
-  for(const c of this.traffic.cars)if(c.path===main&&Math.abs(c.s-s)<45){c.s=s+50+c.id*9;c.v=0}
+  for(const c of this.traffic.cars)if(c.path===main&&Math.abs(c.s-s)<45){c.s=s+50+c.id*9;c.v=0}else if(c===this.crash?.car)c.away=true
   b.place(s);b.poles='down';b.lift=0;this.phase='drive';this.crash=null
  }
  step(dt,input){

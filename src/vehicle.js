@@ -44,7 +44,7 @@ function screenOf(mesh){
   }}
 }
 export async function vehicle(scene){
- const gltf=await loadModel('troll/troll.glb?v=10'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
+ const gltf=await loadModel('troll/troll.glb?v=13'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
  const body=new T.Group();body.add(model);scene.add(body)
  model.traverse(o=>{if(o.isMesh){o.receiveShadow=true;const g=/Klaas/.test(o.material.name);o.castShadow=!g;mat[o.material.name]=o.material;if(g){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.renderOrder=2}}})
  const screen=(name,w,h)=>{const t=canvas(w,h,()=>{});t.flipY=false;const m=mat[name];if(m){m.map=t;m.color.set(0);m.emissive.set(0xffffff);m.emissiveMap=t;m.emissiveIntensity=.9;m.needsUpdate=true}return {t,c:t.image.getContext('2d'),w,h}}
@@ -84,7 +84,10 @@ export async function vehicle(scene){
    // The group origin is the middle of the rear axle and the nose points along −X.
    body.position.set(b.x,bump,-b.y);body.rotation.set(0,b.h+Math.PI,0);body.rotateX(lean);body.rotateZ(dip+g.ride.pitch+roughness(b.s)*Math.min(1,b.v/8)*.0016*Math.sin(at*.61+2));if(g.doors!=='closed'&&g.door>0)body.rotateX(-.018*g.door)
    body.updateMatrixWorld(true)
-   wheels.forEach((w,i)=>{w.rotation.y=i<2?-b.steer:0;w.rotation.z=b.odo/.478})
+   wheels.forEach((w,i)=>{
+    // A turned front wheel also moves in under the body, as it does on its real pivot.
+    if(i<2){const a=Math.max(-.6,Math.min(.6,b.steer)),z=w.userData.z??=w.position.z;w.rotation.y=-a;w.position.z=z-Math.sign(z)*.68*Math.max(0,.478*Math.sin(Math.abs(a))+.14*Math.cos(a)-.14)}
+    w.rotation.z=b.odo/.478})
    rool.quaternion.copy(tilt).multiply(spin.setFromAxisAngle(axis,-b.steer*8.5))
    const e=T.MathUtils.smoothstep(g.door,0,1);for(const [o,s] of leaves)if(o)o.rotation.y=s*e*1.42
    for(const [o,s] of booms){

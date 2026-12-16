@@ -146,14 +146,27 @@ obj(glass,'Aknad',parent=root);obj(fg,'Esiklaas',parent=root)
 # ---- välisdetailid
 d=MB()
 def skin(y,z):
-    # Nina pinna x antud külgasendis ja kõrgusel.
-    lo=min((abs(nose(i,l).y-y)+abs(nose(i,l).z-z),nose(i,l).x) for i in range(N+1) for l in [.3+.02*k for k in range(140)])
-    return lo[1]
+    # Nina pinna x antud külgasendis ja kõrgusel, pinnavõrgu punktide vahel lineaarselt.
+    col=[]
+    for k in range(141):
+        l=.3+.02*k;P=[nose(i,l) for i in range(N+1)]
+        for p,q in zip(P,P[1:]):
+            if min(p.y,q.y)-1e-9<=y<=max(p.y,q.y)+1e-9:
+                f=(y-p.y)/((q.y-p.y) or 1);col.append((p.z+(q.z-p.z)*f,p.x+(q.x-p.x)*f));break
+    col.sort()
+    for (z0,x0),(z1,x1) in zip(col,col[1:]):
+        if z0<=z<=z1:return x0+(x1-x0)*(z-z0)/((z1-z0) or 1)
+    return min(col,key=lambda c:abs(c[0]-z))[1]
+def front(y,z):
+    # Punkt nina pinnal ja pinna väljapoole suunatud normaal
+    h=.03;n=Vector((-1,(skin(y+h,z)-skin(y-h,z))/(2*h),(skin(y,z+h)-skin(y,z-h))/(2*h))).normalized();return Vector((skin(y,z),y,z)),n
 for sg in(-1,1):
-    for y,z,r in((.80,.74,.07),(.98,.80,.06)):
-        x=skin(sg*y,z);R=(0,PI/2,sg*(.25 if y<.9 else .5));d.cyl(r+.014,.05,(x+.012,sg*y,z),plast,seg=20,rot=R);d.cyl(r,.055,(x+.006,sg*y,z),tuli if y<.9 else velg,seg=20,rot=R)
+    # Laternad istuvad risti pinnaga: rõngas, klaas ja keskel läätse tuum
+    for y,z,r in((.76,.735,.066),(.945,.80,.058)):
+        C,n=front(sg*y,z);R=n.to_track_quat('Z','Y').to_euler();m=tuli if y<.9 else velg
+        d.cyl(r+.016,.060,C+n*.004,plast,seg=28,rot=R);d.cyl(r,.016,C+n*.031,m,seg=28,rot=R);d.ball(r*.93,C+n*.026,m,(1,1,.34),20,10,rot=R)
     for j in range(7):
-        y=.66+j*.066;z=.83+.034*j;d.box((.03,.036,.022),(skin(sg*y,z)+.006,sg*y,z),paev)
+        y=.60+j*.066;z=.868+.034*j;C,n=front(sg*y,z);d.cyl(.0145,.010,C+n*.0075,paev,seg=14,rot=n.to_track_quat('Z','Y').to_euler())
     z=.55;d.box((.04,.13,.04),(skin(sg*1.0,z)+.008,sg*1.0,z),suundP if sg>0 else suundV,(0,0,sg*.5))
     for z,m in((1.22,puna),(.98,pidur),(.76,suundP if sg>0 else suundV)):
         d.cyl(.085,.05,(11.965,sg*1.07,z),plast,'X',20);d.cyl(.07,.06,(11.972,sg*1.07,z),m,'X',20)
@@ -196,8 +209,8 @@ arch=MB()
 for a in AX:
     for sg in(1,-1):
         pr=[(a+.6*math.cos(PI*i/14),.45+.6*math.sin(PI*i/14)) for i in range(15)]
-        for p,q in zip(pr,pr[1:]):arch.face([(p[0],sg*(HW-.01),p[1]),(q[0],sg*(HW-.01),q[1]),(q[0],sg*.62,q[1]),(p[0],sg*.62,p[1])],plast,[(0,0)]*4)
-        arch.face([(p[0],sg*.62,p[1]) for p in pr]+[(a-.6,sg*.62,.2),(a+.6,sg*.62,.2)],plast,[(0,0)]*17)
+        for p,q in zip(pr,pr[1:]):arch.face([(p[0],sg*(HW-.01),p[1]),(q[0],sg*(HW-.01),q[1]),(q[0],sg*.57,q[1]),(p[0],sg*.57,p[1])],plast,[(0,0)]*4)
+        arch.face([(p[0],sg*.57,p[1]) for p in pr]+[(a-.6,sg*.57,.2),(a+.6,sg*.57,.2)],plast,[(0,0)]*17)
 arch.box((11.0,2.3,.05),(6.1,0,.30),plast)
 obj(arch,'Koopad',parent=root)
 # ---- uksed: kaks lehte, hing välisservas
@@ -222,9 +235,12 @@ i.box((9.75,2.46,.02),(6.2,0,FL),puit,uv=1.6);i.box((1.2,1.18,.02),(1.35,.62,FL)
 i.box((11.0,2.2,.03),(6.2,0,2.52),hele)
 for sg in(-1,1):
     i.box((10.6,.3,.03),(6.3,sg*1.05,2.47),hele,(sg*.35,0,0));i.box((9.8,.06,.02),(6.4,sg*.82,2.49),valgus)
-    segs=[(2.1,11.1)] if sg<0 else [(2.06,4.72),(6.12,9.66),(11.02,11.6)]
+    segs=[(3.36,8.09),(9.31,11.1)] if sg<0 else [(3.36,4.72),(6.12,8.09),(9.31,9.66),(11.02,11.6)]   # rattakoobaste kohal paneeli ei ole
     for a,b in segs:i.box((b-a,.03,.66),((a+b)/2,sg*(HW-.05),.68),puit,uv=1.2)
-    for a in AX:i.box((1.34,.66,.62),(a,sg*.92,.68),puit,uv=1.2)
+    # Rattakoopa kast salongis: seinad ja kaas ümber koopa, mitte täis plokk selle sees
+    for a in AX:
+        i.box((1.36,.025,.72),(a,sg*.545,.71),puit,uv=1.2);i.box((1.36,.70,.022),(a,sg*.895,1.066),puit,uv=1.2)
+        for q in(-1,1):i.box((.025,.70,.72),(a+q*.668,sg*.895,.71),puit,uv=1.2)
 i.box((.05,2.4,1.1),(11.3,0,.9),puit,uv=1.2)
 i.box((.04,2.4,1.1),(11.33,0,1.95),must)
 for a,b in DOORS:i.box((b-a,.10,.024),((a+b)/2,HW-.08,FL+.004),kollane)
