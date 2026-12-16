@@ -179,7 +179,7 @@ function controls(dt){
  const on=(...k)=>k.some(c=>keys.has(c)),gas=on('KeyW','ArrowUp')||held.has('gas'),brake=on('KeyS','ArrowDown')||held.has('brake')
  // Pedals travel instead of switching, so a short press gives a gentle response.
  // They also come back at a human pace, so tapping a key holds a pedal part of the way.
- input.gas=clamp(input.gas+(gas?dt*(brake?0:.95):brake?-dt*6:-dt*1.7),0,1);input.brake=clamp(input.brake+(brake?dt*1.25:gas?-dt*6:-dt*1.9),0,1)
+ input.gas=clamp(input.gas+(gas?dt*(brake?0:.8):brake?-dt*6:-dt*1.7),0,1);input.brake=clamp(input.brake+(brake?dt*.95:gas?-dt*6:-dt*1.9),0,1)
  input.emergency=on('Space')
  const want=(on('KeyD','ArrowRight')||held.has('right')?1:0)-(on('KeyA','ArrowLeft')||held.has('left')?1:0)
  input.turn+=clamp(want-input.turn,-dt*4,dt*4)
@@ -229,7 +229,7 @@ function handle(){
    if(hit&&performance.now()>captionUntil-2200){const lines=say('soakedLines');const n=soaks++%lines.length;$('caption').textContent=lines[n];if(language()==='et')setTimeout(()=>sound.voice_line('soaked',n),200);$('caption').className='on';captionUntil=performance.now()+3000;message('soaked','bad',2.6)}
    continue
   }
-  if(e.type==='flow'){leave(e);if(e.stop!==game.last&&e.out&&game.mood>80&&Math.random()<.4){chat.lines=[['talk',22+Math.round(Math.random())]];chat.busy=Math.max(chat.busy,game.time+2.4)}continue}
+  if(e.type==='flow'){leave(e);if(e.stop>=0&&e.stop!==game.last&&e.out&&game.mood>80&&Math.random()<.4){chat.lines=[['talk',22+Math.round(Math.random())]];chat.busy=Math.max(chat.busy,game.time+2.4)}continue}
   if(e.type==='depart'){chat.pa={kind:'next',i:e.to,at:game.time+1.6};continue}
   sound.play(e.type);if(reply[e.type]&&(e.type!=='pothole'||Math.random()<.6))passenger(reply[e.type]);if(e.type==='jolt'){passenger(e.kind);message('jolt-'+e.kind,'bad',2.2);continue}
   message(e.type==='ready'&&game.i===game.last?'empty':e.type,bad.has(e.type)?'bad':good.has(e.type)?'good':'')
@@ -250,8 +250,8 @@ function hud(){
   $('stop').textContent=game.stop.name;$('far').textContent=Math.max(0,Math.round(game.left))+' m'
   $('due').textContent=(d<0?'+':'−')+Math.floor(Math.abs(d)/60)+':'+String(Math.abs(d)%60).padStart(2,'0');$('due').className=d<-30?'late':''
  }
- const near=game.stop&&game.left<48&&game.left>-6;$('dock').className=near?'on':''
- if(near){const g=b.gap,i=marker('dock');i.style.left=clamp(96-g/1.2*90,2,99)+'%';i.className=g<0?'bad':g>.45?'warn':'';$('gap').textContent=Math.round(g*100)+' cm'}
+ const near=game.stop&&game.left<48&&game.left>-11;$('dock').className=near?'on':''
+ if(near){const g=b.gap,i=marker('dock');i.style.left=clamp(96-g/1.2*90,2,99)+'%';i.className=g<0?'bad':g>.6?'warn':'';$('gap').textContent=Math.round(g*100)+' cm'}
  const w=b.live||b.underWire&&b.poles!=='down';$('wire').className=w?'on':''
  if(w){const i=marker('wire'),r=Math.abs(b.reach);i.style.left=clamp(50+b.reach/4.4*48,1,99)+'%';i.className=r>3.5?'bad':r>2.4?'warn':''}
  call.wiper.classList.toggle('call',game.kind!=='kuiv'&&!game.wiper);call.wiper.hidden=game.kind==='kuiv'
@@ -298,15 +298,15 @@ function people(dt){
  for(const p of crowd){
   const u=p.userData,{stop,k,s,o}=u.home,mine=stop===game.i
   p.visible=Math.abs(s-b.s)<150&&!(u.gone>=1)&&stop>=game.i&&stop<game.last;if(!p.visible)continue
-  if(mine&&game.flow)u.gone=Math.max(u.gone||0,clamp((game.flow.t-game.flow.inAt(k))/1.6,0,1))
+  if(mine&&game.flow&&!game.elsewhere)u.gone=Math.max(u.gone||0,clamp((game.flow.t-game.flow.inAt(k))/game.flow.walk,0,1))
   const since=u.soak?game.time-u.soak:-1;if(since>.05&&!u.damp){u.damp=true;dress(p,true)}if(!u.soak)u.damp=false
   // A quick step back from the kerb, and a slower one forward again.
   const back=since>0?.75*T.MathUtils.smoothstep(since,0,.28)*(1-.5*T.MathUtils.smoothstep(since,2.5,4)):0
   const g=clamp(u.gone||0,0,1),[x,y]=main.at(s,o+back),h=main.heading(s)
   p.position.set(x,.14+(since>0&&since<.3?Math.sin(since/.3*Math.PI)*.13:0),-y);let face
-  if(g>0){bus.world(doorway.reduce((a,d)=>Math.abs(d-1.5-k*1.75)<Math.abs(a-1.5-k*1.75)?d:a),.5,.36,v);face=Math.atan2(v.x-x,v.z+y);p.position.lerp(v,g)}
+  if(g>0){bus.world(doorway.reduce((a,d)=>Math.abs(d-b.s+s)<Math.abs(a-b.s+s)?d:a),.5,.36,v);face=Math.atan2(v.x-x,v.z+y);p.position.lerp(v,g)}
   else face=Math.atan2(Math.cos(h+2.2+k*.5),-Math.sin(h+2.2+k*.5))
-  p.rotation.y=face;u.pose(game.time,g*14,g>0?1:0,cam.position.distanceTo(p.position),0,since>0&&since<5?since:-1)
+  p.rotation.y=face;u.pose(game.time,g*9*(game.flow?.walk||1.6),g>0?1:0,cam.position.distanceTo(p.position),0,since>0&&since<5?since:-1)
  }
 }
 function view(dt,chosen){

@@ -8,13 +8,16 @@ import {Traffic} from './cars.js'
 export const roughness=unevenness
 // Parts of line 81 that can be driven on their own, as first and last stop.
 export const parts={koik:[0,stops.length-1],kesklinn:[0,7],kristiine:[7,11],mustamae:[11,stops.length-1]}
+// Anywhere along the waiting area will do: metres short of the marker and past it.
+export const zone={before:15,after:10}
 export const waiting=i=>5+i%3
 // Passengers come out of three doors first; then the people at the stop get in.
 class Flow{
- constructor(base,out,into,slow){Object.assign(this,{t:0,base,out,into,beat:.85*slow});this.turn=.2+Math.ceil(out/3)*this.beat+(out?.5:0);this.end=this.turn+Math.ceil(into/3)*this.beat+(into?1.7:.6)}
+ // `far` is how many metres the people waiting have to walk along to the doors.
+ constructor(base,out,into,slow,far=0){Object.assign(this,{t:0,base,out,into,beat:.85*slow,walk:1.6+Math.max(0,far-2)/2.3});this.turn=.2+Math.ceil(out/3)*this.beat+(out?.5:0);this.end=this.turn+Math.ceil(into/3)*this.beat+(into?this.walk+.1:.6)}
  outAt(j){return .2+Math.floor(j/3)*this.beat+j%3*.1}
  inAt(k){return this.turn+Math.floor(k/3)*this.beat+k%3*.1}
- get aboard(){let n=this.base;for(let j=0;j<this.out;j++)if(this.t>=this.outAt(j))n--;for(let k=0;k<this.into;k++)if(this.t>=this.inAt(k)+1.6)n++;return n}
+ get aboard(){let n=this.base;for(let j=0;j<this.out;j++)if(this.t>=this.outAt(j))n--;for(let k=0;k<this.into;k++)if(this.t>=this.inAt(k)+this.walk)n++;return n}
 }
 export class Shift{
  constructor({assist=true,seed=7,weather='kuiv',part='koik'}={}){
@@ -42,7 +45,7 @@ export class Shift{
  get stop(){return this.i<=this.last?stops[this.i]:undefined}
  get limit(){return main.limitAt(this.bus.s)}
  get left(){return this.stop?this.stop.s-this.bus.s:Infinity}
- get atStop(){return !!this.stop&&Math.abs(this.left)<5&&this.bus.v<.05&&this.bus.gap<1.6}
+ get atStop(){return !!this.stop&&this.left<zone.before&&this.left>-zone.after&&this.bus.v<.05&&this.bus.gap<2.6}
  get light(){return signals.find(l=>l.s>this.bus.s-.5)}
  toggleDoors(){
   if(this.phase==='over'||this.phase==='crash')return
@@ -54,19 +57,19 @@ export class Shift{
   }
   if(this.doors!=='closed')return
   if(this.bus.v>.05)return this.say('rolling')
-  if(!this.atStop)return this.say(this.stop&&Math.abs(this.left)<5?'fargap':'nostop')
+  if(!this.atStop)return this.openElsewhere()
   this.doors='opening';this.say('open');if(this.bus.way<0)this.bus.toggleWay()
   const gap=Math.max(this.bus.gap,this.bus.tailGap),late=this.time-this.due
   const mark={name:this.stop.name,gap,off:this.left,late,points:0}
-  if(gap>.45)mark.points+=Math.min(6,Math.round((gap-.45)*8)+1)
-  if(Math.abs(this.left)>2)mark.points+=2
+  if(gap>.6)mark.points+=Math.min(4,Math.round((gap-.6)*3)+1)
+  if(this.left>9||this.left<-6)mark.points+=1
   if(late>30)mark.points+=2
   this.score=Math.max(0,this.score-mark.points);this.marks.push(mark);this.say('mark',mark)
   // Who gets off here, who gets on, and now and then somebody who is still running.
   const before=this.load.length,ends=this.i===this.last,into=ends?0:waiting(this.i)
   this.load=ends?[]:this.load.filter(d=>d>this.i);const out=before-this.load.length
   for(let k=0;k<into;k++)this.load.push(this.goal(this.i));this.carried+=into
-  this.flow=new Flow(before,out,into,gap>.45?1.35:1);this.board=this.flow.end
+  this.flow=new Flow(before,out,into,gap>.6?1.35:1,Math.abs(this.left));this.board=this.flow.end
   this.runner=!ends&&this.random()<.4?{state:'coming',at:this.flow.end+1.5+this.random()*3.5}:null
   if(late>60&&this.i-this.grumble>2){this.grumble=this.i;this.mood=Math.max(0,this.mood-6);this.say('late')}
   this.say('flow',{stop:this.i,out,into})
@@ -75,6 +78,15 @@ export class Shift{
   if(this.phase!=='drive')return
   if(this.doors!=='closed')return this.say('gear-doors')
   this.say(this.bus.toggleWay()?'gear-moving':this.bus.way<0?'reverse':'forward')
+ }
+ // Standing anywhere else the doors open too. Nobody gets on, but whoever wanted the
+ // stop just ahead may hop off if the pavement is beside them.
+ openElsewhere(){
+  const near=this.stop&&this.left<90&&this.left>-60&&this.bus.gap<2.6,before=this.load.length
+  if(near)this.load=this.load.filter(d=>d>this.i)
+  const out=before-this.load.length;this.elsewhere=true;this.runner=null
+  this.flow=new Flow(before,out,0,1);this.board=this.flow.end;this.doors='opening';this.say('open');if(this.bus.way<0)this.bus.toggleWay()
+  this.say('flow',{stop:-1,out,into:0});this.say(this.stop&&this.left<zone.before&&this.left>-zone.after?'fargap':'elsewhere')
  }
  togglePoles(){
   if(this.phase!=='drive')return
@@ -93,7 +105,7 @@ export class Shift{
   const b=this.bus
   if(this.phase==='crash'){this.traffic.step(dt,this.time,b);return}
   const locked=this.doors!=='closed'||b.poles==='raising'||b.poles==='lowering'
-  b.hold=!!this.stop&&Math.abs(this.left)<9
+  b.hold=!!this.stop&&this.left<zone.before&&this.left>-zone.after
   const start=b.s,use=locked?{...input,gas:0,brake:Math.max(input.brake,b.v>.01?1:0)}:input
   for(const e of b.step(dt,use)){
    if(e==='curb')this.lose('curb',3)
@@ -129,29 +141,33 @@ export class Shift{
   if(this.doors==='opening'){this.door=Math.min(1,this.door+dt/1.6);if(this.door===1)this.doors='open'}
   if(this.flow&&this.doors==='open'){
    this.flow.t+=dt
-   if(this.board>0){this.board-=dt;if(this.board<=0)this.say(this.runner?.state==='coming'?'runner':'ready')}
+   if(this.board>0){this.board-=dt;if(this.board<=0&&!this.elsewhere)this.say(this.runner?.state==='coming'?'runner':'ready')}
    if(this.runner?.state==='coming'&&this.flow.t>=this.runner.at){this.runner.state='in';this.load.push(this.goal(this.i));this.carried++;this.flow.base++;this.board=.9;this.mood=Math.min(100,this.mood+6);this.say('saved')}
   }
   if(this.stop&&this.left<230&&this.asked!==this.i&&this.load.some(d=>d<=this.i)){this.asked=this.i;this.say('request')}
   if(this.doors==='closing'){
    this.door=Math.max(0,this.door-dt/1.6)
    if(!this.door){
-    this.doors='closed';this.flow=null;this.i++
-    if(!this.stop){this.phase='over';this.say('over');return}
-    this.plan(this.i);this.say('depart',{to:this.i})
+    this.doors='closed';this.flow=null
+    if(this.elsewhere)this.elsewhere=false
+    else{
+     this.i++
+     if(!this.stop){this.phase='over';this.say('over');return}
+     this.plan(this.i);this.say('depart',{to:this.i})
+    }
    }
   }
-  if(this.stop&&this.left<-16){this.lose('missed',10);this.i++;if(!this.stop){this.phase='over';this.say('over');return}this.plan(this.i)}
+  if(this.stop&&this.left<-32){this.lose('missed',6);this.i++;if(!this.stop){this.phase='over';this.say('over');return}this.plan(this.i)}
   // Rules of the road.
   for(const l of signals)if(before<=l.s&&b.s>l.s&&aspect(l,this.time)==='red'&&aspect(l,this.time-.7)==='red')this.lose('red',15)
   if(b.v*3.6>Math.max(this.limit,main.limitAt(b.s-25))+5){this.over+=dt;if(this.over>2){this.over=-6;this.lose('speed',3)}}else this.over=Math.max(0,this.over-dt)
-  // What the passengers feel. Everyone can brace for a steady push below about 1.9 m/s²;
+  // What the passengers feel. Everyone can brace for a steady push below about 2.1 m/s², or 2.6 when braking;
   // above it, and on a sudden change, they are thrown about.
-  const push=Math.hypot(b.a/(b.a>0?1.85:2.1),b.lateral/2.1)
+  const push=Math.hypot(b.a/(b.a>0?2.1:2.6),b.lateral/2.1)
   this.sway+=(push-this.sway)*Math.min(1,dt*6);this.thrown=(this.thrown||0)+(b.a-(this.thrown||0))*Math.min(1,dt*6)
   if(this.sway>1&&this.time>this.calm){
-   const kind=Math.abs(b.lateral)/2.1>Math.abs(this.thrown)/2?'bend':this.thrown>0?'launch':'brake',hard=this.sway>1.45
-   this.calm=this.time+3.2;this.faults.rough++;this.score=Math.max(0,this.score-(hard?4:2));this.mood=Math.max(0,this.mood-(hard?22:12));this.say('jolt',{kind,hard,points:hard?4:2})
+   const kind=Math.abs(b.lateral)/2.1>Math.abs(this.thrown)/2.3?'bend':this.thrown>0?'launch':'brake',hard=this.sway>1.45
+   this.calm=this.time+3.2;this.faults.rough++;this.score=Math.max(0,this.score-(hard?3:1));this.mood=Math.max(0,this.mood-(hard?15:8));this.say('jolt',{kind,hard,points:hard?3:1})
   }
   this.mood=Math.min(100,this.mood+dt*.35)
   this.traffic.step(dt,this.time,b)

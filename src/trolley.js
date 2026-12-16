@@ -5,7 +5,7 @@ export const size={length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3
 const lock=.82,reach=4.4
 export const poleTime=5.5
 // Strongest pull and service braking, m/s².
-export const launch=2.7,brakes=4.4
+export const launch=2.35,brakes=4.2
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export class Trolley{
  constructor(s=100){

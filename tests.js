@@ -89,6 +89,14 @@ check('passengers get on and off, and nobody is lost on the way',()=>{
  }
  console.log('    fullest, carried: '+loads.join(', ')+'; runners '+runs);assert(runs>3)
 })
+check('doors open anywhere, and the whole waiting area counts as the stop',()=>{
+ const at=(d,gap=.3)=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.i=3;g.load=[3,3,5,9];g.bus.place(stops[3].s-d);g.bus.gap=gap;return g},shut=g=>{for(let i=0;i<60*40&&g.doors!=='closed';i++){if(g.doors==='open'&&g.board<=0&&g.runner?.state!=='coming')g.toggleDoors();g.step(dt,{...idle,brake:1})}assert.equal(g.doors,'closed')}
+ for(const d of [14,6,0,-5,-9]){const g=at(d),n=waiting(3);g.toggleDoors();assert(!g.elsewhere,'not a stop at '+d);const lost=100-g.score;assert(lost<=4,'lost '+lost+' at '+d);shut(g);assert.equal(g.i,4);assert(g.load.length>=2+n)}
+ // Between stops: the doors work, nobody gets on and the next stop is still to come.
+ const g=at(300);g.toggleDoors();assert.equal(g.doors,'opening');shut(g);assert.equal(g.i,3);assert.equal(g.load.length,4);assert.equal(g.score,100)
+ const near=at(40);near.toggleDoors();shut(near);assert.equal(near.i,3);assert.equal(near.load.length,2)
+ const moving=at(300);moving.bus.v=3;moving.toggleDoors();assert.equal(moving.doors,'closed')
+})
 check('a runner is picked up by waiting and left behind by haste',()=>{
  for(const wait of [true,false]){
   let seen=0;for(let seed=1;seed<30&&!seen;seed++){
