@@ -1,0 +1,25 @@
+Tallinna troll · liini 81 proovilõik
+
+Tänavad, majad, puud, foorid ja peatused: © OpenStreetMap contributors, ODbL 1.0
+https://www.openstreetmap.org/copyright   Töödeldud andmebaas: kaart.json
+
+Majade kujud ja fassaadifotod: Tekstuuriga hooned LOD2 Tallinn,
+Tallinna Strateegiakeskus 2025, Maa- ja Ruumiamet
+https://www.arcgis.com/home/item.html?id=d9e6a370492f4f99bd431b8f6e77f612
+Maapinna toonid ja osa puude kohti: ortofoto, Maa- ja Ruumiamet 2026
+https://geoportaal.maaruum.ee/
+Fotod on mängu jaoks lõigatud, vähendatud ja ühtlustatud.
+
+Reisijad peatustes ja autod: Mint, CC0 1.0  https://mint.gg/free-3d-models
+Juht ja istuvad reisijad: Microsoft Rocketbox (MIT), vt cast/LICENSE-Rocketbox.md
+Pinnad ja pilved: Poly Haven, CC0 1.0  https://polyhaven.com/license
+
+Trolli mudel on tehtud selle mängu jaoks Škoda 32Tr avalike fotode järgi
+(Tallinna Linnatransport, ERR). Tänava kulumise ja peatuste eeskujuks vaadati
+Google Street View'd. Neid fotosid mängus ei ole.
+Osa tehnikast pärineb mängust Tallinn Tram (krattus).
+
+See on sõltumatu simulatsioon. Poesildid (nimed OpenStreetMapist), reklaamid, liiklus, sõiduplaan ja
+foorirütmid on väljamõeldud.
+
+Reisijate hääled on tehtud ElevenLabsi kõnesünteesiga ja pärit trammimängust.

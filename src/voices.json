@@ -1,0 +1,269 @@
+{
+ "brake": [
+  [
+   0,
+   "Oh sa poiss!",
+   "Good grief!"
+  ],
+  [
+   1,
+   "Ettevaatust ometi!",
+   "Careful, for heaven's sake!"
+  ],
+  [
+   2,
+   "Mu kott lendas ära!",
+   "There goes my bag!"
+  ],
+  [
+   3,
+   "Kas piduril muud asendit polegi?",
+   "Does that brake only have one setting?"
+  ],
+  [
+   4,
+   "Õrnemalt, me pole kartulikotid!",
+   "Gently, we're not sacks of potatoes!"
+  ],
+  [
+   5,
+   "Mu õunad veerevad!",
+   "My apples are rolling away!"
+  ]
+ ],
+ "bend": [
+  [
+   0,
+   "Hoia kinni!",
+   "Hang on!"
+  ],
+  [
+   1,
+   "Issand, mu selg!",
+   "Oh, my back!"
+  ],
+  [
+   2,
+   "Kes mulle sülle kukkus?",
+   "Who just landed in my lap?"
+  ],
+  [
+   3,
+   "Rahulikumalt kurvis!",
+   "Easy on the corners!"
+  ],
+  [
+   4,
+   "Oi-oi-oi-oi!",
+   "Oh-oh-oh-oh!"
+  ],
+  [
+   5,
+   "Vabandust, ma ei tahtnud teile otsa kukkuda!",
+   "Sorry, didn't mean to fall on you!"
+  ],
+  [
+   6,
+   "Mu kohv on nüüd teie mantli peal.",
+   "My coffee is now on your coat."
+  ],
+  [
+   8,
+   "Hoidke torust kinni, inimesed!",
+   "Grab the rail, everyone!"
+  ],
+  [
+   9,
+   "Nagu Ameerika mägedel!",
+   "Like a roller coaster!"
+  ]
+ ],
+ "smooth": [
+  [
+   0,
+   "Vaat see on sõit!",
+   "Now that's driving!"
+  ],
+  [
+   1,
+   "Nii sujuvalt pole ammu sõitnud.",
+   "Haven't had a ride this smooth in years."
+  ],
+  [
+   2,
+   "Juht, sa oled meister!",
+   "Driver, you're a pro!"
+  ],
+  [
+   3,
+   "Kohv ei loksunudki.",
+   "Didn't spill a drop of coffee."
+  ],
+  [
+   4,
+   "Täpselt graafikus. Müts maha!",
+   "Bang on time. Hats off!"
+  ]
+ ],
+ "crash": [
+  [
+   0,
+   "Appi! Mis nüüd saab?!",
+   "Oh shit! What now?!"
+  ],
+  [
+   1,
+   "Pagan! Nüüd lähme jala!",
+   "Great! Now we're walking!"
+  ],
+  [
+   3,
+   "Ma ju ütlesin, et liiga kiiresti!",
+   "I told you it was too fast!"
+  ],
+  [
+   4,
+   "Kas kõik on terved?",
+   "Is everyone all right?"
+  ],
+  [
+   5,
+   "See läheb küll lehte.",
+   "This is going in the paper."
+  ],
+  [
+   6,
+   "Kutsuge takso!",
+   "Somebody call a taxi!"
+  ],
+  [
+   7,
+   "Ma jään tööle hiljaks. Aitäh!",
+   "I'll be late for work. Thanks!"
+  ],
+  [
+   9,
+   "Vähemalt on, mida lastelastele rääkida.",
+   "At least I've a story for the grandchildren."
+  ]
+ ],
+ "red": [
+  [
+   0,
+   "See oli ju punane!",
+   "That was a red light!"
+  ],
+  [
+   1,
+   "Kurat, värvipime oled või?!",
+   "Bloody hell, are you colour-blind?!"
+  ],
+  [
+   2,
+   "Kas roheline sai otsa?",
+   "Run out of green lights?"
+  ],
+  [
+   3,
+   "Halloo! Punane!",
+   "Hello! Red light!"
+  ],
+  [
+   4,
+   "Punane tähendab seisa, mitte gaasi!",
+   "Red means stop, not go faster!"
+  ],
+  [
+   5,
+   "Kas foorid on sulle soovituslikud?",
+   "Are traffic lights just a suggestion to you?"
+  ],
+  [
+   6,
+   "Trahvi maksad ise!",
+   "You're paying that fine yourself!"
+  ],
+  [
+   7,
+   "Politsei juba vaatab!",
+   "The police are watching!"
+  ],
+  [
+   8,
+   "Ema õpetas: punasega ei lähe!",
+   "Mum always said: never on red!"
+  ],
+  [
+   9,
+   "Oi-oi, see läheb kalliks!",
+   "Ooh, that'll be expensive!"
+  ]
+ ],
+ "speed": [
+  [
+   0,
+   "Kurat! Pidurda!",
+   "Bloody hell! Brake!"
+  ],
+  [
+   1,
+   "Mis kuradi ralli see on?!",
+   "What the hell is this, a rally?!"
+  ],
+  [
+   2,
+   "Persse, mu kohv!",
+   "Shit! My coffee!"
+  ],
+  [
+   3,
+   "Appi! Ma tahan maha!",
+   "Help! Let me off!"
+  ],
+  [
+   4,
+   "Püha jumal! Me lendame!",
+   "Oh my God! We're flying!"
+  ],
+  [
+   5,
+   "Kas meil on kuhugi kiire?",
+   "Are we in a hurry?"
+  ],
+  [
+   6,
+   "See pole ju vormel!",
+   "This isn't Formula One!"
+  ],
+  [
+   8,
+   "Mu süda jääb seisma!",
+   "My heart's going to stop!"
+  ],
+  [
+   9,
+   "Kes sulle load andis?",
+   "Who gave you a licence?"
+  ],
+  [
+   10,
+   "Hoidke lapsest kinni!",
+   "Hold on to the child!"
+  ],
+  [
+   11,
+   "Kas roolis on rallisõitja või?",
+   "Is there a rally driver at the wheel?"
+  ],
+  [
+   12,
+   "Aeglasemalt, mul on munad kotis!",
+   "Slow down, I've got eggs in my bag!"
+  ],
+  [
+   14,
+   "Jeerum, see on lahedam kui lõbustuspark!",
+   "Whoa, this beats the funfair!"
+  ]
+ ]
+}

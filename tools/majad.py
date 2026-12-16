@@ -1,0 +1,144 @@
+# Pakib Maa- ja Ruumiameti tekstuuriga hooned mängu jaoks: python tools/majad.py
+# Enne: python tools/majad_lae.py. Tulemus: public/majad/*.webp ja majad.bin, lisaks kattuvad OSM-i majad.
+import json,os,math,gzip,struct,glob
+import numpy as np
+from PIL import Image
+from pyproj import Transformer
+from shapely.geometry import LineString,MultiPoint,Point,Polygon
+from shapely.ops import unary_union
+from shapely.strtree import STRtree
+Image.MAX_IMAGE_PIXELS=None
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));SRC=os.path.join(ROOT,'andmed','majad');OUT=os.path.join(ROOT,'public','majad')
+os.makedirs(OUT,exist_ok=True)
+for f in glob.glob(OUT+'/*'):os.remove(f)
+K=json.load(open(os.path.join(ROOT,'public','kaart.json'),encoding='utf8'))
+axis=LineString(list(zip(K['main']['x'],K['main']['y'])))
+road=unary_union([LineString(list(zip(K[k]['x'],K[k]['y']))[::4]).buffer(sum(K[k]['half'])/len(K[k]['half'])) for k in('main','opp')])
+back=Transformer.from_crs(3301,4326,always_xy=True)
+leaves=json.load(open(os.path.join(SRC,'lehed2.json')))
+feats=[]
+for n in leaves:
+    m=n['mesh'];g=open(os.path.join(SRC,'g2_%d.bin'%m['geometry']['resource']),'rb').read()
+    V,F=struct.unpack('<II',g[:8]);o=8
+    def take(t,c,k):
+        global o
+        a=np.frombuffer(g,t,V*c if k else F*c,o);o+=a.nbytes;return a
+    pos=take('<f4',3,1).reshape(-1,3).astype(float)+np.array(n['obb']['center']);take('<f4',3,1);uv=take('<f4',2,1).reshape(-1,2).astype(float);take('u1',4,1)
+    reg=take('<u2',4,1).reshape(-1,4)/65535. if m['geometry']['definition']==1 else np.tile([0,0,1,1.],(V,1))
+    take('<u8',1,0);fr=take('<u4',2,0).reshape(-1,2)
+    lon,lat=back.transform(pos[:,0],pos[:,1]);P=np.stack([(lon-24.72)*56750,(lat-59.433)*111400,pos[:,2]],1)
+    tex=os.path.join(SRC,'t2_%d.jpg'%m['material']['resource']) if 'resource' in m.get('material',{}) else None
+    # Fotota hooned jäävad OSM-i kujule, sest seal on vähemalt aknad.
+    if not tex or open(tex,'rb').read(2)!=b'\xff\xd8':continue
+    for a,b in fr:
+        p=P[a*3:b*3+3]
+        if len(p)<3:continue
+        c=p[:,:2].mean(0);d=axis.distance(Point(c))
+        if d>430:continue
+        feats.append(dict(p=p,uv=uv[a*3:b*3+3],reg=reg[a*3:b*3+3],tex=tex,d=d,c=c,lo=p[:,2].min(),hi=p[:,2].max()))
+print('hooneid',len(feats))
+for f in feats:f['hull']=MultiPoint(f['p'][:,:2]).convex_hull
+# Maapinna kõrgus naabrite järgi, et korstnad ja katuseosad jääksid õigele kõrgusele.
+C=np.array([f['c'] for f in feats]);L=np.array([f['lo'] for f in feats])
+osm=[Polygon(np.array(h['p']).reshape(-1,2)).buffer(0) for h in K['houses']]+[Polygon(np.array(h[:-1]).reshape(-1,2)).buffer(0) for h in K['distant']];ot=STRtree(osm);gone=0
+keep=[]
+for f in feats:
+    near=np.hypot(*(C-f['c']).T)<55;base=np.percentile(L[near],20);f['base']=f['lo'] if f['lo']-base<2.6 else base
+    f['near']=f['hull'].distance(axis)
+    if f['hull'].intersection(road).area>max(4,.12*f['hull'].area) and f['hi']-f['base']<40:continue
+    if f['hull'].area<6:continue
+    # Pärast pildistamist lammutatud majad: värskel kaardil neid enam ei ole.
+    if f['hull'].area>40 and sum(osm[j].intersection(f['hull']).area for j in ot.query(f['hull']))<.12*f['hull'].area:gone+=1;continue
+    keep.append(f)
+feats=keep;print('lammutatud',gone,'alles',len(feats),'kõrgused',np.percentile(L,[2,50,98]))
+# Kaardid: sama hoone, sama pildiala ja sama suunaga pinnad.
+def islands(ix,U):
+    # Jaga grupp tükkideks, mille pildialad kokku ei puutu.
+    B=np.concatenate([U[ix].min(1)-5e-4,U[ix].max(1)+5e-4],1);own=list(range(len(ix)))
+    def root(i):
+        while own[i]!=i:own[i]=own[own[i]];i=own[i]
+        return i
+    for i in range(len(ix)):
+        hit=np.nonzero((B[:i,0]<=B[i,2])&(B[:i,2]>=B[i,0])&(B[:i,1]<=B[i,3])&(B[:i,3]>=B[i,1]))[0]
+        for j in hit:own[root(int(j))]=root(i)
+    out={}
+    for i in range(len(ix)):out.setdefault(root(i),[]).append(ix[i])
+    return out.values()
+charts=[]
+for f in feats:
+    T=f['p'].reshape(-1,3,3);n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);A=np.linalg.norm(n,axis=1);ok=A>1e-3;n[ok]/=A[ok][:,None]
+    U=f['uv'].reshape(-1,3,2);R=f['reg'].reshape(-1,3,4)[:,0]
+    key=np.concatenate([np.round(R*4096),np.round(n*3)],1).astype(int);groups={}
+    for i in np.nonzero(ok)[0]:groups.setdefault(tuple(key[i]),[]).append(i)
+    s=axis.project(Point(f['c']))
+    for k,ix in [(k,part) for k,g in groups.items() for part in islands(g,U)]:
+        t=T[ix].copy();t[...,2]-=f['base'];u=U[ix].copy();r=R[ix[0]];u-=np.floor(u.reshape(-1,2).min(0)+1e-4);up=abs(n[ix[0]][2])
+        if t[...,2].max()<-.5:continue
+        # Reisijale nähtamatud põrandad välja.
+        if n[ix[0]][2]<-.8:continue
+        lo,hi=u.reshape(-1,2).min(0),np.minimum(u.reshape(-1,2).max(0),1.)
+        if hi[0]-lo[0]<1e-5 or hi[1]-lo[1]<1e-5:hi=np.maximum(hi,lo+1e-3)
+        area=A[ix].sum()/2;d=f['near']
+        dens=(18 if d<50 else 10 if d<110 else 4.5 if d<220 else 2.5) if up<.6 else (4 if d<60 else 2)
+        # piksleid meetri kohta mõlemas suunas
+        E1=t[:,1]-t[:,0];a1=u[:,1]-u[:,0];E2=t[:,2]-t[:,0];a2=u[:,2]-u[:,0];j=int(np.argmax(A[ix]))
+        J=np.stack([a1[j],a2[j]],1)
+        try:
+            G=np.stack([E1[j],E2[j]],1)@np.linalg.inv(J);mw,mh=np.linalg.norm(G[:,0]),np.linalg.norm(G[:,1])
+        except np.linalg.LinAlgError:mw=mh=math.sqrt(area/((hi-lo).prod()+1e-9))
+        charts.append(dict(t=t,u=u,r=r,lo=lo,hi=hi,w=(hi[0]-lo[0])*mw*dens,h=(hi[1]-lo[1])*mh*dens,tex=f['tex'],s=s,up=up))
+print('kaarte',len(charts))
+cache={}
+def image(p):
+    if p not in cache:
+        if len(cache)>40:cache.clear()
+        cache[p]=Image.open(p).convert('RGB')
+    return cache[p]
+for c in sorted(charts,key=lambda c:c['tex'] or ''):
+    if not c['tex']:c['im']=Image.new('RGB',(4,4),(190,186,178));continue
+    I=image(c['tex']);W,H=I.size;r=c['r'];x0,x1=(r[0]+(r[2]-r[0])*c['lo'][0])*W,(r[0]+(r[2]-r[0])*c['hi'][0])*W;y0,y1=(r[1]+(r[3]-r[1])*c['lo'][1])*H,(r[1]+(r[3]-r[1])*c['hi'][1])*H
+    w=int(min(max(3,c['w']),max(3,(x1-x0)*1.15),1500));h=int(min(max(3,c['h']),max(3,(y1-y0)*1.15),1500))
+    im=I.resize((w,h),Image.LANCZOS if w<x1-x0 else Image.BICUBIC,(max(0,x0),max(0,y0),min(W,max(x1,x0+1)),min(H,max(y1,y0+1))))
+    if c['up']<.6:
+        # Varjus pildistatud seinad heledamaks, et tänav ei oleks laiguline.
+        a=np.asarray(im).astype(float);m=a.mean();g=min(1.7,max(.9,104/max(m,1)))
+        a=a*g;a=np.where(a>200,200+(a-200)*.45,a);im=Image.fromarray(np.clip(a,0,255).astype('u1'))
+    c['im']=im
+# Riiulpakkimine lõikude kaupa, nii et üks pilt katab ühe tänavajupi.
+S=2048;charts.sort(key=lambda c:c['s']);sheets=[]
+def pack(group):
+    group.sort(key=lambda c:-c['im'].size[1]);page=None;done=[]
+    for c in group:
+        w,h=c['im'].size;w+=4;h+=4;spot=None
+        for pg in done:
+            for sh in pg['shelves']:
+                if sh['h']>=h and sh['h']<=h*1.5+4 and sh['x']+w<=S:spot=(pg,sh);break
+            if not spot and pg['y']+h<=S:
+                sh=dict(x=0,y=pg['y'],h=h);pg['shelves'].append(sh);pg['y']+=h;spot=(pg,sh)
+            if spot:break
+        if not spot:
+            pg=dict(im=Image.new('RGB',(S,S),(150,148,142)),shelves=[dict(x=0,y=0,h=h)],y=h,charts=[]);done.append(pg);spot=(pg,pg['shelves'][0])
+        pg,sh=spot;x,y=sh['x']+2,sh['y']+2;sh['x']+=w;iw,ih=c['im'].size
+        pg['im'].paste(c['im'].resize((iw+4,ih+4)),(x-2,y-2));pg['im'].paste(c['im'],(x,y));c['at']=(x,y,iw,ih);pg['charts'].append(c);c['im']=None
+    return done
+span=520.;bins={}
+for c in charts:bins.setdefault(int(c['s']//span),[]).append(c)
+for b in sorted(bins):sheets+=pack(bins[b])
+buf=bytearray();meta=[];X0,Y0=-2300.,-2700.;Q=.05
+for i,pg in enumerate(sheets):
+    h=min(S,2**math.ceil(math.log2(max(64,pg['y']))));pg['im'].crop((0,0,S,h)).save(os.path.join(OUT,'a%d.webp'%i),quality=80,method=6)
+    P=[];U=[]
+    for c in pg['charts']:
+        x,y,w,hh=c['at'];k=(np.clip(c['u'],c['lo'],c['hi'])-c['lo'])/(c['hi']-c['lo']);q=np.stack([(x+.5+k[...,0]*(w-1))/S,(y+.5+k[...,1]*(hh-1))/h],-1)
+        P.append(c['t'].reshape(-1,3));U.append(q.reshape(-1,2))
+    P=np.concatenate(P);U=np.concatenate(U);P[:,2]=np.maximum(P[:,2],-.4)
+    p=np.round((P-[X0,Y0,-1])/Q);assert p.min()>=0 and p.max()<65536,(p.min(),p.max());meta.append(len(P));buf+=p.astype('<u2').tobytes()+np.round(np.clip(U,0,1)*65535).astype('<u2').tobytes()
+open(os.path.join(OUT,'majad.bin'),'wb').write(gzip.compress(bytes(buf),9))
+# OSM-i majad, mida fotomudelites ei ole
+tree=STRtree([f['hull'] for f in feats]);hull=[f['hull'] for f in feats]
+def covered(p):
+    return sum(hull[j].intersection(p).area for j in tree.query(p))>.3*p.area
+fill=[i for i,h in enumerate(K['houses']) if not covered(Polygon(np.array(h['p']).reshape(-1,2)).buffer(0))]
+far=[i for i,h in enumerate(K['distant']) if not covered(Polygon(np.array(h[:-1]).reshape(-1,2)).buffer(0))]
+json.dump(dict(origin=[X0,Y0,-1],step=Q,counts=meta,fill=fill,far=far),open(os.path.join(OUT,'majad.json'),'w'),separators=(',',':'))
+print('lehti',len(sheets),'tippe',sum(meta),'MB',sum(os.path.getsize(f) for f in glob.glob(OUT+'/*'))/1e6,'OSM-ist',len(fill),len(far))

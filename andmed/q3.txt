@@ -1,0 +1,11 @@
+[out:json][timeout:120];
+(
+nwr["shop"](59.4100,24.6860,59.4365,24.7260);
+nwr["amenity"~"fuel|restaurant|cafe|fast_food|pharmacy|bank|bar|school|kindergarten"](59.4100,24.6860,59.4365,24.7260);
+nwr["office"](59.4100,24.6860,59.4365,24.7260);
+nwr["advertising"](59.4100,24.6860,59.4365,24.7260);
+node["traffic_sign"](59.4100,24.6860,59.4365,24.7260);
+nwr["leisure"~"sports_centre|pitch|stadium|track|horse_riding"](59.4100,24.6860,59.4365,24.7260);
+way["highway"~"tertiary|residential|secondary|primary"]["name"](59.4100,24.6860,59.4365,24.7260);
+);
+out tags center;

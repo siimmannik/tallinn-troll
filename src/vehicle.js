@@ -1,0 +1,96 @@
+// The Škoda 32Tr model and what moves on it.
+import * as T from 'three'
+import {model as loadModel} from './assets.js'
+import {canvas,rand} from './mesh.js'
+import {size} from './trolley.js'
+import {speedLimit} from './shift.js'
+import {wire,main,wireOffset} from './road.js'
+import {roughness} from './shift.js'
+import {actor,seated} from './cast.js'
+export async function vehicle(scene){
+ const gltf=await loadModel('troll/troll.glb?v=8'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
+ const body=new T.Group();body.add(model);scene.add(body)
+ model.traverse(o=>{if(o.isMesh){o.receiveShadow=true;const g=/Klaas/.test(o.material.name);o.castShadow=!g;mat[o.material.name]=o.material;if(g){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.renderOrder=2}}})
+ const screen=(name,w,h)=>{const t=canvas(w,h,()=>{});t.flipY=false;const m=mat[name];if(m){m.map=t;m.color.set(0);m.emissive.set(0xffffff);m.emissiveMap=t;m.emissiveIntensity=.9;m.needsUpdate=true}return {t,c:t.image.getContext('2d'),w,h}}
+ const dash=screen('Ekraan_spido',896,400),info=screen('Ekraan_info',640,404)
+ // Rear-view cameras in place of mirrors, drawn in turn.
+ const mirrors=['V','P'].map((n,i)=>{const t=new T.WebGLRenderTarget(220,362),m=new T.MeshBasicMaterial({map:t.texture}),o=get('Ekr_peegel_'+n);t.texture.colorSpace=T.SRGBColorSpace;t.texture.wrapS=t.texture.wrapT=T.RepeatWrapping;t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=m;const cam=new T.PerspectiveCamera(38,220/362,.1,1600);return {t,cam,side:i?1:-1}})
+ const wheels=['0_P','0_V','1_P','1_V'].map(n=>{const o=get('Ratas_'+n);o.rotation.order='YXZ';return o}),rool=get('Rool'),tilt=rool.quaternion.clone(),spin=new T.Quaternion(),axis=new T.Vector3(0,1,0)
+ const leaves=[];for(let i=0;i<3;i++)for(const s of ['a','b'])leaves.push([get('Uks_'+i+s),s==='a'?1:-1])
+ const buttons=['uks','sarv','koja','signaal'].map(n=>get('Vajuta_'+n)).filter(Boolean),tree=get('Lohnakuusk')
+ const swing={x:0,vx:0,y:0,vy:0}
+ const booms=[['Varras_V',-1],['Varras_P',1]].map(([n,s])=>[get(n),s])
+ const pilot=actor('driver');model.add(pilot.root);pilot.root.position.set(1.62,.52,.62);pilot.root.rotation.y=-Math.PI/2
+ // Seated passengers.
+ const seats=[];model.traverse(o=>{if(/^Koht_/.test(o.name))seats.push(o)});const riders=[],r=rand(31)
+ Promise.all(['granny','sing','argue','film'].map(k=>seated(k))).then(list=>{
+  list=list.filter(Boolean);if(!list.length)return
+  seats.map(s=>[r(),s]).sort((a,b)=>a[0]-b[0]).forEach(([,seat],i)=>{const p=list[i%list.length].clone();p.position.copy(seat.position);p.position.x+=.02;p.userData.turn=seat.rotation.y;p.rotation.order='YXZ';p.rotation.y=-Math.PI/2+seat.rotation.y;p.visible=false;model.add(p);riders.push(p)})
+ })
+ const v=new T.Vector3(),q=new T.Vector3()
+ function world(back,right,up,out=new T.Vector3()){return out.set(-(size.base+size.front)+back,up,-right).applyMatrix4(body.matrixWorld)}
+ model.position.x=-(size.base+size.front)
+ let throwX=0,throwY=0,lean=0,dip=0,shown=-1,flail=0
+ return {body,model,world,buttons,mirrors,mat,pilot,
+  update(g,dt,mode,input,people){
+   const b=g.bus
+   lean+=(b.lateral*.017-lean)*Math.min(1,dt*4);dip+=(b.a*.0105-dip)*Math.min(1,dt*5)
+   // Unevenness belongs to the place, not to the clock.
+   const at=b.odo,bump=g.ride.y+roughness(b.s)*Math.min(1,b.v/8)*(.0065*Math.sin(at*.83)+.004*Math.sin(at*2.17+1)+.0025*Math.sin(at*5.3))
+   // The group origin is the middle of the rear axle and the nose points along −X.
+   body.position.set(b.x,bump,-b.y);body.rotation.set(0,b.h+Math.PI,0);body.rotateX(lean);body.rotateZ(dip+g.ride.pitch+roughness(b.s)*Math.min(1,b.v/8)*.0016*Math.sin(at*.61+2));if(g.doors!=='closed'&&g.door>0)body.rotateX(-.018*g.door)
+   body.updateMatrixWorld(true)
+   wheels.forEach((w,i)=>{w.rotation.y=i<2?-b.steer:0;w.rotation.z=b.odo/.478})
+   rool.quaternion.copy(tilt).multiply(spin.setFromAxisAngle(axis,-b.steer*8.5))
+   const e=T.MathUtils.smoothstep(g.door,0,1);for(const [o,s] of leaves)if(o)o.rotation.y=s*e*1.42
+   for(const [o,s] of booms){
+    if(!o)continue
+    // Point each boom at its own wire; a lost one swings loose above the roof.
+    const L=6.05;world(7.4,s*.3,3.52,v);let yaw=0,pitch=.012
+    if(b.lift>0){
+     const at=b.poleAt-5.6,[x,y]=main.at(at,wireOffset(at)+s*wire.gap/2);q.set(x,wire.height-.1,-y);body.worldToLocal(q);q.x-=model.position.x+7.4;q.z+=s*.3;q.y-=3.52
+     const up=Math.asin(Math.min(.95,(wire.height-.1-3.52)/L))
+     if(b.poles==='off'){flail+=dt;const k=Math.exp(-flail*.5);yaw=s*.12+Math.sin(flail*6+s)*.4*k;pitch=.5+.35*Math.sin(flail*7)*k}
+     else{flail=0;const l=T.MathUtils.smoothstep(b.lift,0,1);yaw=-Math.atan2(q.z,Math.max(1,q.x))*l;pitch=up*l+.012}
+    }
+    o.rotation.set(0,yaw,pitch,'YZX')
+   }
+   pilot.root.visible=mode!==0&&pilot.ready;if(pilot.root.visible)pilot.pose(g.time,{istu:1},0,.15*Math.sin(g.time*.4)+b.steer*-.5)
+   // Seated people swing with the push, each a little differently.
+   throwX+=(b.a-throwX)*Math.min(1,dt*5);throwY+=(b.lateral-throwY)*Math.min(1,dt*5)
+   riders.forEach((p,i)=>{const k=.8+i*.37%1*.5,face=Math.cos(p.userData.turn);p.rotation.set(throwX*.05*k*face,p.userData.turn-Math.PI/2,throwY*.045*k*face);p.visible=mode!==0&&i<people&&!(mode===3&&Math.abs(p.position.x-9)<1.15)})
+   if(mat.Pidurituli)mat.Pidurituli.emissiveIntensity=input.brake>.05||b.a<-.6?3.5:.5
+   const blink=g.time%.8<.4;if(mat.Suund_parem)mat.Suund_parem.emissiveIntensity=blink&&g.blink>0?3:.15;if(mat.Suund_vasak)mat.Suund_vasak.emissiveIntensity=blink&&g.blink<0?3:.15
+   // The little tree hangs from the sun blind and answers every push.
+   if(tree&&dt>0){for(const [k,v,a] of [['x','vx',b.a*.11],['y','vy',b.lateral*.11]]){swing[v]+=(-58*(swing[k]-a)-1.7*swing[v])*dt;swing[k]+=swing[v]*dt}tree.rotation.set(-swing.y,tree.userData.turn??=tree.rotation.y,swing.x)}
+   // Lit rings show what can be pressed and what is on.
+   const pulse=.5+.5*Math.sin(g.time*6),glow=(n,v)=>{if(mat[n])mat[n].emissiveIntensity=v}
+   glow('Lamp_uks',g.doors==='closed'?g.atStop?.5+2.5*pulse:.25:g.board<=0?.5+2.5*pulse:2.4);glow('Lamp_sarv',b.live?2.4:b.v<.1&&(b.poles==='off'||b.poles==='down'&&b.underWire)?.5+2.5*pulse:.2);glow('Lamp_koja',g.wiper?1.2+g.wiper*.7:g.weather.wet+g.weather.snow>.3?.4+2*pulse:.2);glow('Klahvid',g.weather.wet>.2||g.weather.snow?1.15:.8)
+   if(mode===0&&g.time-shown>.1||g.time<shown){shown=g.time;paint(g)}
+  }}
+ function paint(g){
+  const {c,w,h,t}=dash,b=g.bus,k=b.v*3.6
+  const bg=c.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#0a1218');bg.addColorStop(1,'#04070a');c.fillStyle=bg;c.fillRect(0,0,w,h);c.textBaseline='middle'
+  const ink='#d9e8f0',faint='#6f8794',A0=2.45,A1=6.97,arc=(x,y,r,a,e,col,wd)=>{c.strokeStyle=col;c.lineWidth=wd;c.beginPath();c.arc(x,y,r,a,e);c.stroke()}
+  const gauge=(x,y,r,val,max,step,text,unit,red,tone)=>{
+   const at=v=>A0+(A1-A0)*Math.max(0,Math.min(1,v/max));arc(x,y,r,A0,A1,'#1b2a33',15);if(red<max)arc(x,y,r,at(red),A1,'#7d2a22',15);if(val>.2)arc(x,y,r,A0,at(val),tone,15)
+   c.textAlign='center';for(let i=0;i<=max;i+=step/2){const q=at(i),big=i%step===0,l=big?22:12;c.strokeStyle=i>=red?'#ff6a52':big?ink:faint;c.lineWidth=big?4:2.5;c.beginPath();c.moveTo(x+Math.cos(q)*(r-13),y+Math.sin(q)*(r-13));c.lineTo(x+Math.cos(q)*(r-13-l),y+Math.sin(q)*(r-13-l));c.stroke();if(big){c.fillStyle=i>=red?'#ff8a74':ink;c.font='600 22px Arial';c.fillText(i,x+Math.cos(q)*(r-53),y+Math.sin(q)*(r-53))}}
+   const q=at(val);c.strokeStyle='#ff7a2a';c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(x+Math.cos(q)*(r*.46),y+Math.sin(q)*(r*.46));c.lineTo(x+Math.cos(q)*(r-18),y+Math.sin(q)*(r-18));c.stroke();c.lineCap='butt'
+   c.fillStyle='#f2f8fb';c.font='700 66px Arial';c.fillText(text,x,y+2);c.font='600 20px Arial';c.fillStyle=faint;c.fillText(unit,x,y+46)
+  }
+  gauge(186,204,166,k,80,20,Math.round(k),'km/h',speedLimit,k>speedLimit+2?'#ff5b3d':'#2f9be8');gauge(710,204,166,b.charge,100,25,Math.round(b.charge)+'%','AKU',999,b.charge<15?'#ff5b3d':b.live?'#38d98a':'#e9a23a')
+  // Middle: the state of the poles, power in and out, doors and warnings.
+  const x=448,on=b.live,col=on?'#42e38b':b.poles==='off'?'#ff4b3a':'#ffb13d';c.textAlign='center';c.fillStyle=col;c.font='700 27px Arial'
+  c.fillText(on?'600 V':b.poles==='off'?'SARVED MAAS!':b.poles==='raising'?'TÕUSEB':b.poles==='lowering'?'LANGEB':'AKUREŽIIM',x,40)
+  c.strokeStyle=col;c.lineWidth=5;const l=b.lift;for(const d of [-16,16]){c.beginPath();c.moveTo(x-20+d,116);c.lineTo(x+46+d,108-l*38);c.stroke()}c.lineWidth=3;c.beginPath();c.moveTo(x-74,66);c.lineTo(x+92,66);c.stroke();c.lineWidth=5;c.strokeRect(x-62,118,124,44);for(const d of [-34,34]){c.beginPath();c.arc(x+d,166,9,0,7);c.fill()}
+  const flow=Math.max(-1,Math.min(1,b.a/1.9)),bw=118;c.fillStyle='#16232b';c.fillRect(x-bw,200,bw*2,16);c.fillStyle=flow<0?'#38d98a':'#2f9be8';c.fillRect(flow<0?x+flow*bw:x,200,Math.abs(flow)*bw,16);c.fillStyle=ink;c.fillRect(x-1.5,195,3,26);c.font='600 17px Arial';c.fillStyle=faint;c.textAlign='left';c.fillText('LAEB',x-bw,232);c.textAlign='right';c.fillText('VEAB',x+bw,232)
+  c.textAlign='center';const chip=(cx,cy,wd,text,tone,lit)=>{c.fillStyle=lit?tone:'#14202700';c.strokeStyle=lit?tone:'#2b3b45';c.lineWidth=3;c.beginPath();c.roundRect(cx-wd/2,cy-17,wd,34,7);c.fill();c.stroke();c.fillStyle=lit?'#06131a':'#54707f';c.font='700 18px Arial';c.fillText(text,cx,cy+1)}
+  chip(x-62,272,112,g.doors==='closed'?'UKSED':'UKS LAHTI','#ffb13d',g.doors!=='closed');chip(x+62,272,112,'LIBE',' #ff5b3d'.trim(),b.slipping>.3);chip(x-62,316,112,'KOJAMEHED','#4fb4ff',!!g.wiper);chip(x+62,316,112,'ROOLIABI','#42e38b',b.assist)
+  const now=new Date(2026,11,16,12,0,g.time);c.fillStyle=ink;c.font='600 24px Arial';c.fillText(String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+'   '+(g.kind==='lumi'?'−4':g.kind==='lorts'?'+1':g.kind==='vihm'?'+9':'+17')+' °C',x,366)
+  if(g.blink&&g.time%.8<.4){c.fillStyle='#39f08d';c.font='700 46px Arial';c.fillText(g.blink<0?'◄':'►',x+(g.blink<0?-150:150),40)}
+  t.needsUpdate=true
+  const i=info.c;i.fillStyle='#08131a';i.fillRect(0,0,640,404);i.fillStyle='#1b6fb4';i.fillRect(0,0,640,74);i.fillStyle='#fff';i.font='700 46px Arial';i.textAlign='left';i.textBaseline='middle';i.fillText('81  Mustamäe',22,39)
+  if(g.stop){i.font='700 62px Arial';i.fillText(g.stop.name,22,150,600);i.font='40px Arial';i.fillStyle='#9fc3d8';i.fillText(Math.max(0,Math.round(g.left))+' m',22,222);const d=Math.round(g.due-g.time);i.fillStyle=d<0?'#ff8a5c':'#58dd98';i.font='700 64px Arial';i.fillText((d<0?'+':'−')+Math.floor(Math.abs(d)/60)+':'+String(Math.abs(d)%60).padStart(2,'0'),22,320)}
+  info.t.needsUpdate=true
+ }
+}

@@ -1,0 +1,47 @@
+import * as T from 'three'
+export function rand(seed){let v=(seed*49295+1994841)|0;return ()=>{v=Math.imul(v^v>>>16,0x45d9f3b)+14822|0;return (v>>>0)/4294967296}}
+export function canvas(w,h,draw){
+ const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h)
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t
+}
+export const mats={}
+// Collects triangles by material, in east / up / north metres.
+export class Batch{
+ constructor(){this.parts={}}
+ part(mat){return this.parts[mat]??={p:[],uv:[],c:[],i:[]}}
+ quad(a,b,c,d,mat,uv=[0,0,1,1],col=0xffffff){
+  const z=this.part(mat),n=z.p.length/3,k=new T.Color(col)
+  for(const q of [a,b,c,d]){z.p.push(q[0],q[1],-q[2]);z.c.push(k.r,k.g,k.b)}
+  z.uv.push(uv[0],uv[1],uv[2],uv[1],uv[2],uv[3],uv[0],uv[3]);z.i.push(n,n+1,n+2,n,n+2,n+3)
+ }
+ // A flat polygon with holes; rings are flat lists of east, north.
+ flat(rings,y,mat,scale=4,col=0xffffff){
+  const V=rings.map(r=>{const o=[];for(let i=0;i<r.length;i+=2)o.push(new T.Vector2(r[i],r[i+1]));return o})
+  const tri=T.ShapeUtils.triangulateShape(V[0],V.slice(1)),z=this.part(mat),n=z.p.length/3,k=new T.Color(col)
+  for(const v of V.flat()){z.p.push(v.x,y,-v.y);z.uv.push(v.x/scale,v.y/scale);z.c.push(k.r,k.g,k.b)}
+  const all=V.flat()
+  for(const [a,b,c] of tri){
+   const A=all[a],B=all[b],C=all[c],up=(B.x-A.x)*(C.y-A.y)-(B.y-A.y)*(C.x-A.x)>0
+   z.i.push(n+a,n+(up?b:c),n+(up?c:b))
+  }
+ }
+ beam(a,b,r,mat,col=0xffffff,n=6,r2=r){
+  const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A).normalize(),u=new T.Vector3(Math.abs(d.y)>.8?1:0,Math.abs(d.y)>.8?0:1,0).cross(d).normalize(),v=d.clone().cross(u)
+  const P=(c,i,q)=>c.clone().addScaledVector(u,q*Math.cos(i/n*6.2832)).addScaledVector(v,q*Math.sin(i/n*6.2832)).toArray()
+  for(let i=0;i<n;i++)this.quad(P(A,i,r),P(A,i+1,r),P(B,i+1,r2),P(B,i,r2),mat,[0,0,1,1],col)
+ }
+ // A box standing on a street frame: `at` gives east, north for (forward, right).
+ box(at,x0,x1,y0,y1,z0,z1,mat,col=0xffffff){
+  const P=(x,y,z)=>{const [e,n]=at(x,z);return [e,y,n]}
+  const A=P(x0,y0,z0),B=P(x1,y0,z0),C=P(x1,y0,z1),D=P(x0,y0,z1),E=P(x0,y1,z0),F=P(x1,y1,z0),G=P(x1,y1,z1),H=P(x0,y1,z1)
+  for(const q of [[A,B,F,E],[B,C,G,F],[C,D,H,G],[D,A,E,H],[E,F,G,H],[D,C,B,A]])this.quad(...q,mat,[0,0,1,1],col)
+ }
+ finish(group,{cast=[],receive=true}={}){
+  for(const [key,z] of Object.entries(this.parts)){
+   const g=new T.BufferGeometry();g.setIndex(z.i)
+   g.setAttribute('position',new T.Float32BufferAttribute(z.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(z.uv,2));g.setAttribute('color',new T.Float32BufferAttribute(z.c,3));g.computeVertexNormals()
+   const m=new T.Mesh(g,mats[key]);m.castShadow=cast.includes(key);m.receiveShadow=receive;group.add(m)
+  }
+  this.parts={};return group
+ }
+}

@@ -1,0 +1,232 @@
+// Everything that stands still along the section, from the OpenStreetMap extract.
+import * as T from 'three'
+import {map,main,opp,stops,signals,oppSignals,wire,wireOffset,LANE,aspect,guide,paved} from './road.js'
+import {flaws,oppFlaws,slabs} from './surface.js'
+import {Batch,mats,rand} from './mesh.js'
+import {plate} from './materials.js'
+import {list as photographed,shopSigns,boards,crossingSigns} from './city.js'
+const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
+const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}
+function ground(scene){
+ const b=new Batch(),far=3200,cx=-850,cy=-950
+ for(const p of map.asphalt){b.flat(p,0,'asphalt',5);for(const h of p.slice(1))b.flat([h],kerbH-.03,'grass',6)}
+ // The lawn is one big sheet with the carriageways cut out.
+ b.flat([[cx-far,cy-far,cx+far,cy-far,cx+far,cy+far,cx-far,cy+far],...map.asphalt.map(p=>p[0])],kerbH-.03,'grass',6)
+ for(const p of map.walk)b.flat(p,kerbH,'walk',3.4)
+ for(const p of map.asphalt)for(const r of p){
+  const s=area(r)>0?1:-1,n=r.length
+  for(let i=0;i<n;i+=2){
+   const ax=r[i],ay=r[i+1],bx=r[(i+2)%n],by=r[(i+3)%n],l=Math.hypot(bx-ax,by-ay);if(l<.02)continue
+   const hole=r!==p[0],k=(hole?-1:1)*s*(hole?-1:1),nx=(by-ay)/l*.16*k,ny=-(bx-ax)/l*.16*k
+   const o=r===p[0]?1:-1
+   b.quad([ax,0,ay],[bx,0,by],[bx,kerbH+.01,by],[ax,kerbH+.01,ay],'kerb',[0,0,l/1.05,1],0xc9c7c0)
+   b.quad([ax,kerbH+.01,ay],[bx,kerbH+.01,by],[bx+nx*o,kerbH+.01,by+ny*o],[ax+nx*o,kerbH+.01,ay+ny*o],'kerb',[0,0,l/1.05,1])
+  }
+ }
+ mats.kerb.side=T.DoubleSide
+ b.finish(scene)
+}
+function markings(scene){
+ const b=new Batch(),Y=.012
+ const strip=(path,a,c,o1,o2,col=0xffffff)=>{
+  const at=(o,s)=>typeof o==='function'?o(s):o,P=(s,o)=>{const [x,y]=path.at(s,at(o,s));return [x,Y,y]}
+  for(let s=a;s<c;s+=4){const e=Math.min(c,s+4);b.quad(P(s,o1),P(s,o2),P(e,o2),P(e,o1),'paint',[0,0,.3,(e-s)/4],col)}
+ }
+ for(const path of [main,opp]){
+  const halts=path===main?signals:oppSignals,quiet=s=>halts.some(l=>s>l.s-1&&s<l.end+9)
+  for(let s=4;s<path.length-6;s+=9){
+   if(quiet(s)||quiet(s+3))continue
+   const n=Math.min(path.laneCount(s),path.laneCount(s+3)),near=halts.some(l=>l.s-s>0&&l.s-s<34)
+   for(let k=1;k<n;k++){const o=t=>path.halfAt(t)-LANE*k;const w=path===main&&k===1&&s>840?.12:.06;strip(path,s,s+(near?9:3),t=>o(t)-w,t=>o(t)+w)}
+  }
+  for(const l of halts){const h=path.halfAt(l.s);strip(path,l.s+.8,l.s+1.2,-h+.2,h-.2)}
+  for(const c of path.crossings){if(c<6||c>path.length-6)continue;const h=path.halfAt(c);for(let o=-h+.5;o<h-.4;o+=1.05)strip(path,c-1.6,c+1.6,o,o+.52)}
+ }
+ // A double line parts the directions where there is no island between them.
+ for(let s=6;s<main.length-8;s+=2){
+  if(signals.some(l=>s>l.s-1&&s<l.end+9))continue
+  const mid=t=>{const h=-main.halfAt(t),[x,y]=main.at(t,h),q=opp.project(x,y);return [h,-opp.halfAt(q.s)-q.off]}
+  const [h,gap]=mid(s),[h2,gap2]=mid(s+2);if(Math.abs(gap)>2.2||Math.abs(gap2)>2.2||![.5,-.5].every(o=>paved(...main.at(s+1,h-Math.abs(gap)/2+o))))continue
+  for(const o of [-.15,.15]){const a=h+gap/2+o,c=h2+gap2/2+o;strip(main,s,s+2,t=>a+(c-a)*(t-s)/2-.06,t=>a+(c-a)*(t-s)/2+.06)}
+ }
+ // A painted island where the directions drift apart without a kerb between them.
+ let run=[]
+ for(let s=8;s<main.length-8;s+=2.4){
+  const edge=t=>{const h=-main.halfAt(t),[x,y]=main.at(t,h),q=opp.project(x,y);return [h,h-(opp.halfAt(q.s)+q.off)*-1]},[h,e]=edge(s),g=h-e
+  if(g<1.3||g>7||signals.some(l=>s>l.s-3&&s<l.end+11)||![.2,.5,.8].every(k=>paved(...main.at(s,h-g*k)))){if(run.length>7)for(const q of run)q();run=[];continue}
+  const P=(t,o)=>{const [x,y]=main.at(t,o);return [x,Y,y]}
+  run.push(()=>{
+  b.quad(P(s,h-.06),P(s,h+.06),P(s+2.4,h+.06),P(s+2.4,h-.06),'paint');b.quad(P(s,e-.06),P(s,e+.06),P(s+2.4,e+.06),P(s+2.4,e-.06),'paint')
+  b.quad(P(s+g*.6,e),P(s,h),P(s+.4,h),P(s+.4+g*.6,e),'paint')
+  })
+ }
+ b.finish(scene)
+}
+// Wear: joints between the paved strips, wheel tracks, repairs, covers and holes.
+function worn(scene){
+ const b=new Batch(),r=rand(88)
+ const ribbon=(path,s0,s1,o0,o1,mat,y,v=1,col=0xffffff)=>{
+  const P=(s,o)=>{const [x,n]=path.at(s,typeof o==='function'?o(s):o);return [x,y,n]}
+  for(let s=s0;s<s1-.01;s+=4){const e=Math.min(s1,s+4);b.quad(P(s,o0),P(s,o1),P(e,o1),P(e,o0),mat,v==='fit'?[0,(s-s0)/(s1-s0),1,(e-s0)/(s1-s0)]:[0,(s-s0)/v,1,(e-s0)/v],col)}
+ }
+ for(const [path,list] of [[main,flaws],[opp,oppFlaws]]){
+  const L=path.length
+  for(let s=2;s<L-8;s+=24){
+   const e=Math.min(L-4,s+24),n=Math.min(path.laneCount(s),path.laneCount(e))
+   for(let k=0;k<n;k++){
+    const c=t=>path.lane(t,k);for(const d of [-.92,.92])ribbon(path,s,e,t=>c(t)+d-.42,t=>c(t)+d+.42,'wheel',.004)
+    if(k)ribbon(path,s,e,t=>path.halfAt(t)-LANE*k+.2,t=>path.halfAt(t)-LANE*k+.32,'seam',.007,6)
+   }
+   if(!path.cross[Math.round(s+12)]){ribbon(path,s,e,t=>path.halfAt(t)-.62,t=>path.halfAt(t),'gutter',.005,3);ribbon(path,s,e,t=>-path.halfAt(t)+.5,t=>-path.halfAt(t),'gutter',.005,3)}
+  }
+  for(const f of list){
+   if(f.kind==='patch')ribbon(path,f.s,Math.min(L-4,f.s+f.l),f.off-f.w/2,f.off+f.w/2,f.dark?'patchDark':'patchPale',.0055,'fit',f.dark?0xffffff:0xf2efe8)
+   else if(f.kind==='cut')ribbon(path,f.s,f.s+f.w,f.from,f.to,'patchDark',.006,'fit')
+   else{
+    const [x,y]=path.at(f.s,f.off),q=f.kind==='crack'?f.l/2:f.r*(f.kind==='hole'?1.25:1.08),a=f.turn||0,c=Math.cos(a)*q,d=Math.sin(a)*q,h=f.kind==='crack'?.0075:.009
+    b.quad([x-c+d,h,y-d-c],[x+c+d,h,y+d-c],[x+c-d,h,y+d+c],[x-c-d,h,y-d+c],f.kind==='crack'?'crack'+f.type:f.kind)
+   }
+  }
+ }
+ for(const p of slabs)for(let s=p.from;s<p.to;s+=5.5)ribbon(main,s,Math.min(p.to,s+5.5),t=>main.halfAt(t)-LANE+.1,t=>main.halfAt(t),'slab',.0062,'fit',0xf4f4f2)
+ const g=b.finish(new T.Group());for(const m of g.children)m.renderOrder=m.material.userData.order;scene.add(g)
+}
+const tints={laud:[0xe9d9a8,0xb9cdb2,0xd6b39a,0xc7d3dc,0xe4e0d4,0xd9a27d,0xa9bfae],krohv:[0xf0dfb8,0xe7d3c2,0xd8dccb,0xe9e6dc,0xf2d4a4],paneel:[0xffffff,0xf1e9da,0xe6ebee],tellis:[0xffffff,0xf3ead9],punatellis:[0xffffff,0xf0dcd0],plekk:[0xffffff,0xd9e3ea,0xb8c4cc,0xe8e2d6],klaas:[0xffffff],kontor:[0xffffff,0xece4d8]}
+function houses(scene){
+ const b=new Batch()
+ // Buildings the city has photographed are drawn in city.js; these fill the gaps.
+ for(const i of photographed.far){
+  const h=map.distant[i]
+  const n=h.length/2-.5,H=h[h.length-1],o=area(h.slice(0,-1))>0
+  for(let j=0;j<n;j++){
+   const a=o?j:(j+1)%n,c=o?(j+1)%n:j,p=[h[a*2],h[a*2+1]],q=[h[c*2],h[c*2+1]],l=Math.hypot(q[0]-p[0],q[1]-p[1])
+   b.quad([p[0],0,p[1]],[q[0],0,q[1]],[q[0],H,q[1]],[p[0],H,p[1]],H>12?'maja_paneel':'maja_krohv',[0,0,Math.max(1,Math.round(l/3)),Math.max(1,Math.round(H/3))],H>12?0xe9e6df:0xe6ddca)
+  }
+  b.flat([h.slice(0,-1)],H,'roof',4,H>12?0x5a5c5e:0x6a4a3f)
+ }
+ photographed.fill.forEach(i=>{const h=map.houses[i]
+
+  const r=rand(i+77),n=h.p.length/2,ccw=area(h.p)>0,A=Math.abs(area(h.p)),lv=Math.max(1,h.l),k=h.k
+  let kind=/retail|commercial|supermarket/.test(k)?(A>900?(r()<.6?'plekk':'klaas'):'kontor'):/industrial|warehouse|garage|hangar|service/.test(k)?'plekk':/office/.test(k)?(r()<.5?'klaas':'kontor'):
+   lv>=4?(r()<.55?'paneel':'tellis'):A<60?'laud':A<420&&lv<=3?(r()<.6?'laud':'krohv'):A>1500?(r()<.5?'plekk':'kontor'):r()<.3?'punatellis':r()<.6?'krohv':'tellis'
+  const col=tints[kind][r()*tints[kind].length|0],small=A<420&&lv<=3&&n<=10,H=small?Math.min(h.h,lv*3+.6):h.h,floors=Math.max(1,Math.round(H/3)),base=kind==='plekk'||A<60
+  const pt=j=>[h.p[(j%n)*2],h.p[(j%n)*2+1]]
+  for(let j=0;j<n;j++){
+   const p=pt(ccw?j:j+1),q=pt(ccw?j+1:j),l=Math.hypot(q[0]-p[0],q[1]-p[1]),m=Math.max(1,Math.round(l/3))
+   const mat='maja_'+kind
+   // Walls too short for a window show only the plain edge of the tile.
+   b.quad([p[0],0,p[1]],[q[0],0,q[1]],[q[0],H,q[1]],[p[0],H,p[1]],mat,l<1.7?[0,0,.12,floors]:[0,0,m,floors],col)
+   if(!base){b.quad([p[0],0,p[1]],[q[0],0,q[1]],[q[0],.45,q[1]],[p[0],.45,p[1]].map((v,t)=>v),'plain',[0,0,1,1],0x8b8880)}
+  }
+  const roofC=[0x6b3f35,0x4a4d50,0x5b5148,0x3c4347][r()*4|0]
+  if(small&&n===4){
+   // Gabled roof along the longer side.
+   const P=[0,1,2,3].map(pt),d=(a,c)=>Math.hypot(a[0]-c[0],a[1]-c[1]),o=d(P[0],P[1])>=d(P[1],P[2])?0:1,q=i=>P[(i+o)%4],mid=(a,c)=>[(a[0]+c[0])/2,(a[1]+c[1])/2]
+   const span=d(q(1),q(2)),R=H+span*.36,m1=mid(q(0),q(3)),m2=mid(q(1),q(2)),ax=[(m2[0]-m1[0]),(m2[1]-m1[1])],al=Math.hypot(...ax)||1,e=.35
+   const out=(p,c,s)=>[p[0]+(p[0]-c[0])*e/(span/2)+s*ax[0]/al*e,p[1]+(p[1]-c[1])*e/(span/2)+s*ax[1]/al*e],low=H-.36*2*e/2
+   const r1=[m1[0]-ax[0]/al*e,m1[1]-ax[1]/al*e],r2=[m2[0]+ax[0]/al*e,m2[1]+ax[1]/al*e]
+   const s0=out(q(0),m1,-1),s1=out(q(1),m2,1),s2=out(q(2),m2,1),s3=out(q(3),m1,-1)
+   b.quad([s0[0],low,s0[1]],[s1[0],low,s1[1]],[r2[0],R,r2[1]],[r1[0],R,r1[1]],'roof',[0,0,1,1],roofC);b.quad([s2[0],low,s2[1]],[s3[0],low,s3[1]],[r1[0],R,r1[1]],[r2[0],R,r2[1]],'roof',[0,0,1,1],roofC)
+   b.quad([q(3)[0],H,q(3)[1]],[q(0)[0],H,q(0)[1]],[m1[0],R-.1,m1[1]],[m1[0],R-.1,m1[1]],'plain',[0,0,1,1],col);b.quad([q(1)[0],H,q(1)[1]],[q(2)[0],H,q(2)[1]],[m2[0],R-.1,m2[1]],[m2[0],R-.1,m2[1]],'plain',[0,0,1,1],col)
+   const c=mid(m1,m2);b.box((x,z)=>[c[0]+x,c[1]+z],-.3,.3,R-.5,R+.8,-.3,.3,'plain',0x8f5946)
+  }else{
+   b.flat([h.p],H-.02,'roof',4,0x5a5c5e)
+   // Parapet
+   for(let j=0;j<n;j++){const p=pt(j),q=pt(j+1);b.quad([p[0],H-.03,p[1]],[q[0],H-.03,q[1]],[q[0],H+.35,q[1]],[p[0],H+.35,p[1]],'plain',[0,0,1,1],0xb3b1ab)}
+   if(A>300){const c=[0,0];for(let j=0;j<n;j++){c[0]+=pt(j)[0]/n;c[1]+=pt(j)[1]/n}b.box((x,z)=>[c[0]+x,c[1]+z],-2,2,H,H+1.6,-1.4,1.4,'plain',0x9b9d9e)}
+  }
+ })
+ mats.roof.side=mats.plain.side=T.DoubleSide
+ b.finish(scene,{cast:[...Object.keys(mats).filter(k=>k.startsWith('maja_')),'roof','plain']})
+}
+function trees(scene){
+ // Two levels of detail: full crowns beside the street, simpler ones further away.
+ const grow=(v,full)=>{
+  const q=rand(v+20),b=new Batch(),H=8+v*1.1,n=full?46:13
+  b.beam([0,0,0],[.1,H*.5,0],.19,'bark',0xffffff,full?7:4,.11)
+  if(full)for(let i=0;i<6;i++){const a=i*1.05+q();b.beam([.05,H*(.26+.04*i),0],[Math.cos(a)*1.7,H*(.5+.05*i),Math.sin(a)*1.7],.07,'bark',0xffffff,5,.025)}
+  for(let i=0;i<n;i++){
+   const a=q()*6.283,u=q()*2-1,w=Math.sqrt(1-u*u),d=(full?.62:.45)+.38*q(),x=Math.cos(a)*w*2.5*d,z=Math.sin(a)*w*2.5*d,y=H*.66+u*H*.31*d,s=(full?1.15:1.9)+q()*.75,t=q()*6.283,e=q()*1.2-.6
+   const X=[Math.cos(t)*s,e*s*.4,Math.sin(t)*s],Y=[-Math.sin(t)*e*s*.7,s,Math.cos(t)*e*s*.7],P=(i,j)=>[x+X[0]*i+Y[0]*j,y+X[1]*i+Y[1]*j,z+X[2]*i+Y[2]*j]
+   const l=.62+.3*(u+1)/2+.14*q();b.quad(P(-1,-1),P(1,-1),P(1,1),P(-1,1),'leaves',[0,0,1,1],new T.Color(.47*l,.60*l,.25*l))
+  }
+  return b.finish(new T.Group()).children
+ }
+ const near=[0,1,2].map(v=>grow(v,true)),far=[0,1,2].map(v=>grow(v,false)),o=new T.Object3D(),tint=new T.Color(),groups=new Map()
+ map.trees.forEach(([x,y],i)=>{const p=main.project(x,y),d=Math.abs(p.off),key=[Math.floor(p.s/330),d<75?1:0,i%3].join();if(!groups.has(key))groups.set(key,[]);groups.get(key).push([x,y,i])})
+ for(const [key,mine] of groups){
+  const [,close,v]=key.split(',').map(Number)
+  for(const m of (close?near:far)[v]){
+   const inst=new T.InstancedMesh(m.geometry,m.material,mine.length);inst.castShadow=!!close;inst.receiveShadow=m.material===mats.bark
+   mine.forEach(([x,y,i],k)=>{
+    const s=(i<map.omad?1.12:.8)+((x*7.3+y*3.1)%1+1)%1*.62,w=.9+((x*3.7+y*9.1)%1+1)%1*.3;o.position.set(x,0,-y);o.rotation.y=i*2.4;o.scale.set(s*w,s,s*w);o.updateMatrix();inst.setMatrixAt(k,o.matrix)
+    // May greens: from fresh yellowish birch to dark maple.
+    if(m.material===mats.leaves){const g=((x*5.1+y*1.7)%1+1)%1;inst.setColorAt(k,tint.setRGB(.82+.42*g,.86+.26*g,.8+.1*g))}
+   })
+   inst.computeBoundingSphere();scene.add(inst)
+  }
+ }
+}
+// Masts, span wires and the two pairs of contact wires.
+export const oppWire=s=>opp.halfAt(s)-.55-1.275-.5
+function overhead(scene){
+ const b=new Batch(),r=.011
+ const run=(path,from,to,off)=>{for(let s=from;s<to;s+=6)for(const d of [-wire.gap/2,wire.gap/2]){const e=Math.min(to,s+6),[x,y]=path.at(s,off(s)+d),[u,v]=path.at(e,off(e)+d);b.beam([x,wire.height,y],[u,wire.height,v],r,'wire',0xffffff,3)}}
+ run(main,wire.from,wire.to,wireOffset);run(opp,4,map.wireOpp[1],oppWire)
+ const mast=(path,s,arm)=>{
+  const at=frame(path,s,path.halfAt(s)+.75),[x,y]=at(0,0),[u,v]=at(0,-arm)
+  b.beam([x,0,y],[x,8.4,y],.16,'plain',0xb4b5b1,10,.095);b.beam([x,0,y],[x,.35,y],.21,'plain',0x9b9b96,10)
+  b.beam([x,7.1,y],[u,6.15,v],.016,'wire',0xffffff,3);b.beam([x,6.1,y],[u,5.95,v],.034,'metal',0x6a7074,5)
+  const arm2=[[0,8.3],[-.12,8.85],[-.5,9.22],[-1.1,9.38],[-1.9,9.42]].map(([r,h])=>{const p=at(0,r);return [p[0],h,p[1]]});for(let i=1;i<arm2.length;i++)b.beam(arm2[i-1],arm2[i],.042,'plain',0xa9adaf,5);b.box(at,-.15,.15,9.34,9.46,-2.5,-1.8,'plain',0x5b6164)
+  for(const d of [-.3,.3]){const [p,q]=at(0,-arm+.25+d);b.beam([p,5.95,q],[p,wire.height,q],.012,'wire',0xffffff,3)}
+ }
+ const clear=(path,s)=>!path.cross[Math.round(s)]
+ for(let s=wire.from-4;s<wire.to;s+=27){let q=s;while(q<s+14&&!clear(main,q))q+=2;if(stops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(main,q))mast(main,q,main.halfAt(q)+.75-wireOffset(q)+.25)}
+ for(let s=12;s<map.wireOpp[1];s+=27){let q=s;while(q<s+14&&!clear(opp,q))q+=2;if(clear(opp,q))mast(opp,q,opp.halfAt(q)+.75-oppWire(q)+.25)}
+ // Street lamps on the stretch without wires.
+ for(const [path,a,z] of [[main,10,wire.from-20],[opp,map.wireOpp[1]+15,opp.length-10]])for(let s=a;s<z;s+=32){
+  if(!clear(path,s))continue
+  if(path===main){
+   // The rusty lattice masts that Paldiski maantee kept from its old overhead line.
+   const at=frame(path,s,path.halfAt(s)+1.1),rust=0x7a4a38,H=9.6,leg=(i,y)=>{const w=.30-.19*y/H,[u,v]=at([-1,1,1,-1][i%4]*w,[-1,-1,1,1][i%4]*w);return [u,y,v]}
+   for(let i=0;i<4;i++){b.beam(leg(i,0),leg(i,H),.035,'metal',rust,4,.022);for(let y=.2,k=0;y<H-.7;y+=.74,k++)b.beam(leg(i+k%2,y),leg(i+1-k%2,y+.74),.013,'metal',rust,3)}
+   b.box(at,-.4,.4,0,.32,-.4,.4,'plain',0x8f8d87);for(const d of [-1.5,1.5]){const l=at(0,d);b.beam([...at(0,0).slice(0,1),H,at(0,0)[1]],[l[0],H+.28,l[1]],.026,'metal',0x565b5e,5);b.box(at,-.13,.13,H+.2,H+.32,d*1.1-.3,d*1.1+.3,'plain',0x3f4447)}
+   continue
+  }
+  const at=frame(path,s,path.halfAt(s)+.8),[x,y]=at(0,0),l=at(0,-1.9);b.beam([x,0,y],[x,8.4,y],.085,'metal',0x8d9498,8,.055);b.beam([x,8.3,y],[l[0],8.8,l[1]],.035,'metal',0x8d9498,5);b.box(at,-.15,.15,8.72,8.84,-2.5,-1.75,'plain',0xd7dadb)
+ }
+ b.finish(scene,{cast:['metal']})
+}
+function signs(scene){
+ const b=new Batch()
+ const ad=(h)=>plate(256,384,(c,w,q)=>{c.fillStyle='hsl('+h+' 60% 42%)';c.fillRect(0,0,w,q);c.fillStyle='hsl('+(h+45)+' 80% 70%)';c.beginPath();c.arc(w*.55,q*.4,w*.3,0,7);c.fill();c.fillStyle='#fff';c.fillRect(0,q*.78,w,q*.22)})
+ stops.forEach((st,n)=>{
+  // Dark glass shelter with a lit poster at one end and the tall stop marker beside it.
+  const at=frame(main,st.s-9,main.halfAt(st.s-9)+2.5),w=2.1,ink=0x24292c
+  for(const x of [-w,-w/3,w/3,w])b.beam([at(x,.72)[0],0,at(x,.72)[1]],[at(x,.72)[0],2.42,at(x,.72)[1]],.03,'metal',ink,6)
+  b.box(at,-w-.2,w+.2,2.42,2.52,-.75,.9,'plain',ink);b.box(at,-w,w,.3,2.35,.71,.73,'pane');b.box(at,w-.01,w+.01,.3,2.35,-.45,.7,'pane')
+  b.box(at,-w-.09,-w+.09,.2,2.3,-.62,.68,'plain',ink)
+  for(const d of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(1.14,1.78),ad(n*67%360+(d>0?0:140))),[u,v]=at(-w+d*.1,.03);m.position.set(u,1.3,-v);m.rotation.y=main.heading(st.s-9)+d*Math.PI/2;scene.add(m)}
+  b.box(at,-1.5,1.4,.55,.61,.28,.6,'plain',0x8a6a4a);for(const x of [-1.3,1.2])b.box(at,x-.04,x+.04,.14,.55,.3,.56,'metal',ink)
+  b.box(at,w+.5,w+.95,.14,.95,.2,.62,'plain',0x2e3336)
+  const pole=frame(main,st.s+.4,main.halfAt(st.s)+.75);b.box(pole,-.07,.07,.1,3.0,-.21,.21,'plain',ink)
+  const art=plate(128,912,c=>{c.fillStyle='#22282b';c.fillRect(0,0,128,912);c.fillStyle='#fff';c.beginPath();c.arc(64,70,50,0,7);c.fill();c.fillStyle='#1b7fce';c.beginPath();c.arc(64,70,42,0,7);c.fill();c.fillStyle='#fff';c.fillRect(42,48,44,38);c.fillStyle='#1b7fce';c.fillRect(47,54,34,14);c.fillStyle='#fff';for(const x of [48,74])c.fillRect(x,86,7,7);c.textAlign='center';c.font='bold 58px Arial';c.fillText('81',64,196);c.save();c.translate(64,470);c.rotate(-Math.PI/2);c.font='bold 50px Arial';c.textBaseline='middle';c.fillText(st.name,0,0,400);c.restore();c.fillStyle='#e9eef0';c.fillRect(16,700,96,140)})
+  for(const d of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(.4,2.85),art),[u,v]=pole(-.078*d,0);m.position.set(u,1.56,-v);m.rotation.y=main.heading(st.s)-d*Math.PI/2;scene.add(m)}
+  // Only Hipodroom has its kerb painted.
+  if(st.name==='Hipodroom')for(let s=st.s-16;s<st.s+3;s+=2){const P=(t,o,y)=>{const [x,n]=main.at(t,main.halfAt(t)+o);return [x,y,n]};b.quad(P(s,-.004,0),P(s+2,-.004,0),P(s+2,-.004,kerbH+.02),P(s,-.004,kerbH+.02),'plain',[0,0,1,1],0xc99a35);b.quad(P(s,0,kerbH+.02),P(s,.17,kerbH+.02),P(s+2,.17,kerbH+.02),P(s+2,0,kerbH+.02),'plain',[0,0,1,1],0xc99a35)}
+ })
+ b.finish(scene,{cast:['plain','metal']})
+}
+function lights(scene){
+ const b=new Batch(),glow={red:0xff3a28,amber:0xffb02a,green:0x2bf07c},lens=new T.CircleGeometry(.1,18),lamps=[]
+ const dim=new T.MeshBasicMaterial({color:0x14181a}),on=Object.fromEntries(Object.entries(glow).map(([k,c])=>[k,new T.MeshBasicMaterial({color:c})]))
+ for(const [path,list] of [[main,signals],[opp,oppSignals]])for(const l of list)for(const side of [1,-1]){
+  const o=side*(path.halfAt(l.s)+.55),at=frame(path,l.s+1.6,o),[x,y]=at(0,0);if(side<0&&paved(x,y))continue
+  b.beam([x,0,y],[x,3.5,y],.055,'metal',0x70777b,7);b.box(at,-.12,.08,2.45,3.45,-.17,.17,'plain',0x15191b)
+  const set=['red','amber','green'].map((k,i)=>{const m=new T.Mesh(lens,dim),[u,v]=at(-.13,0);m.position.set(u,3.27-.32*i,-v);m.rotation.y=path.heading(l.s)-Math.PI/2;scene.add(m);return [k,m]})
+  lamps.push({l,set})
+ }
+ b.finish(scene,{cast:['metal','plain']})
+ return time=>{for(const {l,set} of lamps){const a=aspect(l,time);if(l.shown===a&&set.shown===a)continue;set.shown=a;for(const [k,m] of set)m.material=a===k||a==='redamber'&&k!=='green'?on[k]:dim}}
+}
+export function street(scene){ground(scene);worn(scene);markings(scene);houses(scene);shopSigns(scene);boards(scene);crossingSigns(scene);trees(scene);overhead(scene);signs(scene);return lights(scene)}

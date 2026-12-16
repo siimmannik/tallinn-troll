@@ -1,0 +1,290 @@
+import * as T from 'three'
+import {materials} from './materials.js'
+import {street} from './street.js'
+import {buildings,clearView} from './city.js'
+import {vehicle} from './vehicle.js'
+import {loadActors,vehicle as car,human} from './actors.js'
+import {Shift,autopilot,speedLimit} from './shift.js'
+import {main,stops,clamp,guide} from './road.js'
+import {Sound} from './sound.js'
+import {weatherSystem,air} from './weather.js'
+import {kinds} from './conditions.js'
+import voices from './voices.json' with {type:'json'}
+import {t,say,setLanguage,language} from './text.js'
+
+// Some hosts don't let a page fetch its own blob: addresses. Without image bitmaps
+// the model loader decodes its pictures with plain image elements instead.
+window.createImageBitmap=undefined
+const $=id=>document.getElementById(id),sound=new Sound()
+function choose(l){setLanguage(l);$('lang').textContent=l==='et'?'English':'Eesti keeles'}
+choose(language())
+$('lang').onclick=()=>choose(language()==='et'?'en':'et')
+
+const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.08,1600)
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02
+$('world').append(renderer.domElement)
+// Sharpness gives way when the computer can't keep up.
+let sharp=1,slow=0
+const fit=()=>{
+ renderer.setPixelRatio(sharp*Math.min(devicePixelRatio,1.6,Math.sqrt(2400000/innerWidth/innerHeight)))
+ renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
+}
+addEventListener('resize',fit);fit()
+scene.fog=new T.FogExp2(0xc6d3dc,.0017)
+const hemi=new T.HemisphereLight(0xdbeaff,0x9c9a86,1.75);scene.add(hemi)
+const sun=new T.DirectionalLight(0xfff0d8,3.1)
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
+Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:5,far:320})
+sun.shadow.bias=-.0003;sun.shadow.normalBias=.04;scene.add(sun,sun.target)
+
+let sort='kuiv';try{sort=localStorage.getItem('troll-ilm')||sort}catch{}
+if(!kinds.includes(sort))sort='kuiv'
+let weather,game=new Shift({weather:sort}),mode=2,state='menu',auto=false,lights,bus,sky,pan=0,last=performance.now(),tipped=false,messageUntil=0,frame=0
+const cars=[],crowd=[],keys=new Set(),held=new Set(),input={gas:0,brake:0,turn:0,emergency:false}
+
+const passing='varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
+async function load(){
+ const [tex]=await Promise.all([materials(renderer),loadActors(),buildings(scene,renderer),document.fonts?.load('800 40px Barlow')])
+ sky=new T.Mesh(new T.SphereGeometry(1400,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{map:{value:tex.clouds},grey:{value:0}},vertexShader:passing,fragmentShader:`
+  uniform sampler2D map;uniform float grey;varying vec3 d;
+  void main(){
+   vec3 n=normalize(d);float h=max(0.,n.y);
+   vec3 c=mix(vec3(.60,.69,.76),vec3(.13,.33,.62),pow(h,.55));
+   vec2 u=n.xz/(h+.16)*.19;
+   float k=texture2D(map,u).r*.65+texture2D(map,u*2.3+.3).r*.35;
+   vec3 fair=mix(c,vec3(.93,.95,.97),smoothstep(.36,.82,k)*smoothstep(.02,.22,h)*.75);
+   vec3 dull=mix(vec3(.50,.55,.59),vec3(.36,.40,.45),smoothstep(0.,.8,h))*(.82+.36*k);
+   gl_FragColor=vec4(mix(fair,dull,grey),1.);
+   #include <colorspace_fragment>
+  }`}))
+ sky.renderOrder=-10;scene.add(sky)
+ // Reflections: a small environment of sky above and road below.
+ const env=new T.Scene()
+ env.add(new T.Mesh(new T.SphereGeometry(50,24,16),new T.ShaderMaterial({side:T.BackSide,vertexShader:passing,fragmentShader:'varying vec3 d;void main(){float h=normalize(d).y;gl_FragColor=vec4(h>0.?mix(vec3(.82,.88,.94),vec3(.25,.45,.75),h):mix(vec3(.42,.43,.42),vec3(.16),-h),1.);}'})))
+ scene.environment=new T.PMREMGenerator(renderer).fromScene(env,.03).texture;scene.environmentIntensity=.55
+ lights=street(scene);bus=await vehicle(scene)
+ for(const c of game.traffic.cars){
+  const m=car(c.shade);m.traverse(o=>{if(o.isMesh&&o.geometry.type!=='PlaneGeometry')o.castShadow=true})
+  scene.add(m);cars.push(m)
+ }
+ stops.forEach((st,i)=>{
+  for(let k=0;k<5+i%3;k++){
+   const p=human(i*5+k*3,(i*.37+k*.23)%1),s=st.s-1.5-k*1.75-k%2*.4,o=main.halfAt(s)+1.1+(k*7+i*3)%5*.36
+   p.userData.home={stop:i,k,s,o};scene.add(p);crowd.push(p)
+  }
+ })
+ weather=weatherSystem(scene,renderer,bus,sky,sun,hemi,game.traffic.cars.length)
+ $('start').disabled=$('demo').disabled=false
+ requestAnimationFrame(loop)
+ if(location.hostname==='localhost')window.__game={
+  get g(){return game},get bus(){return bus},scene,cam,renderer,input,air,
+  view:m=>{mode=m},turn:p=>{pan=p},draw:()=>loop(performance.now(),true),tick:(n,f)=>{for(let i=0;i<n&&!f?.();i++)loop(last+1000/60,true)},
+  run:s=>{for(let i=0;i<s*60;i++){game.step(1/60,autopilot(game));game.events.length=0}}
+ }
+}
+function begin(demo){
+ sound.start();game=new Shift({assist:demo||$('assist').checked,seed:Date.now()%9973,weather:sort});game.wiper=demo&&sort!=='kuiv'?2:0
+ auto=demo;state='run';mode=demo?1:0;tipped=false;keys.clear();held.clear();input.gas=input.brake=input.turn=0
+ for(const p of crowd){p.userData.gone=0;p.userData.soak=0;dress(p,false)}
+ document.body.classList.remove('menu');$('end').hidden=true;document.activeElement?.blur()
+ message(demo||sort==='kuiv'?'tip1':'tip-'+sort,'',7)
+}
+// Choosing the weather changes the view behind the menu at once.
+function pick(k){
+ sort=k;try{localStorage.setItem('troll-ilm',k)}catch{}
+ for(const b of document.querySelectorAll('[data-sky]'))b.setAttribute('aria-pressed',b.dataset.sky===k)
+ if(state==='menu'&&game.kind!==k)game=new Shift({weather:k})
+}
+for(const b of document.querySelectorAll('[data-sky]'))b.onclick=()=>pick(b.dataset.sky)
+pick(sort)
+$('start').onclick=()=>begin(false)
+$('demo').onclick=()=>begin(true)
+function message(k,kind='',seconds=3.4){
+ const text=say(k);if(!text)return
+ $('message').textContent=text;$('message').className='on '+kind;messageUntil=performance.now()+seconds*1000
+}
+const act={
+ doors(){game.toggleDoors()},poles(){game.togglePoles()},camera(){mode=(mode+1)%4;pan=0},horn(){sound.horn()},
+ assist(){const b=game.bus;b.assist=!b.assist;b.aim=b.off-guide(b.s);message(b.assist?'assistOn':'assistOff')},
+ wiper(){game.wiper=(game.wiper+1)%3;message('wiper'+game.wiper,'',1.6)},
+ mute(){sound.mute=!sound.mute}
+}
+const bind={KeyE:'doors',KeyP:'poles',KeyC:'camera',KeyH:'horn',KeyR:'assist',KeyM:'mute',KeyV:'wiper'}
+addEventListener('keydown',e=>{
+ if(state!=='run'||e.ctrlKey||e.metaKey)return
+ if(/Arrow|Space/.test(e.code))e.preventDefault()
+ keys.add(e.code)
+ if(auto&&/^Key[WASD]$|Arrow/.test(e.code)){auto=false;mode=0}
+ if(!e.repeat&&bind[e.code])act[bind[e.code]]()
+ if(e.code==='Escape')pause()
+})
+addEventListener('keyup',e=>keys.delete(e.code))
+for(const b of document.querySelectorAll('[data-do]'))b.onclick=()=>{if(state==='run')act[b.dataset.do]();b.blur()}
+for(const b of document.querySelectorAll('[data-hold]')){
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held.add(b.dataset.hold);b.classList.add('on');auto=false}
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{held.delete(b.dataset.hold);b.classList.remove('on')}
+}
+// Drag to look around.
+let drag=null
+// The four large buttons in the cab can be pressed with a click or a tap.
+const finger=new T.Raycaster(),spot=new T.Vector2()
+function pressed(e){
+ if(state!=='run'||mode!==0||!bus?.buttons.length)return null
+ spot.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);finger.setFromCamera(spot,cam);finger.far=1.8
+ let o=finger.intersectObjects(bus.buttons,true)[0]?.object;while(o&&!o.name.startsWith('Vajuta_'))o=o.parent
+ return o?{uks:'doors',sarv:'poles',koja:'wiper',signaal:'horn'}[o.name.slice(7).split('_')[0]]:null
+}
+renderer.domElement.addEventListener('pointerdown',e=>{const k=pressed(e);if(k){act[k]();return}drag={x:e.clientX,p:pan}})
+renderer.domElement.addEventListener('pointermove',e=>{renderer.domElement.style.cursor=pressed(e)?'pointer':''})
+addEventListener('pointermove',e=>{if(drag)pan=clamp(drag.p-(e.clientX-drag.x)*.005,-2.4,2.4)})
+for(const n of ['pointerup','pointercancel'])addEventListener(n,()=>{drag=null})
+function panel(title,text,button,action,marks=[]){
+ $('endTitle').textContent=title;$('endText').textContent=text;$('again').textContent=button;$('again').onclick=action
+ $('marks').replaceChildren(...marks.map(m=>{
+  const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span')
+  a.textContent=m.name
+  b.textContent=Math.round(Math.max(0,m.gap)*100)+' cm · '+(m.late>30?Math.round(m.late)+' s '+t('late'):t('ontime'))+(m.points?' · −'+m.points:'')
+  li.append(a,b);return li
+ }))
+ $('end').hidden=false
+}
+function pause(){
+ if(state!=='run'||game.phase==='crash')return
+ state='paused';keys.clear();held.clear()
+ panel(t('paused'),'',t('go'),()=>{state='run';$('end').hidden=true;$('again').blur();last=performance.now()})
+}
+addEventListener('blur',pause)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+function controls(dt){
+ if(auto||state==='menu'){Object.assign(input,{emergency:false},autopilot(game));return}
+ const on=(...k)=>k.some(c=>keys.has(c)),gas=on('KeyW','ArrowUp')||held.has('gas'),brake=on('KeyS','ArrowDown')||held.has('brake')
+ // Pedals travel instead of switching, so a short press gives a gentle response.
+ // They also come back at a human pace, so tapping a key holds a pedal part of the way.
+ input.gas=clamp(input.gas+(gas?dt*(brake?0:.95):brake?-dt*6:-dt*1.7),0,1);input.brake=clamp(input.brake+(brake?dt*1.25:gas?-dt*6:-dt*1.9),0,1)
+ input.emergency=on('Space')
+ const want=(on('KeyD','ArrowRight')||held.has('right')?1:0)-(on('KeyA','ArrowLeft')||held.has('left')?1:0)
+ input.turn+=clamp(want-input.turn,-dt*4,dt*4)
+}
+// Passengers answer in turn, and never over one another.
+const reply={red:'red',speed:'speed',crash:'crash',pothole:'brake'},said={};let captionUntil=0,soaks=0
+function passenger(kind){
+ const list=voices[kind],n=said[kind]=((said[kind]??Math.floor(Math.random()*list.length))+1)%list.length,[i,et,en]=list[n]
+ if(kind!=='crash'&&performance.now()<captionUntil-900)return
+ $('caption').textContent=language()==='en'?en:et;$('caption').className='on';captionUntil=performance.now()+3200
+ if(language()==='et')setTimeout(()=>sound.voice_line(kind,i),250)
+}
+const bad=new Set(['red','speed','curb','dewired','missed','pothole','skid','crash']),good=new Set(['live','ready'])
+function handle(){
+ for(const e of game.events.splice(0)){
+  if(state!=='run')continue
+  if(e.type==='bump'){sound.bump(e.force);continue}
+  if(e.type==='splash'){sound.splash(e.force);weather.splash(e.side,e.force,game.bus);continue}
+  if(e.type==='soaked'){
+   // Everyone beside the wave jumps back and stays wet.
+   let hit=0
+   for(const p of crowd){const u=p.userData;if(u.home.stop===e.stop&&!(u.gone>0)&&!u.soak&&Math.abs(u.home.s-e.at)<6.5){u.soak=game.time+.12+Math.random()*.2;hit++}}
+   if(hit)weather.wave(e.force,game.bus)
+   if(hit&&performance.now()>captionUntil-2200){const lines=say('soakedLines');const n=soaks++%lines.length;$('caption').textContent=lines[n];if(language()==='et')setTimeout(()=>sound.voice_line('soaked',n),200);$('caption').className='on';captionUntil=performance.now()+3000;message('soaked','bad',2.6)}
+   continue
+  }
+  sound.play(e.type);if(reply[e.type])passenger(reply[e.type]);if(e.type==='jolt'){passenger(e.kind==='bend'?'bend':'brake');message('jolt-'+e.kind,'bad',2.2);continue}
+  message(e.type,bad.has(e.type)?'bad':good.has(e.type)?'good':'')
+  if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points'),t('again'),()=>begin(false),game.marks)}
+  if(e.type==='crash')setTimeout(()=>{if(state==='run'&&game.phase==='crash')panel(t('crashed'),t('crashText'),t('replace'),()=>{game.recover();$('end').hidden=true;$('again').blur()})},1500)
+ }
+ if(state==='run'&&!tipped&&game.i===1&&game.bus.s>700){tipped=true;message('tip2','',7)}
+}
+const call=Object.fromEntries(['doors','poles','wiper'].map(n=>[n,document.querySelector('[data-do='+n+']')]))
+const marker=id=>$(id).querySelector('i')
+function hud(){
+ const b=game.bus,k=b.v*3.6,p=$('power');document.body.classList.toggle('cab',mode===0)
+ $('kmh').textContent=Math.round(k);$('kmh').className=k>speedLimit+2?'fast':''
+ p.textContent=(b.live?'600 V · ':t('battery')+' ')+Math.round(b.charge)+' %';p.className=b.live?'live':b.poles==='off'?'off':''
+ $('points').textContent=Math.round(game.score)
+ if(game.stop){
+  const d=Math.round(game.due-game.time)
+  $('stop').textContent=game.stop.name;$('far').textContent=Math.max(0,Math.round(game.left))+' m'
+  $('due').textContent=(d<0?'+':'−')+Math.floor(Math.abs(d)/60)+':'+String(Math.abs(d)%60).padStart(2,'0');$('due').className=d<-30?'late':''
+ }
+ const near=game.stop&&game.left<48&&game.left>-6;$('dock').className=near?'on':''
+ if(near){const g=b.gap,i=marker('dock');i.style.left=clamp(96-g/1.2*90,2,99)+'%';i.className=g<0?'bad':g>.45?'warn':'';$('gap').textContent=Math.round(g*100)+' cm'}
+ const w=b.live||b.underWire&&b.poles!=='down';$('wire').className=w?'on':''
+ if(w){const i=marker('wire'),r=Math.abs(b.reach);i.style.left=clamp(50+b.reach/4.4*48,1,99)+'%';i.className=r>3.5?'bad':r>2.4?'warn':''}
+ call.wiper.classList.toggle('call',game.kind!=='kuiv'&&!game.wiper);call.wiper.hidden=game.kind==='kuiv'
+ call.doors.classList.toggle('call',game.doors==='closed'?game.atStop:game.doors==='open'&&game.board<=0)
+ call.poles.classList.toggle('call',b.v<.1&&(b.poles==='off'||b.poles==='down'&&b.underWire&&Math.abs(b.reach)<2))
+ const feel=$('push'),q=Math.min(1.25,game.sway);feel.style.width=q/1.25*100+'%';feel.className=q>1?'bad':q>.75?'warn':''
+ $('mood').style.width=game.mood+'%';$('mood').className=game.mood<35?'bad':game.mood<70?'warn':''
+ if(weather.veil()>.55&&!game.wiper&&performance.now()>messageUntil&&mode===0)message('blurry','bad',2.5)
+ if(performance.now()>captionUntil)$('caption').className=''
+ if(performance.now()>messageUntil)$('message').classList.remove('on')
+}
+const v=new T.Vector3(),w=new T.Vector3(),eye=new T.Vector3(),goal=new T.Vector3(),up=new T.Vector3(0,1,0)
+// Soaked clothes are darker and shine a little.
+let drenched
+function dress(p,wet){
+ p.traverse(o=>{if(!o.isSkinnedMesh)return;o.userData.dry??=o.material;if(wet&&!drenched){drenched=o.userData.dry.clone();drenched.color.setRGB(.30,.32,.36);drenched.roughness=.32}o.material=wet?drenched:o.userData.dry})
+}
+const lurch=new T.Vector2()
+function people(dt){
+ const b=game.bus
+ for(const p of crowd){
+  const u=p.userData,{stop,k,s,o}=u.home,mine=stop===game.i
+  p.visible=Math.abs(s-b.s)<150&&!(u.gone>=1)&&stop>=game.i;if(!p.visible)continue
+  if(mine&&state!=='paused'&&(u.gone>0||game.doors==='open'&&k*.5<5.5-game.board))u.gone=(u.gone||0)+dt/2.4
+  const since=u.soak?game.time-u.soak:-1;if(since>.05&&!u.damp){u.damp=true;dress(p,true)}if(!u.soak)u.damp=false
+  // A quick step back from the kerb, and a slower one forward again.
+  const back=since>0?.75*T.MathUtils.smoothstep(since,0,.28)*(1-.5*T.MathUtils.smoothstep(since,2.5,4)):0
+  const g=clamp(u.gone||0,0,1),[x,y]=main.at(s,o+back),h=main.heading(s)
+  p.position.set(x,.14+(since>0&&since<.3?Math.sin(since/.3*Math.PI)*.13:0),-y);let face
+  if(g>0){bus.world([1.5,5.4,10.3][k%3],1.1,.36,v);face=Math.atan2(v.x-x,v.z+y);p.position.lerp(v,g)}
+  else face=Math.atan2(Math.cos(h+2.2+k*.5),-Math.sin(h+2.2+k*.5))
+  p.rotation.y=face;u.pose(game.time,g*14,g>0?1:0,cam.position.distanceTo(p.position),0,since>0&&since<5?since:-1)
+ }
+}
+function view(dt,chosen){
+ const b=game.bus,portrait=cam.aspect<1;let fov
+ // The driver's and passengers' heads lag behind the vehicle.
+ lurch.x+=(b.a-lurch.x)*Math.min(1,dt*7);lurch.y+=(b.lateral-lurch.y)*Math.min(1,dt*7)
+ cam.up.copy(up)
+ // A collision is shown from in front, with the car in the picture.
+ const mode=game.crash?2:chosen
+ if(mode===0){
+  bus.world(1.74+lurch.x*.022,-.62-lurch.y*.018,1.86,cam.position);bus.world(-6,-.54,.34,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan-b.steer*.3);fov=portrait?84:66
+ }else if(mode===1){
+  bus.world(21,-3.4,5.4,goal);if(eye.distanceTo(goal)>30)eye.copy(goal);eye.lerp(goal,1-Math.exp(-dt*5))
+  bus.world(3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));cam.lookAt(v);fov=portrait?74:52
+ }else if(mode===2){
+  bus.world(-9,5.2,2.1,w);bus.world(4.5,.2,1.7,v);cam.position.copy(w.sub(v).applyAxisAngle(up,pan).add(v));bus.world(-1.2,1.5,2,w);clearView(w,cam.position);cam.lookAt(v);fov=portrait?78:50
+ }else{bus.world(9.2+lurch.x*.05,.1-lurch.y*.04,1.95,cam.position);bus.world(0,.15,1.55,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan);fov=portrait?86:68}
+ if(game.crash){const k=Math.max(0,1-(game.time-game.crash.time)*1.6);cam.rotateZ(Math.sin(game.time*38)*.03*k)}
+ if(!drag)pan*=Math.exp(-dt*(b.v>1?1.6:.25))
+ if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
+}
+function loop(now,once){
+ if(once!==true)requestAnimationFrame(loop)
+ const took=now-last,dt=clamp(took/1000,0,.05);last=now;frame++
+ if(state==='run'&&once!==true&&took<120){slow+=(took-slow)*.02;if(frame%120===0&&slow>23&&sharp>.6){sharp*=.85;slow=16;fit()}}
+ if(state==='menu'||state==='run'){
+  if(state==='menu'&&game.phase!=='drive')game=new Shift({weather:sort})
+  controls(dt);for(let i=0;i<2;i++)game.step(dt/2,input);handle()
+ }
+ const b=game.bus
+ game.blink=game.doors!=='closed'||game.stop&&game.left<45&&game.left>1&&b.v>.3?1:0
+ bus.update(game,dt,game.crash?2:mode,input,6+game.i*3);lights(game.time)
+ const poses=game.traffic.cars.map(c=>game.traffic.pose(c))
+ game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];m.position.set(at[0],0,-at[1]);m.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h))})
+ view(dt,mode);people(dt);sky.position.copy(cam.position);cam.updateMatrixWorld()
+ bus.world(0,0,0,v);sun.target.position.set(v.x+Math.cos(b.h)*18,0,v.z-Math.sin(b.h)*18);sun.position.copy(sun.target.position).add(w.set(70,105,82))
+ sound.drive(game,input,state==='run');if(state!=='menu')hud()
+ weather.step(game,state==='paused'||state==='done'?0:dt,cam,game.crash?2:mode,poses,frame%3)
+ // The rear-view cameras take turns, each at a third of the frame rate.
+ if(mode===0&&frame%3<2){
+  const m=bus.mirrors[frame%3];bus.world(.28,m.side*1.4,2.6,m.cam.position);bus.world(12,m.side*2.5,.6,v);m.cam.lookAt(v)
+  renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(m.t);renderer.render(scene,m.cam);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=true
+ }
+ renderer.render(scene,cam)
+}
+load().catch(e=>{console.error(e);$('title').append(Object.assign(document.createElement('p'),{textContent:e.message}))})

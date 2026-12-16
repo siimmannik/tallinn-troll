@@ -1,0 +1,16 @@
+[out:json][timeout:120];
+relation(id:18964844,18964845)->.r;
+.r out body;
+way(r.r)->.w;
+.w out tags geom;
+node(r.r); out body;
+(
+way(around.w:140)["building"];
+way(around.w:140)["highway"];
+way(around.w:140)["landuse"~"grass|forest"];
+way(around.w:140)["leisure"="park"];
+node(around.w:30)["highway"~"traffic_signals|crossing"];
+node(around.w:60)["natural"="tree"];
+way(around.w:60)["trolley_wire"];
+);
+out tags geom;

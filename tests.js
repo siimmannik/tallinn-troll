@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict'
+import {main,opp,stops,signals,wire,guide,wireOffset,aspect} from './src/road.js'
+import {Trolley,size} from './src/trolley.js'
+import {Shift,autopilot} from './src/shift.js'
+import {flaws,oppFlaws} from './src/surface.js'
+const dt=1/60,idle={gas:0,brake:0,turn:0}
+const check=(name,fn)=>{fn();console.log('ok  '+name)}
+check('map',()=>{
+ assert.equal(stops.length,5);assert(main.length>2400&&opp.length>2300)
+ for(const p of [main,opp])for(let s=1;s<p.length-1;s+=3){const k=Math.abs(p.curvature(s));assert(k<.05,'bend at '+s+' '+k)}
+ for(const st of stops)assert(main.project(...main.at(st.s,2)).off-2<.1)
+ for(let s=1;s<main.length;s++)assert(Math.abs(guide(s)-guide(s-1))<.25,'lane jumps at '+s)
+})
+check('speed and braking',()=>{
+ const b=new Trolley(1000);let t=0
+ while(b.v<50/3.6&&t<60){b.step(dt,{...idle,gas:1});t+=dt}
+ assert(t>7&&t<18,'50 km/h in '+t.toFixed(1));const s=b.s
+ while(b.v>0)b.step(dt,{...idle,brake:.5})
+ assert(b.s-s>40&&b.s-s<90,'stops in '+(b.s-s))
+})
+check('a careless foot or hand throws the passengers about',()=>{
+ const felt=(v,input,n=150)=>{const g=new Shift();g.traffic.cars=[];g.bus.place(1000);g.bus.v=v;const out=[];for(let i=0;i<n;i++){g.step(dt,input(i,g));out.push(...g.events.splice(0).filter(e=>e.type==='jolt').map(e=>e.kind))}return out}
+ assert(felt(0,()=>({...idle,gas:1})).includes('launch'));assert.equal(felt(0,()=>({...idle,gas:.6})).length,0)
+ assert(felt(13,()=>({...idle,brake:1})).includes('brake'));assert.equal(felt(13,()=>({...idle,brake:.5})).length,0)
+ assert(felt(13,i=>({...idle,turn:i<50?-1:1})).includes('bend'));assert.equal(felt(11,i=>({...idle,turn:i<40?-.25:0})).length,0)
+})
+check('the road is worn, and a pothole is felt only when a wheel meets it',()=>{
+ for(const [p,list] of [[main,flaws],[opp,oppFlaws]])for(const f of list)if(f.off!=null)assert(Math.abs(f.off)<p.halfAt(f.s)+.6,f.kind+' off the road at '+f.s)
+ const holes=flaws.filter(f=>f.kind==='hole');assert(holes.length>4)
+ const drive=(f,miss)=>{const g=new Shift();g.traffic.cars=[];g.bus.place(f.s-30);g.bus.v=12;let low=0,hit=0;while(g.bus.s<f.s+14){g.bus.aim=f.off+(f.off>main.lane(f.s,0)?-1.02:1.02)-guide(g.bus.s)+miss;g.step(dt,{...idle,gas:.2});low=Math.min(low,g.ride.y);hit+=g.events.splice(0).filter(e=>e.type==='pothole').length}return [hit,low]}
+ const felt=holes.map(f=>drive(f,0)),missed=holes.map(f=>drive(f,-.65));console.log('    sinks '+felt.map(f=>(f[1]*-100).toFixed(1)+' cm').join(', '))
+ assert(felt.filter(f=>f[0]).length>=holes.length-1);assert(missed.filter(f=>f[0]).length<holes.length/2);for(const f of felt)assert(f[1]>-.09)
+})
+check('the aid holds the lane',()=>{
+ const b=new Trolley(60);let worst=0
+ while(b.s<main.length-60){b.step(dt,{...idle,gas:b.v<13?.8:0});worst=Math.max(worst,Math.abs(b.off-guide(b.s)));assert(!b.curb,'curb at '+b.s)}
+ assert(worst<1.3,'off by '+worst.toFixed(2))
+})
+check('steering by hand turns both ways',()=>{
+ for(const turn of [-1,1]){const b=new Trolley(1000);b.assist=false;const h=b.h;for(let i=0;i<240;i++)b.step(dt,{gas:.5,brake:0,turn});const d=Math.atan2(Math.sin(b.h-h),Math.cos(b.h-h));assert(d*turn<-.1,'turn '+turn+' '+d)}
+})
+check('poles: only standing, under the wire, and off when too far away',()=>{
+ const b=new Trolley(400);assert.equal(b.togglePoles(),'nowire')
+ b.place(1100);b.v=3;assert.equal(b.togglePoles(),'moving');b.v=0;assert.equal(b.togglePoles(),undefined)
+ for(let i=0;i<60*6;i++)b.step(dt,idle);assert(b.live);const c=b.charge
+ for(let i=0;i<60*9;i++)b.step(dt,{...idle,gas:1});assert(b.live&&b.charge>c)
+ let off=false;for(let i=0;i<60*14&&!off;i++)off=b.step(dt,{gas:.5,brake:0,turn:-1}).includes('dewired')
+ const reach=Math.abs(b.reach);console.log('    reach '+reach.toFixed(1)+' m',off?'dewired':'kept')
+})
+check('battery runs down without the wire',()=>{const b=new Trolley(60),c=b.charge;while(b.s<800)b.step(dt,{...idle,gas:b.v<12?.8:0});assert(b.charge<c&&b.charge>c-12,'used '+(c-b.charge))})
+for(const seed of [7,21,99])check('the whole section, traffic '+seed,()=>{
+ const g=new Shift({seed});const seen=[]
+ while(g.phase!=='over'&&g.time<900){g.step(dt,autopilot(g));for(const e of g.events.splice(0))if(e.points)seen.push(e.type+'@'+Math.round(g.bus.s)+(e.type==='mark'?' gap '+e.gap.toFixed(2)+' off '+e.off.toFixed(1)+' late '+Math.round(e.late):''));if(g.phase==='crash')break}
+ console.log('    '+Math.round(g.time)+' s, '+g.score+' points, battery '+g.bus.charge.toFixed(0)+' %',seen.join(', '))
+ assert.equal(g.phase,'over','stuck at '+g.bus.s+' '+g.phase+' '+g.doors);assert(g.bus.live);assert(g.score>=80);assert.equal(g.faults.red+g.faults.crash,0)
+})
+check('other drivers keep clear of a trolley that is driven well',()=>{
+ const bad=[];let score=0
+ for(let seed=1;seed<=60;seed++){const g=new Shift({seed:seed*131});while(g.phase!=='over'&&g.phase!=='crash'&&g.time<900)g.step(1/30,autopilot(g));score+=g.score;if(g.phase!=='over')bad.push(seed+':'+g.phase+'@'+Math.round(g.bus.s)+(g.crash?' k'+g.crash.car.k+' '+g.crash.along.toFixed(1)+'/'+g.crash.side.toFixed(1):''))}
+ console.log('    mean score '+(score/60).toFixed(1));assert.equal(bad.length,0,bad.join(', '))
+})
+check('each weather has its own grip',()=>{
+ const stop=w=>{const g=new Shift({weather:w});g.traffic.cars=[];g.bus.place(1000);g.bus.v=12;const s=g.bus.s;let skid=0;while(g.bus.v>0&&g.time<60){g.step(dt,{...idle,brake:1});skid+=g.events.splice(0).filter(e=>e.type==='skid').length}return [g.bus.s-s,skid]}
+ const d=['kuiv','vihm','lorts','lumi'].map(stop);console.log('    stops in '+d.map(x=>x[0].toFixed(0)+' m').join(', '));for(let i=1;i<4;i++)assert(d[i][0]>=d[i-1][0]-.01);assert.equal(d[0][1],0);assert(d[3][1]>0)
+ const g=new Shift({weather:'lumi'});g.traffic.cars=[];g.bus.place(1000);let spun=false;for(let i=0;i<60;i++){g.step(dt,{...idle,gas:1});spun||=g.bus.spin>0}assert(spun)
+})
+check('racing into a stop in the rain soaks the people there',()=>{
+ for(const st of stops.slice(1)){
+  const run=v=>{const g=new Shift({weather:'vihm'});g.traffic.cars=[];g.i=stops.indexOf(st);g.bus.place(st.s-32);g.bus.v=v;g.bus.aim=.36;let n=0;while(g.bus.s<st.s+1&&g.time<60){g.step(dt,{...idle,gas:g.bus.v<v?.4:0});n+=g.events.splice(0).filter(e=>e.type==='soaked').length}return n}
+  assert(run(11)>0,'dry at '+st.name);assert.equal(run(4.5),0)
+ }
+})
+for(const weather of ['vihm','lumi','lorts'])check('a careful run in '+weather,()=>{
+ const bad=[];let score=0,time=0
+ for(let seed=1;seed<=24;seed++){const g=new Shift({seed:seed*97,weather});while(g.phase!=='over'&&g.phase!=='crash'&&g.time<1100){g.step(1/30,autopilot(g))}score+=g.score;time+=g.time;if(g.phase!=='over')bad.push(seed+':'+g.phase+'@'+Math.round(g.bus.s)+(g.crash?' '+g.crash.along.toFixed(1)+'/'+g.crash.side.toFixed(1):''))}
+ console.log('    mean score '+(score/24).toFixed(1)+', '+Math.round(time/24)+' s');assert.equal(bad.length,0,bad.join(', '));assert(score/24>95)
+})
+check('a red light and a collision are noticed',()=>{
+ const g=new Shift();g.traffic.cars=[];const l=signals.find(l=>l.s>300);g.bus.place(l.s-30);while(aspect(l,g.time+2)!=='red')g.time++;g.bus.v=12
+ while(g.bus.s<l.s+2)g.step(dt,idle);assert.equal(g.faults.red,1)
+ const h=new Shift();const c=h.traffic.cars.find(c=>c.path===main);h.traffic.cars=[c];h.bus.place(1000);h.bus.v=12;c.s=1025;c.k=0;c.v=0;c.want=.01
+ for(let i=0;i<400&&h.phase!=='crash';i++)h.step(dt,idle);assert.equal(h.phase,'crash');h.recover();assert.equal(h.phase,'drive')
+})

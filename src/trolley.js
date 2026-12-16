@@ -1,0 +1,115 @@
+// The trolleybus itself: a single-track model driven from the rear axle, with the
+// current collectors, the battery and the driver's steering aid.
+import {main,guide,wire,wireOffset,clamp} from './road.js'
+export const size={length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3}
+const lock=.82,reach=4.4
+export const poleTime=5.5
+// Strongest pull and service braking, m/s².
+export const launch=2.7,brakes=4.4
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+export class Trolley{
+ constructor(s=100){
+  this.assist=true;this.grip=7.8;this.spin=0;this.slide=0;this.slipping=0;this.calm=0;this.charge=46;this.poles='down';this.lift=0
+  this.place(s)
+ }
+ place(s){
+  const h=main.heading(s-size.front-size.base),[x,y]=main.at(s-size.front-size.base,guide(s))
+  Object.assign(this,{x,y,h,v:0,a:0,steer:0,lateral:0,aim:0,curb:false,s,off:guide(s),odo:this.odo||0})
+  this.locate()
+ }
+ // A point of the body, measured back from the front bumper and right of the middle.
+ point(back,right=0){
+  const d=size.base+size.front-back
+  return [this.x+Math.cos(this.h)*d+Math.sin(this.h)*right,this.y+Math.sin(this.h)*d-Math.cos(this.h)*right]
+ }
+ locate(){
+  const f=main.project(...this.point(0),this.s),r=main.project(...this.point(size.length),this.s-size.length)
+  this.s=f.s;this.off=f.off;this.tail=r
+  this.gap=main.halfAt(f.s)-f.off-size.width/2
+  this.tailGap=main.halfAt(r.s)-r.off-size.width/2
+  const p=main.project(...this.point(7.4),this.s-7.4)
+  this.poleAt=p.s;this.reach=p.off-wireOffset(p.s)
+ }
+ get underWire(){return this.poleAt>wire.from+2&&this.poleAt<wire.to}
+ get live(){return this.poles==='up'}
+ // Returns why the poles can't move, or nothing when they have started to.
+ togglePoles(){
+  if(this.poles==='raising'||this.poles==='lowering')return 'busy'
+  if(Math.abs(this.v)>.3)return 'moving'
+  if(this.poles==='down'){
+   if(!this.underWire)return 'nowire'
+   if(Math.abs(this.reach)>2)return 'far'
+   this.poles='raising'
+  }else this.poles='lowering'
+ }
+ // input: gas and brake 0–1, turn −1 (left) to 1 (right), pull 0–1 for the kerb
+ step(dt,input){
+  const events=[]
+  // Traction. Constant power above about 20 km/h, and regeneration on the brake.
+  const gas=this.charge>0||this.live?input.gas:0
+  // An electric drive gives all its pull from a standstill: a floored pedal throws
+  // people backwards. The pedals are progressive, so the first half is gentle.
+  let pull=Math.min(launch*gas**1.5,165e3/15e3/Math.max(3,this.v)*gas)*(this.live||this.charge>5?1:.45)
+  let stop=input.emergency?6:brakes*input.brake**1.4
+  // Only the rear axle pulls, so it spins first. Spinning or sliding wheels do less
+  // than wheels kept just inside their grip.
+  const drive=this.grip*.62,hold=this.grip*.92
+  this.spin=Math.max(0,pull-drive);if(this.spin)pull=drive*.72
+  this.slide=this.v>.6?Math.max(0,stop-hold):0;if(this.slide)stop=hold*.8
+  const drag=this.v>.02?.055+.00042*this.v*this.v+(gas||input.brake?0:.13):0
+  let a=pull-stop-drag
+  if(this.v<=0&&a<0){a=0;this.v=0}
+  this.a+=(a-this.a)*(1-Math.exp(-dt*(input.emergency?16:9)))
+  if(this.v+this.a*dt<=0&&a<=0){this.v=0;this.a=Math.max(0,this.a)}
+  else this.v=Math.max(0,this.v+this.a*dt)
+  if(this.v>18.2)this.v=18.2
+  const moved=this.v*dt;this.odo+=moved
+  // Percent of the battery. A full one lasts some 25 km, as on the real vehicle.
+  const used=(pull*15e3*this.v/.86*dt/3.6e6+3.2*dt/3600)-(Math.min(1.1,stop)*15e3*this.v*.55*dt/3.6e6)
+  if(this.live)this.charge=Math.min(100,this.charge+dt*.11)
+  else this.charge=clamp(this.charge-used*2.1,0,100)
+  // Steering.
+  const limit=Math.min(lock,Math.atan(4.6*size.base/Math.max(1,this.v*this.v)))
+  let want
+  if(this.assist){
+   // `aim` is the sideways distance from the lane the trolley should be in, so
+   // the aid follows the lane by itself where the street widens or narrows.
+   const here=guide(this.s),lo=-main.halfAt(this.s)+1.9-here,hi=main.halfAt(this.s)-size.width/2-.06-here
+   // Turning the wheel steers the trolley directly. Let go, and the aid straightens
+   // it out along the street wherever it is, without looking for a lane.
+   const off=this.off-here,drift=this.v*Math.sin(wrap(main.heading(this.s)-this.h))
+   if(Math.abs(input.turn)>.02){this.aim=clamp(off+drift*.45,lo,hi);this.held=true}
+   else if(this.held){this.aim=clamp(off+drift*.45,lo,hi);this.held=false}
+   else this.aim=clamp(this.aim,lo,hi)
+   const ahead=5+this.v*.75,fs=this.s-size.front-size.base+ahead,[tx,ty]=main.at(fs,guide(fs)+this.aim)
+   const dx=tx-this.x,dy=ty-this.y,b=wrap(Math.atan2(dy,dx)-this.h)
+   want=-Math.atan(2*size.base*Math.sin(b)/Math.hypot(dx,dy))
+   if(Math.abs(input.turn)>.02)want=want*(1-Math.abs(input.turn)*.7)+input.turn*Math.min(limit,.34)
+  }else{want=input.turn*limit;this.aim=this.off-guide(this.s)}
+  want=clamp(want,-limit,limit)
+  const rate=(this.assist?1.5:input.turn?.95:1.2)*dt
+  this.steer+=clamp(want-this.steer,-rate,rate)
+  let turn=-this.v*Math.tan(this.steer)/size.base
+  // Grip left over from braking or pulling is what can turn the trolley.
+  const side=Math.sqrt(Math.max(.1,(this.grip*.92)**2-Math.min(this.grip*.9,Math.abs(this.a))**2))*(this.slide?.45:1),asked=Math.abs(turn*this.v),over2=Math.max(0,asked-side)
+  if(over2)turn*=side/asked
+  const loss=over2+(this.slide>.15?this.slide*.6:0)+(this.spin>.1?this.spin*.5:0)
+  this.slipping+=(Math.min(1.5,loss)-this.slipping)*Math.min(1,dt*7)
+  // The tail steps out a little while the wheels have lost the road.
+  if(this.v>2)this.h=wrap(this.h+Math.sin(this.odo*.35)*this.slipping*.045*dt*Math.min(1,this.v/6))
+  this.calm-=dt;if(loss>.35&&this.calm<0&&(this.v>1||this.spin)){this.calm=4;events.push('skid')}
+  this.lateral=-turn*this.v
+  this.x+=Math.cos(this.h)*moved;this.y+=Math.sin(this.h)*moved;this.h=wrap(this.h+turn*dt)
+  this.locate()
+  // Over the kerb, outside junctions where there is none.
+  const open=main.cross[clamp(Math.round(this.s-3),0,main.length)]
+  const over=!open&&(this.gap<-.06||this.off-size.width/2<-main.halfAt(this.s)-.06)
+  if(over&&!this.curb&&this.v>.5){events.push('curb');this.v*=.82}
+  this.curb=over
+  // Current collectors.
+  if(this.poles==='raising'){this.lift=Math.min(1,this.lift+dt/poleTime);if(this.lift===1){this.poles='up';events.push('live')}}
+  if(this.poles==='lowering'){this.lift=Math.max(0,this.lift-dt/poleTime);if(!this.lift){this.poles='down';events.push('stowed')}}
+  if(this.poles==='raising'&&this.v>.6||this.live&&(Math.abs(this.reach)>reach||!this.underWire)){this.poles='off';this.lift=1;events.push('dewired')}
+  return events
+ }
+}
