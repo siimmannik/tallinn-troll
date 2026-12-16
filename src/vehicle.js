@@ -25,7 +25,7 @@ export async function vehicle(scene){
  const seats=[];model.traverse(o=>{if(/^Koht_/.test(o.name))seats.push(o)});const riders=[],r=rand(31)
  Promise.all(['granny','sing','argue','film'].map(k=>seated(k))).then(list=>{
   list=list.filter(Boolean);if(!list.length)return
-  seats.map(s=>[r(),s]).sort((a,b)=>a[0]-b[0]).forEach(([,seat],i)=>{const p=list[i%list.length].clone();p.position.copy(seat.position);p.position.x+=.02;p.userData.turn=seat.rotation.y;p.rotation.order='YXZ';p.rotation.y=-Math.PI/2+seat.rotation.y;p.visible=false;model.add(p);riders.push(p)})
+  seats.map(s=>[r(),s]).sort((a,b)=>a[0]-b[0]).forEach(([,seat],i)=>{const p=list[i%list.length].clone();p.position.copy(seat.position);p.position.x+=.02;p.position.z-=Math.sign(p.position.z)*Math.max(0,Math.abs(p.position.z)-.97);p.userData.turn=seat.rotation.y;p.rotation.order='YXZ';p.rotation.y=-Math.PI/2+seat.rotation.y;p.visible=false;model.add(p);riders.push(p)})
  })
  const taken=new Set()
  // When the seats are full, people stand in the aisle.
@@ -63,7 +63,7 @@ export async function vehicle(scene){
    throwX+=(b.a-throwX)*Math.min(1,dt*5);throwY+=(b.lateral-throwY)*Math.min(1,dt*5)
    const full=Math.min(people,riders.length);while(taken.size<full){let k=Math.floor(r()*riders.length);while(taken.has(k))k=(k+1)%riders.length;taken.add(k)}while(taken.size>full)taken.delete([...taken][Math.floor(r()*taken.size)])
    standing.forEach((p,i)=>{p.visible=mode!==0&&riders.length>0&&i<people-riders.length&&!(mode===3&&Math.abs(p.position.x-9)<2.4);if(p.visible){p.userData.pose(g.time,0,0,9);p.rotation.set(throwX*.05,p.userData.face,throwY*.05)}})
-   riders.forEach((p,i)=>{const k=.8+i*.37%1*.5,face=Math.cos(p.userData.turn);p.rotation.set(throwX*.05*k*face,p.userData.turn-Math.PI/2,throwY*.045*k*face);p.visible=mode!==0&&taken.has(i)&&!(mode===3&&Math.abs(p.position.x-9)<1.15)})
+   riders.forEach((p,i)=>{const k=.8+i*.37%1*.5,face=Math.cos(p.userData.turn);p.rotation.set(throwX*.05*k*face,p.userData.turn-Math.PI/2,Math.max(-.05,Math.min(.05,throwY*.045*k))*face);p.visible=mode!==0&&taken.has(i)&&!(mode===3&&Math.abs(p.position.x-9)<1.15)})
    if(mat.Pidurituli)mat.Pidurituli.emissiveIntensity=input.brake>.05||b.a<-.6?3.5:.5
    const blink=g.time%.8<.4;if(mat.Suund_parem)mat.Suund_parem.emissiveIntensity=blink&&g.blink>0?3:.15;if(mat.Suund_vasak)mat.Suund_vasak.emissiveIntensity=blink&&g.blink<0?3:.15
    // The little tree hangs from the sun blind and answers every push.

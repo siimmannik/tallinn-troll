@@ -80,6 +80,17 @@ export function seated(role,pose='sylles'){
   let low=Infinity
   for(const m of out.children){m.geometry.computeBoundingBox();low=Math.min(low,m.geometry.boundingBox.min.y)}
   for(const m of out.children)m.geometry.translate(0,-low,0)
+  // The recorded pose has both knees turned to one side, which would put a foot through
+  // the wall at a window seat: turn the legs straight ahead and keep the elbows in.
+  const fade=(x,a,b)=>T.MathUtils.smoothstep(x,a,b);let x0=9,x1=-9
+  const each=f=>{for(const m of out.children){const p=m.geometry.attributes.position;for(let i=0;i<p.count;i++)f(p,i)}}
+  each((p,i)=>{if(p.getY(i)<.3){x0=Math.min(x0,p.getX(i));x1=Math.max(x1,p.getX(i))}})
+  const aside=(x0+x1)/2
+  each((p,i)=>{
+   const x=p.getX(i)-aside*fade(p.getZ(i),0,.34)*(1-fade(p.getY(i),.5,.68)),d=Math.abs(x)
+   p.setX(i,d>.15?Math.sign(x)*(.15+(d-.15)*.42):x)
+  })
+  for(const m of out.children){m.geometry.computeVertexNormals();m.geometry.computeBoundingBox();m.geometry.computeBoundingSphere()}
   out.userData.drop=low
   return out
  }).catch(error=>(console.error('Cast',role,error),null))
