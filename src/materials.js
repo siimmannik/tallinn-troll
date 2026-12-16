@@ -1,6 +1,5 @@
 import * as T from 'three'
 import {mats,canvas,rand} from './mesh.js'
-import {map as street} from './road.js'
 // One storey by one window bay, 3 × 3 m, for each kind of building.
 const bays={
  paneel:(c,r)=>{c.fillStyle='#d9d5cb';c.fillRect(0,0,256,256);grain(c,r,900);c.fillStyle='#a39f95';c.fillRect(0,0,256,4);c.fillRect(0,0,3,256);glass(c,r,56,62,144,118,2)},
@@ -31,7 +30,7 @@ function overlays(r){
  const patch=(fill,edge)=>canvas(256,256,(c,w,h)=>{c.fillStyle=fill;c.fillRect(5,5,w-10,h-10);speck(c,w,h,5200,.07);c.strokeStyle=edge;c.lineWidth=5;c.beginPath();for(let i=0;i<=160;i++){const t=i/40,q=t%1,j=()=>(r()-.5)*3,[x,y]=t<1?[q*(w-10)+5,5]:t<2?[w-5,q*(h-10)+5]:t<3?[w-5-q*(w-10),h-5]:[5,h-5-q*(h-10)];i?c.lineTo(x+j(),y+j()):c.moveTo(x,y)}c.stroke()})
  add('wheel',1,canvas(64,4,c=>{const g=c.createLinearGradient(0,0,64,0);for(const [t,a] of [[0,0],[.3,.13],[.5,.18],[.7,.13],[1,0]])g.addColorStop(t,'rgba(16,16,17,'+a+')');c.fillStyle=g;c.fillRect(0,0,64,4)}))
  add('gutter',1,canvas(64,256,c=>{const g=c.createLinearGradient(0,0,64,0);g.addColorStop(0,'rgba(38,34,28,0)');g.addColorStop(1,'rgba(38,34,28,.72)');c.fillStyle=g;c.fillRect(0,0,64,256);for(let i=0;i<240;i++){c.fillStyle=r()<.6?'#2a251c66':'#8d806466';c.fillRect(34+r()*30,r()*256,1+r()*3,1+r()*3)}}))
- add('patchDark',2,patch('rgba(38,38,40,.66)','rgba(16,16,17,.85)'));add('patchPale',2,patch('rgba(152,149,143,.42)','rgba(30,30,30,.62)'))
+ add('patchDark',2,patch('rgba(52,52,55,.42)','rgba(18,18,19,.7)'));add('patchPale',2,patch('rgba(152,149,143,.42)','rgba(30,30,30,.62)'))
  add('seam',3,canvas(16,512,c=>{let x=8;for(let y=0;y<512;y+=2){x+=(r()-.5)*1.5+(8-x)*.12;if(r()<.9){c.fillStyle='rgba(18,18,19,'+(.5+r()*.42)+')';c.fillRect(x-1.4,y,2+r()*2.4,2.5)}}}))
  for(let k=0;k<4;k++)add('crack'+k,3,canvas(512,512,c=>{
   // Branching lines; the last kind is the net of a tired surface.
@@ -43,25 +42,33 @@ function overlays(r){
  add('hole',4,canvas(256,256,c=>{c.translate(128,128);const blob=(q,f)=>{c.fillStyle=f;c.beginPath();for(let i=0;i<=26;i++){const a=i/26*6.283,d=q*(.82+.12*Math.sin(a*3+1)+.1*Math.sin(a*7)+.04*r());c.lineTo(Math.cos(a)*d,Math.sin(a)*d)}c.fill()};blob(120,'rgba(40,39,38,.5)');blob(104,'#1c1a18');blob(84,'#4a4338');for(let i=0;i<500;i++){const a=r()*6.28,d=Math.sqrt(r())*78,k=60+r()*80|0;c.fillStyle='rgb('+k+','+(k*.94|0)+','+(k*.84|0)+')';c.fillRect(Math.cos(a)*d,Math.sin(a)*d,2+r()*5,2+r()*4)}}))
  add('slab',2,canvas(512,512,c=>{c.fillStyle='rgba(150,150,147,.8)';c.fillRect(0,0,512,512);speck(c,512,512,16000,.06);for(let i=0;i<14;i++){const x=r()*512,y=r()*512,q=20+r()*70,g=c.createRadialGradient(x,y,0,x,y,q);g.addColorStop(0,'rgba(40,40,40,.22)');g.addColorStop(1,'rgba(40,40,40,0)');c.fillStyle=g;c.fillRect(x-q,y-q,q*2,q*2)}c.fillStyle='rgba(28,28,28,.85)';c.fillRect(0,0,512,7)}))
 }
+export const squares={}
+export function flatTone([r,g,b]){const t=new T.DataTexture(new Uint8Array([r,g,b,255]),1,1);t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t}
 export async function materials(renderer){
  const r0=rand(64)
- const load=new T.TextureLoader(),names=['tarmac','grass','bark','grime','clouds','maapind']
+ const load=new T.TextureLoader(),names=['tarmac','grass','bark','grime','clouds']
  const tex=Object.fromEntries(await Promise.all(names.map(async n=>{const t=await load.loadAsync('street/'+n+'.webp');t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return [n,t]})))
  const L=(name,p)=>mats[name]=Object.assign(new T.MeshLambertMaterial({vertexColors:true,...p}),{name})
  const S=(name,p)=>mats[name]=Object.assign(new T.MeshStandardMaterial({vertexColors:true,...p}),{name})
- S('asphalt',{map:tex.tarmac,roughness:.92});L('walk',{map:tex.tarmac});L('grass',{map:tex.grass});L('kerb',{map:canvas(128,64,c=>{const q=rand(6);c.fillStyle='#8f8b83';c.fillRect(0,0,128,64);for(let i=0;i<900;i++){const k=q()<.6?70+q()*50:150+q()*50;c.fillStyle='rgba('+(k|0)+','+(k*.97|0)+','+(k*.9|0)+',.5)';c.fillRect(q()*128,q()*64,1+q()*3,1+q()*2)}c.fillStyle='#3a3833';c.fillRect(0,0,3,64)})});L('bark',{map:tex.bark,color:0xa39485})
+ L('kerb',{map:canvas(128,64,c=>{const q=rand(6);c.fillStyle='#8f8b83';c.fillRect(0,0,128,64);for(let i=0;i<900;i++){const k=q()<.6?70+q()*50:150+q()*50;c.fillStyle='rgba('+(k|0)+','+(k*.97|0)+','+(k*.9|0)+',.5)';c.fillRect(q()*128,q()*64,1+q()*3,1+q()*2)}c.fillStyle='#3a3833';c.fillRect(0,0,3,64)})});L('bark',{map:tex.bark,color:0xa39485})
  // The aerial photograph gives every surface its real tone; the close-up textures
  // only add grain. Roads take a blurred reading, so that photographed cars vanish.
- const [gx,gy,side]=street.foto,photo=tex.maapind;photo.wrapS=photo.wrapT=T.ClampToEdgeWrapping
- const grounded=(name,grain,body)=>{
-  const m=mats[name]
-  m.onBeforeCompile=s=>{
-   Object.assign(s.uniforms,{photo:{value:photo},patina:{value:tex.grime}})
-   s.vertexShader='varying vec2 vPhoto;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vPhoto=(vec2(position.x,-position.z)-vec2('+gx.toFixed(2)+','+gy.toFixed(2)+'))/'+side.toFixed(2)+';')
-   s.fragmentShader='uniform sampler2D photo,patina;varying vec2 vPhoto;\n'+s.fragmentShader.replace('#include <map_fragment>','vec3 grain=texture2D(map,vMapUv).rgb/vec3('+grain+');\n'+body)
+ const make={asphalt:()=>S('asphalt',{map:tex.tarmac,roughness:.92}),walk:()=>L('walk',{map:tex.tarmac}),grass:()=>L('grass',{map:tex.grass})},body={}
+ // One square's asphalt, pavement and lawn, sharing the photograph given later.
+ squares.make=(i,j,size,tone)=>{
+  const photo={value:flatTone(tone)},area={value:new T.Vector3(i*size,j*size,size)}
+  for(const name of Object.keys(make)){
+   const m=make[name]();delete mats[name];m.name=name+'#'+i+','+j;mats[m.name]=m
+   m.onBeforeCompile=s=>{
+    Object.assign(s.uniforms,{photo,area,patina:{value:tex.grime}})
+    s.vertexShader='uniform vec3 area;varying vec2 vPhoto;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vPhoto=(vec2(position.x,-position.z)-area.xy)/area.z;')
+    s.fragmentShader='uniform sampler2D photo,patina;varying vec2 vPhoto;\n'+s.fragmentShader.replace('#include <map_fragment>','vec3 grain=texture2D(map,vMapUv).rgb/vec3('+body[name][0]+');\n'+body[name][1])
+   }
+   m.customProgramCacheKey=()=>'maa-'+name
   }
-  m.customProgramCacheKey=()=>'maa-'+name
+  return photo
  }
+ const grounded=(name,grain,code)=>{body[name]=[grain,code]}
  const mean=t=>{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(t.image,0,0,8,8);const d=x.getImageData(0,0,8,8).data,s=[0,0,0];for(let i=0;i<d.length;i+=4)for(let k=0;k<3;k++)s[k]+=((d[i+k]/255)**2.2)/64;return s.map(v=>v.toFixed(4)).join()}
  // Rolled stone asphalt: a fine mix of pale and dark grains with no large cracks.
  const roll=rand(77),stone=canvas(1024,1024,c=>{
@@ -69,7 +76,7 @@ export async function materials(renderer){
   for(let i=0;i<90;i++){const x=roll()*1024,y=roll()*1024,q=60+roll()*170,g=c.createRadialGradient(x,y,0,x,y,q),d=roll()<.5;g.addColorStop(0,d?'#6060604a':'#9a98944a');g.addColorStop(1,'#80808000');c.fillStyle=g;c.fillRect(x-q,y-q,q*2,q*2)}
   for(let i=0;i<115000;i++){const t=roll(),k=t<.46?58+roll()*38:t<.9?112+roll()*40:165+roll()*55;c.fillStyle='rgb('+(k+3|0)+','+(k|0)+','+(k-3|0)+')';const s=1+roll()*(t>.9?2.6:2);c.fillRect(roll()*1024,roll()*1024,s,s*(.7+roll()*.5))}
  })
- stone.wrapS=stone.wrapT=T.RepeatWrapping;tex.tarmac=stone;mats.asphalt.map=mats.walk.map=stone
+ stone.wrapS=stone.wrapT=T.RepeatWrapping;tex.tarmac=stone
  const tar=mean(tex.tarmac),turf=mean(tex.grass)
  grounded('asphalt',tar,`
   vec3 tone=texture2D(photo,vPhoto,3.6).rgb;float grey=dot(tone,vec3(.3,.5,.2));
@@ -87,7 +94,7 @@ export async function materials(renderer){
   diffuseColor.rgb*=tone*.74*mix(vec3(1.),grain,.62);`)
  L('paint',{color:0xdcdcd6,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
  overlays(r0)
- S('metal',{roughness:.5,metalness:.55});L('plain',{});L('roof',{});mats.wire=new T.MeshBasicMaterial({color:0x23272b})
+ S('metal',{roughness:.5,metalness:.55});L('plain',{});L('roof',{});L('farland',{color:0x66704c});S('steel',{color:0x8c9094,roughness:.32,metalness:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3});S('water',{color:0x2d4650,roughness:.08,metalness:.1});mats.wire=new T.MeshBasicMaterial({color:0x23272b})
  S('pane',{color:0x9fb6bf,roughness:.1,metalness:.3,transparent:true,opacity:.3,side:T.DoubleSide,depthWrite:false})
  mats.shadow=new T.MeshBasicMaterial({map:canvas(128,128,c=>{const g=c.createRadialGradient(64,64,0,64,64,64);for(const [t,a] of [[0,.75],[.35,.5],[.65,.17],[1,0]])g.addColorStop(t,'rgba(12,14,22,'+a+')');c.fillStyle=g;c.fillRect(0,0,128,128)}),transparent:true,depthWrite:false})
  const r=rand(12)

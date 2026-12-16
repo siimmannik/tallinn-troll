@@ -1,11 +1,12 @@
 # Tallinna troll
 
-Liini 81 proovilõik Lille – Hipodroom – Välja – Marja – Löwenruh. Troll on Škoda 32Tr,
-mida saab roolida. Paldiski maanteel sõidab see aku pealt, Mustamäe teel kontaktliiniga.
+Trolliliin 81 tervikuna: Kaubamaja – Mustamäe, 8,4 km ja 19 peatust. Majad ja maapinna fotod
+laaditakse sõidu ajal jupikaupa. Troll on Škoda 32Tr,
+mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustamäe teel kontaktliiniga.
 
-- `npm test` kontrollib sõidumudelit ja laseb automaatjuhil lõigu läbi sõita.
+- `npm test` kontrollib sõidumudelit ja laseb automaatjuhil liini läbi sõita.
 - `npm run build` paneb mängu kausta `dist/client`.
-- `python tools/kaart.py` koostab `public/kaart.json` failidest `andmed/osm.json` ja `osm2.json`
+- `python tools/kaart.py` koostab failid `public/kaart.json` ja `public/linn.json` failidest `andmed/osm.json` ja `osm2.json`
   (päringud `andmed/q.txt`, `q2.txt`, Overpass API; vajab shapely't ja matplotlibi).
 - `python tools/majad_lae.py 135`, `tools/majad.py` ja `tools/maapind.py` (selles järjekorras pärast
   `kaart.py`) lisavad Maa- ja Ruumiameti majad, maapinna toonid, puud ja poesildid.

@@ -1,9 +1,13 @@
-[out:json][timeout:120];
-(way["amenity"="parking"](59.4100,24.6860,59.4365,24.7260);
-way["landuse"](59.4100,24.6860,59.4365,24.7260);
-way["leisure"](59.4100,24.6860,59.4365,24.7260);
-way["barrier"~"fence|wall|hedge"](59.4100,24.6860,59.4365,24.7260);
-node["highway"="street_lamp"](59.4100,24.6860,59.4365,24.7260);
-way["building"](59.4100,24.6860,59.4365,24.7260);
+[out:json][timeout:180];
+relation(id:18964844,18964845)->.r;way(r.r)->.w;
+(
+way(around.w:420)["building"];
+way(around.w:200)["amenity"="parking"];
+way(around.w:200)["landuse"];
+way(around.w:200)["leisure"];
+way(around.w:200)["highway"];
+way(around.w:80)["railway"];
+node(around.w:120)["natural"="tree"];
+way(around.w:160)["natural"="water"];
 );
 out tags geom;

@@ -3,7 +3,7 @@
 // is in conditions.js and trolley.js.
 import * as T from 'three'
 import {conditions} from './conditions.js'
-import {main,opp,stops,map,paved} from './road.js'
+import {main,opp,stops,paved} from './road.js'
 import {puddles,oppPuddles} from './surface.js'
 import {mats,canvas,rand,Batch} from './mesh.js'
 // One set of values shared by every surface shader.
@@ -195,6 +195,7 @@ function lamps(scene,count){
  return (list,poses,cam,on)=>{
   o.visible=on;if(!on)return
   list.forEach((c,i)=>{
+   if(c.away){col.fill(0,i*12,i*12+12);return}
    const {at,h}=poses[i],fx=Math.cos(h),fz=-Math.sin(h),facing=((cam.position.x-at[0])*fx+(cam.position.z+at[1])*fz)>0
    for(let k=0;k<4;k++){const front=k<2,d=front?2.22:-2.25,r=k%2?.68:-.68,j=(i*4+k)*3,v=front===facing?front?1:.55:0;pos[j]=at[0]+fx*d-fz*r;pos[j+1]=front?.66:.82;pos[j+2]=-at[1]+fz*d+fx*r;col[j]=v;col[j+1]=front?v*.95:0;col[j+2]=front?v*.82:0}
   })
@@ -279,12 +280,11 @@ function windscreen(bus,renderer){
 }
 export function weatherSystem(scene,renderer,bus,sky,sun,hemi,carCount){
  air.cloudy.value=cloudy()
- for(const [k,n] of [['road','asphalt'],['walk','walk'],['ground','grass'],['ground','kerb'],['build','roof'],['build','plain'],['leaves','leaves'],['track','wheel'],['paint','paint'],...['gutter','patchDark','patchPale','seam','crack0','crack1','crack2','crack3','cover','hole','slab'].map(n=>['decal',n]),...Object.keys(mats).filter(n=>n.startsWith('maja_')).map(n=>['build',n])])weathered(mats[n],k)
- scene.traverse(o=>{if(o.isMesh&&o.material.name==='linnamaja')weathered(o.material,'build')})
+ for(const [k,n] of [...Object.keys(mats).filter(n=>n.includes('#')).map(n=>[{asphalt:'road',walk:'walk',grass:'ground'}[n.split('#')[0]],n]),['ground','farland'],['ground','kerb'],['build','roof'],['build','plain'],['leaves','leaves'],['track','wheel'],['paint','paint'],...['gutter','patchDark','patchPale','seam','crack0','crack1','crack2','crack3','cover','hole','slab'].map(n=>['decal',n]),...Object.keys(mats).filter(n=>n.startsWith('maja_')).map(n=>['build',n])])weathered(mats[n],k)
  const water=pools(scene),bank=banks(scene),fall=falling(scene),mist=spray(scene),glow=lamps(scene,carCount),pane=windscreen(bus,renderer)
  // A low-resolution picture of the world upside down, for everything wet.
  const target=new T.WebGLRenderTarget(512,288,{type:T.HalfFloatType}),under=new T.PerspectiveCamera(),aim=new T.Vector3(),flat=[];air.mirror.value=target.texture
- scene.traverse(o=>{if(o.isMesh&&['asphalt','walk','grass','kerb','paint','wheel','gutter','patchDark','patchPale','seam','crack0','crack1','crack2','crack3','cover','hole','slab'].includes(o.material.name))flat.push(o)});flat.push(...water.children)
+ scene.traverse(o=>{if(o.isMesh&&['asphalt','walk','grass','kerb','paint','wheel','gutter','patchDark','patchPale','seam','crack0','crack1','crack2','crack3','cover','hole','slab','steel','farland','water'].includes(o.material.name?.split('#')[0]))flat.push(o)});flat.push(...water.children)
  let kind=null,frame=0
  function reflect(cam,inside){
   const e=cam.matrixWorld.elements;under.fov=cam.fov;under.aspect=cam.aspect;under.near=.3;under.far=1650;under.updateProjectionMatrix()
@@ -330,7 +330,7 @@ export function weatherSystem(scene,renderer,bus,sky,sun,hemi,carCount){
    const b=g.bus;let splat=0
    if(w.wet>.5&&dt>0){
     if(b.v>3)for(const back of [2.75,8.7])for(const side of [1,-1])if(Math.random()<b.v*dt*3.2){bus.world(back+.4,side*1.05,.12,v);mist.add(v.x,v.y,v.z,(Math.random()-.5)*1.4,.7+Math.random()*1.1,(Math.random()-.5)*1.4,.7)}
-    g.traffic.cars.forEach((c,i)=>{if(c.v<3)return;const {at,h}=poses[i],dx=at[0]-cam.position.x,dz=-at[1]-cam.position.z;if(dx*dx+dz*dz>4900)return;if(Math.random()<c.v*dt*3.4){const side=Math.random()<.5?1:-1,fx=Math.cos(h),fz=-Math.sin(h);mist.add(at[0]-fx*1.9-fz*side*.7,.12,-at[1]-fz*1.9+fx*side*.7,fx*c.v*.35+(Math.random()-.5),.8+Math.random()*1.2,fz*c.v*.35+(Math.random()-.5),.8)}
+    g.traffic.cars.forEach((c,i)=>{if(c.away||c.v<3)return;const {at,h}=poses[i],dx=at[0]-cam.position.x,dz=-at[1]-cam.position.z;if(dx*dx+dz*dz>4900)return;if(Math.random()<c.v*dt*3.4){const side=Math.random()<.5?1:-1,fx=Math.cos(h),fz=-Math.sin(h);mist.add(at[0]-fx*1.9-fz*side*.7,.12,-at[1]-fz*1.9+fx*side*.7,fx*c.v*.35+(Math.random()-.5),.8+Math.random()*1.2,fz*c.v*.35+(Math.random()-.5),.8)}
      if(c.path===main&&Math.abs(c.s-c.length-b.s-7)<9&&Math.abs(c.path.lane(c.s,0)-3.25*c.k-b.off)<4)splat=Math.max(splat,c.v/12)})
    }
    mist.u.tall.value=size.y;mist.step(dt);glow(g.traffic.cars,poses,cam,g.kind!=='kuiv')

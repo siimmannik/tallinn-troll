@@ -8,16 +8,17 @@ export const mats={}
 // Collects triangles by material, in east / up / north metres.
 export class Batch{
  constructor(){this.parts={}}
- part(mat){return this.parts[mat]??={p:[],uv:[],c:[],i:[]}}
+ // Everything is kept in 400 m squares, so that only the surroundings need drawing.
+ part(mat,x=0,n=0){const key=mat.includes('#')?mat:mat+'@'+Math.floor(x/400)+','+Math.floor(n/400);return this.parts[key]??={mat,p:[],uv:[],c:[],i:[]}}
  quad(a,b,c,d,mat,uv=[0,0,1,1],col=0xffffff){
-  const z=this.part(mat),n=z.p.length/3,k=new T.Color(col)
+  const z=this.part(mat,a[0],a[2]),n=z.p.length/3,k=new T.Color(col)
   for(const q of [a,b,c,d]){z.p.push(q[0],q[1],-q[2]);z.c.push(k.r,k.g,k.b)}
   z.uv.push(uv[0],uv[1],uv[2],uv[1],uv[2],uv[3],uv[0],uv[3]);z.i.push(n,n+1,n+2,n,n+2,n+3)
  }
  // A flat polygon with holes; rings are flat lists of east, north.
  flat(rings,y,mat,scale=4,col=0xffffff){
   const V=rings.map(r=>{const o=[];for(let i=0;i<r.length;i+=2)o.push(new T.Vector2(r[i],r[i+1]));return o})
-  const tri=T.ShapeUtils.triangulateShape(V[0],V.slice(1)),z=this.part(mat),n=z.p.length/3,k=new T.Color(col)
+  const tri=T.ShapeUtils.triangulateShape(V[0],V.slice(1)),z=this.part(mat,rings[0][0],rings[0][1]),n=z.p.length/3,k=new T.Color(col)
   for(const v of V.flat()){z.p.push(v.x,y,-v.y);z.uv.push(v.x/scale,v.y/scale);z.c.push(k.r,k.g,k.b)}
   const all=V.flat()
   for(const [a,b,c] of tri){
@@ -37,10 +38,11 @@ export class Batch{
   for(const q of [[A,B,F,E],[B,C,G,F],[C,D,H,G],[D,A,E,H],[E,F,G,H],[D,C,B,A]])this.quad(...q,mat,[0,0,1,1],col)
  }
  finish(group,{cast=[],receive=true}={}){
-  for(const [key,z] of Object.entries(this.parts)){
+  for(const z of Object.values(this.parts)){
+   const key=z.mat
    const g=new T.BufferGeometry();g.setIndex(z.i)
    g.setAttribute('position',new T.Float32BufferAttribute(z.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(z.uv,2));g.setAttribute('color',new T.Float32BufferAttribute(z.c,3));g.computeVertexNormals()
-   const m=new T.Mesh(g,mats[key]);m.castShadow=cast.includes(key);m.receiveShadow=receive;group.add(m)
+   const m=new T.Mesh(g,mats[key]);m.castShadow=cast.includes(key);m.receiveShadow=receive;g.computeBoundingSphere();m.userData.reach=900;group.add(m)
   }
   this.parts={};return group
  }

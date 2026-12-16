@@ -16,6 +16,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;
 #next strong{font-size:19px}
 .far{text-align:right;font-variant-numeric:tabular-nums;min-width:62px}
 .far span{display:block}
+#limit{width:38px;height:38px;border-radius:50%;background:#fff;border:5px solid #d93225;color:#14202a;font:800 17px/28px Barlow;text-align:center}
 #due.late{color:var(--warn)}
 #score{right:var(--right);top:14px}
 #score strong{font-size:20px;font-variant-numeric:tabular-nums}
@@ -66,8 +67,8 @@ h1{font:800 clamp(38px,6vw,58px)/1 Barlow}
 .row .go,.go{background:var(--blue)}
 .row button:hover,.go:hover{filter:brightness(1.15)}
 button:disabled{opacity:.45;cursor:wait}
-.skies{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:18px}
-.skies span{margin-right:6px;font-weight:650}
+.skies{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.skies span{min-width:52px;margin-right:6px;font-weight:650}
 .skies button{padding:9px 15px;border-radius:8px;background:#ffffff17;min-height:42px}
 .skies button:hover{background:#ffffff2c}
 .skies button[aria-pressed=true]{background:#e9f1f5;color:#0d1a22;font-weight:700}
@@ -104,6 +105,8 @@ button:disabled{opacity:.45;cursor:wait}
  #dock,#wire{--up:222px}
  #steer button,#pedals button{width:68px}
  #next{padding:7px 10px;gap:9px}
+ #next strong{display:block;font-size:16px;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #limit{position:fixed;left:calc(50% + 76px);bottom:calc(var(--low) + 152px)}
  #message{top:98px;width:calc(100vw - 140px);left:var(--left);transform:none;font-size:15px}
  .panel{padding:22px 20px}
  #caption{top:170px;left:var(--left);transform:none;max-width:calc(100vw - 140px);font-size:15px}

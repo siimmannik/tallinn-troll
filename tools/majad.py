@@ -12,7 +12,8 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));SRC=os.path.joi
 os.makedirs(OUT,exist_ok=True)
 for f in glob.glob(OUT+'/*'):os.remove(f)
 K=json.load(open(os.path.join(ROOT,'public','kaart.json'),encoding='utf8'))
-axis=LineString(list(zip(K['main']['x'],K['main']['y'])))
+K.update(json.load(open(os.path.join(ROOT,'public','linn.json'),encoding='utf8')))
+axis=LineString(list(zip(K['main']['x'],K['main']['y'])));both=axis.union(LineString(list(zip(K['opp']['x'],K['opp']['y']))))
 road=unary_union([LineString(list(zip(K[k]['x'],K[k]['y']))[::4]).buffer(sum(K[k]['half'])/len(K[k]['half'])) for k in('main','opp')])
 back=Transformer.from_crs(3301,4326,always_xy=True)
 leaves=json.load(open(os.path.join(SRC,'lehed2.json')))
@@ -33,8 +34,8 @@ for n in leaves:
     for a,b in fr:
         p=P[a*3:b*3+3]
         if len(p)<3:continue
-        c=p[:,:2].mean(0);d=axis.distance(Point(c))
-        if d>430:continue
+        c=p[:,:2].mean(0);d=both.distance(Point(c))
+        if d>400:continue
         feats.append(dict(p=p,uv=uv[a*3:b*3+3],reg=reg[a*3:b*3+3],tex=tex,d=d,c=c,lo=p[:,2].min(),hi=p[:,2].max()))
 print('hooneid',len(feats))
 for f in feats:f['hull']=MultiPoint(f['p'][:,:2]).convex_hull
@@ -44,7 +45,7 @@ osm=[Polygon(np.array(h['p']).reshape(-1,2)).buffer(0) for h in K['houses']]+[Po
 keep=[]
 for f in feats:
     near=np.hypot(*(C-f['c']).T)<55;base=np.percentile(L[near],20);f['base']=f['lo'] if f['lo']-base<2.6 else base
-    f['near']=f['hull'].distance(axis)
+    f['near']=f['hull'].distance(both)
     if f['hull'].intersection(road).area>max(4,.12*f['hull'].area) and f['hi']-f['base']<40:continue
     if f['hull'].area<6:continue
     # Pärast pildistamist lammutatud majad: värskel kaardil neid enam ei ole.
@@ -121,12 +122,14 @@ def pack(group):
         pg,sh=spot;x,y=sh['x']+2,sh['y']+2;sh['x']+=w;iw,ih=c['im'].size
         pg['im'].paste(c['im'].resize((iw+4,ih+4)),(x-2,y-2));pg['im'].paste(c['im'],(x,y));c['at']=(x,y,iw,ih);pg['charts'].append(c);c['im']=None
     return done
-span=520.;bins={}
+span=400.;bins={}
 for c in charts:bins.setdefault(int(c['s']//span),[]).append(c)
-for b in sorted(bins):sheets+=pack(bins[b])
-buf=bytearray();meta=[];X0,Y0=-2300.,-2700.;Q=.05
+where=[]
+for b in sorted(bins):
+    done=pack(bins[b]);sheets+=done;where+=[round(b*span)]*len(done)
+buf=bytearray();meta=[];X0,Y0=-4200.,-4200.;Q=.11
 for i,pg in enumerate(sheets):
-    h=min(S,2**math.ceil(math.log2(max(64,pg['y']))));pg['im'].crop((0,0,S,h)).save(os.path.join(OUT,'a%d.webp'%i),quality=80,method=6)
+    h=min(S,2**math.ceil(math.log2(max(64,pg['y']))));pg['im'].crop((0,0,S,h)).save(os.path.join(OUT,'a%d.webp'%i),quality=74,method=6)
     P=[];U=[]
     for c in pg['charts']:
         x,y,w,hh=c['at'];k=(np.clip(c['u'],c['lo'],c['hi'])-c['lo'])/(c['hi']-c['lo']);q=np.stack([(x+.5+k[...,0]*(w-1))/S,(y+.5+k[...,1]*(hh-1))/h],-1)
@@ -140,5 +143,5 @@ def covered(p):
     return sum(hull[j].intersection(p).area for j in tree.query(p))>.3*p.area
 fill=[i for i,h in enumerate(K['houses']) if not covered(Polygon(np.array(h['p']).reshape(-1,2)).buffer(0))]
 far=[i for i,h in enumerate(K['distant']) if not covered(Polygon(np.array(h[:-1]).reshape(-1,2)).buffer(0))]
-json.dump(dict(origin=[X0,Y0,-1],step=Q,counts=meta,fill=fill,far=far),open(os.path.join(OUT,'majad.json'),'w'),separators=(',',':'))
+json.dump(dict(origin=[X0,Y0,-1],step=Q,counts=meta,at=where,span=span,fill=fill,far=far),open(os.path.join(OUT,'majad.json'),'w'),separators=(',',':'))
 print('lehti',len(sheets),'tippe',sum(meta),'MB',sum(os.path.getsize(f) for f in glob.glob(OUT+'/*'))/1e6,'OSM-ist',len(fill),len(far))

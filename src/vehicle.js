@@ -3,7 +3,6 @@ import * as T from 'three'
 import {model as loadModel} from './assets.js'
 import {canvas,rand} from './mesh.js'
 import {size} from './trolley.js'
-import {speedLimit} from './shift.js'
 import {wire,main,wireOffset} from './road.js'
 import {roughness} from './shift.js'
 import {actor,seated} from './cast.js'
@@ -78,7 +77,8 @@ export async function vehicle(scene){
    const q=at(val);c.strokeStyle='#ff7a2a';c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(x+Math.cos(q)*(r*.46),y+Math.sin(q)*(r*.46));c.lineTo(x+Math.cos(q)*(r-18),y+Math.sin(q)*(r-18));c.stroke();c.lineCap='butt'
    c.fillStyle='#f2f8fb';c.font='700 66px Arial';c.fillText(text,x,y+2);c.font='600 20px Arial';c.fillStyle=faint;c.fillText(unit,x,y+46)
   }
-  gauge(186,204,166,k,80,20,Math.round(k),'km/h',speedLimit,k>speedLimit+2?'#ff5b3d':'#2f9be8');gauge(710,204,166,b.charge,100,25,Math.round(b.charge)+'%','AKU',999,b.charge<15?'#ff5b3d':b.live?'#38d98a':'#e9a23a')
+  gauge(186,204,166,k,80,20,Math.round(k),'km/h',g.limit,k>g.limit+2?'#ff5b3d':'#2f9be8');gauge(710,204,166,b.charge,100,25,Math.round(b.charge)+'%','AKU',999,b.charge<15?'#ff5b3d':b.live?'#38d98a':'#e9a23a')
+  c.strokeStyle='#e33a2c';c.lineWidth=7;c.fillStyle='#fff';c.beginPath();c.arc(186,330,30,0,7);c.fill();c.stroke();c.fillStyle='#14202a';c.font='700 32px Arial';c.fillText(g.limit,186,332)
   // Middle: the state of the poles, power in and out, doors and warnings.
   const x=448,on=b.live,col=on?'#42e38b':b.poles==='off'?'#ff4b3a':'#ffb13d';c.textAlign='center';c.fillStyle=col;c.font='700 27px Arial'
   c.fillText(on?'600 V':b.poles==='off'?'SARVED MAAS!':b.poles==='raising'?'TÕUSEB':b.poles==='lowering'?'LANGEB':'AKUREŽIIM',x,40)

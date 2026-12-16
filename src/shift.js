@@ -1,4 +1,4 @@
-// One run of the trial section, independent of the screen: stops, doors, signals,
+// One run of the line, independent of the screen: stops, doors, signals,
 // rules and the final mark.
 import {main,stops,signals,aspect,wire,clamp,guide} from './road.js'
 import {conditions} from './conditions.js'
@@ -6,23 +6,28 @@ import {blows,unevenness,splash} from './surface.js'
 import {Trolley} from './trolley.js'
 import {Traffic} from './cars.js'
 export const roughness=unevenness
-export const speedLimit=50
+// Parts of line 81 that can be driven on their own, as first and last stop.
+export const parts={koik:[0,stops.length-1],kesklinn:[0,7],kristiine:[7,11],mustamae:[11,stops.length-1]}
 export class Shift{
- constructor({assist=true,seed=7,weather='kuiv'}={}){
+ constructor({assist=true,seed=7,weather='kuiv',part='koik'}={}){
+  const [from,to]=parts[part];this.last=to
   this.kind=weather;this.weather=conditions[weather];this.wiper=0
-  this.bus=new Trolley(96);this.bus.assist=assist;this.bus.grip=this.weather.grip
-  this.traffic=new Traffic(seed,26,this.weather);for(const c of this.traffic.cars)if(c.path===main&&c.s>70&&c.s<125)c.s+=60
-  this.time=0;this.i=0;this.door=0;this.doors='closed';this.phase='drive';this.log=[];this.score=100;this.board=0
+  const at=Math.max(78,stops[from].s-78);this.bus=new Trolley(at);this.bus.charge=from?46:27;this.bus.heat=this.weather.heat;this.bus.assist=assist;this.bus.grip=this.weather.grip
+  this.traffic=new Traffic(seed,30,this.weather);this.traffic.spread(this.bus)
+  this.time=0;this.i=this.first=from;this.door=0;this.doors='closed';this.phase='drive';this.log=[];this.score=100;this.board=0
   this.faults={red:0,speed:0,curb:0,dewired:0,rough:0,crash:0,missed:0};this.marks=[];this.events=[];this.ride={y:0,v:0,pitch:0,pv:0};this.sway=0;this.calm=0;this.mood=100;this.over=0
-  this.plan(0)
+  this.plan(from)
  }
  plan(i){
   const st=stops[i];if(!st)return
-  this.due=i?this.time+(st.s-this.bus.s)/(8.2*this.weather.pace)+24:24/this.weather.pace
+  // Street limits, bends and an average wait at the lights make up the timetable.
+  let t=0;for(let s=this.bus.s;s<st.s;s+=10)t+=10/Math.min(main.limitAt(s)/3.6*.80,main.ease[Math.round(s)]);t+=signals.filter(l=>l.s>this.bus.s&&l.s<st.s).length*11
+  this.due=this.time+(t+(i===this.first?14:22))/this.weather.pace
  }
  say(type,data={}){this.events.push({type,...data})}
  lose(kind,n){this.faults[kind]++;this.score=Math.max(0,this.score-n);this.say(kind,{points:n})}
- get stop(){return stops[this.i]}
+ get stop(){return this.i<=this.last?stops[this.i]:undefined}
+ get limit(){return main.limitAt(this.bus.s)}
  get left(){return this.stop?this.stop.s-this.bus.s:Infinity}
  get atStop(){return !!this.stop&&Math.abs(this.left)<5&&this.bus.v<.05&&this.bus.gap<1.6}
  get light(){return signals.find(l=>l.s>this.bus.s-.5)}
@@ -104,8 +109,8 @@ export class Shift{
   }
   if(this.stop&&this.left<-16){this.lose('missed',10);this.i++;if(!this.stop){this.phase='over';this.say('over');return}this.plan(this.i)}
   // Rules of the road.
-  for(const l of signals)if(before<=l.s&&b.s>l.s&&aspect(l,this.time)==='red')this.lose('red',15)
-  if(b.v*3.6>speedLimit+4){this.over+=dt;if(this.over>2){this.over=-6;this.lose('speed',3)}}else this.over=Math.max(0,this.over-dt)
+  for(const l of signals)if(before<=l.s&&b.s>l.s&&aspect(l,this.time)==='red'&&aspect(l,this.time-.7)==='red')this.lose('red',15)
+  if(b.v*3.6>Math.max(this.limit,main.limitAt(b.s-25))+5){this.over+=dt;if(this.over>2){this.over=-6;this.lose('speed',3)}}else this.over=Math.max(0,this.over-dt)
   // What the passengers feel. Everyone can brace for a steady push below about 1.9 m/s²;
   // above it, and on a sudden change, they are thrown about.
   const push=Math.hypot(b.a/(b.a>0?1.85:2.1),b.lateral/2.1)
@@ -133,10 +138,12 @@ export function autopilot(g){
  }
  let room=g.stop?g.left:200
  const l=g.light;if(l){const c=aspect(l,g.time),d=l.s-b.s;if(c!=='green'&&(c!=='amber'||d>b.v*b.v/3.4)&&d>-.4)room=Math.min(room,d-1)}
- for(const c of g.traffic.cars)if(c.path===main&&c.s>b.s+2.5&&Math.min(Math.abs(main.lane(c.s,0)-3.25*(c.k+c.drift)-b.off),Math.abs(main.lane(c.s+6,0)-3.25*(c.k+c.drift)-guide(c.s+6)-b.off+guide(b.s)))<2.45)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
- const slow=g.weather.pace,safe=Math.min(13.2*slow,Math.sqrt(Math.max(0,2*.95*Math.min(1,.45+g.weather.grip/10)*(room-.25))))
+ for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+2.5&&c.s-b.s<90&&(main.value(main.swing,b.s+5)>.35&&c.s-c.length<b.s+3||Math.min(Math.abs(main.lane(c.s,0)-3.25*(c.k+c.drift)-b.off),Math.abs(main.lane(c.s+6,0)-3.25*(c.k+c.drift)-guide(c.s+6)-b.off+guide(b.s)))<2.45))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
+ const slow=g.weather.pace,firm=Math.min(1,.45+g.weather.grip/10);let top=Math.min(g.limit,main.limitAt(b.s+12))/3.6*.95*slow
+ for(let d=0;d<48;d+=3){const e=main.ease[Math.min(main.length,Math.round(b.s+d-3))];if(e<top)top=Math.min(top,Math.hypot(e*Math.min(1,.4+g.weather.grip/8),Math.sqrt(2*.8*firm*Math.max(0,d-2))))}
+ const safe=Math.min(top,Math.sqrt(Math.max(0,2*.95*Math.min(1,.45+g.weather.grip/10)*(room-.25))))
  if(b.v<safe-.5)out.gas=b.v<6?.6:.85;else if(b.v>safe)out.brake=clamp((b.v-safe)*.5+.35,0,.55)
  if(room<.4&&b.v<.6)out.brake=.4
- if(g.stop&&g.left<42&&g.left>-2&&b.v>.5){const need=b.gap-.24,slide=b.v*Math.sin(main.heading(b.s)-b.h);if(need-slide*.9>.05)out.turn=clamp((need-slide*.9)*.5,.03,.3)}
+ if(g.stop&&g.left<40&&g.left>-2&&b.v>.5&&(g.left<12||Math.abs(main.curvature(b.s))<.012)){const need=b.gap-.24,slide=b.v*Math.sin(main.heading(b.s)-b.h);if(need-slide*.9>.05)out.turn=clamp((need-slide*.9)*.5,.03,.3)}
  return out
 }

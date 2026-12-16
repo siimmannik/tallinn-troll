@@ -1,176 +1,204 @@
-# Koondab OpenStreetMapi andmetest proovilõigu Lille – Löwenruh kaardi: python tools/kaart.py
-# Kõik koordinaadid on meetrites ida ja põhja suunas punktist 59.433 N, 24.72 E.
-import json,math,os
+# Koondab OpenStreetMapi andmetest terve liini 81 (Kaubamaja – Mustamäe): python tools/kaart.py
+# Koordinaadid on meetrites ida ja põhja suunas punktist 59.433 N, 24.72 E.
+# public/kaart.json: teljed, peatused ja liiniinfo (mängu ja testide jaoks).
+# public/linn.json: tänavapinnad, majad ja puud 400 m ruutude kaupa (ainult pildi jaoks).
+import json,math,os,re
 import numpy as np
-from shapely.geometry import LineString,Polygon,Point,box
+from shapely.geometry import LineString,Polygon,Point,box,MultiPolygon
 from shapely.ops import unary_union
+from shapely.strtree import STRtree
+from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load=lambda n:json.load(open(os.path.join(ROOT,'andmed',n),encoding='utf8'))['elements']
 els={(e['type'],e['id']):e for e in load('osm2.json')+load('osm.json')}
-W={i:e for (t,i),e in els.items() if t=='way'};N={i:e for (t,i),e in els.items() if t=='node'};R={i:e for (t,i),e in els.items() if t=='relation'}
+W={i:e for (t,i),e in els.items() if t=='way' and e.get('geometry')};N={i:e for (t,i),e in els.items() if t=='node'};R={i:e for (t,i),e in els.items() if t=='relation'}
 xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
-LANE=3.25
-def route(rel,s0,s1,name):
-    """Ühe sõidusuuna telg 1 m sammuga koos ridade arvu ja parema serva kaugusega."""
-    pts=[];info=[]
+num=lambda v:float((re.findall(r'[\d.]+',v or '') or [0])[0])
+LANE=3.25;OUT,IN=18964844,18964845
+def members(rel):
+    # Liini teelõigud õiges järjekorras ja sõidusuunas
+    out=[];last=None
     for m in R[rel]['members']:
         if m['type']!='way':continue
-        w=W[m['ref']];g=[xy(p) for p in w['geometry']];t=w['tags']
-        fwd=True
-        if pts and math.dist(pts[-1],g[0])>math.dist(pts[-1],g[-1]):g=g[::-1];fwd=False
-        n=int(t.get('lanes',2))
-        if t.get('oneway') not in('yes',):n=max(1,n//2)
-        turn=t.get('turn:lanes','') if t.get('oneway')=='yes' else t.get('turn:lanes:'+('forward' if fwd else 'backward'),'')
+        w=W[m['ref']];g=[xy(p) for p in w['geometry']];fwd=True
+        if last is None:
+            nxt=[q for q in R[rel]['members'] if q['type']=='way'][1];h=[xy(p) for p in W[nxt['ref']]['geometry']]
+            if min(math.dist(g[0],h[0]),math.dist(g[0],h[-1]))<min(math.dist(g[-1],h[0]),math.dist(g[-1],h[-1])):g=g[::-1];fwd=False
+        elif math.dist(last,g[0])>math.dist(last,g[-1]):g=g[::-1];fwd=False
+        last=g[-1];out.append((w,g,fwd))
+    return out
+def route(parts,head=0,tail=0):
+    pts=[];info=[]
+    for w,g,fwd in parts:
+        t=w['tags'];two=t.get('oneway') not in('yes','-1');total=int(num(t.get('lanes')) or 2)
+        turn=t.get('turn:lanes','') if not two else t.get('turn:lanes:'+('forward' if fwd else 'backward'),'')
+        if two:
+            n=int(num(t.get('lanes:'+('forward' if fwd else 'backward')))) or max(1,len(turn.split('|')) if turn else total//2 or 1);total=max(total,n+1)
+            shift=(total-n)*LANE/2
+        else:n=total;shift=0
         skip=0
         for l in reversed(turn.split('|') if turn else []):
             if l=='right':skip+=1
             else:break
-        new=g[1:] if pts else g
-        pts+=new;info+=[(n,skip,t.get('name',''),t.get('trolley_wire')=='yes')]*len(new)
+        if skip>=n:skip=n-1
+        new=g[1:] if pts else g;pts+=new;info+=[(n,skip,t.get('name',''),shift,num(t.get('maxspeed')) or 50)]*len(new)
+    if head:
+        a,b=np.array(pts[0]),np.array(pts[1]);u=(a-b)/np.linalg.norm(a-b);pts.insert(0,tuple(a+u*head));info.insert(0,info[0])
+    if tail:
+        a,b=np.array(pts[-1]),np.array(pts[-2]);u=(a-b)/np.linalg.norm(a-b);pts.append(tuple(a+u*tail));info.append(info[-1])
     d=[0]
     for a,b in zip(pts,pts[1:]):d.append(d[-1]+math.dist(a,b))
-    s=np.arange(s0,min(s1,d[-1]),1.0)
-    x=np.interp(s,d,[p[0] for p in pts]);y=np.interp(s,d,[p[1] for p in pts])
-    k=np.clip(np.searchsorted(d,s+1e-6),0,len(info)-1)
-    lanes=np.array([info[i][0] for i in k],float);skip=np.array([info[i][1] for i in k],float)
+    s=np.arange(0,d[-1],1.0);x=np.interp(s,d,[p[0] for p in pts]);y=np.interp(s,d,[p[1] for p in pts]);k=np.clip(np.searchsorted(d,s+1e-6),0,len(info)-1)
+    col=lambda i,f=float:np.array([info[j][i] for j in k],f)
     def smooth(v,sig):
-        r=int(sig*3);g=np.exp(-.5*(np.arange(-r,r+1)/sig)**2);g/=g.sum()
-        p=np.concatenate([2*v[0]-v[r:0:-1],v,2*v[-1]-v[-2:-r-2:-1]])
-        return np.convolve(p,g,'valid')
-    # Sõidutee laius ei muutu peatuse kohal.
-    line=LineString(pts)
-    for m in R[rel]['members']:
-        if m['type']=='node' and m['role'].startswith('stop'):
-            at=line.project(Point(xy(N[m['ref']])));z=(s>at-38)&(s<at+34)
-            if z.any():lanes[z]=lanes[np.argmin(abs(s-at))]
-    raw=np.stack([x,y],1);x=smooth(x,7);y=smooth(y,7)
-    return dict(s=s,x=x,y=y,lanes=lanes,half=smooth(lanes,15)*LANE/2,skip=smooth(skip,15),wire=[info[i][3] for i in k],name=[info[i][2] for i in k],raw=raw)
+        r=int(sig*3);g=np.exp(-.5*(np.arange(-r,r+1)/sig)**2);g/=g.sum();return np.convolve(np.concatenate([2*v[0]-v[r:0:-1],v,2*v[-1]-v[-2:-r-2:-1]]),g,'valid')
+    return dict(s=s,x=x,y=y,lanes=col(0),skip=col(1),shift=col(3),limit=col(4,int),name=[info[j][2] for j in k],smooth=smooth,pts=pts)
+def finish(r,stops):
+    """Kahesuunalisel teel sõidame omal poolel; kurvid ja laiuse muutused silutakse, kitsas kurvis on tee laiem."""
+    sm=r['smooth'];line=LineString(r['pts'])
+    for p in stops:
+        at=line.project(p);z=(r['s']>at-38)&(r['s']<at+34)
+        if line.distance(p)<15 and z.any():
+            i=np.argmin(abs(r['s']-at));r['lanes'][z]=r['lanes'][i];r['shift'][z]=r['shift'][i]
+    x,y=sm(r['x'],5),sm(r['y'],5);tx,ty=np.gradient(x),np.gradient(y);l=np.hypot(tx,ty);sh=sm(r['shift'],15)
+    x=x+ty/l*sh;y=y-tx/l*sh
+    # Uus 1 m samm pärast nihutamist
+    for _ in range(2):
+        d=np.concatenate([[0],np.cumsum(np.hypot(np.diff(x),np.diff(y)))]);s=np.arange(0,d[-1],1.0);idx=np.interp(s,d,np.arange(len(d)));near=np.clip(np.round(idx).astype(int),0,len(d)-1)
+        x,y=np.interp(s,d,x),np.interp(s,d,y)
+        for k in('lanes','skip','limit'):r[k]=r[k][near]
+        r['name']=[r['name'][i] for i in near]
+        x,y=sm(x,3),sm(y,3)
+    # Tänavanurk, kust 12 m troll läbi ei mahu, saab laugema kaare.
+    for _ in range(6):
+        a=np.unwrap(np.arctan2(np.gradient(y),np.gradient(x)));k=sm(np.abs(np.gradient(a)),2)
+        if k.max()<.074:break
+        w=np.clip(sm((k>.066).astype(float),9)*2.2,0,1);x=x*(1-w)+sm(x,7)*w;y=y*(1-w)+sm(y,7)*w
+    r.update(s=np.arange(len(x)),x=x,y=y,half=sm(r['lanes'],15)*LANE/2+np.minimum(1.7,sm(np.maximum(0,sm(np.abs(np.gradient(np.unwrap(np.arctan2(np.gradient(y),np.gradient(x))))),2)-.012)*34*np.clip(3.2-r['lanes']*.55,.8,2),6)),skip=sm(r['skip'],15));return r
 def frame(r):
-    tx=np.gradient(r['x']);ty=np.gradient(r['y']);l=np.hypot(tx,ty);return ty/l,-tx/l   # parem pool
+    tx=np.gradient(r['x']);ty=np.gradient(r['y']);l=np.hypot(tx,ty);return ty/l,-tx/l
 def offset(r,o):
     rx,ry=frame(r);return np.stack([r['x']+rx*o,r['y']+ry*o],1)
-S0,S1=3020,5560
-main=route(18964844,S0,S1,'main')
-# Vastassuund: võta lõik, mis jookseb sama koridori kõrval.
-opp=route(18964845,2650,5150,'opp')
-carriage=[]
-for r in(main,opp):
-    a=offset(r,r['half']);b=offset(r,-r['half']);carriage.append(Polygon(np.concatenate([a,b[::-1]])).buffer(0))
-corridor=LineString(np.stack([main['x'],main['y']],1)).buffer(135)
+halt=lambda rel:[(m,Point(xy(N[m['ref']]))) for m in R[rel]['members'] if m['type']=='node' and m['role'].startswith('stop')]
+inn,out_=members(IN),members(OUT)
+# Alguses tuleb troll Kaubamaja tänavale samast kohast, kuhu tagasisuund lõpeb.
+lead=[];left=95
+for w,g,f in inn[::-1]:
+    L=LineString(g).length
+    if L>=left:
+        ln=LineString(g);p=ln.interpolate(L-left);i=next(i for i in range(len(g)) if ln.project(Point(g[i]))>L-left);lead.insert(0,(w,[(p.x,p.y)]+g[i:],f));break
+    lead.insert(0,(w,g,f));left-=L
+main=finish(route(lead+out_,tail=45),[p for _,p in halt(OUT)]);opp=finish(route(inn,head=30),[p for _,p in halt(IN)])
+axis=LineString(np.stack([main['x'],main['y']],1));axis2=LineString(np.stack([opp['x'],opp['y']],1));both=unary_union([axis,axis2])
+print('pikkus',len(main['x']),len(opp['x']),'järsim kurv',max(abs(np.gradient(np.unwrap(np.arctan2(np.gradient(main['y']),np.gradient(main['x'])))))))
+def strip(r):
+    # Lühikeste tükkidena, et kitsas kurvis ei lõikuks hulknurk iseendaga
+    a=offset(r,r['half']);b=offset(r,-r['half']);return unary_union([Polygon([*a[i:i+9],*b[i:i+9][::-1]]).buffer(.02) for i in range(0,len(a)-1,8)])
+carriage=[strip(main),strip(opp)];corridor=both.buffer(125)
 width=dict(motorway=7,primary=7,secondary=7,tertiary=7,residential=6.2,unclassified=6.5,living_street=5,service=4.6,secondary_link=4.5,tertiary_link=4.5,primary_link=4.5,busway=3.6)
-used={m['ref'] for rel in(18964844,18964845) for m in R[rel]['members'] if m['type']=='way'}
-roads=[];paths=[];side=[]
-near=LineString(np.stack([main['x'],main['y']],1))
+used={w['id'] for w,_,_ in inn+out_};roads=[];paths=[];side=[];PC=prep(corridor);rails=[]
 for i,w in W.items():
     t=w['tags'];h=t.get('highway')
-    if not h or t.get('area')=='yes' or t.get('tunnel'):continue
+    if t.get('railway') in('tram','rail') and t.get('service')!='yard':
+        g=LineString([xy(p) for p in w['geometry']])
+        if PC.intersects(g) and not t.get('tunnel'):rails.append((t['railway'],g,t.get('bridge')))
+    if not h or t.get('area')=='yes' or t.get('tunnel') or i in used or (num(t.get('layer'))<0) or t.get('bridge'):continue
     g=LineString([xy(p) for p in w['geometry']])
-    if not g.intersects(corridor):continue
+    if not PC.intersects(g):continue
     if h in width:
-        if i in used:
-            q=g.interpolate(.5,normalized=True)
-            if any(c.buffer(1).contains(q) for c in carriage):continue
-        n=t.get('lanes');wd=float(n)*3.2 if n and n.isdigit() else width[h]
-        roads.append(g.buffer(wd/2,cap_style=1,join_style=1));
+        n=num(t.get('lanes'));wd=n*3.2 if n else width[h]
+        # Sama tee teine pool, mis juba kuulub sõiduteesse
+        if carriage[0].buffer(1).contains(g) or carriage[1].buffer(1).contains(g):continue
+        roads.append(g.buffer(wd/2))
         if h!='service' or t.get('name'):side.append(g.buffer(wd/2))
     elif h in('footway','path','cycleway','pedestrian','steps') and t.get('footway')!='crossing':paths.append(g.buffer(1.5 if h!='path' else .8,cap_style=2))
-parking=[Polygon([xy(p) for p in w['geometry']]).buffer(0) for w in W.values() if w['tags'].get('amenity')=='parking' and w['tags'].get('parking','surface')=='surface' and len(w['geometry'])>3]
-asphalt=unary_union(carriage+roads+[p for p in parking if p.intersects(corridor)]).buffer(.6).buffer(-.6).intersection(corridor.buffer(40))
-# Pööretel ümarad nurgad
-asphalt=asphalt.buffer(4,join_style=1).buffer(-4,join_style=1)
-# Peatuses on alati äärekiviga ooteala, ka siis, kui kõrval on parkla.
-axis0=LineString(np.stack([main['x'],main['y']],1));halts=[]
-for m in R[18964844]['members']:
-    if m['type']=='node' and m['role'].startswith('stop'):
-        p=Point(xy(N[m['ref']]));s=int(axis0.project(p))
-        if axis0.distance(p)<6 and 30<s<axis0.length-10:
-            a=offset(main,main['half']);b=offset(main,main['half']+4.2);halts.append(Polygon(np.concatenate([a[s-24:s+6],b[s-24:s+6][::-1]])))
-halts=unary_union(halts);asphalt=asphalt.difference(halts)
-houses=[];seen=[]
+parking=[p for p in (Polygon([xy(p) for p in w['geometry']]).buffer(0) for w in W.values() if w['tags'].get('amenity')=='parking' and w['tags'].get('parking','surface')=='surface' and len(w['geometry'])>3) if PC.intersects(p)]
+asphalt=unary_union(carriage+roads+parking).buffer(.6).buffer(-.6).intersection(corridor.buffer(40)).buffer(4).buffer(-4)
+stopsAt=[]
+for rel,r,ax in((OUT,main,axis),(IN,opp,axis2)):
+    zone=[]
+    for m,p in halt(rel):
+        s=int(ax.project(p))
+        if ax.distance(p)<14 and 25<s<ax.length-8:
+            a=offset(r,r['half']);b=offset(r,r['half']+4.2);zone.append(Polygon(np.concatenate([a[s-24:s+6],b[s-24:s+6][::-1]])).buffer(0))
+            if rel==OUT:stopsAt.append([N[m['ref']]['tags']['name'],round(float(ax.project(p)),1)])
+    asphalt=asphalt.difference(unary_union(zone).difference(unary_union(carriage)));paths+=zone
+houses=[];distant=[];PW=prep(both.buffer(420))
 for i,w in W.items():
     t=w['tags']
-    if 'building' not in t or len(w['geometry'])<4 or t.get('building') in('roof','no'):continue
+    if 'building' not in t or len(w['geometry'])<4 or t['building'] in('roof','no') or t.get('location')=='underground' or num(t.get('layer'))<0:continue
     p=Polygon([xy(q) for q in w['geometry']]).buffer(0)
-    if p.is_empty or p.geom_type!='Polygon' or not p.intersects(corridor) or p.area<12:continue
-    if p.intersection(carriage[0]).area>2 or p.intersection(carriage[1]).area>2:continue
-    p=p.simplify(.25)
-    num=lambda v:float(''.join(c for c in (v or '') if c in '0123456789.') or 0)
+    if p.geom_type!='Polygon' or p.area<12:continue
     lv=num(t.get('building:levels'));h=num(t.get('height')) or (lv*3+1.2 if lv else (3.2 if p.area<60 else 7))
-    houses.append(dict(p=[round(v,2) for q in list(p.exterior.coords)[:-1] for v in q],h=round(h,1),l=int(lv) or max(1,round((h-1)/3)),k=t['building'],roof=t.get('roof:shape',''),c=t.get('building:colour','')))
+    if PC.intersects(p):
+        if sum(p.intersection(c).area for c in carriage)>3:continue
+        p=p.simplify(.25);houses.append(dict(p=[round(v,2) for q in list(p.exterior.coords)[:-1] for v in q],h=round(h,1),l=int(lv) or max(1,round((h-1)/3)),k=t['building']))
+    elif p.area>70 and PW.intersects(p):p=p.simplify(1.2);distant.append([round(v,1) for q in list(p.exterior.coords)[:-1] for v in q]+[round(h,1)])
 solid=unary_union([Polygon(np.array(h['p']).reshape(-1,2)) for h in houses])
-ribbon=unary_union([offsetpoly for offsetpoly in [Polygon(np.concatenate([offset(r,r['half']+.0),offset(r,r['half']+3.4)[::-1]])).buffer(0) for r in(main,opp)]])
-walk=unary_union(paths+[ribbon,halts]).intersection(corridor.buffer(40)).difference(asphalt.buffer(.02)).difference(solid)
-junction=unary_union(side).buffer(.5) if side else Polygon()
-def stations(r,kind):
-    line=LineString(np.stack([r['x'],r['y']],1));out=[]
+ribbon=unary_union([strip(dict(r,half=r['half']+3.4)) for r in(main,opp)])
+walk=unary_union(paths+[ribbon]).intersection(corridor.buffer(40)).difference(asphalt.buffer(.02)).difference(solid)
+junction=prep(unary_union(side).buffer(.5))
+water=unary_union([Polygon([xy(p) for p in w['geometry']]).buffer(0) for w in W.values() if w['tags'].get('natural')=='water' and len(w['geometry'])>3])
+def stations(r,ax,kind):
+    out=[]
     for e in N.values():
         t=e.get('tags',{})
         if kind(t):
-            p=Point(xy(e))
-            if line.distance(p)<float(r['half'].max())and line.distance(p)<2.2:out.append(round(line.project(p),1))
+            p=Point(xy(e));d=ax.distance(p);s=ax.project(p)
+            if d<float(r['half'][min(int(s),len(r['half'])-1)])+.4:out.append(round(s,1))
     return sorted(out)
-def rings(g,tol=.12):
-    g=g.simplify(tol);out=[]
-    for p in (g.geoms if hasattr(g,'geoms') else [g]):
-        if p.geom_type!='Polygon' or p.area<1:continue
-        out.append([[round(v,2) for q in list(ring.coords)[:-1] for v in q] for ring in [p.exterior,*[h for h in p.interiors if Polygon(h).area>1.2]]])
+def runs(v):
+    out=[]
+    for i,x in enumerate(v):
+        if not out or out[-1][1]!=x:out.append([i,x])
     return out
-def pack(r):
-    pts=np.stack([r['x'],r['y']],1)
-    cross=[int(junction.contains(Point(p))) for p in pts]
-    return dict(x=[round(float(v),2) for v in r['x']],y=[round(float(v),2) for v in r['y']],lanes=[int(v) for v in r['lanes']],half=[round(float(v),2) for v in r['half']],skip=[round(float(v),2) for v in r['skip']],cross=cross,
-        signals=stations(r,lambda t:t.get('highway')=='traffic_signals' or t.get('crossing')=='traffic_signals'),crossings=stations(r,lambda t:t.get('highway')=='crossing'))
-out=dict(source='© OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright',lane=LANE,main=pack(main),opp=pack(opp))
-line=LineString(np.stack([main['x'],main['y']],1))
-stops=[]
-for m in R[18964844]['members']:
-    if m['type']=='node' and m['role'].startswith('stop'):
-        p=Point(xy(N[m['ref']]));s=line.project(p)
-        if line.distance(p)<6 and 5<s<line.length-5:stops.append([N[m['ref']]['tags']['name'],round(s,1)])
-out['stops']=stops
-w=[i for i,v in enumerate(main['wire']) if v];out['wire']=[w[0],w[-1]]
-line2=LineString(np.stack([opp['x'],opp['y']],1));out['wireOpp']=[0,round(line2.project(Point(xy(dict(lat=59.4285841,lon=24.7039864)))))]
-out['houses']=houses;out['asphalt']=rings(asphalt);out['walk']=rings(walk,.2)
-# Kaugemad majad ainult silueti jaoks
-wide=LineString(np.stack([main['x'],main['y']],1)).buffer(650);distant=[]
-for i,w in W.items():
-    t=w['tags']
-    if 'building' not in t or len(w['geometry'])<4:continue
-    p=Polygon([xy(q) for q in w['geometry']]).buffer(0)
-    if p.geom_type!='Polygon' or p.area<70 or not p.intersects(wide) or p.intersects(corridor):continue
-    num=lambda v:float(''.join(c for c in (v or '') if c in '0123456789.') or 0)
-    h=num(t.get('height')) or (num(t.get('building:levels'))*3+1 or 7);p=p.simplify(1.2)
-    distant.append([round(v,1) for q in list(p.exterior.coords)[:-1] for v in q]+[round(h,1)])
-out['distant']=distant
-trees=[]
-taken=unary_union([asphalt.buffer(.7),solid.buffer(1.2)])
+def pack(r,ax):
+    f=lambda v,n=2:[round(float(q),n) for q in v]
+    return dict(x=f(r['x']),y=f(r['y']),lanes=[int(v) for v in r['lanes']],half=f(r['half']),skip=f(r['skip']),cross=[int(junction.contains(Point(a,b))) for a,b in zip(r['x'],r['y'])],limit=runs([int(v) for v in r['limit']]),names=runs(r['name']),
+        signals=stations(r,ax,lambda t:t.get('highway')=='traffic_signals' or t.get('crossing')=='traffic_signals'),crossings=stations(r,ax,lambda t:t.get('highway')=='crossing'))
+K=dict(source='© OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright',lane=LANE,main=pack(main,axis),opp=pack(opp,axis2),stops=stopsAt)
+K['wire']=[int(axis.project(Point(xy(dict(lat=59.4288441,lon=24.7040792))))),len(main['x'])-1];K['wireOpp']=[0,int(axis2.project(Point(xy(dict(lat=59.4285841,lon=24.7039864)))))]
+trees=[];taken=prep(unary_union([asphalt.buffer(.7),solid.buffer(1.2)]))
 for e in N.values():
     if e.get('tags',{}).get('natural')=='tree':
         p=Point(xy(e))
-        if corridor.contains(p) and not taken.contains(p):trees.append([round(p.x,1),round(p.y,1)])
-# Kaardistamata puud taustal: haljasaladele hajutatud, mitte päris asukohad
-import random
-random.seed(8)
-solid2=unary_union([taken,walk.buffer(1)]+[Polygon(np.array(h[:-1]).reshape(-1,2)).buffer(2) for h in distant])
-from shapely.prepared import prep
-P0=prep(solid2);axis=near;x0,y0,x1,y1=corridor.buffer(260).bounds;n=0
-while n<1150:
-    p=Point(random.uniform(x0,x1),random.uniform(y0,y1));d=axis.distance(p)
-    if 38<d<390 and random.random()<(.35 if d<110 else 1) and not P0.contains(p):trees.append([round(p.x,1),round(p.y,1)]);n+=1
-out['trees']=trees
-json.dump(out,open(os.path.join(ROOT,'public','kaart.json'),'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
-print('peatused',stops,'liin',out['wire'],out['wireOpp'],'pikkus',line.length,line2.length)
-print('foorid',out['main']['signals'],'ülekäigud',out['main']['crossings']);print('opp foorid',out['opp']['signals'])
-print('kauged',len(distant));print('majad',len(houses),'puud',len(trees),'asfalt',len(out['asphalt']),'kõnnitee',len(out['walk']))
+        if PC.contains(p) and not taken.contains(p):trees.append([round(p.x,1),round(p.y,1)])
+# ---- pinnad ruutude kaupa
+CELL=400.
+def rings(g,tol=.1):
+    out=[]
+    for p in (g.geoms if hasattr(g,'geoms') else [g]):
+        if p.geom_type!='Polygon' or p.area<.4:continue
+        p=p.simplify(tol)
+        if p.is_empty or p.geom_type!='Polygon':continue
+        out.append([[round(v,2) for q in list(ring.coords)[:-1] for v in q] for ring in [p.exterior,*[h for h in p.interiors if Polygon(h).area>.3]]])
+    return out
+asphalt=asphalt.simplify(.1).buffer(0);walk=walk.simplify(.15).buffer(0).difference(asphalt);land=both.buffer(330);cells=[]
+x0,y0,x1,y1=land.bounds
+for i in range(math.floor(x0/CELL),math.ceil(x1/CELL)):
+    for j in range(math.floor(y0/CELL),math.ceil(y1/CELL)):
+        b=box(i*CELL,j*CELL,(i+1)*CELL,(j+1)*CELL)
+        if not land.intersects(b):continue
+        a=asphalt.intersection(b);w=water.intersection(b).difference(asphalt)
+        cells.append(dict(i=i,j=j,asphalt=rings(a,.0),walk=rings(walk.intersection(b),.0),grass=rings(b.difference(asphalt).difference(w),.0),water=rings(w,.3)))
+C=dict(cell=CELL,cells=cells,kerbs=rings(asphalt,.0),houses=houses,distant=distant,trees=trees,omad=len(trees))
+C['rails']=[[k,[round(v,2) for p in g.intersection(corridor.buffer(60)).simplify(.05).coords for v in p]] for k,g,br in rails if not br and g.intersection(corridor.buffer(60)).geom_type=='LineString' and not g.intersection(corridor.buffer(60)).is_empty]
+C['bridges']=[[round(v,2) for p in g.coords for v in p] for k,g,br in rails if br]
+json.dump(K,open(os.path.join(ROOT,'public','kaart.json'),'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'));json.dump(C,open(os.path.join(ROOT,'public','linn.json'),'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
+print('peatused',stopsAt);print('liin',K['wire'],K['wireOpp'],'tänavad',K['main']['names'],'piirangud',K['main']['limit'])
+print('foorid',len(K['main']['signals']),'majad',len(houses),'kauged',len(distant),'puud',len(trees),'ruute',len(cells),'rööpaid',[(k,round(g.length),b) for k,g,b in rails])
+for k,g,b in rails:
+    q=g.intersection(axis)
+    if not q.is_empty:print('ristub rööpaga',k,b,[round(axis.project(p)) for p in (q.geoms if hasattr(q,'geoms') else [q])])
 import matplotlib;matplotlib.use('Agg');import matplotlib.pyplot as plt
-f,ax=plt.subplots(figsize=(22,18))
-for g,c in((out['walk'],'#ccc'),(out['asphalt'],'#555')):
-    for p in g:
-        ax.fill(p[0][::2],p[0][1::2],c)
-        for h in p[1:]:ax.fill(h[::2],h[1::2],'#cfe3c0')
+f,ax=plt.subplots(figsize=(30,24))
+for c in cells:
+    for k,col in(('walk','#ccc'),('asphalt','#555'),('water','#8bd')):
+        for p in c[k]:
+            ax.fill(p[0][::2],p[0][1::2],col)
+            for h in p[1:]:ax.fill(h[::2],h[1::2],'#cfe3c0')
 for h in houses:ax.fill(h['p'][::2],h['p'][1::2],'#b86')
-L=offset(main,main['half']-1.65-LANE*main['skip']);ax.plot(L[:,0],L[:,1],'y',lw=1)
-ax.plot(opp['x'],opp['y'],'c',lw=.6)
-for n,s in stops:i=int(s);ax.text(main['x'][i],main['y'][i],n,color='red',size=14)
-for s in out['main']['signals']:i=int(s);ax.plot(main['x'][i],main['y'][i],'ro')
-ax.plot(*zip(*trees),'g.',ms=2);ax.set_aspect('equal');f.tight_layout();f.savefig(os.path.join(ROOT,'andmed','kaart.png'),dpi=70)
+for r,col in((main,'y'),(opp,'c')):ax.plot(r['x'],r['y'],col,lw=1)
+for n,s in stopsAt:i=int(s);ax.text(main['x'][i],main['y'][i],n,color='red',size=13)
+ax.set_aspect('equal');f.tight_layout();f.savefig(os.path.join(ROOT,'andmed','kaart.png'),dpi=60)
+ax.set_xlim(250,2150);ax.set_ylim(-350,500);f.savefig(os.path.join(ROOT,'andmed','kesklinn.png'),dpi=60)

@@ -1,11 +1,11 @@
 import * as T from 'three'
 import {materials} from './materials.js'
-import {street} from './street.js'
-import {buildings,clearView} from './city.js'
+import {street,surroundings,headroom} from './street.js'
+import {buildings,stretch,clearView} from './city.js'
 import {vehicle} from './vehicle.js'
 import {loadActors,vehicle as car,human} from './actors.js'
-import {Shift,autopilot,speedLimit} from './shift.js'
-import {main,stops,clamp,guide} from './road.js'
+import {Shift,autopilot,parts} from './shift.js'
+import {main,stops,wire,clamp,guide,setCity} from './road.js'
 import {Sound} from './sound.js'
 import {weatherSystem,air} from './weather.js'
 import {kinds} from './conditions.js'
@@ -41,12 +41,14 @@ sun.shadow.bias=-.0003;sun.shadow.normalBias=.04;scene.add(sun,sun.target)
 
 let sort='kuiv';try{sort=localStorage.getItem('troll-ilm')||sort}catch{}
 if(!kinds.includes(sort))sort='kuiv'
-let weather,game=new Shift({weather:sort}),mode=2,state='menu',auto=false,lights,bus,sky,pan=0,last=performance.now(),tipped=false,messageUntil=0,frame=0
+let part='koik';try{part=localStorage.getItem('troll-osa')||part}catch{}
+if(!parts[part])part='koik'
+let weather,game=new Shift({weather:sort,part}),mode=2,state='menu',auto=false,lights,bus,sky,pan=0,last=performance.now(),tipped=false,messageUntil=0,frame=0
 const cars=[],crowd=[],keys=new Set(),held=new Set(),input={gas:0,brake:0,turn:0,emergency:false}
 
 const passing='varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
 async function load(){
- const [tex]=await Promise.all([materials(renderer),loadActors(),buildings(scene,renderer),document.fonts?.load('800 40px Barlow')])
+ const [tex]=await Promise.all([materials(renderer),loadActors(),fetch('linn.json').then(r=>r.json()).then(setCity),buildings(),document.fonts?.load('800 40px Barlow')])
  sky=new T.Mesh(new T.SphereGeometry(1400,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{map:{value:tex.clouds},grey:{value:0}},vertexShader:passing,fragmentShader:`
   uniform sampler2D map;uniform float grey;varying vec3 d;
   void main(){
@@ -76,7 +78,7 @@ async function load(){
   }
  })
  weather=weatherSystem(scene,renderer,bus,sky,sun,hemi,game.traffic.cars.length)
- $('start').disabled=$('demo').disabled=false
+ await around();$('start').disabled=$('demo').disabled=false
  requestAnimationFrame(loop)
  if(location.hostname==='localhost')window.__game={
   get g(){return game},get bus(){return bus},scene,cam,renderer,input,air,
@@ -84,18 +86,29 @@ async function load(){
   run:s=>{for(let i=0;i<s*60;i++){game.step(1/60,autopilot(game));game.events.length=0}}
  }
 }
-function begin(demo){
- sound.start();game=new Shift({assist:demo||$('assist').checked,seed:Date.now()%9973,weather:sort});game.wiper=demo&&sort!=='kuiv'?2:0
+// Brings up the street around the trolley and waits for what is closest.
+function around(){const b=game.bus;surroundings(b.x,-b.y);return Promise.all([surroundings(b.x,-b.y),stretch(scene,renderer,b.s)])}
+async function begin(demo){
+ sound.start();game=new Shift({assist:demo||$('assist').checked,seed:Date.now()%9973,weather:sort,part})
+ $('start').disabled=$('demo').disabled=true;$('start').textContent=t('loading');await around();$('start').disabled=$('demo').disabled=false;$('start').textContent=t('start')
+;game.wiper=demo&&sort!=='kuiv'?2:0
  auto=demo;state='run';mode=demo?1:0;tipped=false;keys.clear();held.clear();input.gas=input.brake=input.turn=0
  for(const p of crowd){p.userData.gone=0;p.userData.soak=0;dress(p,false)}
  document.body.classList.remove('menu');$('end').hidden=true;document.activeElement?.blur()
  message(demo||sort==='kuiv'?'tip1':'tip-'+sort,'',7)
 }
 // Choosing the weather changes the view behind the menu at once.
+function pickPart(k){
+ part=k;try{localStorage.setItem('troll-osa',k)}catch{}
+ for(const b of document.querySelectorAll('[data-part]'))b.setAttribute('aria-pressed',b.dataset.part===k)
+ if(state==='menu'){game=new Shift({weather:sort,part});if(lights)around()}
+}
+for(const b of document.querySelectorAll('[data-part]'))b.onclick=()=>pickPart(b.dataset.part)
+pickPart(part)
 function pick(k){
  sort=k;try{localStorage.setItem('troll-ilm',k)}catch{}
  for(const b of document.querySelectorAll('[data-sky]'))b.setAttribute('aria-pressed',b.dataset.sky===k)
- if(state==='menu'&&game.kind!==k)game=new Shift({weather:k})
+ if(state==='menu'&&game.kind!==k)game=new Shift({weather:k,part})
 }
 for(const b of document.querySelectorAll('[data-sky]'))b.onclick=()=>pick(b.dataset.sky)
 pick(sort)
@@ -192,15 +205,15 @@ function handle(){
   sound.play(e.type);if(reply[e.type])passenger(reply[e.type]);if(e.type==='jolt'){passenger(e.kind==='bend'?'bend':'brake');message('jolt-'+e.kind,'bad',2.2);continue}
   message(e.type,bad.has(e.type)?'bad':good.has(e.type)?'good':'')
   if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points'),t('again'),()=>begin(false),game.marks)}
-  if(e.type==='crash')setTimeout(()=>{if(state==='run'&&game.phase==='crash')panel(t('crashed'),t('crashText'),t('replace'),()=>{game.recover();$('end').hidden=true;$('again').blur()})},1500)
+  if(e.type==='crash')setTimeout(()=>{if(state==='run'&&game.phase==='crash')panel(t('crashed'),t('crashText'),t('replace'),()=>{game.recover();$('end').hidden=true;$('again').blur();around()})},1500)
  }
- if(state==='run'&&!tipped&&game.i===1&&game.bus.s>700){tipped=true;message('tip2','',7)}
+ if(state==='run'&&!tipped&&game.bus.s>wire.from-180&&game.bus.s<wire.from+400&&game.bus.poles==='down'){tipped=true;message('tip2','',7)}
 }
 const call=Object.fromEntries(['doors','poles','wiper'].map(n=>[n,document.querySelector('[data-do='+n+']')]))
 const marker=id=>$(id).querySelector('i')
 function hud(){
  const b=game.bus,k=b.v*3.6,p=$('power');document.body.classList.toggle('cab',mode===0)
- $('kmh').textContent=Math.round(k);$('kmh').className=k>speedLimit+2?'fast':''
+ $('kmh').textContent=Math.round(k);$('kmh').className=k>game.limit+2?'fast':'';$('limit').textContent=game.limit
  p.textContent=(b.live?'600 V · ':t('battery')+' ')+Math.round(b.charge)+' %';p.className=b.live?'live':b.poles==='off'?'off':''
  $('points').textContent=Math.round(game.score)
  if(game.stop){
@@ -232,7 +245,7 @@ function people(dt){
  const b=game.bus
  for(const p of crowd){
   const u=p.userData,{stop,k,s,o}=u.home,mine=stop===game.i
-  p.visible=Math.abs(s-b.s)<150&&!(u.gone>=1)&&stop>=game.i;if(!p.visible)continue
+  p.visible=Math.abs(s-b.s)<150&&!(u.gone>=1)&&stop>=game.i&&stop<game.last;if(!p.visible)continue
   if(mine&&state!=='paused'&&(u.gone>0||game.doors==='open'&&k*.5<5.5-game.board))u.gone=(u.gone||0)+dt/2.4
   const since=u.soak?game.time-u.soak:-1;if(since>.05&&!u.damp){u.damp=true;dress(p,true)}if(!u.soak)u.damp=false
   // A quick step back from the kerb, and a slower one forward again.
@@ -255,9 +268,9 @@ function view(dt,chosen){
   bus.world(1.74+lurch.x*.022,-.62-lurch.y*.018,1.86,cam.position);bus.world(-6,-.54,.34,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan-b.steer*.3);fov=portrait?84:66
  }else if(mode===1){
   bus.world(21,-3.4,5.4,goal);if(eye.distanceTo(goal)>30)eye.copy(goal);eye.lerp(goal,1-Math.exp(-dt*5))
-  bus.world(3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));cam.lookAt(v);fov=portrait?74:52
+  bus.world(3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));cam.lookAt(v);fov=portrait?74:52
  }else if(mode===2){
-  bus.world(-9,5.2,2.1,w);bus.world(4.5,.2,1.7,v);cam.position.copy(w.sub(v).applyAxisAngle(up,pan).add(v));bus.world(-1.2,1.5,2,w);clearView(w,cam.position);cam.lookAt(v);fov=portrait?78:50
+  bus.world(-9,5.2,2.1,w);bus.world(4.5,.2,1.7,v);cam.position.copy(w.sub(v).applyAxisAngle(up,pan).add(v));bus.world(-1.2,1.5,2,w);clearView(w,cam.position);cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));cam.lookAt(v);fov=portrait?78:50
  }else{bus.world(9.2+lurch.x*.05,.1-lurch.y*.04,1.95,cam.position);bus.world(0,.15,1.55,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan);fov=portrait?86:68}
  if(game.crash){const k=Math.max(0,1-(game.time-game.crash.time)*1.6);cam.rotateZ(Math.sin(game.time*38)*.03*k)}
  if(!drag)pan*=Math.exp(-dt*(b.v>1?1.6:.25))
@@ -268,14 +281,15 @@ function loop(now,once){
  const took=now-last,dt=clamp(took/1000,0,.05);last=now;frame++
  if(state==='run'&&once!==true&&took<120){slow+=(took-slow)*.02;if(frame%120===0&&slow>23&&sharp>.6){sharp*=.85;slow=16;fit()}}
  if(state==='menu'||state==='run'){
-  if(state==='menu'&&game.phase!=='drive')game=new Shift({weather:sort})
+  if(state==='menu'&&game.phase!=='drive')game=new Shift({weather:sort,part})
   controls(dt);for(let i=0;i<2;i++)game.step(dt/2,input);handle()
  }
  const b=game.bus
  game.blink=game.doors!=='closed'||game.stop&&game.left<45&&game.left>1&&b.v>.3?1:0
- bus.update(game,dt,game.crash?2:mode,input,6+game.i*3);lights(game.time)
+ bus.update(game,dt,game.crash?2:mode,input,Math.min(26,5+(game.i-game.first)*3));lights(game.time)
  const poses=game.traffic.cars.map(c=>game.traffic.pose(c))
- game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];m.position.set(at[0],0,-at[1]);m.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h))})
+ game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];m.visible=!c.away;m.position.set(at[0],0,-at[1]);m.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h))})
+ if(frame%15===0)around()
  view(dt,mode);people(dt);sky.position.copy(cam.position);cam.updateMatrixWorld()
  bus.world(0,0,0,v);sun.target.position.set(v.x+Math.cos(b.h)*18,0,v.z-Math.sin(b.h)*18);sun.position.copy(sun.target.position).add(w.set(70,105,82))
  sound.drive(game,input,state==='run');if(state!=='menu')hud()

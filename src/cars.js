@@ -2,15 +2,29 @@
 // the signals and the trolley, using the intelligent driver model.
 import {main,opp,signals,oppSignals,aspect,guide,LANE,clamp} from './road.js'
 export class Traffic{
- constructor(seed=7,count=26,weather={grip:7.8,pace:1}){
+ constructor(seed=7,count=30,weather={grip:7.8,pace:1}){
   this.weather=weather
   let v=seed
   this.rnd=()=>{v=(v*1664525+1013904223)>>>0;return v/4294967296}
   this.cars=[]
   for(let i=0;i<count;i++){
    const path=i%2?opp:main
-   this.cars.push({id:i,path,s:30+(i>>1)*path.length/(count/2)+this.rnd()*40,k:i%4<2?1:0,v:9,want:(12.2+this.rnd()*2.4)*weather.pace,length:4.5,shade:i%6,drift:0})
+   this.cars.push({id:i,path,s:0,k:i%4<2?1:0,v:7,haste:.9+this.rnd()*.2,length:4.5,shade:i%6,drift:0})
   }
+ }
+ // Traffic keeps to the surroundings of the trolley, from well behind it to well ahead.
+ spread(bus){
+  const q=opp.project(...main.at(bus.s,0)).s;let a=0,b=0
+  for(const c of this.cars){const n=c.path===main?a++:b++;c.s=c.path===main?bus.s-150+n*46+(bus.s-150+n*46>bus.s-30?45:0):q-560+n*50;c.s+=this.rnd()*16;c.k=Math.min(c.k,c.path.laneCount(c.s)-1);c.away=c.s<4||c.s>c.path.length-6;c.drift=0}
+ }
+ recycle(c,bus){
+  if(this.here==null||Math.abs(this.hereAt-bus.s)>15){this.here=opp.project(...main.at(bus.s,0),this.here).s;this.hereAt=bus.s}
+  const at=c.path===main?bus.s:this.here,d=c.s-at,far=c.path===main?(d>560||d<-240):(d>260||d<-640)
+  if(!far&&!c.away)return
+  // Come back at the edge of sight: slow streets feed cars in from behind, or from ahead.
+  const s=c.path===main?(d>0&&this.rnd()<.55||bus.v<3?at-200-this.rnd()*30:at+430+this.rnd()*110):at-520-this.rnd()*110
+  if(s<5||s>c.path.length-8||this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&Math.abs(o.s-s)<15)){c.away=true;return}
+  Object.assign(c,{s,away:false,v:7,drift:0,k:this.rnd()<.45?0:Math.max(0,Math.min(1,c.path.laneCount(s)-1))})
  }
  pose(c){
   const off=c.path.lane(c.s,0)-LANE*(c.k+c.drift)
@@ -19,17 +33,22 @@ export class Traffic{
  step(dt,time,bus){
   const tail=bus.s-12
   for(const c of this.cars){
+   this.recycle(c,bus);if(c.away)continue
    const limit=Math.max(0,c.path.laneCount(c.s)-1)
    if(c.k>limit&&c.drift===0){c.k=limit;c.drift=1}
    c.drift*=Math.exp(-dt*1.1);if(Math.abs(c.drift)<.01)c.drift=0
    let gap=Infinity,lead=0
    const see=(s,v)=>{const d=s-c.s;if(d>-1.5&&d<gap){gap=d;lead=v}}
-   for(const o of this.cars)if(o!==c&&o.path===c.path&&Math.abs(o.k+o.drift-c.k)<.75&&o.s>c.s)see(o.s-o.length,o.v)
+   for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&Math.abs(o.k+o.drift-c.k)<.75&&o.s>c.s)see(o.s-o.length,o.v)
    if(c.path===main){
     const mate=k=>this.cars.some(o=>o!==c&&o.path===main&&o.k===k&&Math.abs(o.s-c.s)<11),clear=c.s<tail-9||c.s-c.length>bus.s+9
     // Leave a lane that only turns right well before the junction.
     if(c.v>3&&c.k===0&&c.drift===0&&main.value(main.skip,c.s+45)>.25&&limit>0&&clear&&!mate(1)){c.k=1;c.drift=-1}
     // Beside the trolley: drop back or draw ahead when it moves over.
+    // A long vehicle needs the whole width of a tight bend, and a lane that ends beside
+    // it is no place to be: wait behind.
+    const tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35,ends=main.laneCount(c.s+28)-1<c.k
+    if((tight||ends)&&c.s<bus.s+3&&c.s>tail-14){if(c.s>tail-1)see(c.s+.3,Math.max(0,bus.v-3.5));else see(tail,bus.v)}
     if(!clear&&c.s>tail&&c.s-c.length<bus.s){
      const off=c.path.lane(c.s,0)-LANE*(c.k+c.drift),
       // Where its lane is about to lead it counts too.
@@ -49,19 +68,18 @@ export class Traffic{
     const d=l.s-c.s
     if(d>-.5&&d<90&&aspect(l,time)!=='green'&&(aspect(l,time)!=='amber'||d>c.v*c.v/(5*Math.min(1,this.weather.grip/5))))see(l.s,0)
    }
+   let want=c.path.limitAt(c.s)/3.6*c.haste*this.weather.pace;for(const d of [0,6,13,22])want=Math.min(want,Math.hypot(c.path.ease[Math.min(c.path.length,Math.round(c.s+d))]*1.12,Math.sqrt(2.4*d)))
+   if(c.slow)want=c.slow
    const f=this.weather,g=Math.max(.3,gap-2),star=2+Math.max(0,c.v*1.3/f.pace+c.v*(c.v-lead)/(5*Math.min(1,f.grip/5)))
-   const a=1.6*(1-(c.v/c.want)**4-(gap<Infinity?(star/g)**2:0))
+   const a=1.6*(1-Math.min(3,(c.v/want)**4)-(gap<Infinity?(star/g)**2:0))
    c.v=Math.max(0,c.v+clamp(a,-Math.min(7,f.grip*.92),Math.min(1.6,f.grip*.5))*dt);c.s+=c.v*dt
-   if(c.s>c.path.length-3){
-    if(this.cars.every(o=>o===c||o.path!==c.path||o.s>14)&&(c.path!==main||bus.s>70)){c.s=1;c.v=9;c.k=this.rnd()<.4?0:1;c.drift=0}
-    else{c.s=c.path.length-3;c.v=0}
-   }
+   if(c.s>c.path.length-6)c.away=true
   }
  }
  // The car touching the trolley, if any.
  hit(bus){
   for(const c of this.cars){
-   if(c.path!==main||Math.abs(c.s-bus.s+4)>14)continue
+   if(c.away||c.path!==main||Math.abs(c.s-bus.s+4)>14)continue
    const {at,h}=this.pose(c),cos=Math.cos(bus.h),sin=Math.sin(bus.h)
    const [mx,my]=bus.point(6),dx=at[0]-mx,dy=at[1]-my
    const along=dx*cos+dy*sin,side=dx*sin-dy*cos,t=Math.abs(Math.sin(h-bus.h)),u=Math.abs(Math.cos(h-bus.h))

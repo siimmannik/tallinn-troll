@@ -1,26 +1,39 @@
 // Everything that stands still along the section, from the OpenStreetMap extract.
 import * as T from 'three'
-import {map,main,opp,stops,signals,oppSignals,wire,wireOffset,LANE,aspect,guide,paved} from './road.js'
+import {map,main,opp,stops,signals,oppSignals,wire,wireOffset,LANE,aspect,guide,paved,city} from './road.js'
 import {flaws,oppFlaws,slabs} from './surface.js'
 import {Batch,mats,rand} from './mesh.js'
-import {plate} from './materials.js'
-import {list as photographed,shopSigns,boards,crossingSigns} from './city.js'
+import {plate,squares,flatTone} from './materials.js'
+import {list as photographed,boards,crossingSigns} from './city.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}
+// The photographs of the ground, one for each 400 m square, come and go with the trolley.
+const photos=[]
 function ground(scene){
- const b=new Batch(),far=3200,cx=-850,cy=-950
- for(const p of map.asphalt){b.flat(p,0,'asphalt',5);for(const h of p.slice(1))b.flat([h],kerbH-.03,'grass',6)}
- // The lawn is one big sheet with the carriageways cut out.
- b.flat([[cx-far,cy-far,cx+far,cy-far,cx+far,cy+far,cx-far,cy+far],...map.asphalt.map(p=>p[0])],kerbH-.03,'grass',6)
- for(const p of map.walk)b.flat(p,kerbH,'walk',3.4)
- for(const p of map.asphalt)for(const r of p){
+ const b=new Batch()
+ b.flat([[-9e3,-9e3,8e3,-9e3,8e3,7e3,-9e3,7e3]],-.08,'farland',6)
+ for(const c of city.cells){
+  const id='#'+c.i+','+c.j;photos.push({c,photo:squares.make(c.i,c.j,city.cell,c.tone),state:0})
+  for(const p of c.asphalt)b.flat(p,0,'asphalt'+id,5)
+  for(const p of c.grass)b.flat(p,kerbH-.03,'grass'+id,6)
+  for(const p of c.walk)b.flat(p,kerbH,'walk'+id,3.4)
+  for(const p of c.water)b.flat(p,-.04,'water')
+ }
+ for(const p of city.kerbs)for(const r of p){
   const s=area(r)>0?1:-1,n=r.length
   for(let i=0;i<n;i+=2){
    const ax=r[i],ay=r[i+1],bx=r[(i+2)%n],by=r[(i+3)%n],l=Math.hypot(bx-ax,by-ay);if(l<.02)continue
-   const hole=r!==p[0],k=(hole?-1:1)*s*(hole?-1:1),nx=(by-ay)/l*.16*k,ny=-(bx-ax)/l*.16*k
-   const o=r===p[0]?1:-1
+   const hole=r!==p[0],k=(hole?-1:1)*s*(hole?-1:1),nx=(by-ay)/l*.16*k,ny=-(bx-ax)/l*.16*k,o=hole?-1:1
    b.quad([ax,0,ay],[bx,0,by],[bx,kerbH+.01,by],[ax,kerbH+.01,ay],'kerb',[0,0,l/1.05,1],0xc9c7c0)
    b.quad([ax,kerbH+.01,ay],[bx,kerbH+.01,by],[bx+nx*o,kerbH+.01,by+ny*o],[ax+nx*o,kerbH+.01,ay+ny*o],'kerb',[0,0,l/1.05,1])
+  }
+ }
+ // Tram rails set in the street.
+ for(const [kind,line] of city.rails){
+  if(kind!=='tram')continue
+  for(let i=0;i+3<line.length;i+=2){
+   const [ax,ay,bx,by]=line.slice(i,i+4),l=Math.hypot(bx-ax,by-ay);if(l<.05)continue
+   const nx=(by-ay)/l,ny=-(bx-ax)/l;for(const o of [-.54,.54])for(const [w,m,y] of [[.10,'seam',.0085],[.035,'steel',.0105]])b.quad([ax+nx*(o-w),y,ay+ny*(o-w)],[ax+nx*(o+w),y,ay+ny*(o+w)],[bx+nx*(o+w),y,by+ny*(o+w)],[bx+nx*(o-w),y,by+ny*(o-w)],m,[0,0,1,l/6])
   }
  }
  mats.kerb.side=T.DoubleSide
@@ -37,7 +50,7 @@ function markings(scene){
   for(let s=4;s<path.length-6;s+=9){
    if(quiet(s)||quiet(s+3))continue
    const n=Math.min(path.laneCount(s),path.laneCount(s+3)),near=halts.some(l=>l.s-s>0&&l.s-s<34)
-   for(let k=1;k<n;k++){const o=t=>path.halfAt(t)-LANE*k;const w=path===main&&k===1&&s>840?.12:.06;strip(path,s,s+(near?9:3),t=>o(t)-w,t=>o(t)+w)}
+   for(let k=1;k<n;k++){const o=t=>path.halfAt(t)-LANE*k;const w=path===main&&k===1&&s>wire.from-20?.12:.06;strip(path,s,s+(near?9:3),t=>o(t)-w,t=>o(t)+w)}
   }
   for(const l of halts){const h=path.halfAt(l.s);strip(path,l.s+.8,l.s+1.2,-h+.2,h-.2)}
   for(const c of path.crossings){if(c<6||c>path.length-6)continue;const h=path.halfAt(c);for(let o=-h+.5;o<h-.4;o+=1.05)strip(path,c-1.6,c+1.6,o,o+.52)}
@@ -96,7 +109,7 @@ function houses(scene){
  const b=new Batch()
  // Buildings the city has photographed are drawn in city.js; these fill the gaps.
  for(const i of photographed.far){
-  const h=map.distant[i]
+  const h=city.distant[i]
   const n=h.length/2-.5,H=h[h.length-1],o=area(h.slice(0,-1))>0
   for(let j=0;j<n;j++){
    const a=o?j:(j+1)%n,c=o?(j+1)%n:j,p=[h[a*2],h[a*2+1]],q=[h[c*2],h[c*2+1]],l=Math.hypot(q[0]-p[0],q[1]-p[1])
@@ -104,7 +117,7 @@ function houses(scene){
   }
   b.flat([h.slice(0,-1)],H,'roof',4,H>12?0x5a5c5e:0x6a4a3f)
  }
- photographed.fill.forEach(i=>{const h=map.houses[i]
+ photographed.fill.forEach(i=>{const h=city.houses[i]
 
   const r=rand(i+77),n=h.p.length/2,ccw=area(h.p)>0,A=Math.abs(area(h.p)),lv=Math.max(1,h.l),k=h.k
   let kind=/retail|commercial|supermarket/.test(k)?(A>900?(r()<.6?'plekk':'klaas'):'kontor'):/industrial|warehouse|garage|hangar|service/.test(k)?'plekk':/office/.test(k)?(r()<.5?'klaas':'kontor'):
@@ -153,17 +166,17 @@ function trees(scene){
   return b.finish(new T.Group()).children
  }
  const near=[0,1,2].map(v=>grow(v,true)),far=[0,1,2].map(v=>grow(v,false)),o=new T.Object3D(),tint=new T.Color(),groups=new Map()
- map.trees.forEach(([x,y],i)=>{const p=main.project(x,y),d=Math.abs(p.off),key=[Math.floor(p.s/330),d<75?1:0,i%3].join();if(!groups.has(key))groups.set(key,[]);groups.get(key).push([x,y,i])})
+ city.trees.forEach(([x,y],i)=>{const p=main.project(x,y),d=Math.abs(p.off),key=[Math.floor(p.s/330),d<75?1:0,i%3].join();if(!groups.has(key))groups.set(key,[]);groups.get(key).push([x,y,i])})
  for(const [key,mine] of groups){
   const [,close,v]=key.split(',').map(Number)
   for(const m of (close?near:far)[v]){
    const inst=new T.InstancedMesh(m.geometry,m.material,mine.length);inst.castShadow=!!close;inst.receiveShadow=m.material===mats.bark
    mine.forEach(([x,y,i],k)=>{
-    const s=(i<map.omad?1.12:.8)+((x*7.3+y*3.1)%1+1)%1*.62,w=.9+((x*3.7+y*9.1)%1+1)%1*.3;o.position.set(x,0,-y);o.rotation.y=i*2.4;o.scale.set(s*w,s,s*w);o.updateMatrix();inst.setMatrixAt(k,o.matrix)
+    const s=(i<city.omad?1.12:.8)+((x*7.3+y*3.1)%1+1)%1*.62,w=.9+((x*3.7+y*9.1)%1+1)%1*.3;o.position.set(x,0,-y);o.rotation.y=i*2.4;o.scale.set(s*w,s,s*w);o.updateMatrix();inst.setMatrixAt(k,o.matrix)
     // May greens: from fresh yellowish birch to dark maple.
     if(m.material===mats.leaves){const g=((x*5.1+y*1.7)%1+1)%1;inst.setColorAt(k,tint.setRGB(.82+.42*g,.86+.26*g,.8+.1*g))}
    })
-   inst.computeBoundingSphere();scene.add(inst)
+   inst.computeBoundingSphere();inst.userData.reach=close?760:640;scene.add(inst)
   }
  }
 }
@@ -186,7 +199,7 @@ function overhead(scene){
  // Street lamps on the stretch without wires.
  for(const [path,a,z] of [[main,10,wire.from-20],[opp,map.wireOpp[1]+15,opp.length-10]])for(let s=a;s<z;s+=32){
   if(!clear(path,s))continue
-  if(path===main){
+  if(path===main&&/Paldiski/.test(path.nameAt(s))){
    // The rusty lattice masts that Paldiski maantee kept from its old overhead line.
    const at=frame(path,s,path.halfAt(s)+1.1),rust=0x7a4a38,H=9.6,leg=(i,y)=>{const w=.30-.19*y/H,[u,v]=at([-1,1,1,-1][i%4]*w,[-1,-1,1,1][i%4]*w);return [u,y,v]}
    for(let i=0;i<4;i++){b.beam(leg(i,0),leg(i,H),.035,'metal',rust,4,.022);for(let y=.2,k=0;y<H-.7;y+=.74,k++)b.beam(leg(i+k%2,y),leg(i+1-k%2,y+.74),.013,'metal',rust,3)}
@@ -229,4 +242,42 @@ function lights(scene){
  b.finish(scene,{cast:['metal','plain']})
  return time=>{for(const {l,set} of lamps){const a=aspect(l,time);if(l.shown===a&&set.shown===a)continue;set.shown=a;for(const [k,m] of set)m.material=a===k||a==='redamber'&&k!=='green'?on[k]:dim}}
 }
-export function street(scene){ground(scene);worn(scene);markings(scene);houses(scene);shopSigns(scene);boards(scene);crossingSigns(scene);trees(scene);overhead(scene);signs(scene);return lights(scene)}
+// The railway crosses Paldiski maantee on low concrete bridges.
+function bridges(scene){
+ const b=new Batch()
+ for(const line of city.bridges){
+  const n=line.length,A=[line[0],line[1]],B=[line[n-2],line[n-1]],l=Math.hypot(B[0]-A[0],B[1]-A[1]),u=[(B[0]-A[0])/l,(B[1]-A[1])/l],at=(f,r)=>[A[0]+u[0]*f+u[1]*r,A[1]+u[1]*f-u[0]*r],W=2.35
+  b.box(at,-1,l+1,4.75,5.75,-W,W,'plain',0x9a978f);b.box(at,-1,l+1,5.75,5.95,-W-.2,W+.2,'plain',0xb0ada4)
+  for(const r of [-W-.1,W+.1]){b.beam([at(-1,r)[0],6.95,at(-1,r)[1]],[at(l+1,r)[0],6.95,at(l+1,r)[1]],.035,'metal',0x5d6468,5);for(let f=0;f<=l;f+=2)b.beam([at(f,r)[0],5.9,at(f,r)[1]],[at(f,r)[0],6.95,at(f,r)[1]],.025,'metal',0x5d6468,4)}
+  for(const r of [-.76,.76])b.box(at,-30,l+30,5.95,6.1,r-.035,r+.035,'steel',0x9a8f86)
+  for(const [f0,f1] of [[-30,-1],[l+1,l+30]]){b.box(at,f0,f1,0,5.95,-W-.2,W+.2,'plain',0x8d8a82)}
+ }
+ b.finish(scene,{cast:['plain']})
+}
+// How high the outside camera may be here without ending up inside a railway bridge.
+export function headroom(x,z){
+ let d=99;const y=-z
+ for(const l of city.bridges){const n=l.length,ax=l[0],ay=l[1],ux=l[n-2]-ax,uy=l[n-1]-ay,k=Math.max(0,Math.min(1,((x-ax)*ux+(y-ay)*uy)/(ux*ux+uy*uy)));d=Math.min(d,Math.hypot(ax+ux*k-x,ay+uy*k-y))}
+ return 3.9+Math.max(0,d-4)*.45
+}
+// Called as the trolley moves: shows what is near, fetches ground photographs ahead
+// and lets go of those left behind.
+const still=[],loader=new T.TextureLoader(),spot=new T.Vector3()
+export function surroundings(x,z){
+ spot.set(x,0,z)
+ for(const o of still){const b=o.userData.ball??=(o.boundingSphere??o.geometry?.boundingSphere)?.clone()??new T.Sphere(o.position.clone(),2);o.visible=Math.hypot(b.center.x-x,b.center.z-z)-b.radius<(o.userData.reach||300)}
+ const wait=[]
+ for(const p of photos){
+  const S=city.cell,d=Math.hypot(Math.max(p.c.i*S-x,0,x-(p.c.i+1)*S),Math.max(p.c.j*S+z,0,-z-(p.c.j+1)*S))
+  if(d<420&&!p.state){p.state=1;p.ready=loader.loadAsync('street/maa_'+p.c.i+'_'+p.c.j+'.webp').then(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(p.state)p.photo.value=p.image=t;else t.dispose()}).catch(()=>{p.state=0})}
+  else if(d>760&&p.state){p.state=0;if(p.image){p.photo.value=flatTone(p.c.tone);p.image.dispose();p.image=null}}
+  if(p.state&&d<250)wait.push(p.ready)
+ }
+ return Promise.all(wait)
+}
+export function street(scene){
+ const before=new Set(scene.children),lamps=all(scene)
+ for(const o of [...scene.children])if(!before.has(o)){if(o.isGroup&&!o.geometry)for(const c of o.children)still.push(c);else still.push(o)}
+ return lamps
+}
+function all(scene){bridges(scene);ground(scene);worn(scene);markings(scene);houses(scene);boards(scene);crossingSigns(scene);trees(scene);overhead(scene);signs(scene);return lights(scene)}

@@ -6,12 +6,12 @@ const track=1.02
 function wear(path,seed){
  let v=seed
  const r=()=>{v=(v*1664525+1013904223)>>>0;return v/4294967296},list=[],busy=s=>path===main&&signals.some(l=>s>l.s-3&&s<l.end+10)
- const lane=(s,k)=>path.lane(s,k),old=s=>path===main?s<wire.from:s>1650
+ const lane=(s,k)=>path.lane(s,k),old=s=>/Paldiski|Tehnika/.test(path.nameAt(s))
  for(let s=14;s<path.length-20;){
   const worn=old(s),n=path.laneCount(s),k=Math.floor(r()*n),q=r()
   if(!busy(s)){
    // Long repairs run along one lane, short ones sit across it.
-   if(q<.34)list.push({kind:'patch',s,k,off:lane(s,k)+(r()-.5)*.5,w:1.5+r()*1.7,l:5+r()*(worn?16:28),dark:r()<.62})
+   if(q<.34)list.push({kind:'patch',s,k,off:lane(s,k)+(r()-.5)*.5,w:1.5+r()*1.7,l:3+r()*(worn?13:11),dark:r()<.62})
    else if(q<.5)list.push({kind:'cut',s,w:.45+r()*.5,from:-path.halfAt(s)+(r()<.5?0:LANE),to:path.halfAt(s)-(r()<.6?0:LANE),depth:worn?.5:.3})
    else if(q<.78)list.push({kind:'crack',s,off:lane(s,k)+(r()-.5)*2,l:3+r()*5,turn:r()*6.28,type:r()*4|0})
    else if(q<.92)list.push({kind:'cover',s,off:lane(s,k)+(r()<.5?-1:1)*(.15+r()*.75),r:.33,depth:.55})
@@ -19,8 +19,8 @@ function wear(path,seed){
   s+=(worn?5:8)+r()*(worn?10:17)
  }
  // Few enough potholes to be steered around.
- for(let s=230;s<path.length-60;s+=(old(s)?95:210)+r()*90){
-  if(busy(s)||stops.some(p=>Math.abs(p.s-s)<45))continue
+ for(let s=230;s<path.length-60;s+=(old(s)?95:230)+r()*120){
+  if(busy(s)||path.cross[Math.round(s)]||Math.abs(path.curvature(s))>.02||stops.some(p=>Math.abs(p.s-s)<45))continue
   list.push({kind:'hole',s,off:lane(s,0)+(r()<.5?-1:1)*(.75+r()*.45),r:.26+r()*.22,depth:1.5+r()*.9,turn:r()*6.28})
  }
  // Lanes come and go gradually, so keep everything between the kerbs.
@@ -52,7 +52,7 @@ export function splash(from,to,off){
  }
 }
 // Concrete slabs where buses brake and stand.
-export const slabs=stops.filter(p=>p.s>1500).map(p=>({from:p.s-26,to:p.s+7}))
+export const slabs=stops.filter(p=>p.s>wire.from+700).map(p=>({from:p.s-26,to:p.s+7}))
 const felt=[...flaws.filter(f=>f.depth),...slabs.flatMap(p=>Array.from({length:Math.floor((p.to-p.from)/5.5)+1},(_,i)=>({kind:'joint',s:p.from+i*5.5,depth:.22})))].sort((a,b)=>a.s-b.s)
 // Blows from the road as an axle moves from one place to the next.
 export function blows(from,to,off){
@@ -66,4 +66,4 @@ export function blows(from,to,off){
  return {hit,kind}
 }
 // Steady unevenness; the old surface of Paldiski maantee shakes more.
-export const unevenness=s=>clamp((wire.from+20-s)/60,0,1)*.6+.4
+export const unevenness=s=>/Paldiski|Tehnika/.test(main.nameAt(s))?1:.45

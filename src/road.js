@@ -5,7 +5,17 @@ export {map}
 export const LANE=map.lane
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 export class Path{
- constructor(d){Object.assign(this,d);this.length=d.x.length-1}
+ constructor(d){
+  Object.assign(this,d);this.length=d.x.length-1
+  // How far from the kerb a long vehicle keeps in a bend: its rear wheels cut the
+  // inside of a right turn and its nose sweeps the outside of a left one. Also the speed that each bend can be taken at.
+  const n=d.x.length,bend=new Float32Array(n);this.swing=new Float32Array(n);this.ease=new Float32Array(n).fill(99)
+  for(let i=0;i<n;i++)bend[i]=this.curvature(i)
+  for(let i=0;i<n;i++){let right=0,w=0,most=0;for(let k=-17;k<=17;k++){const j=Math.max(0,Math.min(n-1,i+k)),g=1-Math.abs(k)/18;right+=(bend[j]<0?Math.max(0,-bend[j]-.012):Math.max(0,bend[j]-.008)*1.15)*g;w+=g;if(Math.abs(k)<7)most=Math.max(most,Math.abs(bend[j]))}this.swing[i]=Math.min(2.6,right/w*30);if(most>.006)this.ease[i]=Math.sqrt(1.25/most)}
+ }
+ run(list,s){let v=list[0][1];for(const [at,x] of list){if(at>s)break;v=x}return v}
+ limitAt(s){return this.run(this.limit,s)}
+ nameAt(s){return this.run(this.names,s)}
  value(list,s){const k=clamp(s,0,this.length-1e-6),i=Math.floor(k);return list[i]+(list[i+1]-list[i])*(k-i)}
  // Straight on beyond both ends, so that long vehicles can overhang them.
  at(s,off=0){
@@ -22,7 +32,8 @@ export class Path{
  // Nearest place on the axis: chainage and offset. `near` keeps the search local.
  project(x,y,near=null){
   let best=0,dist=Infinity
-  const from=near==null?0:Math.max(0,Math.floor(near)-30),to=near==null?this.length:Math.min(this.length,Math.ceil(near)+30)
+  if(near==null)for(let i=0;i<=this.length;i+=7){const d=(this.x[i]-x)**2+(this.y[i]-y)**2;if(d<dist){dist=d;best=i}}
+  const from=Math.max(0,near==null?best-12:Math.floor(near)-30),to=Math.min(this.length,near==null?best+12:Math.ceil(near)+30);dist=Infinity
   for(let i=from;i<=to;i++){const d=(this.x[i]-x)**2+(this.y[i]-y)**2;if(d<dist){dist=d;best=i}}
   const h=this.heading(best),dx=x-this.x[best],dy=y-this.y[best]
   return {s:best+dx*Math.cos(h)+dy*Math.sin(h),off:dx*Math.sin(h)-dy*Math.cos(h)}
@@ -32,18 +43,26 @@ export class Path{
  lane(s,k){return this.halfAt(s)-LANE/2-LANE*k}
 }
 export const main=new Path(map.main),opp=new Path(map.opp)
-export const stops=map.stops.map(([name,s])=>({name,s}))
+// The terminus lies right behind a bend; a vehicle needs a few metres more to stand straight.
+export const stops=map.stops.map(([name,s],i,all)=>({name,s:i===all.length-1?s+13:s}))
 // The trolley keeps to the kerb lane all the way: where that lane turns right, public
 // transport goes straight on from it. It rides a little to the left of the middle, so
 // that a stop has to be steered into.
 const kerbGap=.55,halfBus=1.275
-export const guide=s=>main.halfAt(s)-kerbGap-halfBus
+// At a stop itself it stays by the kerb even when the street bends.
+const straight=stops.map(p=>p.s)
+const settle=s=>{let k=1;for(const p of straight){const d=s-p;if(d>-20&&d<22)k=Math.min(k,d<-6?(-6-d)/14:d>5?(d-5)/17:0)}return k}
+export const guide=s=>main.halfAt(s)-kerbGap-halfBus-settle(s)*Math.min(main.value(main.swing,s),Math.max(0,2*main.halfAt(s)-3.3))
 export const wire={from:map.wire[0],to:map.wire[1],height:5.6,gap:.6}
 export const wireOffset=s=>guide(s)-.5
 // Whether a place is paved for traffic (even-odd rule over the mapped outlines).
+// The surroundings are loaded separately, for the picture only.
+export const city={cells:[]}
+export function setCity(data){Object.assign(city,data);city.at=new Map(data.cells.map(c=>[c.i+','+c.j,c]))}
 export function paved(x,y){
  let inside=false
- for(const p of map.asphalt)for(const r of p)for(let i=0,n=r.length,j=n-2;i<n;j=i,i+=2)if(r[i+1]>y!==r[j+1]>y&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])inside=!inside
+ const c=city.at?.get(Math.floor(x/city.cell)+','+Math.floor(y/city.cell));if(!c)return false
+ for(const p of c.asphalt)for(const r of p)for(let i=0,n=r.length,j=n-2;i<n;j=i,i+=2)if(r[i+1]>y!==r[j+1]>y&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])inside=!inside
  return inside
 }
 // Neighbouring signals of one crossing work together.

@@ -1,11 +1,9 @@
-[out:json][timeout:120];
+[out:json][timeout:180];
+relation(id:18964844,18964845)->.r;way(r.r)->.w;
 (
-nwr["shop"](59.4100,24.6860,59.4365,24.7260);
-nwr["amenity"~"fuel|restaurant|cafe|fast_food|pharmacy|bank|bar|school|kindergarten"](59.4100,24.6860,59.4365,24.7260);
-nwr["office"](59.4100,24.6860,59.4365,24.7260);
-nwr["advertising"](59.4100,24.6860,59.4365,24.7260);
-node["traffic_sign"](59.4100,24.6860,59.4365,24.7260);
-nwr["leisure"~"sports_centre|pitch|stadium|track|horse_riding"](59.4100,24.6860,59.4365,24.7260);
-way["highway"~"tertiary|residential|secondary|primary"]["name"](59.4100,24.6860,59.4365,24.7260);
+nwr(around.w:100)["shop"];
+nwr(around.w:100)["amenity"~"fuel|restaurant|cafe|fast_food|pharmacy|bank|bar|school|kindergarten|theatre|cinema|library"];
+nwr(around.w:100)["office"];
+nwr(around.w:100)["advertising"];
 );
 out tags center;

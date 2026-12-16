@@ -9,7 +9,7 @@ export const launch=2.7,brakes=4.4
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export class Trolley{
  constructor(s=100){
-  this.assist=true;this.grip=7.8;this.spin=0;this.slide=0;this.slipping=0;this.calm=0;this.charge=46;this.poles='down';this.lift=0
+  this.assist=true;this.grip=7.8;this.spin=0;this.slide=0;this.slipping=0;this.calm=0;this.charge=46;this.heat=0;this.poles='down';this.lift=0
   this.place(s)
  }
  place(s){
@@ -65,7 +65,7 @@ export class Trolley{
   if(this.v>18.2)this.v=18.2
   const moved=this.v*dt;this.odo+=moved
   // Percent of the battery. A full one lasts some 25 km, as on the real vehicle.
-  const used=(pull*15e3*this.v/.86*dt/3.6e6+3.2*dt/3600)-(Math.min(1.1,stop)*15e3*this.v*.55*dt/3.6e6)
+  const used=(pull*15e3*this.v/.86*dt/3.6e6+(3.2+this.heat)*dt/3600)-(Math.min(1.1,stop)*15e3*this.v*.55*dt/3.6e6)
   if(this.live)this.charge=Math.min(100,this.charge+dt*.11)
   else this.charge=clamp(this.charge-used*2.1,0,100)
   // Steering.
@@ -80,10 +80,11 @@ export class Trolley{
    const off=this.off-here,drift=this.v*Math.sin(wrap(main.heading(this.s)-this.h))
    if(Math.abs(input.turn)>.02){this.aim=clamp(off+drift*.45,lo,hi);this.held=true}
    else if(this.held){this.aim=clamp(off+drift*.45,lo,hi);this.held=false}
-   else this.aim=clamp(this.aim,lo,hi)
-   const ahead=5+this.v*.75,fs=this.s-size.front-size.base+ahead,[tx,ty]=main.at(fs,guide(fs)+this.aim)
-   const dx=tx-this.x,dy=ty-this.y,b=wrap(Math.atan2(dy,dx)-this.h)
-   want=-Math.atan(2*size.base*Math.sin(b)/Math.hypot(dx,dy))
+   else{if(!this.hold&&Math.abs(this.aim)<.9)this.aim*=Math.exp(-dt*.16*Math.min(1,this.v/5));this.aim=clamp(this.aim,lo,hi)}
+   // The front axle is led along the lane; the rear one cuts the corner behind it.
+   const f=main.project(...this.point(size.front),this.s-size.front),e=guide(f.s)+this.aim-f.off,look=f.s+this.v*.22
+   const way=main.heading(look)-Math.atan((guide(look+1.5)-guide(look-1.5))/3)
+   want=-wrap(way-this.h)+Math.atan(1.25*e/(1.6+this.v))
    if(Math.abs(input.turn)>.02)want=want*(1-Math.abs(input.turn)*.7)+input.turn*Math.min(limit,.34)
   }else{want=input.turn*limit;this.aim=this.off-guide(this.s)}
   want=clamp(want,-limit,limit)
