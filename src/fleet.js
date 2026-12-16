@@ -5,34 +5,54 @@ import {canvas,mats} from './mesh.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 // What colour each model was painted in its picture, so that it can be painted again.
 const coat=[[.62,.63,.64],[.44,.12,.14],[.13,.13,.13],[.16,.24,.50],[.80,.77,.71],[.36,.69,.80]]
-// Finds the four wheels of a model: their middle along the car and their radius.
-function axles(geo){
- if(geo.userData.axles)return geo.userData.axles
- const p=geo.attributes.position;let a=[],b=[],w=geo.boundingBox.max.x
- for(let i=0;i<p.count;i++)if(p.getY(i)<.035&&Math.abs(p.getX(i))>w*.55)(p.getZ(i)>0?a:b).push(p.getZ(i))
- const mid=q=>q.length?(Math.min(...q)+Math.max(...q))/2:0;return geo.userData.axles=new T.Vector2(mid(a),mid(b))
+// Where the wheels of each model are: front and rear axle along the car, tyre radius.
+const axle=[[1.385,-1.262,.337],[1.115,-1.290,.322],[1.402,-1.300,.347],[1.265,-1.312,.387],[1.400,-1.287,.352],[1.456,-1.369,.35]]
+// An alloy wheel with its tyre about the X axis, the outer face towards +X.
+const cast={}
+function alloy(R,W=.21){
+ const key=R.toFixed(3);if(cast[key])return cast[key]
+ const l=[],put=(g,c,rough)=>{g=g.index?g.toNonIndexed():g;const n=g.attributes.position.count,k=new T.Color(c),C=new Float32Array(n*3);for(let i=0;i<n;i++)k.toArray(C,i*3);g.setAttribute('color',new T.BufferAttribute(C,3));g.setAttribute('kind',new T.BufferAttribute(new Float32Array(n).fill(rough),1));g.deleteAttribute('uv');l.push(g)}
+ const turned=(pts,seg)=>new T.LatheGeometry(pts.map(([r,x])=>new T.Vector2(r,x)),seg).rotateZ(-Math.PI/2),q=R*.665,h=W/2
+ put(turned([[q,-h*.9],[R-.045,-h],[R-.014,-h*.88],[R,-h*.62],[R,h*.62],[R-.014,h*.88],[R-.045,h],[q+.012,h*.93],[q,h*.82]],40),0x141415,7)
+ put(turned([[q,h*.70],[q+.004,h*.86],[q-.004,h*.90],[q-.016,h*.84],[q-.024,h*.45],[q-.026,-h*.6]],40),0x8f9498,8)
+ put(new T.CircleGeometry(q,32).rotateY(Math.PI/2).translate(-h*.35,0,0),0x0a0b0c,7)
+ put(new T.RingGeometry(R*.20,R*.46,30).rotateY(Math.PI/2).translate(-h*.02,0,0),0x55595c,8)
+ // Five pairs of spokes, narrow at the hub and dished a little.
+ for(let k=0;k<5;k++)for(const s of [-1,1]){
+  const a=k/5*Math.PI*2+s*.155,b=k/5*Math.PI*2+s*.235,P=(r,g,off,x)=>[x,Math.cos(g)*r-Math.sin(g)*off,Math.sin(g)*r+Math.cos(g)*off],w0=R*.052,w1=R*.062,r0=R*.13,r1=q-.008
+  const v=[P(r0,a,-w0,h*.66),P(r0,a,w0,h*.66),P(r1,b,w1,h*.80),P(r1,b,-w1,h*.80),P(r0,a,-w0*1.3,h*.30),P(r0,a,w0*1.3,h*.30),P(r1,b,w1*1.2,h*.42),P(r1,b,-w1*1.2,h*.42)],g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute([[0,1,2,3],[4,0,3,7],[1,5,6,2],[3,2,6,7]].flatMap(([a,b,c,d])=>[a,b,c,a,c,d].flatMap(i=>v[i])),3));g.computeVertexNormals();put(g,0x9ea3a7,8)
+ }
+ put(turned([[R*.185,h*.30],[R*.18,h*.66],[R*.15,h*.72],[R*.085,h*.73],[R*.08,h*.77],[0,h*.78]],26),0x979ca0,8)
+ for(let k=0;k<5;k++){const a=k/5*Math.PI*2+.6;put(new T.CylinderGeometry(R*.018,R*.018,.012,6).rotateZ(-Math.PI/2).translate(h*.73,Math.cos(a)*R*.118,Math.sin(a)*R*.118),0x2b2e30,8)}
+ return cast[key]=mergeGeometries(l)
 }
+// The four wheels of one car as a single mesh; `hub` lets each turn about its own middle.
+const sets={}
+function wheels(shade,w){
+ return sets[shade]??=(()=>{const [f,r,R]=axle[shade],l=[];for(const z of [f,r])for(const s of [1,-1]){const g=alloy(R).clone();if(s<0)g.rotateY(Math.PI);g.translate(s*(w-.135),R,z);const n=g.attributes.position.count,H=new Float32Array(n*2);for(let i=0;i<n;i++){H[i*2]=R;H[i*2+1]=z}g.setAttribute('hub',new T.BufferAttribute(H,2));l.push(g)}return mergeGeometries(l)})()
+}
+const rolling=p=>v=>'uniform float roll;attribute vec2 hub;\n'+v.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n float rc=cos(roll),rs=sin(roll);objectNormal.'+p+'=vec2(objectNormal.'+p[0]+'*rc-objectNormal.'+p[1]+'*rs,objectNormal.'+p[0]+'*rs+objectNormal.'+p[1]+'*rc);').replace('#include <begin_vertex>','#include <begin_vertex>\n {vec2 arm=position.'+p+'-hub;transformed.'+p+'=hub+vec2(arm.x*rc-arm.y*rs,arm.x*rs+arm.y*rc);}')
 export function dressCar(lod,info){
- const u={roll:{value:0},brake:{value:0},turn:{value:new T.Vector2()},paint:{value:new T.Color(info.paint||'#fff')},repaint:{value:info.paint?1:0},coat:{value:new T.Vector3(...coat[info.shade])},axles:{value:new T.Vector2()},size:{value:new T.Vector3()}}
+ const u={roll:{value:0},brake:{value:0},turn:{value:new T.Vector2()},paint:{value:new T.Color(info.paint||'#fff')},repaint:{value:info.paint?1:0},coat:{value:new T.Vector3(...coat[info.shade])},axles:{value:new T.Vector3(...axle[info.shade])},size:{value:new T.Vector3()}}
  let skin
  lod.traverse(o=>{
   if(!o.isMesh||o.geometry.type==='PlaneGeometry')return
-  u.axles.value.copy(axles(o.geometry));o.geometry.boundingBox.getSize(u.size.value)
+  o.geometry.boundingBox.getSize(u.size.value)
   if(!skin){
    skin=o.material.clone();skin.onBeforeCompile=s=>{
     Object.assign(s.uniforms,u)
-    s.vertexShader='uniform float roll;uniform vec2 axles;uniform vec3 size;varying vec3 vCar;varying float vWheel;\n'+s.vertexShader.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
- vCar=position;vWheel=0.;vec2 hub=vec2(.325,position.z>0.?axles.x:axles.y),arm=vec2(position.y,position.z)-hub;float rc=cos(roll),rs=sin(roll);
- if(abs(position.x)>size.x*.30&&dot(arm,arm)<.1085){vWheel=1.;objectNormal.yz=vec2(objectNormal.y*rc-objectNormal.z*rs,objectNormal.y*rs+objectNormal.z*rc);}`)
-    .replace('#include <begin_vertex>','#include <begin_vertex>\n if(vWheel>.5){transformed.yz=hub+vec2(arm.x*rc-arm.y*rs,arm.x*rs+arm.y*rc);}')
-    s.fragmentShader='uniform vec3 paint,coat,size;uniform float repaint,brake;uniform vec2 turn;varying vec3 vCar;varying float vWheel;vec3 lampGlow;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    s.vertexShader='varying vec3 vCar;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vCar=position;')
+    s.fragmentShader='uniform vec3 paint,coat,size;uniform float repaint,brake;uniform vec2 turn;uniform vec3 axles;varying vec3 vCar;vec3 lampGlow;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ // The wheels of the model are cut out: proper ones take their place.
+ {vec2 arm=vec2(vCar.y-axles.z,vCar.z-(vCar.z>0.?axles.x:axles.y));if(abs(vCar.x)>size.x*.5-.36&&dot(arm,arm)<axles.z*axles.z*1.03)discard;}
  {vec3 c=diffuseColor.rgb,base=coat*coat;float l=dot(c,vec3(.3,.59,.11)),b=dot(base,vec3(.3,.59,.11));
   // Paint is whatever has the hue of the old coat and sits on the body, not on a wheel.
-  vec3 hue=c/(l+.02),old=base/(b+.02);float like=1.-smoothstep(.16,.52,distance(hue,old)),lit=smoothstep(b*.16,b*.42,l),body=step(vWheel,.5)*smoothstep(.24,.34,vCar.y);
+  vec3 hue=c/(l+.02),old=base/(b+.02);float like=1.-smoothstep(.16,.52,distance(hue,old)),lit=smoothstep(b*.16,b*.42,l),body=smoothstep(.24,.34,vCar.y);
   float red=smoothstep(.12,.3,c.r-max(c.g,c.b)*1.7);
   diffuseColor.rgb=mix(c,paint*clamp(l/b,0.,1.9),repaint*like*lit*body*(1.-red*step(size.z*.36,abs(vCar.z))));
   // Windows and their frames stay dark whatever the colour of the car.
-  float glassy=smoothstep(size.y*.645,size.y*.67,vCar.y)*(1.-smoothstep(size.y*.90,size.y*.93,vCar.y))*step(vWheel,.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.027,.031)+c*.05,glassy*repaint);
+  float glassy=smoothstep(size.y*.645,size.y*.67,vCar.y)*(1.-smoothstep(size.y*.90,size.y*.93,vCar.y));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.027,.031)+c*.05,glassy*repaint);
   // Lamps: the red glass at the back, and the outer corners for the indicators.
   float back=smoothstep(size.z*.40,size.z*.46,-vCar.z),front=smoothstep(size.z*.40,size.z*.46,vCar.z),high=smoothstep(.45,.55,vCar.y)*(1.-smoothstep(1.02,1.12,vCar.y)),corner=smoothstep(.62,.74,abs(vCar.x)/(size.x*.5));
   lampGlow=vec3(1.,.05,.03)*back*high*(red*(.25+2.2*brake)+corner*brake*.35)+vec3(1.,.42,.02)*corner*high*(back*red+front*.45)*(vCar.x>0.?turn.y:turn.x)*1.8;}`)
@@ -41,12 +61,14 @@ export function dressCar(lod,info){
   }
   o.material=skin
  })
+ const tyre=new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.25,side:T.DoubleSide});tyre.onBeforeCompile=s=>{s.uniforms.roll=u.roll;s.vertexShader=rolling('yz')(s.vertexShader);s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n if(vColor.r<.05)roughnessFactor=.9;')};tyre.customProgramCacheKey=()=>'ratas'
+ const round=new T.Mesh(wheels(info.shade,u.size.value.x/2),tyre);round.castShadow=round.receiveShadow=true;lod.add(round)
  if(info.taxi){
   const face=canvas(256,72,c=>{c.fillStyle='#f5c518';c.fillRect(0,0,256,72);c.fillStyle='#111';c.font='800 52px Barlow, Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('TAKSO',128,39)}),lit=new T.MeshBasicMaterial({map:face}),side=new T.MeshLambertMaterial({color:0xd9ab10})
   let top=0;lod.traverse(o=>{if(o.isMesh&&o.geometry.boundingBox&&o.geometry.type!=='PlaneGeometry')top=Math.max(top,o.geometry.boundingBox.max.y)})
   const box=new T.Mesh(new T.BoxGeometry(.62,.15,.17),[side,side,side,side,lit,lit]);box.position.set(0,top+.055,-.1);box.userData.keep=true;lod.add(box)
  }
- return (c,time)=>{u.roll.value=-(c.rolled||0)/.325;u.brake.value=c.slowing||0;const on=time%.8<.4?1:0;u.turn.value.set(c.turning<0?on:0,c.turning>0?on:0)}
+ return (c,time)=>{u.roll.value=(c.rolled||0)/u.axles.value.z;u.brake.value=c.slowing||0;const on=time%.8<.4?1:0;u.turn.value.set(c.turning<0?on:0,c.turning>0?on:0)}
 }
 // ---- The vehicles modelled for this game (tools/autod.py), each turned into one mesh.
 const kinds=['Varv','Aken','Plast','Laternad','Tagatuled','Suund_V','Suund_P','Rehv','Velg2','Numbrimark','Liist2','Pohi'],look={Varv:[1,1,1],Aken:[.018,.024,.028],Plast:[.024,.025,.027],Laternad:[.80,.83,.88],Tagatuled:[.50,.012,.012],Suund_V:[.75,.26,.02],Suund_P:[.75,.26,.02],Rehv:[.013,.013,.014],Velg2:[.46,.47,.49],Numbrimark:[.9,.9,.9],Liist2:[.5,.52,.54],Pohi:[.008,.008,.008]}
@@ -58,25 +80,32 @@ function plateSheet(){
 const built={}
 function build(model,name){
  if(built[name])return built[name]
- const root=model.getObjectByName(name),P=[],N=[],C=[],K=[],H=[],U=[],I=[],v=new T.Vector3(),n=new T.Vector3(),inv=new T.Matrix4();root.updateMatrixWorld(true);inv.copy(root.matrixWorld).invert();let len=0
+ const root=model.getObjectByName(name),P=[],N=[],C=[],K=[],H=[],U=[],I=[],v=new T.Vector3(),n=new T.Vector3(),inv=new T.Matrix4(),seen=new Set(),well=[];root.updateMatrixWorld(true);inv.copy(root.matrixWorld).invert();let len=0
  root.traverse(o=>{
   if(!o.isMesh)return
+  {let w=null;for(let q=o;q&&q!==root;q=q.parent)if(/Ratas/.test(q.name))w=q
+  if(w){if(seen.has(w))return;seen.add(w);const c=w.getWorldPosition(new T.Vector3()).applyMatrix4(inv),g=alloy(c.y).clone().rotateY(c.z>0?-Math.PI/2:Math.PI/2),p=g.attributes.position,q=g.attributes.normal,at=P.length/3,z=c.z
+   for(let i=0;i<p.count;i++){P.push(p.getX(i)+c.x,p.getY(i)+c.y,p.getZ(i)+z);N.push(q.getX(i),q.getY(i),q.getZ(i));C.push(g.attributes.color.getX(i),g.attributes.color.getY(i),g.attributes.color.getZ(i));K.push(g.attributes.kind.getX(i));H.push(c.x,c.y,1);U.push(-9,-9);I.push(at+i)}
+   // The dark back of the wheel arch, behind the wheel.
+   const n0=P.length/3,zb=c.z-Math.sign(c.z)*.125,rb=c.y+.075;for(let i=0;i<=24;i++){const a=(i-1)/23*Math.PI*2;P.push(c.x+(i?Math.cos(a)*rb:0),Math.max(.17,c.y+(i?Math.sin(a)*rb:0)),zb);N.push(0,0,Math.sign(c.z));C.push(.006,.006,.007);K.push(11);H.push(0,0,0);U.push(-9,-9);if(i>1)I.push(n0,n0+i-1,n0+i)}
+   well.push(c);return}}
   const g=o.geometry,m=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),nm=new T.Matrix3().getNormalMatrix(m),at=P.length/3,kind=kinds.indexOf(o.material.name),col=look[o.material.name]||[1,1,1];let w=o;while(w&&w!==root&&!/Ratas/.test(w.name))w=w.parent
   const wheel=w&&w!==root?w.getWorldPosition(new T.Vector3()).applyMatrix4(inv):null
   for(let i=0;i<g.attributes.position.count;i++){v.fromBufferAttribute(g.attributes.position,i).applyMatrix4(m);n.fromBufferAttribute(g.attributes.normal,i).applyMatrix3(nm).normalize();P.push(v.x,v.y,v.z);N.push(n.x,n.y,n.z);C.push(...col);K.push(kind);H.push(wheel?wheel.x:0,wheel?wheel.y:0,wheel?1:0);len=Math.max(len,v.x)
    if(kind===9&&Math.abs(n.x)>.8){const y=-v.z,z=g.attributes.uv?1-g.attributes.uv.getY(i):0;U.push((n.x<0?-y:y)/.52+.5,z/.112+.5)}else U.push(-9,-9)}
   for(let i=0;i<g.index.count;i++)I.push(at+g.index.getX(i))
  })
- const g=new T.BufferGeometry();g.setIndex(I);const a=(k,l,s)=>g.setAttribute(k,new T.Float32BufferAttribute(l,s));a('position',P,3);a('normal',N,3);a('color',C,3);a('part',K,1);a('hub',H,3);a('plate',U,2);g.computeBoundingSphere();g.computeBoundingBox();return built[name]={g,len}
+ const g=new T.BufferGeometry();g.setIndex(I);const a=(k,l,s)=>g.setAttribute(k,new T.Float32BufferAttribute(l,s));a('position',P,3);a('normal',N,3);a('color',C,3);a('part',K,1);a('hub',H,3);a('plate',U,2);g.computeBoundingSphere();g.computeBoundingBox();const X=well.map(c=>c.x);return built[name]={g,len,well:new T.Vector4(Math.min(...X),Math.max(...X),well[0].y,Math.min(...well.map(c=>Math.abs(c.z)))-.118)}
 }
 export function ownCar(model,info){
- const name={7:'Kaubabuss',8:'Universaal',9:'Luukpara'}[info.shade],{g,len}=build(model,name),u={roll:{value:0},brake:{value:0},turn:{value:new T.Vector2()},paint:{value:new T.Color(info.paint||'#e9e9e6')},number:{value:info.id%16},sheet:{value:plateSheet()}}
+ const name={7:'Kaubabuss',8:'Universaal',9:'Luukpara'}[info.shade],{g,len,well}=build(model,name),u={well:{value:well},roll:{value:0},brake:{value:0},turn:{value:new T.Vector2()},paint:{value:new T.Color(info.paint||'#e9e9e6')},number:{value:info.id%16},sheet:{value:plateSheet()}}
  const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.36,metalness:.12,side:T.DoubleSide});m.name='auto'
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,u)
-  s.vertexShader='uniform float roll;attribute float part;attribute vec3 hub;attribute vec2 plate;varying float vPart;varying vec2 vPlate;\n'+s.vertexShader.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
- vPart=part;vPlate=plate;float rc=cos(roll),rs=sin(roll);if(hub.z>.5)objectNormal.xy=vec2(objectNormal.x*rc-objectNormal.y*rs,objectNormal.x*rs+objectNormal.y*rc);`).replace('#include <begin_vertex>','#include <begin_vertex>\n if(hub.z>.5){vec2 arm=position.xy-hub.xy;transformed.xy=hub.xy+vec2(arm.x*rc-arm.y*rs,arm.x*rs+arm.y*rc);}')
-  s.fragmentShader='uniform vec3 paint;uniform float brake,number;uniform vec2 turn;uniform sampler2D sheet;varying float vPart;varying vec2 vPlate;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.vertexShader='uniform float roll;attribute float part;attribute vec3 hub;attribute vec2 plate;varying float vPart;varying vec2 vPlate;varying vec4 vOwn;\n'+s.vertexShader.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+ vPart=part;vPlate=plate;vOwn=vec4(position,hub.z);float rc=cos(roll),rs=sin(roll);if(hub.z>.5)objectNormal.xy=vec2(objectNormal.x*rc-objectNormal.y*rs,objectNormal.x*rs+objectNormal.y*rc);`).replace('#include <begin_vertex>','#include <begin_vertex>\n if(hub.z>.5){vec2 arm=position.xy-hub.xy;transformed.xy=hub.xy+vec2(arm.x*rc-arm.y*rs,arm.x*rs+arm.y*rc);}')
+  s.fragmentShader='uniform vec3 paint;uniform float brake,number;uniform vec2 turn;uniform sampler2D sheet;uniform vec4 well;varying float vPart;varying vec2 vPlate;varying vec4 vOwn;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ if(vOwn.w<.5&&abs(vOwn.z)>well.w){vec2 arm=vOwn.xy-vec2(abs(vOwn.x-well.x)<abs(vOwn.x-well.y)?well.x:well.y,well.z);float rim=well.z+(abs(vPart-2.)<.5?.13:.045);if(dot(arm,arm)<rim*rim)discard;}
  float part=floor(vPart+.5);if(part<.5)diffuseColor.rgb=paint;
  if(part==9.&&vPlate.x>-1.){vec2 q=clamp(vPlate,.01,.99);diffuseColor.rgb=texture2D(sheet,vec2((mod(number,4.)+q.x)/4.,1.-(floor(number/4.)+1.-q.y)/4.)).rgb;}`)
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n if(part<.5)roughnessFactor=.27;else if(part==1.||part==3.)roughnessFactor=.08;else if(part==2.||part==7.||part==11.)roughnessFactor=.85;')
@@ -84,7 +113,7 @@ export function ownCar(model,info){
  };m.customProgramCacheKey=()=>'oma-auto'
  const mesh=new T.Mesh(g,m),root=new T.Group(),in2=new T.Group();mesh.position.x=-len/2;in2.add(mesh);in2.rotation.y=Math.PI/2;root.add(in2);mesh.castShadow=mesh.receiveShadow=true
  const blob=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:mats.shadow.map,depthWrite:false,transparent:true,opacity:.92}));blob.scale.set(3.6,len*1.42,1);blob.rotation.x=-Math.PI/2;blob.position.y=.02;root.add(blob)
- return {root,update(c,time){u.roll.value=(c.rolled||0)/.325;u.brake.value=c.slowing||0;const on=time%.8<.4?1:0;u.turn.value.set(c.turning>0?on:0,c.turning<0?on:0)}}
+ return {root,update(c,time){u.roll.value=(c.rolled||0)/well.z;u.brake.value=c.slowing||0;const on=time%.8<.4?1:0;u.turn.value.set(c.turning>0?on:0,c.turning<0?on:0)}}
 }
 // A city bus: the trolley's own body without the poles, in the same colours.
 export function cityBus(model,line){

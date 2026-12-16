@@ -291,7 +291,7 @@ function strollers(){
   const s=w.s+dir*far,o=main.halfAt(s)+1.25+(w.j%4)*.12,[x,y]=main.at(s,o);v.set(x,.14,-y);const g=clamp(q/1.1,0,1)
   if(paved(x,y)){p.userData.way=null;continue}
   const h=main.heading(s);p.rotation.y=g<1?Math.atan2(v.x-w.a.x,v.z-w.a.z):Math.atan2(dir*Math.cos(h),-dir*Math.sin(h))
-  p.position.copy(w.a).lerp(v,g);p.visible=g<1||!within(b,x,y);p.userData.pose(game.time,q*6,1,cam.position.distanceTo(p.position))
+  p.position.copy(w.a).lerp(v,g);p.visible=g<1||!within(b,x,y);p.userData.pose(game.time,q*1.25*p.userData.rate,1,cam.position.distanceTo(p.position))
  }
  const r=game.runner;runner.visible=false
  if(!r||!game.flow&&r.state!=='left'||r.state==='in')return

@@ -177,16 +177,19 @@ export function human(id,variant=0){
  const scale=.976+.048*(variant%1)
  body.scale.set(scale*(.96+.10*((variant*3.3)%1)),scale,scale)
  body.add(shadow(1.15,.87,.018))
- const swing=coats.has(id)?.78:1
+ const swing=coats.has(id)?.88:1
+ // How far the legs carry in a full cycle: the feet must not slide on the ground.
+ body.userData.rate=Math.PI*2/(4*Math.sin(.42*swing)*.485*h*scale)
  body.userData.pose=(now,phase,walk,distance,heading=0,reaction=-1)=>{
   mesh.geometry=list[id*2+(distance<24?1:0)]
   const breath=Math.sin(now*1.91+variant*12),shift=Math.sin(now*.77+variant*17)
   const stride=Math.cos(phase)*walk
-  pelvis.position.y=h*.483+.004*breath+walk*(.018*Math.cos(2*phase)-.013)
+  // Lowest when the legs are apart, highest when one passes the other.
+  pelvis.position.y=h*.483+.004*breath-walk*h*(.006+.026*Math.cos(phase)**2)
   pelvis.position.x=.015*shift+.018*Math.sin(phase)*walk
-  pelvis.rotation.set(.007,.105*stride,.018*shift+.025*walk*Math.sin(phase))
-  spine.rotation.set(.023+walk*.044,-.247*stride+.08*shift,-.030*shift)
-  neck.rotation.set(.03+.055*breath,heading+.24*Math.sin(.89*now+13*variant)-.07*stride,.027*shift)
+  pelvis.rotation.set(.007,.10*stride,.018*shift+.035*walk*Math.sin(phase))
+  spine.rotation.set(.023+walk*(.022+.012*Math.cos(2*phase)),-.21*stride+.08*shift*(1-walk*.6),-.030*shift-.030*walk*Math.sin(phase))
+  neck.rotation.set(.03+.055*breath,heading+(.24-.13*walk)*Math.sin((.89-.35*walk)*now+13*variant)+.10*stride,.027*shift)
   // Local time keeps each response independent of the global idle cycle.
   const t=reaction-.32*variant,style=Math.floor(variant*19)%4
   const amount=(1-.85*walk)*ramp(t,0,.42)*(1-ramp(t,1.45+variant*.65,2.58+variant*.5))
@@ -201,13 +204,16 @@ export function human(id,variant=0){
   }
   for(let k=0;k<2;k++){
    const q=phase+Math.PI*k
-   const flex=walk*swing*(.06+.64*Math.max(0,-Math.sin(q))**2)
-   const hip=walk*swing*(-.35*Math.cos(q))-.50*flex
+   // Standing leg nearly straight, giving a little as it takes the weight; the other one
+   // bends early and swings through.
+   const up=Math.max(0,-Math.sin(q)),flex=walk*swing*(.07+.95*up**1.5*(1-.32*Math.cos(q))+.13*Math.max(0,Math.sin(q)*Math.cos(q))*2)
+   const hip=walk*swing*(-.42*Math.cos(q))-.40*flex
    bones[3+k*3].rotation.x=hip
    bones[4+k*3].rotation.x=flex
-   bones[5+k*3].rotation.x=-hip-flex+.24*walk*Math.max(0,-Math.sin(q))
+   // Toe off behind, toe up in front.
+   bones[5+k*3].rotation.x=walk*(.34*Math.max(0,-Math.cos(q))**3*Math.max(0,Math.cos(q-3.6))-.16*Math.max(0,Math.cos(q))**2)+(1-walk)*(-hip-flex)-.9*(hip+flex)*walk*(1-up)
    const arm=bones[9+k]
-   arm.rotation.x=-.041+(.22*walk*Math.cos(q)+.033*breath)*(id===5?.4:1)
+   arm.rotation.x=-.041+(walk*(.33*Math.cos(q)-.05)+.033*breath)*(id===5?.35:1)
    const sign=k?1:-1
    arm.rotation.z=sign*(.019+.015*breath)
    // Keep pocketed hands and joined clothing in place. Free forearms
