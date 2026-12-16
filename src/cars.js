@@ -4,7 +4,7 @@ import {main,opp,outward,signals,oppSignals,aspect,guide,clamp} from './road.js'
 import {branches,clear} from './branches.js'
 import {Trams,inside} from './trams.js'
 // Cars that come out of side streets or drive straight over our street at the lights.
-const CROSSING=7
+const CROSSING=7,ways=new Map([main,opp].map(p=>[p,branches.filter(b=>b.kind==='off'&&b.path===p)]))
 // The last of the opposite carriageway is the same road as the start of ours.
 // Cars coming the other way leave before the turning loop at Mustamäe, where the trolley stands
 // at the start of a run back; they also move to the kerb lane in good time.
@@ -36,16 +36,17 @@ export class Traffic{
  // Traffic keeps to the surroundings of the trolley, from well behind it to well ahead.
  spread(bus){
   const q=opp.project(...main.at(bus.s,0)).s;let a=0,b=0
-  for(const c of this.cars){c.branch=c.turn=null;if(!c.home){c.away=true;c.path=null;c.rest=this.rnd()*4;continue}c.path=c.home;const n=c.path===main?a++:b++;c.s=c.path===main?bus.s-150+n*46+(bus.s-150+n*46>bus.s-30?45:0):q-560+n*50;c.s+=this.rnd()*16;c.k=Math.min(c.k,c.path.laneCount(c.s)-1);c.away=c.s<4||c.s>endOf(c.path)-6;c.drift=0}
+  for(const c of this.cars){c.branch=c.turn=null;if(!c.home){c.away=true;c.path=null;c.rest=this.rnd()*4;continue}c.path=c.home;const n=c.path===main?a++:b++;c.s=c.path===main?bus.s-150+n*46+(bus.s-150+n*46>bus.s-30-bus.length+12?45:0):q-560+n*50;c.s+=this.rnd()*16;c.k=Math.min(c.k,c.path.laneCount(c.s)-1);c.away=c.s<4||c.s>endOf(c.path)-6;c.drift=0}
  }
  // Everything on wheels near a place, as boxes.
  boxes(x,y,reach){
-  if(this.boxed!==this.time){this.boxed=this.time;this.all=[];for(const c of this.cars)if(!c.away){const {at,h}=this.pose(c);this.all.push({of:c,at,h,half:c.length/2,wide:c.length>6?1.2:.92})}for(const t of this.trams.list)if(!t.away)for(const q of this.trams.parts(t))this.all.push({of:t,...q});const b=this.bus;if(b)this.all.push({of:b,at:b.point(6),h:b.h,half:6,wide:1.28})}
+  if(this.boxed!==this.time){this.boxed=this.time;this.all=[];for(const c of this.cars)if(!c.away){const {at,h}=this.pose(c);this.all.push({of:c,at,h,half:c.length/2,wide:c.length>6?1.2:.92})}for(const t of this.trams.list)if(!t.away)for(const q of this.trams.parts(t))this.all.push({of:t,...q});const b=this.bus;if(b)for(const q of b.boxes)this.all.push({of:b,...q,wide:1.28})}
   return this.all.filter(q=>Math.abs(q.at[0]-x)<reach&&Math.abs(q.at[1]-y)<reach)
  }
  // How far a car gets along its way before it meets anything that `counts`.
- free(c,reach,counts,off=0){
-  const [x0,y0]=c.path.at(c.s,0),near=this.boxes(x0,y0,reach+18).filter(q=>q.of!==c&&counts(q));if(!near.length)return null
+ free(c,reach,counts,off=0,list=null){
+  if(list&&!list.length)return null
+  const [x0,y0]=c.path.at(c.s,0),r=reach+18,near=(list?list.filter(q=>Math.abs(q.at[0]-x0)<r&&Math.abs(q.at[1]-y0)<r):this.boxes(x0,y0,r)).filter(q=>q.of!==c&&counts(q));if(!near.length)return null
   for(let d=.5;d<reach;d+=1.5){const [x,y]=c.path.at(c.s+d,off||c.path.drive(c.s+d,c.k+c.drift));if(near.some(q=>inside(q,x,y,.95)))return Math.max(0,d-2)}
   return null
  }
@@ -99,9 +100,9 @@ export class Traffic{
   return {at:c.path.at(c.s-c.length/2,off),h:c.path.heading(c.s-c.length/2)}
  }
  step(dt,time,bus){
-  const tail=bus.s-12
+  const tail=bus.s-bus.length;this.round=(this.round||0)+1
   this.time=time;this.bus=bus;this.seen={bus,cars:this.cars,time,boxes:(x,y,r)=>this.boxes(x,y,r)};this.boxed=null;this.trams.step(dt,this.seen)
-  const patient=this.cars.filter(o=>o.branch&&!o.away&&o.stuck>12),turned=this.cars.some(c=>c.branch&&!c.away)||this.trams.list.some(t=>!t.away&&t.claims.length)
+  const patient=this.cars.filter(o=>o.branch&&!o.away&&o.stuck>12),turned=this.cars.some(c=>c.branch&&!c.away)||this.trams.list.some(t=>!t.away&&t.claims.length),odd=turned?this.boxes(0,0,1e9).filter(q=>q.of.branch||q.of.tram):[]
   for(const c of this.cars){
    if(!c.home&&c.away){this.emerge(c,bus,dt);continue}
    if(c.branch&&!c.away){this.roam(c,dt,bus);continue}
@@ -113,15 +114,15 @@ export class Traffic{
    const see=(s,v)=>{const d=s-c.s;if(d>-1.5&&d<gap){gap=d;lead=v}}
    for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&Math.abs(o.k+o.drift-c.k)<.75&&o.s>c.s)see(o.s-o.length,o.v)
    // Some turn off: right from the kerb lane, left from the other one.
-   if(!c.turn&&c.length<6.3&&c.drift===0&&c.v>2)for(const b of branches){if(b.kind!=='off'||b.path!==c.path||b.k!==c.k||b.id===c.asked)continue;const d=b.s-c.s;if(d<32||d>62)continue;c.asked=b.id;if(this.rnd()<(b.side>0?.30:.22)){c.turn=b;break}}
+   if(!c.turn&&c.length<6.3&&c.drift===0&&c.v>2&&(this.round+c.id)%12===0)for(const b of ways.get(c.path)){if(b.k!==c.k||b.id===c.asked)continue;const d=b.s-c.s;if(d<32||d>62)continue;c.asked=b.id;if(this.rnd()<(b.side>0?.30:.22)){c.turn=b;break}}
    if(c.turn){const d=c.turn.s-c.s;if(c.k!==c.turn.k||d<-3)c.turn=null;else if(d<=0){const b=c.turn;Object.assign(c,{branch:b,path:b.way,s:-d,k:0,drift:0,turn:null,stuck:0,go:b.meets[0]?.from<4?0:-1});this.roam(c,dt,bus);continue}}
    // A turn across the other half waits in its own lane.
    if(c.turn){const m=c.turn.meets[0],d=c.turn.s-c.s;if(m&&m.from<4&&d<25&&!clear(m,(m.to-m.from+c.length)/5.2+1.2,this.seen,c,c.jam>5))see(c.turn.s+.6,0)}
    // Vehicles across the street, and a tram that is about to go over.
    c.jam=c.v<.2?Math.min(40,(c.jam||0)+dt):Math.max(0,(c.jam||0)-dt*2)
-   if(turned){const way=this.free(c,38,q=>q.of.branch&&c.jam<20||q.of.tram,0);if(way!=null)see(c.s+way+1.5,0)
+   if(turned){const way=this.free(c,38,q=>q.of.branch&&c.jam<20||q.of.tram&&(c.jam<30||q.of.v>.3),0,odd);if(way!=null)see(c.s+way+1.5,0)
     // Somebody who has waited long to turn is let through.
-    for(const o of patient)if(o.branch)for(const m of o.branch.meets.slice(o.go+1))if(m.path===c.path){const d=m.lo-2-c.s;if(d>c.v*c.v/5&&d<60)see(c.s+d+2,0)}
+    if(c.jam<24)for(const o of patient)if(o.branch)for(const m of o.branch.meets.slice(o.go+1))if(m.path===c.path){const d=m.lo-2-c.s;if(d>c.v*c.v/5&&d<60)see(c.s+d+2,0)}
     for(const t of this.trams.list)if(!t.away)for(const m of t.claims)if(m.path===c.path){const d=m.lo-2.5-c.s;if(d>-1.5&&d<60&&(d>c.v*c.v/6||t.s>m.from-2))see(c.s+Math.max(0,d)+2,0)}}
    // Where a lane ends cars let each other in, one at a time.
    const less=c.path.laneCount(c.s+14)-1;if(less>=0&&c.k>less)for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.k===less&&(o.s>c.s||o.s===c.s&&o.id<c.id)&&o.s-c.s<o.length+3)see(Math.max(c.s+.2,o.s-o.length),o.v)
@@ -171,13 +172,12 @@ export class Traffic{
  // How far a car can go before the trolley stands in its way, whatever the angle. Cars
  // going the same way use this only when the trolley is turned across the road.
  blocked(c,bus){
-  const [mx,my]=bus.point(6),[x0,y0]=c.path.at(c.s,0);if(Math.hypot(x0-mx,y0-my)>48)return null
-  if(c.path===main&&Math.abs(Math.sin(main.heading(bus.s-6)-bus.h))<.3)return null
-  const cos=Math.cos(bus.h),sin=Math.sin(bus.h)
+  const [mx,my]=bus.point(bus.length/2),[x0,y0]=c.path.at(c.s,0);if(Math.hypot(x0-mx,y0-my)>48)return null
+  const parts=bus.boxes.filter(q=>c.path!==main||Math.abs(Math.sin(main.heading(bus.s-6)-q.h))>=.3);if(!parts.length)return null
   for(let d=0;d<34;d+=1.5){
    const s=c.s+d;if(s>endOf(c.path)-2)break
-   const [x,y]=c.path.at(s,c.path.drive(s,c.k+c.drift)),dx=x-mx,dy=y-my,h=c.path.heading(s),side=.9+.35*Math.abs(Math.cos(h-bus.h))
-   if(Math.abs(dx*cos+dy*sin)<6+side&&Math.abs(dx*sin-dy*cos)<1.275+side)return Math.max(0,d-1)
+   const [x,y]=c.path.at(s,c.path.drive(s,c.k+c.drift)),h=c.path.heading(s)
+   for(const q of parts){const dx=x-q.at[0],dy=y-q.at[1],cos=Math.cos(q.h),sin=Math.sin(q.h),side=.9+.35*Math.abs(Math.cos(h-q.h));if(Math.abs(dx*cos+dy*sin)<q.half+side&&Math.abs(dx*sin-dy*cos)<1.275+side)return Math.max(0,d-1)}
   }
   return null
  }
@@ -185,16 +185,18 @@ export class Traffic{
  hit(bus){
   for(const t of this.trams.list)if(!t.away)for(const q of this.trams.parts(t)){const r=touch(q.at,q.h,q.half,q.wide,bus);if(r)return {car:t,...r}}
   for(const c of this.cars){
-   if(c.away||c.path===main&&Math.abs(c.s-bus.s+4)>14)continue
+   if(c.away||c.path===main&&(c.s-bus.s>10||bus.s-c.s>bus.length+6))continue
    const {at,h}=this.pose(c),r=touch(at,h,c.length/2-.1,c.shade===6?1.2:c.shade===7?.98:.85,bus);if(r)return {car:c,...r}
   }
  }
 }
 // Two turned boxes touch only if their shadows overlap along the sides of both.
 function touch(at,h,half,wide,bus){
-   const cos=Math.cos(bus.h),sin=Math.sin(bus.h),[mx,my]=bus.point(6),dx=at[0]-mx,dy=at[1]-my;if(Math.hypot(dx,dy)>16)return null
-   const along=dx*cos+dy*sin,side=dx*sin-dy*cos,t=Math.abs(Math.sin(h-bus.h)),u=Math.abs(Math.cos(h-bus.h))
-   const ahead=dx*Math.cos(h)+dy*Math.sin(h),aside=dx*Math.sin(h)-dy*Math.cos(h)
-   if(Math.abs(along)<6+half*u+wide*t&&Math.abs(side)<1.225+wide*u+half*t&&Math.abs(ahead)<half+6*u+1.225*t&&Math.abs(aside)<wide+6*t+1.225*u)return {along,side}
-   return null
+ for(const q of bus.boxes){
+  const cos=Math.cos(q.h),sin=Math.sin(q.h),dx=at[0]-q.at[0],dy=at[1]-q.at[1];if(Math.hypot(dx,dy)>16)continue
+  const along=dx*cos+dy*sin,side=dx*sin-dy*cos,t=Math.abs(Math.sin(h-q.h)),u=Math.abs(Math.cos(h-q.h))
+  const ahead=dx*Math.cos(h)+dy*Math.sin(h),aside=dx*Math.sin(h)-dy*Math.cos(h)
+  if(Math.abs(along)<q.half+half*u+wide*t&&Math.abs(side)<1.225+wide*u+half*t&&Math.abs(ahead)<half+q.half*u+1.225*t&&Math.abs(aside)<wide+q.half*t+1.225*u)return {along,side}
+ }
+ return null
 }

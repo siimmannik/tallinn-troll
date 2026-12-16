@@ -97,7 +97,7 @@ export function clear(m,secs,g,self=null,patient=false){
  if(m.path===main){
   // Someone who has waited long may go in front of a trolley that stands.
   const b=g.bus,d=m.lo-b.s,T=secs+1,reach=8+Math.min(13*T,b.v*T+.5*T*T)
-  if(b.s-13<m.hi&&d<reach&&!(patient&&b.v<.3&&d>1.5)&&!(d>1&&b.v<3&&held(main,b.s,m.lo,g.time)>secs+1))return false
+  if(b.s-b.length-1<m.hi&&d<reach&&!(patient&&b.v<.3&&d>1.5)&&!(d>1&&b.v<3&&held(main,b.s,m.lo,g.time)>secs+1))return false
  }
  for(const c of g.cars){
   if(c===self||c.away||c.path!==m.path)continue

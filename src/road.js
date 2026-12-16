@@ -15,6 +15,8 @@ function chosen(){
  if(!lines[k])try{k=g.localStorage?.getItem('troll-liin')}catch{}
  return lines[k]?k:'81v'
 }
+// Twelve metres, or eighteen with a joint in the middle.
+export const long=(()=>{const g=globalThis;if(g.process?.env?.MASIN)return g.process.env.MASIN==='18';try{return g.localStorage?.getItem('troll-masin')==='18'}catch{return false}})()
 export const run=chosen(),line=lines[run],back=run.slice(0,2)+(run[2]==='v'?'t':'v'),outward=run[2]==='v'
 // Which city to load: '' for 81 and 85, otherwise the line number. `home` is its first path.
 export const town=line.no==='81'||line.no==='85'?'':line.no
@@ -84,7 +86,7 @@ const kerbGap=.55,halfBus=1.275
 // At a stop itself it stays by the kerb even when the street bends.
 const straight=stops.map(p=>p.s)
 const settle=s=>{let k=1;for(const p of straight){const d=s-p;if(d>-20&&d<22)k=Math.min(k,d<-6?(-6-d)/14:d>5?(d-5)/17:0)}return k}
-export const guide=s=>main.halfAt(s)-kerbGap-halfBus-settle(s)*Math.min(main.value(main.swing,s),Math.max(0,2*main.halfAt(s)-3.3))
+export const guide=s=>main.halfAt(s)-kerbGap-halfBus-settle(s)*Math.min(main.value(main.swing,s)*(long?1.4:1),Math.max(0,2*main.halfAt(s)-3.3))
 // The wire comes in one or more stretches; `from` and `to` are those of the longest.
 const most=map.wire[run].reduce((a,b)=>b[1]-b[0]>a[1]-a[0]?b:a,[0,0])
 export const wire={runs:map.wire[run],from:most[0],to:most[1],height:5.6,gap:.6},oppWired=map.wire[back]

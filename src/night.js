@@ -6,23 +6,24 @@ import {canvas} from './mesh.js'
 export const hours=['paev','hamar','oo']
 const N=512,reach=230,sheet=canvas(N,N,()=>{}),c=sheet.image.getContext('2d')
 sheet.flipY=false;sheet.wrapS=sheet.wrapT=T.ClampToEdgeWrapping;sheet.generateMipmaps=false;sheet.minFilter=T.LinearFilter
-export const night={dark:{value:0},sheet:{value:sheet},area:{value:new T.Vector3(0,0,reach)},cabin:{value:new T.Matrix4().makeTranslation(0,1e6,0)}}
+export const night={dark:{value:0},sheet:{value:sheet},area:{value:new T.Vector3(0,0,reach)},cabin:{value:new T.Matrix4().makeTranslation(0,1e6,0)},trailer:{value:new T.Matrix4().makeTranslation(0,1e6,0)}}
 // Where street lamps hang: east, height, minus north. Filled in as the street is built.
 export const hanging=[]
 const varyings='varying vec3 vNight,vNightUp;\n'
 function light(m,s){
  if(s.night||!s.fragmentShader.includes('#include <opaque_fragment>')||!s.fragmentShader.includes('#include <lights_fragment_begin>'))return
- s.night=true;Object.assign(s.uniforms,{dark:night.dark,nightSheet:night.sheet,nightArea:night.area,cabin:night.cabin,nightGlow:{value:m.userData.glow||0}})
+ s.night=true;Object.assign(s.uniforms,{dark:night.dark,nightSheet:night.sheet,nightArea:night.area,cabin:night.cabin,trailer:night.trailer,nightGlow:{value:m.userData.glow||0}})
  s.vertexShader=varyings+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
  {mat4 full=modelMatrix;
 #ifdef USE_INSTANCING
  full=full*instanceMatrix;
 #endif
  vNight=(full*vec4(transformed,1.)).xyz;vNightUp=mat3(full)*objectNormal;}`)
- s.fragmentShader='uniform float dark,nightGlow;uniform sampler2D nightSheet;uniform vec3 nightArea;uniform mat4 cabin;\n'+varyings+s.fragmentShader.replace('#include <opaque_fragment>',`
+ s.fragmentShader='uniform float dark,nightGlow;uniform sampler2D nightSheet;uniform vec3 nightArea;uniform mat4 cabin,trailer;\n'+varyings+s.fragmentShader.replace('#include <opaque_fragment>',`
  if(dark>0.){
-  vec3 q=(cabin*vec4(vNight,1.)).xyz,fall=vec3(0.),face=normalize(vNightUp);
+  vec3 q=(cabin*vec4(vNight,1.)).xyz,fall=vec3(0.),r=(trailer*vec4(vNight,1.)).xyz,face=normalize(vNightUp);
   if(abs(q.z)<1.2&&q.y>.25&&q.y<2.74&&q.x>-8.62&&q.x<3.28)fall=q.x>-6.5?vec3(1.05,.99,.88)*(.55+.45*smoothstep(.3,2.2,q.y)):vec3(.105,.115,.135);
+  else if(abs(r.z)<1.2&&r.y>.25&&r.y<2.74&&r.x>-4.5&&r.x<3.28)fall=vec3(1.05,.99,.88)*(.55+.45*smoothstep(.3,2.2,r.y));
   else{vec2 u=(vNight.xz-nightArea.xy)/nightArea.z;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){fall=texture2D(nightSheet,u).rgb;fall*=fall*2.1*mix(.42,1.,clamp(face.y,0.,1.))*smoothstep(12.5,5.5,vNight.y);}}
   outgoingLight+=diffuseColor.rgb*(fall+nightGlow)*dark;${m.userData.windows?`
   // Somebody is at home behind about every fourth window.
@@ -47,7 +48,7 @@ const beam=()=>{
 }
 let warm,cool,red,cone
 export function shine(bus,cars,poses){
- const b=bus.body,k=N/reach;night.cabin.value.copy(b.matrixWorld).invert()
+ const b=bus.body,k=N/reach;night.cabin.value.copy(b.matrixWorld).invert();if(bus.tail)night.trailer.value.copy(bus.tail.matrixWorld).invert()
  if(!warm){warm=blob('255,224,178',1);cool=blob('236,240,255',1);red=blob('255,40,24',1);cone=beam()}
  const h=b.rotation.y-Math.PI,fx=Math.cos(h),fz=-Math.sin(h),x0=Math.round(b.position.x+fx*45-reach/2),z0=Math.round(b.position.z+fz*45-reach/2);night.area.value.set(x0,z0,reach)
  const at=(x,z)=>[(x-x0)*k,(z-z0)*k],spot=(e,x,z,r,a)=>{const [u,v]=at(x,z),q=r*k;if(u<-q||v<-q||u>N+q||v>N+q)return;c.globalAlpha=a;c.drawImage(e,u-q,v-q,q*2,q*2)}

@@ -3,7 +3,7 @@ import {materials} from './materials.js'
 import {clearing} from './trees.js'
 import {street,surroundings,headroom} from './street.js'
 import {buildings,stretch,clearView} from './city.js'
-import {vehicle} from './vehicle.js'
+import {vehicle,doorway,doors} from './vehicle.js'
 import {loadActors,vehicle as car,human} from './actors.js'
 import {dressCar,cityBus,ownCar} from './fleet.js'
 import {tramcars} from './rails.js'
@@ -14,7 +14,7 @@ import {model as modelFile} from './assets.js'
 import {footway} from './footway.js'
 import {pick as topic} from './talk.js'
 import {Shift,autopilot,parts,waiting,wireLeft} from './shift.js'
-import {main,stops,wire,wireAt,endsEarly,clamp,guide,paved,setCity,map,lines as runs,numbers,town,run,line,outward} from './road.js'
+import {main,stops,wire,wireAt,endsEarly,clamp,guide,paved,setCity,map,lines as runs,numbers,town,run,line,outward,long} from './road.js'
 import {heard as recording} from './calls.js'
 import {record,history,best} from './log.js'
 import {Sound} from './sound.js'
@@ -160,6 +160,8 @@ pick(sort)
 function pickHour(k){when=k;try{localStorage.setItem('troll-aeg',k)}catch{}for(const b of document.querySelectorAll('[data-hour]'))b.setAttribute('aria-pressed',b.dataset.hour===k)}
 for(const b of document.querySelectorAll('[data-hour]'))b.onclick=()=>pickHour(b.dataset.hour)
 pickHour(when)
+// Another vehicle means another model: the page loads again.
+for(const b of document.querySelectorAll('[data-size]')){const on=(b.dataset.size==='18')===long;b.setAttribute('aria-pressed',on);b.onclick=()=>{if(on)return;try{localStorage.setItem('troll-masin',b.dataset.size)}catch{return}location.reload()}}
 $('start').onclick=()=>begin(false)
 $('demo').onclick=()=>begin(true)
 // ---- Which line to drive. The street is built for one run, so another one loads the page anew.
@@ -381,7 +383,7 @@ function handle(){
   if(e.type==='depart'){chat.pa={kind:'next',i:e.to,at:game.time+1.6};continue}
   sound.play(e.type);if(reply[e.type]&&(e.type!=='pothole'||Math.random()<.6))passenger(reply[e.type]);if(e.type==='jolt'){passenger(e.kind);message('jolt-'+e.kind,'bad',2.2);continue}
   message(e.type==='ready'&&game.i===game.last?'empty':e.type,bad.has(e.type)?'bad':good.has(e.type)?'good':'')
-  if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points')+' · '+clock(game.time)+' · '+game.carried+' '+t('carried'),t('again'),()=>begin(false),game.marks);$('back').hidden=part!=='koik';if(!watched)$('record').textContent=record({run,part,sky:sort,when,score:Math.round(game.score),time:Math.round(game.time),carried:game.carried,at:Date.now()})?t('newBest'):''}
+  if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points')+' · '+clock(game.time)+' · '+game.carried+' '+t('carried'),t('again'),()=>begin(false),game.marks);$('back').hidden=part!=='koik';if(!watched)$('record').textContent=record({run,part,sky:sort,when,long,score:Math.round(game.score),time:Math.round(game.time),carried:game.carried,at:Date.now()})?t('newBest'):''}
   if(e.type==='crash')setTimeout(()=>{if(state==='run'&&game.phase==='crash')panel(t('crashed'),t('crashText'),t('replace'),()=>{game.recover();$('end').hidden=true;$('again').blur();around()})},1500)
  }
  if(state==='run'&&!tipped&&wire.from<100&&game.time>9&&game.bus.underWire&&game.bus.poles==='down'){tipped=true;message('tip3','',6)}
@@ -421,7 +423,7 @@ let drenched
 function dress(p,wet){
  p.traverse(o=>{if(!o.isSkinnedMesh)return;o.userData.dry??=o.material;if(wet&&!drenched){drenched=o.userData.dry.clone();drenched.color.setRGB(.30,.32,.36);drenched.roughness=.32}o.material=wet?drenched:o.userData.dry})
 }
-const lurch=new T.Vector2(),doorway=[1.5,5.4,10.3]
+const lurch=new T.Vector2()
 // Most runners come from ahead, where the driver can see them.
 // Those who get off step down to the kerb, then go their way along the pavement.
 function leave({out}){walkers.forEach((p,j)=>{p.userData.way=j<out?{j,at:game.flow.outAt(j),flow:game.flow,from:null}:null})}
@@ -429,7 +431,7 @@ function strollers(){
  const b=game.bus
  for(const p of walkers){
   const w=p.userData.way;p.visible=false;if(!w)continue
-  if(!w.from){if(w.flow.t<w.at)continue;w.from=game.time;w.s=b.s-doorway[w.j%3];w.a=bus.world(doorway[w.j%3],.5,.36).clone()}
+  if(!w.from){if(w.flow.t<w.at)continue;w.from=game.time;w.s=b.s-doorway[w.j%doors];w.a=bus.world(doorway[w.j%doors],.5,.36).clone()}
   const q=game.time-w.from,dir=w.j%2?-1:1,far=Math.max(0,q-1.1)*1.25;if(q>24||Math.abs(w.s-b.s)>160){p.userData.way=null;continue}
   const s=w.s+dir*far,o=main.halfAt(s)+1.25+(w.j%4)*.12,[x,y]=main.at(s,o);v.set(x,.14,-y);const g=clamp(q/1.1,0,1)
   if(paved(x,y)){p.userData.way=null;continue}
@@ -438,10 +440,10 @@ function strollers(){
  }
  const r=game.runner;runner.visible=false
  if(!r||!game.flow&&r.state!=='left'||r.state==='in')return
- if(game.flow&&r.state==='coming'){r.rest=r.at-game.flow.t;r.ahead??=game.i%3!==0;r.s=b.s-doorway[r.ahead?0:2]+(r.ahead?1:-1)*Math.max(0,r.rest-.7)*3.3}
+ if(game.flow&&r.state==='coming'){r.rest=r.at-game.flow.t;r.ahead??=game.i%3!==0;r.s=b.s-doorway[r.ahead?0:doors-1]+(r.ahead?1:-1)*Math.max(0,r.rest-.7)*3.3}
  if(!(r.rest<10)||Math.abs(r.s-b.s)>140)return
  const [x,y]=main.at(r.s,main.halfAt(r.s)+1.35),h=main.heading(r.s),go=r.state==='coming';runner.position.set(x,.14,-y)
- const way=r.ahead?-1:1;let face=Math.atan2(way*Math.cos(h),-way*Math.sin(h));if(go&&r.rest<.7){bus.world(doorway[r.ahead?0:2],.5,.36,v);face=Math.atan2(v.x-x,v.z+y);runner.position.lerp(v,1-r.rest/.7)}
+ const way=r.ahead?-1:1;let face=Math.atan2(way*Math.cos(h),-way*Math.sin(h));if(go&&r.rest<.7){bus.world(doorway[r.ahead?0:doors-1],.5,.36,v);face=Math.atan2(v.x-x,v.z+y);runner.position.lerp(v,1-r.rest/.7)}
  if(!go)r.sulk??=game.time
  runner.rotation.y=face;runner.visible=!!game.flow||!within(b,x,y);runner.userData.pose(game.time,go?-r.rest*11:0,go?1.35:0,cam.position.distanceTo(runner.position),0,go?-1:game.time-r.sulk)
 }
@@ -471,11 +473,11 @@ function view(dt,chosen){
  if(mode===0){
   bus.world(1.74+lurch.x*.022,-.62-lurch.y*.018,1.86,cam.position);bus.world(-6,-.54,-.04,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan-b.steer*.3);fov=portrait?84:66
  }else if(mode===1){
-  bus.world(21,-3.4,5.4,goal);if(eye.distanceTo(goal)>30)eye.copy(goal);eye.lerp(goal,1-Math.exp(-dt*5))
-  bus.world(3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));cam.lookAt(v);fov=portrait?74:52
+  if(long)bus.world(28.5,-4.2,6.3,goal);else bus.world(21,-3.4,5.4,goal);if(eye.distanceTo(goal)>30)eye.copy(goal);eye.lerp(goal,1-Math.exp(-dt*5))
+  bus.world(long?8:3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));cam.lookAt(v);fov=portrait?74:52
  }else if(mode===2){
   bus.world(-9,5.2,2.1,w);bus.world(4.5,.2,1.7,v);cam.position.copy(w.sub(v).applyAxisAngle(up,pan).add(v));bus.world(-1.2,1.5,2,w);clearView(w,cam.position);cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));cam.lookAt(v);fov=portrait?78:50
- }else{bus.world(9.2+lurch.x*.05,.1-lurch.y*.04,1.95,cam.position);bus.world(0,.15,1.55,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan);fov=portrait?86:68}
+ }else{bus.world((long?15.85:9.2)+lurch.x*.05,.1-lurch.y*.04,1.95,cam.position);bus.world(0,.15,1.55,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan);fov=portrait?86:68}
  clearing.value=mode===1||mode===2?1:0
  if(game.crash){const k=Math.max(0,1-(game.time-game.crash.time)*1.6);cam.rotateZ(Math.sin(game.time*38)*.03*k)}
  if(!drag)pan*=Math.exp(-dt*(b.v>1?1.6:.25))

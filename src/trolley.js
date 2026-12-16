@@ -1,12 +1,15 @@
 // The trolleybus itself: a single-track model driven from the rear axle, with the
 // current collectors, the battery and the driver's steering aid.
-import {main,guide,wireAt,wireOffset,shared,clamp} from './road.js'
+import {main,guide,wireAt,wireOffset,shared,clamp,long} from './road.js'
 export const size={length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3}
+// The articulated trolley: where the front part ends, the joint is and the trailer begins,
+// all measured back from the nose. The trailer is the rear of the same body, `shift` further back.
+export const hitch={cut:9.65,at:10.25,from:10.85,shift:6.65,base:5.10}
+export const LENGTH=long?size.length+hitch.shift:size.length
 // Whether a point of the street is inside the trolley. People there are not drawn, so that
 // nobody walks through the saloon when it is driven over the pavement or a crossing.
 export function within(b,x,y,room=.3){
- const c=Math.cos(b.h),s=Math.sin(b.h),dx=x-b.x,dy=y-b.y,ahead=dx*c+dy*s,side=dx*s-dy*c
- return ahead>-size.rear-room&&ahead<size.base+size.front+room&&Math.abs(side)<size.width/2+room
+ return b.boxes.some(q=>{const c=Math.cos(q.h),s=Math.sin(q.h),dx=x-q.at[0],dy=y-q.at[1];return Math.abs(dx*c+dy*s)<q.half+room&&Math.abs(dx*s-dy*c)<size.width/2+room})
 }
 const lock=.82,reach=4.4
 export const poleTime=5.5
@@ -20,16 +23,25 @@ export class Trolley{
  }
  place(s){
   const h=main.heading(s-size.front-size.base),[x,y]=main.at(s-size.front-size.base,guide(s))
+  this.length=LENGTH;this.h2=long?main.heading(Math.max(3,s-hitch.at-hitch.base)):h
   Object.assign(this,{x,y,h,v:0,way:1,a:0,steer:0,lateral:0,aim:0,curb:false,s,off:guide(s),odo:this.odo||0})
   this.locate()
  }
  // A point of the body, measured back from the front bumper and right of the middle.
  point(back,right=0){
+  if(long&&back>hitch.at){const [x,y]=this.point(hitch.at),d=hitch.at-back;return [x+Math.cos(this.h2)*d+Math.sin(this.h2)*right,y+Math.sin(this.h2)*d-Math.cos(this.h2)*right]}
   const d=size.base+size.front-back
   return [this.x+Math.cos(this.h)*d+Math.sin(this.h)*right,this.y+Math.sin(this.h)*d-Math.cos(this.h)*right]
  }
+ // What the body covers, as boxes along each part.
+ get boxes(){
+  if(!long)return [{at:this.point(size.length/2),h:this.h,half:size.length/2}]
+  return [{at:this.point(hitch.at/2),h:this.h,half:hitch.at/2},{at:this.point((hitch.at+LENGTH)/2),h:this.h2,half:(LENGTH-hitch.at)/2}]
+ }
+ // How far the joint is bent, left positive.
+ get bend(){return wrap(this.h-this.h2)}
  locate(){
-  const f=main.project(...this.point(0),this.s),r=main.project(...this.point(size.length),this.s-size.length)
+  const f=main.project(...this.point(0),this.s),r=main.project(...this.point(LENGTH),this.s-LENGTH)
   this.s=f.s;this.off=f.off;this.tail=r
   this.gap=main.halfAt(f.s)-f.off-size.width/2
   this.tailGap=main.halfAt(r.s)-r.off-size.width/2
@@ -82,7 +94,7 @@ export class Trolley{
   if(this.way<0&&this.s<30)this.v=0
   const moved=this.v*dt*this.way;this.odo+=moved
   // Percent of the battery. A full one lasts some 25 km, as on the real vehicle.
-  const used=(pull*15e3*this.v/.86*dt/3.6e6+(3.2+this.heat)*dt/3600)-(Math.min(1.1,stop)*15e3*this.v*.55*dt/3.6e6)
+  const used=(pull*(long?21e3:15e3)*this.v/.86*dt/3.6e6+(3.2+this.heat)*dt/3600)-(Math.min(1.1,stop)*15e3*this.v*.55*dt/3.6e6)
   if(this.live)this.charge=Math.min(100,this.charge+dt*.11)
   else this.charge=clamp(this.charge-used*2.1,0,100)
   // Steering.
@@ -91,9 +103,19 @@ export class Trolley{
   if(this.way<0){
    // Going backwards the rear axle leads. The aid keeps it at the same distance from
    // the lane; turning the wheel right takes the tail to the right.
+   if(long){
+    // The trailer leads now. It is pushed at an angle that takes its axle back to the lane.
+    const at=this.point(hitch.at+hitch.base),r=main.project(...at,this.s-hitch.at-hitch.base),lean=wrap(this.h2-main.heading(r.s)),here=guide(r.s),free=!this.assist||Math.abs(input.turn)>.02
+    if(free)this.aim=r.off-here
+    const to=clamp(free?-input.turn*.30:lean*1.1+.14*(r.off-here-this.aim),-.42,.42),bend=this.bend,k=1+(hitch.at-size.front-size.base)*Math.cos(bend)/hitch.base
+    // Turn rate of the front part, per metre backed, that brings the joint to that angle.
+    const rate=(-.55*(bend-to)-Math.sin(bend)/hitch.base)/k
+    want=Math.atan(rate*size.base)
+   }else{
    const r=this.axle(),lean=wrap(this.h-main.heading(r.s)),here=guide(r.s)
    if(!this.assist||Math.abs(input.turn)>.02){want=input.turn*Math.min(limit,this.assist?.5:lock);this.aim=r.off-here}
    else want=Math.atan(-size.base*.35*(lean+.15*(r.off-here-this.aim)))
+   }
   }else if(this.assist){
    // `aim` is the sideways distance from the lane the trolley should be in, so
    // the aid follows the lane by itself where the street widens or narrows.
@@ -123,12 +145,17 @@ export class Trolley{
   if(this.v>2)this.h=wrap(this.h+Math.sin(this.odo*.35)*this.slipping*.045*dt*Math.min(1,this.v/6))
   this.calm-=dt;if(loss>.35&&this.calm<0&&(this.v>1||this.spin)){this.calm=4;events.push('skid')}
   this.lateral=-turn*this.v
+  if(long){
+   // The trailer follows the joint, which sits behind the rear axle of the front part.
+   const bend=this.bend,out=hitch.at-size.front-size.base;this.h2=wrap(this.h2+(moved*Math.sin(bend)-out*turn*dt*Math.cos(bend))/hitch.base)
+   const most=.95,over=wrap(this.h+turn*dt-this.h2);if(Math.abs(over)>most)this.h2=wrap(this.h+turn*dt-Math.sign(over)*most)
+  }
   this.x+=Math.cos(this.h)*moved;this.y+=Math.sin(this.h)*moved;this.h=wrap(this.h+turn*dt)
   this.locate()
   // Over the kerb, outside junctions where there is none.
   const open=main.cross[clamp(Math.round(this.s-3),0,main.length)]
   const over=!open&&(this.gap<-.06||this.off-size.width/2<-main.halfAt(this.s)-(shared(this.s)?1.6:.06))
-  const back=this.way<0&&!main.cross[clamp(Math.round(this.s-size.length+2),0,main.length)]&&this.tailGap<-.06
+  const back=this.way<0&&!main.cross[clamp(Math.round(this.s-LENGTH+2),0,main.length)]&&this.tailGap<-.06
   if((over||back)&&!this.curb&&this.v>.5){events.push('curb');this.v*=.82}
   this.curb=over||back
   // Current collectors.

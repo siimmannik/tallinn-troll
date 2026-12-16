@@ -128,7 +128,7 @@ check('the trolley backs up slowly and stays on its lane',()=>{
 })
 check('cars on either side stop for a trolley standing across the street',()=>{
  for(const [path,at] of [[opp,0],[main,-60]]){
-  const g=new Shift({seed:5}),b=g.bus;b.place(O+1000);b.h+=1.15;const [x,y]=main.at(O+1000,-main.halfAt(O+1000)-3);b.x=x-Math.cos(b.h)*4;b.y=y-Math.sin(b.h)*4;b.locate()
+  const g=new Shift({seed:5}),b=g.bus;b.place(O+1000);b.h+=1.15;b.h2=b.h;const [x,y]=main.at(O+1000,-main.halfAt(O+1000)-3);b.x=x-Math.cos(b.h)*4;b.y=y-Math.sin(b.h)*4;b.locate()
   const c=g.traffic.cars.find(c=>c.path===path);g.traffic.cars=[c];g.traffic.recycle=()=>{};c.away=false;c.v=12;c.k=0;c.s=path===opp?opp.project(x,y).s-70:main.project(b.x,b.y).s-60
   for(let i=0;i<60*14;i++){g.traffic.step(dt,0,b);assert(!g.traffic.hit(b),'drove through, '+(path===opp?'opposite':'same')+' side')}
   assert(c.v<.3,'still moving '+c.v)
@@ -160,7 +160,7 @@ check('an announcement helps when it fits, and only then',()=>{
 })
 check('people inside the body are known, those beside it are not',()=>{
  const b=new Trolley(3800),at=(ahead,side)=>[b.x+Math.cos(b.h)*ahead+Math.sin(b.h)*side,b.y+Math.sin(b.h)*ahead-Math.cos(b.h)*side]
- for(const [a,s] of [[0,0],[8,1],[-3,-1],[4,1.2]])assert(within(b,...at(a,s)));for(const [a,s] of [[9.5,0],[-4,0],[3,1.9],[3,-1.9]])assert(!within(b,...at(a,s)))
+ for(const [a,s] of [[0,0],[8,1],[-3,-1],[4,1.2]])assert(within(b,...at(a,s)));for(const [a,s] of [[9.5,0],[-4-(b.length-12),0],[3,1.9],[3,-1.9]])assert(!within(b,...at(a,s)))
 })
 check('only a stamp on the pedals knocks people over',()=>{
  const ride=(v,input)=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(3800);g.bus.v=v;g.load=Array(20).fill(18);for(let i=0;i<150;i++)g.step(dt,{...idle,...input});return g.fall?.ahead}
