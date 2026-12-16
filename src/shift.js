@@ -1,6 +1,6 @@
 // One run of the line, independent of the screen: stops, doors, signals,
 // rules and the final mark.
-import {main,stops,signals,outward,aspect,wire,clamp,guide} from './road.js'
+import {main,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide} from './road.js'
 import {conditions} from './conditions.js'
 import {blows,unevenness,splash} from './surface.js'
 import {Trolley} from './trolley.js'
@@ -11,7 +11,7 @@ export const roughness=unevenness
 const L=stops.findIndex(s=>s.name==='Lille'),W=stops.findIndex(s=>s.name==='Löwenruh'),end=stops.length-1
 export const parts=L<0||W<0?{koik:[0,end],algus:[0,end>>1],lopp:[end>>1,end]}:outward?{koik:[0,end],kesklinn:[0,L],kristiine:[L,W],mustamae:[W,end]}:{koik:[0,end],mustamae:[0,W],kristiine:[W,L],kesklinn:[L,end]}
 // Metres of wire left ahead of the collectors.
-export const wireLeft=b=>wire.to-b.poleAt
+export const wireLeft=b=>(wireAt(b.poleAt)?.[1]??b.poleAt)-b.poleAt
 // Anywhere along the waiting area will do: metres short of the marker and past it.
 export const zone={before:15,after:10},reachable=3.8 // metres from the kerb that people will still step across
 export const waiting=i=>5+i%3
@@ -194,7 +194,7 @@ export function autopilot(g){
  const pending=g.stop&&g.atStop
  if(pending&&Math.abs(g.left)<1.5){
   // The poles come down at the last stop before the wire ends.
-  const next=stops[g.i+1],gone=wire.to<main.length-60&&(!next||next.s>wire.to-30)
+  const next=stops[g.i+1],over=wireAt(b.poleAt),gone=over&&endsEarly(over)&&(!next||next.s>over[1]-30)
   if(b.v<.05&&b.underWire&&(b.poles==='down'&&!gone||b.poles==='up'&&gone)){g.togglePoles();return {...out,brake:1}}
   if(b.poles==='raising'||b.poles==='lowering')return {...out,brake:1}
   g.toggleDoors();return {...out,brake:1}

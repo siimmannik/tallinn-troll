@@ -30,9 +30,11 @@
  <div class="skies" role="group"><span data-t="weather"></span><button data-sky="kuiv" data-t="kuiv"></button><button data-sky="vihm" data-t="vihm"></button><button data-sky="lumi" data-t="lumi"></button><button data-sky="lorts" data-t="lorts"></button></div>
  <label class="switch"><input type="checkbox" id="assist" checked><span><b data-t="assist"></b><small data-t="assistHint"></small></span></label>
  <p class="keys" data-t="keys"></p>
- <div class="foot"><span data-t="trial"></span><a href="credits.txt" target="_blank" data-t="credits"></a><button id="lang"></button></div>
+ <p id="best"></p>
+ <div class="foot"><span data-t="trial"></span><a href="credits.txt" target="_blank" data-t="credits"></a><button id="openDiary" data-t="diary"></button><button id="lang"></button></div>
 </section>
-<section id="end" class="panel" hidden><h1 id="endTitle"></h1><p id="endText"></p><ol id="marks"></ol><div class="row"><button id="again" class="go"></button><button id="quit" data-t="quit" hidden></button></div></section>
+<section id="end" class="panel" hidden><h1 id="endTitle"></h1><p id="endText"></p><p id="record"></p><ol id="marks"></ol><div class="row"><button id="again" class="go"></button><button id="back" data-t="back" hidden></button><button id="quit" data-t="quit" hidden></button></div></section>
+<section id="diary" class="panel" hidden><h1 data-t="diary"></h1><ol></ol><button class="go" data-t="close"></button></section>
 <canvas id="plan" aria-hidden="true"></canvas>
 <script src="game.js"></script>
 </body></html>

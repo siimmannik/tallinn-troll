@@ -55,6 +55,7 @@ check('poles: only standing, under the wire, and off when too far away',()=>{
  let off=false;for(let i=0;i<60*14&&!off;i++)off=b.step(dt,{gas:.5,brake:0,turn:-1}).includes('dewired')
  const reach=Math.abs(b.reach);console.log('    reach '+reach.toFixed(1)+' m',off?'dewired':'kept')
 })
+check('every stretch of wire lies on the line',()=>{for(const k in lines)for(const [a,b] of map.wire[k]){assert(a>=0&&b<=map.paths[k].x.length&&b-a>180,k+' '+a+' '+b)}})
 check('battery runs down without the wire',()=>{const b=new Trolley(O+60),c=b.charge;while(b.s<O+800)b.step(dt,{...idle,gas:b.v<12?.8:0});assert(b.charge<c&&b.charge>c-12,'used '+(c-b.charge))})
 for(const seed of [7,21,99])check('the whole section, traffic '+seed,()=>{
  const g=new Shift({seed});const seen=[]

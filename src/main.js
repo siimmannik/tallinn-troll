@@ -12,8 +12,9 @@ import {model as modelFile} from './assets.js'
 import {footway} from './footway.js'
 import {pick as topic} from './talk.js'
 import {Shift,autopilot,parts,waiting,wireLeft} from './shift.js'
-import {main,stops,wire,clamp,guide,paved,setCity,map,lines as runs,numbers,town,run,line,outward} from './road.js'
+import {main,stops,wire,wireAt,endsEarly,clamp,guide,paved,setCity,map,lines as runs,numbers,town,run,line,outward} from './road.js'
 import {heard as recording} from './calls.js'
+import {record,history,best} from './log.js'
 import {Sound} from './sound.js'
 import {weatherSystem,air} from './weather.js'
 import {kinds} from './conditions.js'
@@ -54,7 +55,7 @@ let sort='kuiv';try{sort=localStorage.getItem('troll-ilm')||sort}catch{}
 if(!kinds.includes(sort))sort='kuiv'
 let part='koik';try{part=localStorage.getItem('troll-osa')||part}catch{}
 if(!parts[part])part='koik'
-let strolling,weather,game=new Shift({weather:sort,part}),mode=2,state='menu',auto=false,lights,bus,sky,pan=0,last=performance.now(),tipped=false,messageUntil=0,frame=0
+let watched=false,strolling,weather,game=new Shift({weather:sort,part}),mode=2,state='menu',auto=false,lights,bus,sky,pan=0,last=performance.now(),tipped=false,messageUntil=0,frame=0
 const cars=[],crowd=[],walkers=[],keys=new Set(),held=new Set(),input={gas:0,brake:0,turn:0,emergency:false}
 
 const passing='varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
@@ -95,6 +96,8 @@ async function load(){
  strolling=footway(scene)
  weather=weatherSystem(scene,renderer,bus,sky,sun,hemi,game.traffic.cars.length)
  await around();$('start').disabled=$('demo').disabled=false
+ // Straight on from the other terminus.
+ try{const on=JSON.parse(sessionStorage.getItem('troll-edasi'));sessionStorage.removeItem('troll-edasi');if(on?.run===run){await begin(false);game.bus.charge=Math.max(20,+on.charge||20)}}catch{}
  requestAnimationFrame(loop)
  if(location.hostname==='localhost')window.__game={
   get g(){return game},get bus(){return bus},scene,cam,renderer,input,air,sound,
@@ -108,7 +111,7 @@ async function begin(demo){
  sound.start();game=new Shift({assist:demo||$('assist').checked,seed:Date.now()%9973,weather:sort,part})
  $('start').disabled=$('demo').disabled=true;$('start').textContent=t('loading');await around();$('start').disabled=$('demo').disabled=false;$('start').textContent=t('start')
 ;game.wiper=demo&&sort!=='kuiv'?2:0
- auto=demo;state='run';mode=demo?1:0;tipped=false;keys.clear();held.clear();input.gas=input.brake=input.turn=0
+ auto=watched=demo;state='run';mode=demo?1:0;tipped=false;keys.clear();held.clear();input.gas=input.brake=input.turn=0
  for(const p of walkers)p.userData.way=null
  Object.assign(chat,{used:new Set(),next:16,lines:[],busy:0,pa:null,called:-1})
  for(const p of crowd){p.userData.gone=0;p.userData.soak=0;dress(p,false)}
@@ -136,8 +139,10 @@ $('demo').onclick=()=>begin(true)
 // ---- Which line to drive. The street is built for one run, so another one loads the page anew.
 const first=k=>map.stops[k][0][0]
 $('route').textContent=first(run)+' → '+line.to;document.querySelector('#next .line').textContent=line.no
-function take(k){
- if(k===run||state!=='menu'||$('start').disabled&&lights)return
+// `go` starts driving as soon as the other street is there; the battery comes along.
+function take(k,go=false){
+ if(k===run||state!=='menu'&&!go||$('start').disabled&&lights&&!go)return
+ if(go)try{sessionStorage.setItem('troll-edasi',JSON.stringify({run:k,charge:game.bus.charge}))}catch{}
  try{localStorage.setItem('troll-liin',k);localStorage.setItem('troll-osa','koik')}catch{}
  $('start').textContent=t('changing');$('start').disabled=$('demo').disabled=true
  try{location.hash=k}catch{}
@@ -147,6 +152,16 @@ for(const no of numbers){
  const b=document.createElement('button'),way=run[2];b.innerHTML='<b></b><span></span>';b.firstChild.textContent=no;b.lastChild.textContent=runs[no+'t'].to+' – '+runs[no+'v'].to
  b.setAttribute('aria-pressed',no===line.no);b.onclick=()=>take(no+way);$('lines').append(b)
 }
+function showBest(){const b=best(run);$('best').replaceChildren(...(b?[t('bestHere')+': ',Object.assign(document.createElement('b'),{textContent:Math.round(b.score)+' '+t('points')+' · '+clock(b.time)})]:[]))}
+const clock=s=>Math.floor(s/60)+':'+String(Math.round(s)%60).padStart(2,'0')
+// The log: what was driven, when and how well.
+function diary(){
+ const rides=history().rides,ol=$('diary').querySelector('ol')
+ ol.replaceChildren(...(rides.length?rides.map(r=>{const li=document.createElement('li'),no=document.createElement('b'),a=document.createElement('div'),s=document.createElement('small'),p=document.createElement('strong');no.textContent=r.run.slice(0,2);a.textContent=first(r.run)+' → '+runs[r.run].to;s.textContent=new Date(r.at).toLocaleDateString(language()==='et'?'et-EE':'en-GB',{day:'numeric',month:'short'})+' · '+t(r.sky)+' · '+t(r.part)+' · '+clock(r.time)+' · '+r.carried+' '+t('people');a.append(s);p.textContent=Math.round(r.score);li.append(no,a,p);return li}):[Object.assign(document.createElement('li'),{textContent:t('noRides')})]))
+ $('title').hidden=true;$('diary').hidden=false
+}
+$('openDiary').onclick=diary;$('diary').querySelector('button').onclick=()=>{$('diary').hidden=true;$('title').hidden=false}
+showBest()
 $('turn').onclick=()=>take(line.no+(outward?'t':'v'))
 // The map beside the menu: both lines, the chosen run with its stops.
 const tone={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c'},shape=k=>{const p=map.paths[k],o=[];for(let i=0;i<p.x.length;i+=12)o.push([p.x[i],p.y[i]]);return o}
@@ -186,7 +201,7 @@ function stopList(){
 // What to do next, in a few words; quiet while everything is in hand.
 let idle=0
 function advice(dt){
- const b=game.bus,left=wireLeft(b),ends=wire.to<main.length-60;idle=b.v<.1&&game.doors==='closed'?idle+dt:0
+ const b=game.bus,left=wireLeft(b),over=wireAt(b.poleAt),ends=!!over&&endsEarly(over);idle=b.v<.1&&game.doors==='closed'?idle+dt:0
  if(auto||game.phase!=='drive'||state!=='run')return null
  if(game.doors==='open')return game.board>0?(game.board>2.5?'wait':null):game.runner?.state==='coming'?null:'close'
  if(game.doors!=='closed'||b.poles==='raising'||b.poles==='lowering')return null
@@ -206,9 +221,10 @@ function hint(dt){
 function home(){
  state='menu';mode=2;auto=false;keys.clear();held.clear();$('end').hidden=$('list').hidden=true;talk(false);$('hint').className='';advised=null
  $('message').className=$('caption').className='';sound.line?.stop();sound.line=null;document.body.classList.add('menu')
- game=new Shift({weather:sort,part});for(const p of walkers)p.userData.way=null;for(const p of crowd){p.userData.gone=0;p.userData.soak=0;dress(p,false)}around();plan()
+ game=new Shift({weather:sort,part});for(const p of walkers)p.userData.way=null;for(const p of crowd){p.userData.gone=0;p.userData.soak=0;dress(p,false)}around();plan();showBest()
 }
 $('quit').onclick=()=>home()
+$('back').onclick=()=>{$('back').disabled=true;$('back').textContent=t('changing');take(line.no+(outward?'t':'v'),true)}
 const tool={pause:()=>pause(),leave:()=>pause(true),mute(){act.mute()},list(){$('list').hidden=!$('list').hidden;stopList()}}
 for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{if(state==='run')tool[b.dataset.tool]();b.blur()}
 function message(k,kind='',seconds=3.4){
@@ -266,7 +282,7 @@ function panel(title,text,button,action,marks=[]){
   b.textContent=Math.round(Math.max(0,m.gap)*100)+' cm · '+(m.late>30?Math.round(m.late)+' s '+t('late'):t('ontime'))+(m.points?' · −'+m.points:'')
   li.append(a,b);return li
  }))
- $('quit').hidden=false;$('end').hidden=false
+ $('back').hidden=true;$('record').textContent='';$('quit').hidden=false;$('end').hidden=false
 }
 function pause(leaving=false){
  if(state!=='run'||game.phase==='crash'&&leaving!==true)return
@@ -339,11 +355,11 @@ function handle(){
   if(e.type==='depart'){chat.pa={kind:'next',i:e.to,at:game.time+1.6};continue}
   sound.play(e.type);if(reply[e.type]&&(e.type!=='pothole'||Math.random()<.6))passenger(reply[e.type]);if(e.type==='jolt'){passenger(e.kind);message('jolt-'+e.kind,'bad',2.2);continue}
   message(e.type==='ready'&&game.i===game.last?'empty':e.type,bad.has(e.type)?'bad':good.has(e.type)?'good':'')
-  if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points')+' · '+game.carried+' '+t('carried'),t('again'),()=>begin(false),game.marks)}
+  if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points')+' · '+clock(game.time)+' · '+game.carried+' '+t('carried'),t('again'),()=>begin(false),game.marks);$('back').hidden=part!=='koik';if(!watched)$('record').textContent=record({run,part,sky:sort,score:Math.round(game.score),time:Math.round(game.time),carried:game.carried,at:Date.now()})?t('newBest'):''}
   if(e.type==='crash')setTimeout(()=>{if(state==='run'&&game.phase==='crash')panel(t('crashed'),t('crashText'),t('replace'),()=>{game.recover();$('end').hidden=true;$('again').blur();around()})},1500)
  }
  if(state==='run'&&!tipped&&wire.from<100&&game.time>9&&game.bus.underWire&&game.bus.poles==='down'){tipped=true;message('tip3','',6)}
- if(state==='run'&&!tipped&&wire.from>=100&&game.bus.s>wire.from-180&&game.bus.s<wire.from+400&&game.bus.poles==='down'){tipped=true;message('tip2','',7)}
+ if(state==='run'&&!tipped&&wire.from>=100&&wire.runs.some(([a])=>game.bus.s>a-180&&game.bus.s<a+300)&&game.bus.poles==='down'){tipped=true;message('tip2','',7)}
 }
 const call=Object.fromEntries(['doors','poles','wiper','gear'].map(n=>[n,document.querySelector('[data-do='+n+']')]))
 const ear=()=>{const i=listen(game);if(i!=null){captionUntil=0;speak('reply',voices.reply.find(v=>v[0]===i),3)}}

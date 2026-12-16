@@ -160,7 +160,7 @@ export const oppWire=s=>opp.halfAt(s)-.55-1.275-.5
 function overhead(scene){
  const b=new Batch(),r=.011
  const run=(path,from,to,off)=>{for(let s=from;s<to;s+=6)for(const d of [-wire.gap/2,wire.gap/2]){const e=Math.min(to,s+6),[x,y]=path.at(s,off(s)+d),[u,v]=path.at(e,off(e)+d);b.beam([x,wire.height,y],[u,wire.height,v],r,'wire',0xffffff,3)}}
- run(main,wire.from,wire.to,wireOffset);run(opp,Math.max(4,oppWired[0]),oppWired[1],oppWire)
+ for(const [a,z] of wire.runs)run(main,a,z,wireOffset);for(const [a,z] of oppWired)run(opp,Math.max(4,a),z,oppWire)
  const mast=(path,s,arm)=>{
   const at=frame(path,s,path.halfAt(s)+.75),[x,y]=at(0,0),[u,v]=at(0,-arm)
   b.post(x,y,[[0,.152],[8.4,.095]],'plain',0xb4b5b1);b.post(x,y,[[8.4,.095],[8.43,.07],[8.45,.0]],'plain',0x7d8182);b.post(x,y,[[0,.235],[.10,.232],[.16,.19],[.17,.165]],'plain',0x9b9b96);b.post(x,y,[[1.5,.153],[1.5,.158],[1.56,.158],[1.56,.152]],'plain',0x84898b);b.box(at,-.163,-.135,.55,.95,-.055,.055,'plain',0x9da09d)
@@ -170,10 +170,10 @@ function overhead(scene){
   for(const d of [-.3,.3]){const [p,q]=at(0,-arm+.25+d);b.beam([p,5.95,q],[p,wire.height,q],.012,'wire',0xffffff,3)}
  }
  const clear=(path,s)=>!path.cross[Math.round(s)]
- for(let s=Math.max(8,wire.from-4);s<wire.to;s+=27){let q=s;while(q<s+14&&!clear(main,q))q+=2;if(stops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(main,q))mast(main,q,main.halfAt(q)+.75-wireOffset(q)+.25)}
- for(let s=Math.max(12,oppWired[0]-4);s<oppWired[1];s+=27){let q=s;while(q<s+14&&!clear(opp,q))q+=2;if(oppStops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(opp,q))mast(opp,q,opp.halfAt(q)+.75-oppWire(q)+.25)}
+ for(const [a,z] of wire.runs)for(let s=Math.max(8,a-4);s<z;s+=27){let q=s;while(q<s+14&&!clear(main,q))q+=2;if(stops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(main,q))mast(main,q,main.halfAt(q)+.75-wireOffset(q)+.25)}
+ for(const [a,z] of oppWired)for(let s=Math.max(12,a-4);s<z;s+=27){let q=s;while(q<s+14&&!clear(opp,q))q+=2;if(oppStops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(opp,q))mast(opp,q,opp.halfAt(q)+.75-oppWire(q)+.25)}
  // Street lamps on the stretch without wires.
- for(const [path,a,z] of [[main,wire],[opp,{from:oppWired[0],to:oppWired[1]}]].flatMap(([p,w])=>[[p,10,w.from-20],[p,w.to+15,p.length-10]]))for(let s=a;s<z;s+=32){
+ for(const [path,a,z] of [[main,wire.runs],[opp,oppWired]].flatMap(([p,w])=>[...w,[p.length+10]].map(([a],i)=>[p,i?w[i-1][1]+15:10,a-20])))for(let s=a;s<z;s+=32){
   if(!clear(path,s))continue
   if(path===(outward?main:opp)&&/Paldiski/.test(path.nameAt(s))){
    // The rusty lattice masts that Paldiski maantee kept from its old overhead line.

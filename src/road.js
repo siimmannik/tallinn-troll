@@ -85,7 +85,12 @@ const kerbGap=.55,halfBus=1.275
 const straight=stops.map(p=>p.s)
 const settle=s=>{let k=1;for(const p of straight){const d=s-p;if(d>-20&&d<22)k=Math.min(k,d<-6?(-6-d)/14:d>5?(d-5)/17:0)}return k}
 export const guide=s=>main.halfAt(s)-kerbGap-halfBus-settle(s)*Math.min(main.value(main.swing,s),Math.max(0,2*main.halfAt(s)-3.3))
-export const wire={from:map.wire[run][0],to:map.wire[run][1],height:5.6,gap:.6},oppWired=map.wire[back]
+// The wire comes in one or more stretches; `from` and `to` are those of the longest.
+const most=map.wire[run].reduce((a,b)=>b[1]-b[0]>a[1]-a[0]?b:a,[0,0])
+export const wire={runs:map.wire[run],from:most[0],to:most[1],height:5.6,gap:.6},oppWired=map.wire[back]
+export const wireAt=s=>wire.runs.find(([a,b])=>s>a+2&&s<b)||null
+// Whether a stretch runs out before the end of the line.
+export const endsEarly=w=>w[1]<main.length-60
 export const wireOffset=s=>guide(s)-.5
 // Whether a place is paved for traffic (even-odd rule over the mapped outlines).
 // The surroundings are loaded separately, for the picture only.

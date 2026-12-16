@@ -51,7 +51,7 @@ function crisp(m){
 }
 async function raise(scene,renderer,s){
  const n=s.n,[x0,y0,z0]=list.origin,q=list.step,view=new Uint16Array(raw.buffer.slice(raw.byteOffset+s.o,raw.byteOffset+s.o+n*10)),pos=new Float32Array(n*3)
- const map=await (PACKED&&town?picture(load,folder+'p'+(s.i>>3),'a'+s.i):load.loadAsync(folder+'a'+s.i+'.webp'));map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.anisotropy=8
+ const map=await (PACKED?picture(load,folder+'p'+(s.i>>3),'a'+s.i):load.loadAsync(folder+'a'+s.i+'.webp'));map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.anisotropy=8
  if(!s.wanted){map.dispose();return}
  for(let k=0;k<n;k++){pos[k*3]=x0+view[k*3]*q;pos[k*3+1]=z0+view[k*3+2]*q;pos[k*3+2]=-(y0+view[k*3+1]*q)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(view.slice(n*3),2,true));g.computeVertexNormals()

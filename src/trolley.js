@@ -1,6 +1,6 @@
 // The trolleybus itself: a single-track model driven from the rear axle, with the
 // current collectors, the battery and the driver's steering aid.
-import {main,guide,wire,wireOffset,shared,clamp} from './road.js'
+import {main,guide,wireAt,wireOffset,shared,clamp} from './road.js'
 export const size={length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3}
 // Whether a point of the street is inside the trolley. People there are not drawn, so that
 // nobody walks through the saloon when it is driven over the pavement or a crossing.
@@ -36,7 +36,7 @@ export class Trolley{
   const p=main.project(...this.point(7.4),this.s-7.4)
   this.poleAt=p.s;this.reach=p.off-wireOffset(p.s)
  }
- get underWire(){return this.poleAt>wire.from+2&&this.poleAt<wire.to}
+ get underWire(){return !!wireAt(this.poleAt)}
  // Forward speed, negative when backing up.
  get pace(){return this.v*this.way}
  // Returns why the direction can't change, or nothing when it has.
