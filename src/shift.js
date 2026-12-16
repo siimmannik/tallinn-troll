@@ -8,6 +8,14 @@ import {Traffic} from './cars.js'
 export const roughness=unevenness
 // Parts of line 81 that can be driven on their own, as first and last stop.
 export const parts={koik:[0,stops.length-1],kesklinn:[0,7],kristiine:[7,11],mustamae:[11,stops.length-1]}
+export const waiting=i=>5+i%3
+// Passengers come out of three doors first; then the people at the stop get in.
+class Flow{
+ constructor(base,out,into,slow){Object.assign(this,{t:0,base,out,into,beat:.85*slow});this.turn=.2+Math.ceil(out/3)*this.beat+(out?.5:0);this.end=this.turn+Math.ceil(into/3)*this.beat+(into?1.7:.6)}
+ outAt(j){return .2+Math.floor(j/3)*this.beat+j%3*.1}
+ inAt(k){return this.turn+Math.floor(k/3)*this.beat+k%3*.1}
+ get aboard(){let n=this.base;for(let j=0;j<this.out;j++)if(this.t>=this.outAt(j))n--;for(let k=0;k<this.into;k++)if(this.t>=this.inAt(k)+1.6)n++;return n}
+}
 export class Shift{
  constructor({assist=true,seed=7,weather='kuiv',part='koik'}={}){
   const [from,to]=parts[part];this.last=to
@@ -16,6 +24,9 @@ export class Shift{
   this.traffic=new Traffic(seed,30,this.weather);this.traffic.spread(this.bus)
   this.time=0;this.i=this.first=from;this.door=0;this.doors='closed';this.phase='drive';this.log=[];this.score=100;this.board=0
   this.faults={red:0,speed:0,curb:0,dewired:0,rough:0,crash:0,missed:0};this.marks=[];this.events=[];this.ride={y:0,v:0,pitch:0,pv:0};this.sway=0;this.calm=0;this.mood=100;this.over=0
+  // Everyone on board knows where they are going: a list of stop numbers.
+  let z=seed*7919+from*31+11;this.random=()=>{z=z+0x6D2B79F5|0;let t=Math.imul(z^z>>>15,1|z);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}
+  this.load=Array.from({length:from?15:4},()=>this.goal(from-1));this.carried=this.load.length;this.flow=null;this.runner=null;this.asked=-1;this.grumble=-9
   this.plan(from)
  }
  plan(i){
@@ -24,6 +35,8 @@ export class Shift{
   let t=0;for(let s=this.bus.s;s<st.s;s+=10)t+=10/Math.min(main.limitAt(s)/3.6*.80,main.ease[Math.round(s)]);t+=signals.filter(l=>l.s>this.bus.s&&l.s<st.s).length*11
   this.due=this.time+(t+(i===this.first?14:22))/this.weather.pace
  }
+ goal(i){return Math.min(this.last,i+1+Math.floor(this.random()*9))}
+ get aboard(){return this.flow?this.flow.aboard:this.load.length}
  say(type,data={}){this.events.push({type,...data})}
  lose(kind,n){this.faults[kind]++;this.score=Math.max(0,this.score-n);this.say(kind,{points:n})}
  get stop(){return this.i<=this.last?stops[this.i]:undefined}
@@ -35,7 +48,9 @@ export class Shift{
   if(this.phase==='over'||this.phase==='crash')return
   if(this.doors==='open'){
    if(this.board>0)return this.say('boarding')
-   this.doors='closing';this.say('close');return
+   this.doors='closing';this.say('close')
+   if(this.runner?.state==='coming'){this.runner.state='left';this.score=Math.max(0,this.score-1);this.mood=Math.max(0,this.mood-5);this.say('left')}
+   return
   }
   if(this.doors!=='closed')return
   if(this.bus.v>.05)return this.say('rolling')
@@ -47,7 +62,14 @@ export class Shift{
   if(Math.abs(this.left)>2)mark.points+=2
   if(late>30)mark.points+=2
   this.score=Math.max(0,this.score-mark.points);this.marks.push(mark);this.say('mark',mark)
-  this.board=5+((this.i*37)%5)+(gap>.45?3:0)
+  // Who gets off here, who gets on, and now and then somebody who is still running.
+  const before=this.load.length,ends=this.i===this.last,into=ends?0:waiting(this.i)
+  this.load=ends?[]:this.load.filter(d=>d>this.i);const out=before-this.load.length
+  for(let k=0;k<into;k++)this.load.push(this.goal(this.i));this.carried+=into
+  this.flow=new Flow(before,out,into,gap>.45?1.35:1);this.board=this.flow.end
+  this.runner=!ends&&this.random()<.4?{state:'coming',at:this.flow.end+1.5+this.random()*3.5}:null
+  if(late>60&&this.i-this.grumble>2){this.grumble=this.i;this.mood=Math.max(0,this.mood-6);this.say('late')}
+  this.say('flow',{stop:this.i,out,into})
  }
  togglePoles(){
   if(this.phase!=='drive')return
@@ -98,13 +120,18 @@ export class Shift{
   R.v+=(-95*R.y-9*R.v)*dt;R.y+=R.v*dt;R.pv+=(-80*R.pitch-8*R.pv)*dt;R.pitch+=R.pv*dt
   // Doors and passengers.
   if(this.doors==='opening'){this.door=Math.min(1,this.door+dt/1.6);if(this.door===1)this.doors='open'}
-  if(this.doors==='open'&&this.board>0){this.board-=dt;if(this.board<=0)this.say('ready')}
+  if(this.flow&&this.doors==='open'){
+   this.flow.t+=dt
+   if(this.board>0){this.board-=dt;if(this.board<=0)this.say(this.runner?.state==='coming'?'runner':'ready')}
+   if(this.runner?.state==='coming'&&this.flow.t>=this.runner.at){this.runner.state='in';this.load.push(this.goal(this.i));this.carried++;this.flow.base++;this.board=.9;this.mood=Math.min(100,this.mood+6);this.say('saved')}
+  }
+  if(this.stop&&this.left<230&&this.asked!==this.i&&this.load.some(d=>d<=this.i)){this.asked=this.i;this.say('request')}
   if(this.doors==='closing'){
    this.door=Math.max(0,this.door-dt/1.6)
    if(!this.door){
-    this.doors='closed';this.i++
+    this.doors='closed';this.flow=null;this.i++
     if(!this.stop){this.phase='over';this.say('over');return}
-    this.plan(this.i)
+    this.plan(this.i);this.say('depart',{to:this.i})
    }
   }
   if(this.stop&&this.left<-16){this.lose('missed',10);this.i++;if(!this.stop){this.phase='over';this.say('over');return}this.plan(this.i)}
@@ -128,7 +155,7 @@ export class Shift{
 // Drives the section by itself: used by the tests and by the demonstration mode.
 export function autopilot(g){
  const b=g.bus,out={gas:0,brake:0,turn:0}
- if(g.doors==='open'&&g.board<=0){g.toggleDoors();return out}
+ if(g.doors==='open'&&g.board<=0){if(g.runner?.state!=='coming')g.toggleDoors();return out}
  if(g.doors!=='closed')return {...out,brake:1}
  const pending=g.stop&&g.atStop
  if(pending&&Math.abs(g.left)<1.5){

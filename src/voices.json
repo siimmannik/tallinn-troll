@@ -265,5 +265,337 @@
    "Jeerum, see on lahedam kui lõbustuspark!",
    "Whoa, this beats the funfair!"
   ]
+ ],
+ "late": [
+  [
+   0,
+   "Me oleme juba kolm minutit hiljaks jäänud!",
+   "We're three minutes late already!"
+  ],
+  [
+   1,
+   "Jala oleks kiiremini saanud.",
+   "Walking would've been quicker."
+  ],
+  [
+   2,
+   "Kas me täna veel jõuame?",
+   "Will we get there today?"
+  ],
+  [
+   3,
+   "Mu buss läheb eest ära!",
+   "I'm going to miss my bus!"
+  ],
+  [
+   4,
+   "Sõiduplaan on vist soovituslik.",
+   "The timetable's just a suggestion, I see."
+  ]
+ ],
+ "door": [
+  [
+   0,
+   "Kurat, ma ju tulen!",
+   "Damn it, I'm right here!"
+  ],
+  [
+   1,
+   "Hei! Tee uks lahti!",
+   "Hey! Open the bloody door!"
+  ],
+  [
+   2,
+   "No mida kuradit!",
+   "What the hell?!"
+  ],
+  [
+   4,
+   "No aitäh, kurat!",
+   "Oh, bloody brilliant!"
+  ],
+  [
+   5,
+   "Kuule! Ma olen ju siin!",
+   "Oi! I'm right here!"
+  ],
+  [
+   6,
+   "Tee lahti! Mul on kiire!",
+   "Open up! I'm late!"
+  ],
+  [
+   7,
+   "No tore. Jälle jala.",
+   "Lovely. Walking again."
+  ],
+  [
+   8,
+   "Ma jooksin terve tänava!",
+   "I ran the whole bloody street!"
+  ],
+  [
+   9,
+   "Oota nüüd! Üks sekund!",
+   "Hang on! Just one second!"
+  ],
+  [
+   10,
+   "Kas sa peeglit ka vaatad?",
+   "Ever look in your mirror?"
+  ],
+  [
+   11,
+   "Halloo! Ma ju lehvitasin!",
+   "Hello! I was waving!"
+  ],
+  [
+   12,
+   "Kolm sammu oli veel!",
+   "Three more steps, that's all!"
+  ],
+  [
+   13,
+   "Aitäh, et ootasid. Ah ei – ei oodanudki.",
+   "Thanks for waiting. Oh wait – you didn't."
+  ],
+  [
+   14,
+   "Järgmine tuleb kümne minuti pärast. Tore!",
+   "Next one's in ten minutes. Lovely!"
+  ],
+  [
+   15,
+   "Ma olen pensionär, ma ei jõua kiiremini!",
+   "I'm a pensioner, I can't go any faster!"
+  ],
+  [
+   16,
+   "Ma kaeban linnapeale!",
+   "I'm writing to the mayor!"
+  ],
+  [
+   19,
+   "Mul on kuupilet ja ikka jala!",
+   "I've got a monthly pass and I'm still walking!"
+  ]
+ ],
+ "saved": [
+  [
+   0,
+   "Ah, aitäh!",
+   "Ah, thank you!"
+  ],
+  [
+   1,
+   "No lõpuks ometi!",
+   "About bloody time!"
+  ],
+  [
+   2,
+   "Aitäh! Ma juba kartsin.",
+   "Thanks! Had me worried there."
+  ],
+  [
+   3,
+   "Vaat nii! Suur tänu!",
+   "There we go! Cheers!"
+  ],
+  [
+   4,
+   "Sa oled ingel!",
+   "You're an angel!"
+  ],
+  [
+   5,
+   "Aitäh, juht! Päev on päästetud.",
+   "Thanks, driver! You've saved my day."
+  ],
+  [
+   6,
+   "Uhh… jõudsin!",
+   "Phew… made it!"
+  ],
+  [
+   7,
+   "Tänan ootamast. Hing on kinni.",
+   "Thanks for waiting. I'm out of breath."
+  ],
+  [
+   9,
+   "Ma võlgnen sulle kohvi!",
+   "I owe you a coffee!"
+  ]
+ ],
+ "chat": [
+  [
+   1,
+   "See on mu peatus!",
+   "This is my stop!"
+  ],
+  [
+   2,
+   "Ja miks nii aeglaselt?",
+   "And why so slow?"
+  ],
+  [
+   3,
+   "Ma filmin seda!",
+   "I'm filming this!"
+  ],
+  [
+   5,
+   "Vabandage, kas see koht on vaba?",
+   "Excuse me, is this seat free?"
+  ],
+  [
+   6,
+   "Jälle sajab. Tüüpiline.",
+   "Raining again. Typical."
+  ],
+  [
+   7,
+   "Ema, millal me kohale jõuame?",
+   "Mum, are we there yet?"
+  ],
+  [
+   9,
+   "Kas keegi mu kinnast nägi?",
+   "Has anyone seen my glove?"
+  ],
+  [
+   11,
+   "Järgmises lähen maha.",
+   "I'm getting off at the next one."
+  ]
+ ],
+ "weather": [
+  [
+   2,
+   "Ma ei näe aknast mitte midagi.",
+   "Can't see a thing out the window."
+  ]
+ ],
+ "talk": [
+  [
+   0,
+   "Kas see troll läheb Mustamäele?",
+   "Does this one go to Mustamäe?"
+  ],
+  [
+   1,
+   "Kui juht ära ei eksi, siis ikka.",
+   "It does, unless the driver gets lost."
+  ],
+  [
+   2,
+   "Halloo? Ma olen trollis. Trollis!",
+   "Hello? I'm on the trolley. The TROLLEY!"
+  ],
+  [
+   3,
+   "Me kõik kuulsime.",
+   "We all heard."
+  ],
+  [
+   4,
+   "Vanasti maksis trollipilet paar kopikat.",
+   "A trolley ticket used to cost a few kopecks."
+  ],
+  [
+   5,
+   "Mis asi on kopikas?",
+   "What's a kopeck?"
+  ],
+  [
+   6,
+   "Kas sarved püsivad ikka peal?",
+   "Will those poles stay on?"
+  ],
+  [
+   7,
+   "Ära sa seda ütle, muidu tulevad maha!",
+   "Don't say that or they'll come off!"
+  ],
+  [
+   8,
+   "Nii mõnus vaikus, keegi ei räägigi telefoniga.",
+   "So nice and quiet, nobody on the phone."
+  ],
+  [
+   9,
+   "Halloo? Jah, ma kuulen!",
+   "Hello? Yes, I can hear you!"
+  ],
+  [
+   10,
+   "Esimene trolliliin käis Hipodroomi ja Estonia vahet. Aasta oli 1965.",
+   "The first trolley line ran between Hipodroom and Estonia. The year was 1965."
+  ],
+  [
+   11,
+   "Teen täna eksami. Või eksam teeb mind.",
+   "Today I beat the exam. Or the exam beats me."
+  ],
+  [
+   12,
+   "Löwenruhi pargis saab parte vaadata.",
+   "You can watch the ducks in Löwenruh park."
+  ],
+  [
+   13,
+   "Mustamäel läksin ükskord vale maja ukse taha. Võti isegi sobis!",
+   "I once went to the wrong building in Mustamäe. My key even fitted!"
+  ],
+  [
+   14,
+   "Täna lähen ooperisse. Kui me ükskord kohale jõuame.",
+   "I'm off to the opera tonight. If we ever get there."
+  ],
+  [
+   15,
+   "Ennäe, Toompea. Iga päev sõidan mööda ja üles pole ikka jõudnud.",
+   "Look, Toompea. I pass it every day and still haven't been up."
+  ],
+  [
+   16,
+   "Kui raudteesilla alt läbi saame, on kesklinn selleks korraks läbi.",
+   "Once we're under the railway bridge, that's the centre done."
+  ],
+  [
+   17,
+   "Lumi tuleb iga aasta ootamatult.",
+   "Snow comes as a surprise every year."
+  ],
+  [
+   18,
+   "Lörts. Eesti ametlik aastaaeg.",
+   "Slush. Estonia's official season."
+  ],
+  [
+   19,
+   "Palun liikuge tahapoole, siin on veel ruumi!",
+   "Please move back, there's still room here!"
+  ],
+  [
+   20,
+   "Kas ma võin teile istet pakkuda?",
+   "May I offer you my seat?"
+  ],
+  [
+   21,
+   "Näe, noorus polegi hukas!",
+   "Well, the young are all right after all!"
+  ],
+  [
+   22,
+   "Aitäh, juht! Nägemist.",
+   "Thank you, driver! Goodbye."
+  ],
+  [
+   23,
+   "Aitäh sõidu eest!",
+   "Thanks for the ride!"
+  ]
  ]
 }

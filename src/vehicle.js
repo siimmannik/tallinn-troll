@@ -6,6 +6,7 @@ import {size} from './trolley.js'
 import {wire,main,wireOffset} from './road.js'
 import {roughness} from './shift.js'
 import {actor,seated} from './cast.js'
+import {human} from './actors.js'
 export async function vehicle(scene){
  const gltf=await loadModel('troll/troll.glb?v=8'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
  const body=new T.Group();body.add(model);scene.add(body)
@@ -26,6 +27,9 @@ export async function vehicle(scene){
   list=list.filter(Boolean);if(!list.length)return
   seats.map(s=>[r(),s]).sort((a,b)=>a[0]-b[0]).forEach(([,seat],i)=>{const p=list[i%list.length].clone();p.position.copy(seat.position);p.position.x+=.02;p.userData.turn=seat.rotation.y;p.rotation.order='YXZ';p.rotation.y=-Math.PI/2+seat.rotation.y;p.visible=false;model.add(p);riders.push(p)})
  })
+ const taken=new Set()
+ // When the seats are full, people stand in the aisle.
+ const standing=[[5.35,.72],[4.95,.1],[7.15,.05],[6.15,-.1],[3.55,.12],[8.05,.02],[9.55,.62],[10.4,.5]].map(([x,y],i)=>{const p=human(i*4+1,(i*.31+.12)%1);p.position.set(x,.372,-y);p.userData.face=i*2.3+.4;p.rotation.order='YXZ';p.visible=false;model.add(p);return p})
  const v=new T.Vector3(),q=new T.Vector3()
  function world(back,right,up,out=new T.Vector3()){return out.set(-(size.base+size.front)+back,up,-right).applyMatrix4(body.matrixWorld)}
  model.position.x=-(size.base+size.front)
@@ -57,7 +61,9 @@ export async function vehicle(scene){
    pilot.root.visible=mode!==0&&pilot.ready;if(pilot.root.visible)pilot.pose(g.time,{istu:1},0,.15*Math.sin(g.time*.4)+b.steer*-.5)
    // Seated people swing with the push, each a little differently.
    throwX+=(b.a-throwX)*Math.min(1,dt*5);throwY+=(b.lateral-throwY)*Math.min(1,dt*5)
-   riders.forEach((p,i)=>{const k=.8+i*.37%1*.5,face=Math.cos(p.userData.turn);p.rotation.set(throwX*.05*k*face,p.userData.turn-Math.PI/2,throwY*.045*k*face);p.visible=mode!==0&&i<people&&!(mode===3&&Math.abs(p.position.x-9)<1.15)})
+   const full=Math.min(people,riders.length);while(taken.size<full){let k=Math.floor(r()*riders.length);while(taken.has(k))k=(k+1)%riders.length;taken.add(k)}while(taken.size>full)taken.delete([...taken][Math.floor(r()*taken.size)])
+   standing.forEach((p,i)=>{p.visible=mode!==0&&riders.length>0&&i<people-riders.length&&!(mode===3&&Math.abs(p.position.x-9)<2.4);if(p.visible){p.userData.pose(g.time,0,0,9);p.rotation.set(throwX*.05,p.userData.face,throwY*.05)}})
+   riders.forEach((p,i)=>{const k=.8+i*.37%1*.5,face=Math.cos(p.userData.turn);p.rotation.set(throwX*.05*k*face,p.userData.turn-Math.PI/2,throwY*.045*k*face);p.visible=mode!==0&&taken.has(i)&&!(mode===3&&Math.abs(p.position.x-9)<1.15)})
    if(mat.Pidurituli)mat.Pidurituli.emissiveIntensity=input.brake>.05||b.a<-.6?3.5:.5
    const blink=g.time%.8<.4;if(mat.Suund_parem)mat.Suund_parem.emissiveIntensity=blink&&g.blink>0?3:.15;if(mat.Suund_vasak)mat.Suund_vasak.emissiveIntensity=blink&&g.blink<0?3:.15
    // The little tree hangs from the sun blind and answers every push.
@@ -89,7 +95,7 @@ export async function vehicle(scene){
   const now=new Date(2026,11,16,12,0,g.time);c.fillStyle=ink;c.font='600 24px Arial';c.fillText(String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+'   '+(g.kind==='lumi'?'−4':g.kind==='lorts'?'+1':g.kind==='vihm'?'+9':'+17')+' °C',x,366)
   if(g.blink&&g.time%.8<.4){c.fillStyle='#39f08d';c.font='700 46px Arial';c.fillText(g.blink<0?'◄':'►',x+(g.blink<0?-150:150),40)}
   t.needsUpdate=true
-  const i=info.c;i.fillStyle='#08131a';i.fillRect(0,0,640,404);i.fillStyle='#1b6fb4';i.fillRect(0,0,640,74);i.fillStyle='#fff';i.font='700 46px Arial';i.textAlign='left';i.textBaseline='middle';i.fillText('81  Mustamäe',22,39)
+  const i=info.c;i.fillStyle='#08131a';i.fillRect(0,0,640,404);i.fillStyle='#1b6fb4';i.fillRect(0,0,640,74);i.fillStyle='#fff';i.font='700 46px Arial';i.textAlign='left';i.textBaseline='middle';i.fillText('81  Mustamäe',22,39);if(g.asked===g.i&&g.doors==='closed'){i.fillStyle='#e2291c';i.beginPath();i.roundRect(478,10,146,54,10);i.fill();i.fillStyle='#fff';i.font='700 38px Arial';i.textAlign='center';i.fillText('STOPP',551,39);i.textAlign='left'}
   if(g.stop){i.font='700 62px Arial';i.fillText(g.stop.name,22,150,600);i.font='40px Arial';i.fillStyle='#9fc3d8';i.fillText(Math.max(0,Math.round(g.left))+' m',22,222);const d=Math.round(g.due-g.time);i.fillStyle=d<0?'#ff8a5c':'#58dd98';i.font='700 64px Arial';i.fillText((d<0?'+':'−')+Math.floor(Math.abs(d)/60)+':'+String(Math.abs(d)%60).padStart(2,'0'),22,320)}
   info.t.needsUpdate=true
  }

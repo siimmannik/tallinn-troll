@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import {main,opp,stops,signals,wire,guide,wireOffset,aspect} from './src/road.js'
 import {Trolley,size} from './src/trolley.js'
-import {Shift,autopilot} from './src/shift.js'
+import {Shift,autopilot,waiting,parts} from './src/shift.js'
+import {pick} from './src/talk.js'
+import {readFileSync,existsSync} from 'node:fs'
 import {flaws,oppFlaws} from './src/surface.js'
 // Places in the older tests are counted from the beginning of the first trial section.
 const O=3094
@@ -77,6 +79,30 @@ for(const weather of ['vihm','lumi','lorts'])check('a careful run in '+weather,(
  const bad=[];let score=0,time=0
  for(let seed=1;seed<=6;seed++){const g=new Shift({seed:seed*97,weather});while(g.phase!=='over'&&g.phase!=='crash'&&g.time<3000){g.step(1/30,autopilot(g))}score+=g.score;time+=g.time;if(g.phase!=='over')bad.push(seed+':'+g.phase+'@'+Math.round(g.bus.s)+(g.crash?' '+g.crash.along.toFixed(1)+'/'+g.crash.side.toFixed(1):''))}
  console.log('    mean score '+(score/6).toFixed(1)+', '+Math.round(time/6)+' s');assert.equal(bad.length,0,bad.join(', '));assert(score/6>88)
+})
+check('passengers get on and off, and nobody is lost on the way',()=>{
+ const loads=[];let runs=0
+ for(const part of Object.keys(parts))for(let seed=1;seed<=3;seed++){
+  const g=new Shift({seed,part});g.traffic.cars=[];g.traffic.recycle=()=>{};let on=g.aboard,most=0,sum=on
+  while(g.phase!=='over'&&g.time<2600){g.step(1/30,autopilot(g));assert(g.aboard>=0);most=Math.max(most,g.aboard);for(const e of g.events.splice(0)){if(e.type==='flow'){on+=e.into-e.out;sum+=e.into}if(e.type==='saved'){on++;sum++;runs++}if(e.type==='depart')assert.equal(g.aboard,on)}}
+  assert.equal(g.phase,'over');assert.equal(g.aboard,0);assert.equal(g.carried,sum);if(part==='koik')loads.push(most+' of '+sum)
+ }
+ console.log('    fullest, carried: '+loads.join(', ')+'; runners '+runs);assert(runs>3)
+})
+check('a runner is picked up by waiting and left behind by haste',()=>{
+ for(const wait of [true,false]){
+  let seen=0;for(let seed=1;seed<30&&!seen;seed++){
+   const g=new Shift({seed});g.traffic.cars=[];g.bus.place(stops[0].s);g.bus.aim=1;g.bus.off=guide(g.bus.s);g.toggleDoors();if(!g.runner)continue
+   seen=1;const on=g.load.length,got=[];for(let i=0;i<60*25;i++){if(g.doors==='open'&&g.board<=0&&(!wait||g.runner.state==='in'))g.toggleDoors();g.step(dt,{...idle,brake:1});got.push(...g.events.splice(0).map(e=>e.type))}
+   assert(got.includes('runner'));assert.equal(got.includes('saved'),wait);assert.equal(got.includes('left'),!wait);assert.equal(g.load.length,on+(wait?1:0));assert.equal(g.doors,'closed')
+  }
+  assert(seen)
+ }
+})
+check('every spoken line has its recording',()=>{
+ const V=JSON.parse(readFileSync('src/voices.json','utf8')),has=k=>assert(existsSync('public/haaled/et-'+k+'.mp3'),k)
+ for(const k in V)for(const [i] of V[k])has(k+'-'+i);stops.forEach((s,i)=>{has('stop-'+i);if(i)has('next-'+i)})
+ const used=new Set();for(let i=0;i<18;i++)for(const kind of ['kuiv','vihm','lumi','lorts'])for(const [k,n] of pick({i,kind,aboard:30,left:200,bus:{live:true,v:5,s:100}},used)||[])assert(V[k].some(v=>v[0]===n),k+n)
 })
 check('a red light and a collision are noticed',()=>{
  const g=new Shift();g.traffic.cars=[];const l=signals.find(l=>l.s>O+300);g.bus.place(l.s-30);while(aspect(l,g.time+2)!=='red')g.time++;g.bus.v=12

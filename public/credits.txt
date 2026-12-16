@@ -22,4 +22,4 @@ Osa tehnikast pärineb mängust Tallinn Tram (krattus).
 See on sõltumatu simulatsioon. Poesildid (nimed OpenStreetMapist), reklaamid, liiklus, sõiduplaan ja
 foorirütmid on väljamõeldud.
 
-Reisijate hääled on tehtud ElevenLabsi kõnesünteesiga ja pärit trammimängust.
+Reisijate hääled ja peatuste teadaanded on tehtud ElevenLabsi kõnesünteesiga ja osaliselt pärit trammimängust.

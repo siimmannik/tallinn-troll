@@ -13,4 +13,7 @@ mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustam
 - `python tools/varvid.py` ja `blender --background --python tools/troll3d.py -- troll3d`
   teevad trolli mudeli (juhikabiin on failis `tools/kabiin.py`); kopeeri `troll3d/troll.glb` kausta `public/troll`.
 
+Reisijad lähevad peale ja maha kolmest uksest (`src/shift.js`), nende jutud valib `src/talk.js`. Helifailid on
+kaustas `public/haaled`: `et-next-N` ja `et-stop-N` on peatuse number N teadaanded, ülejäänud `src/voices.json` repliigid.
+
 Allikad ja litsentsid: `public/credits.txt`.

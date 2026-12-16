@@ -31,13 +31,24 @@ export class Sound{
   const b=this.clips[n];if(!b||this.mute)return
   const s=this.ac.createBufferSource(),g=this.ac.createGain();g.gain.value=gain;s.buffer=b;s.connect(g);g.connect(this.out);s.start()
  }
+ async fetch(key){return this.clips[key]??=await speech(key).then(b=>this.ac.decodeAudioData(b)).catch(()=>null)}
+ // Seconds a recorded line lasts, once it has been fetched.
+ async length(kind,i){return this.ac&&(await this.fetch('et-'+kind+'-'+i))?.duration||0}
+ // The recorded announcer: a two-note chime, then a small ceiling loudspeaker.
+ async announce(kind,i){
+  if(!this.ac||this.mute)return
+  const b=await this.fetch('et-'+kind+'-'+i);if(!b||this.mute)return
+  const chime=kind==='next'?.62:0;if(chime){this.tone('sine',660,.5,.16,0,.01);this.tone('sine',523,.6,.16,.26,.01)}
+  const ac=this.ac,s=ac.createBufferSource(),hp=ac.createBiquadFilter(),mid=ac.createBiquadFilter(),lp=ac.createBiquadFilter(),g=ac.createGain()
+  hp.type='highpass';hp.frequency.value=330;mid.type='peaking';mid.frequency.value=1900;mid.gain.value=4;lp.type='lowpass';lp.frequency.value=5200;g.gain.value=1.35
+  s.buffer=b;s.connect(hp);hp.connect(mid);mid.connect(lp);lp.connect(g);g.connect(this.out);s.start(ac.currentTime+chime)
+ }
  // A passenger's line, and a soft rush of feet and bags when people lose their balance.
  async voice_line(kind,i){
   if(!this.ac||this.mute)return
   this.line?.stop();this.line=null
   const key='et-'+kind+'-'+i
-  this.clips[key]??=await speech(key).then(b=>this.ac.decodeAudioData(b)).catch(()=>null)
-  if(!this.clips[key]||this.mute)return
+  if(!await this.fetch(key)||this.mute)return
   const s=this.ac.createBufferSource(),g=this.ac.createGain();g.gain.value=1.4;s.buffer=this.clips[key];s.connect(g);g.connect(this.out);s.start();this.line=s
  }
  splash(f){this.tone('noise',1500,.55,.55*f,0,.02);this.tone('noise',3600,.7,.3*f,.04,.05)}
@@ -46,7 +57,7 @@ export class Sound{
  play(e){
   if(!this.ac)return
   if(e==='open'||e==='close'){this.clip('door-signal',.55);this.tone('noise',2100,.9,.22,.25,.08);this.tone('triangle',110,.2,.2,1.3)}
-  if(e==='ready')this.clip('stop-request',.4)
+  if(e==='request')this.clip('stop-request',.4)
   if(e==='raising'||e==='lowering')for(let i=0;i<9;i++)this.tone('square',70+i*3,.3,.03,i*.5,.05)
   if(e==='live'){this.tone('noise',3800,.18,.4,0,.003);this.tone('square',100,.5,.05,.05)}
   if(e==='dewired')for(const d of [0,.16,.4,.72]){this.tone('noise',900,.35,.55,d,.003);this.tone('triangle',140,.3,.35,d,.003)}
