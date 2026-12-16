@@ -1,18 +1,33 @@
 import {speech} from './assets.js'
-// Mostly synthesised: traction whine, tyres, wind, compressed air, horn and the poles.
+// The ride itself is a recording of a Škoda trolleybus, cut into loops at five steady
+// speeds. Each plays at the pitch that fits the present speed, and neighbours blend.
+const ride=[['soit-1',6.1,3.0],['soit-2',7.25,3.9],['soit-3',10,3.3],['soit-4',12.05,3.7],['soit-5',13.3,3.5]]
+const short=['uksesignaal','uks-lahti','uks-kinni','nupp','auto-1','auto-2']
 export class Sound{
  constructor(){this.mute=false;this.clips={}}
  start(){
   if(this.ac){this.ac.resume();return}
   const ac=this.ac=new (window.AudioContext||window.webkitAudioContext)()
-  this.out=ac.createGain();this.out.gain.value=.6;this.out.connect(ac.destination)
+  this.out=ac.createGain();this.out.gain.value=.6;
+  // Keeps a crash, a shout and an announcement together from distorting.
+  const cap=ac.createDynamicsCompressor();cap.threshold.value=-9;cap.knee.value=6;cap.ratio.value=14;cap.attack.value=.002;cap.release.value=.16;this.out.connect(cap);cap.connect(ac.destination);this.cap=cap
   const b=this.noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0)
   for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
   fetch('sfx/rain-wipers.mp3').then(r=>r.arrayBuffer()).then(r=>ac.decodeAudioData(r)).then(b=>{const o=ac.createBufferSource(),g=ac.createGain();o.buffer=b;o.loop=true;g.gain.value=0;o.connect(g);g.connect(this.out);o.start();this.wipers=g}).catch(()=>{})
   this.rain=this.voice('noise',5200);this.hiss=this.voice('noise',3000);this.crunch=this.voice('noise',900)
-  for(const n of ['door-signal','stop-request'])fetch('sfx/'+n+'.mp3').then(r=>r.arrayBuffer()).then(r=>ac.decodeAudioData(r)).then(x=>{this.clips[n]=x}).catch(()=>{})
-  this.whine=this.voice('triangle',200);this.whine2=this.voice('sine',600)
-  this.tyres=this.voice('noise',420);this.wind=this.voice('noise',1500);this.scrape=this.voice('noise',2600)
+  for(const n of short)fetch('sfx/'+n+'.mp3').then(r=>r.arrayBuffer()).then(r=>ac.decodeAudioData(r)).then(x=>{this.clips[n]=x}).catch(()=>{})
+  this.inside=ac.createBiquadFilter();this.inside.type='lowpass';this.inside.frequency.value=6000;this.inside.connect(this.out)
+  this.layers=[];for(const [n,speed,period] of ride)this.loop(n,period,this.inside).then(l=>l&&this.layers.push({...l,speed})).catch(()=>{})
+  this.loop('seisak',4.7,this.inside).then(l=>{this.idle=l}).catch(()=>{});this.loop('linn',30.4,this.out).then(l=>{this.town=l}).catch(()=>{})
+  // The inverter sings at two kilohertz; its side tones spread out as the motor turns faster.
+  this.inverter=[-.44,-.2,.2,.44].map(k=>({...this.voice('sine',2000),k}));for(const v of this.inverter)v.f.frequency.value=9000
+  this.tyres=this.voice('noise',420);this.scrape=this.voice('noise',2600)
+ }
+ // A seamless loop. The file holds the loop more than twice, so that the silence which
+ // compression adds at its ends is never heard.
+ async loop(n,period,to){
+  const b=await this.ac.decodeAudioData(await (await fetch('sfx/'+n+'.mp3')).arrayBuffer()),o=this.ac.createBufferSource(),g=this.ac.createGain()
+  o.buffer=b;o.loop=true;o.loopStart=.15;o.loopEnd=.15+period;g.gain.value=0;o.connect(g);g.connect(to);o.start(0,.15+Math.random()*period*.9);return {o,g}
  }
  voice(type,hz){
   const ac=this.ac,o=type==='noise'?ac.createBufferSource():ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain()
@@ -27,9 +42,9 @@ export class Sound{
   v.g.gain.setValueAtTime(0,t);v.g.gain.linearRampToValueAtTime(gain,t+attack);v.g.gain.exponentialRampToValueAtTime(.0001,t+len)
   v.o.stop(t+len+.05)
  }
- clip(n,gain){
+ clip(n,gain,delay=0,pan=0,rate=1){
   const b=this.clips[n];if(!b||this.mute)return
-  const s=this.ac.createBufferSource(),g=this.ac.createGain();g.gain.value=gain;s.buffer=b;s.connect(g);g.connect(this.out);s.start()
+  const s=this.ac.createBufferSource(),g=this.ac.createGain(),p=this.ac.createStereoPanner();g.gain.value=gain;s.buffer=b;s.playbackRate.value=rate;p.pan.value=pan;s.connect(g);g.connect(p);p.connect(this.out);s.start(this.ac.currentTime+delay)
  }
  async fetch(key){return this.clips[key]??=await speech(key).then(b=>this.ac.decodeAudioData(b)).catch(()=>null)}
  // Seconds a recorded line lasts, once it has been fetched.
@@ -56,8 +71,9 @@ export class Sound{
  horn(){for(const h of [392,494])this.tone('sawtooth',h,.55,.12,0,.02)}
  play(e){
   if(!this.ac)return
-  if(e==='open'||e==='close'){this.clip('door-signal',.55);this.tone('noise',2100,.9,.22,.25,.08);this.tone('triangle',110,.2,.2,1.3)}
-  if(e==='request')this.clip('stop-request',.4)
+  if(e==='open'){this.clip('uks-lahti',.8,.1);this.tone('noise',2100,.8,.07,.15,.1)}
+  if(e==='close'){this.clip('uksesignaal',.34);this.tone('noise',2100,.9,.06,.5,.1);this.clip('uks-kinni',.85,1.45)}
+  if(e==='request')this.clip('nupp',.5)
   if(e==='raising'||e==='lowering')for(let i=0;i<9;i++)this.tone('square',70+i*3,.3,.03,i*.5,.05)
   if(e==='live'){this.tone('noise',3800,.18,.4,0,.003);this.tone('square',100,.5,.05,.05)}
   if(e==='dewired')for(const d of [0,.16,.4,.72]){this.tone('noise',900,.35,.55,d,.003);this.tone('triangle',140,.3,.35,d,.003)}
@@ -67,19 +83,38 @@ export class Sound{
   if(e==='skid'){this.tone('noise',1900,.7,.3,0,.05);this.tone('sawtooth',620,.45,.035,0,.05)}
   if(['red','speed','missed'].includes(e)){this.tone('sine',520,.18,.15);this.tone('sine',390,.3,.15,.17)}
  }
- drive(g,input,on){
+ // Cars that rush past: started so that the loudest moment comes as they draw level.
+ passing(g,t,outside){
+  if(t<(this.nextPass||0))return
+  this.nextPass=t+.12;const b=g.bus,c=Math.cos(b.h),s=Math.sin(b.h),[mx,my]=b.point(outside?6:2)
+  for(const car of g.traffic.cars){
+   if(car.away||car.v<3||(car.heard||0)>t)continue
+   const {at,h}=g.traffic.pose(car),dx=at[0]-mx,dy=at[1]-my,along=dx*c+dy*s,side=dx*s-dy*c,closing=b.pace-car.v*Math.cos(h-b.h);if(Math.abs(side)>16||Math.abs(closing)<3)continue
+   const due=along/closing;if(due<.2||due>1.35)continue
+   car.heard=t+12;this.clip(car.id%3?'auto-1':'auto-2',Math.min(1,5/Math.max(4,Math.abs(side)))*Math.min(1,car.v/11)*(outside?.5:.2),Math.max(0,due-(car.id%3?1.35:1.15)),Math.max(-.8,Math.min(.8,side/6)),.92+car.id%5*.05);break
+  }
+ }
+ drive(g,input,on,outside=false){
   if(!this.ac)return
   const t=this.ac.currentTime,b=g.bus,k=b.v/14,set=(p,v)=>p.setTargetAtTime(v,t,.08)
   set(this.out.gain,on&&!this.mute?.6:0)
   const load=Math.max(input.gas,input.brake*.8)*(b.v>.1||input.gas?1:0)
-  set(this.whine.o.frequency,90+b.v*62);set(this.whine.g.gain,(.012+.05*load)*Math.min(1,b.v/1.5))
-  set(this.whine2.o.frequency,240+b.v*148);set(this.whine2.g.gain,.022*load*Math.min(1,b.v/2))
-  set(this.tyres.g.gain,.23*Math.min(1.2,k));set(this.tyres.f.frequency,260+k*420)
+  // Which two recordings lie either side of this speed, and how much of each.
+  const v=b.v,list=this.layers.sort((a,b)=>a.speed-b.speed);set(this.inside.frequency,outside?9000:5200)
+  list.forEach((l,i)=>{
+   const lo=list[i-1]?.speed,hi=list[i+1]?.speed;let w=v<=l.speed?(lo==null?1:Math.max(0,(v-lo)/(l.speed-lo))):(hi==null?1:Math.max(0,(hi-v)/(hi-l.speed)))
+   l.o.playbackRate.setTargetAtTime(Math.max(.28,Math.min(1.5,v/l.speed)),t,.06);set(l.g.gain,Math.sqrt(w)*Math.min(1,(v/6.1)**.75)*(.62+.38*load)*(outside?1.05:1.5)*(v>.05?1:0))
+  })
+  if(this.idle)set(this.idle.g.gain,(outside?.35:.9)*(1-.55*Math.min(1,k)))
+  if(this.town)set(this.town.g.gain,(outside?.85:g.doors==='closed'?.16:.16+.5*g.door)*(g.weather.snow>.5?.6:1))
+  for(const i of this.inverter){set(i.o.frequency,2000+i.k*v*42.5);set(i.g.gain,(Math.abs(i.k)<.3?.0055:.0035)*Math.min(1,v/.8)*(.25+.75*load))}
+  set(this.tyres.g.gain,.05*Math.min(1.2,k)*(1+g.weather.wet));set(this.tyres.f.frequency,300+k*500)
+  if(on)this.passing(g,t,outside)
   const w=g.weather,falls=g.kind==='vihm'?1:g.kind==='lorts'?.55:0;set(this.rain.g.gain,falls*.05);set(this.hiss.g.gain,w.wet*Math.min(1,k)*.12)
   // Snow creaks under slow wheels in uneven grains.
   this.crunch.g.gain.setTargetAtTime(w.snow*Math.min(1,b.v/3)*.2*(.3+.7*Math.abs(Math.sin(g.bus.odo*5.1)*Math.sin(g.bus.odo*8.7))),t,.02)
   if(b.way<0&&on&&t-(this.beeped||0)>1){this.beeped=t;this.tone('square',1180,.42,.045,0,.01)}
   if(this.wipers)set(this.wipers.gain,g.wiper?.12+.12*g.wiper:0)
-  set(this.wind.g.gain,.05*k*k);set(this.scrape.g.gain,b.live?.018*Math.min(1,k*1.5):0)
+  set(this.scrape.g.gain,b.live?.018*Math.min(1,k*1.5):0)
  }
 }

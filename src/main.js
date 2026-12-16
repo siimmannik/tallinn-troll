@@ -84,7 +84,7 @@ async function load(){
  await around();$('start').disabled=$('demo').disabled=false
  requestAnimationFrame(loop)
  if(location.hostname==='localhost')window.__game={
-  get g(){return game},get bus(){return bus},scene,cam,renderer,input,air,
+  get g(){return game},get bus(){return bus},scene,cam,renderer,input,air,sound,
   view:m=>{mode=m},turn:p=>{pan=p},draw:()=>loop(performance.now(),true),tick:(n,f)=>{for(let i=0;i<n&&!f?.();i++)loop(last+1000/60,true)},
   run:s=>{for(let i=0;i<s*60;i++){game.step(1/60,autopilot(game));game.events.length=0}}
  }
@@ -346,7 +346,7 @@ function loop(now,once){
  if(frame%15===0)around()
  view(dt,mode);people(dt);strollers();if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()
  bus.world(0,0,0,v);sun.target.position.set(v.x+Math.cos(b.h)*18,0,v.z-Math.sin(b.h)*18);sun.position.copy(sun.target.position).add(w.set(70,105,82))
- sound.drive(game,input,state==='run');if(state!=='menu')hud()
+ sound.drive(game,input,state==='run',mode===1||mode===2);if(state!=='menu')hud()
  weather.step(game,state==='paused'||state==='done'?0:dt,cam,game.crash?2:mode,poses,frame%3)
  // The rear-view cameras take turns, so that at most one extra picture is drawn per frame.
  const seen=mode===0&&(frame%4===0?bus.mirrors[0]:game.doors!=='closed'?bus.monitor:frame%4===2&&(game.bus.way<0||frame%8===2)?bus.monitor:frame%4===1&&pan>.2?bus.mirrors[1]:frame%8===3?bus.saloon:null)
