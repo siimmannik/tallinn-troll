@@ -56,10 +56,10 @@ cloth()
 
 # ---- juhikabiin
 def grain():
-    im=Image.new('RGB',(512,512),(50,52,56));p=ImageDraw.Draw(im)
-    for i in range(26000):
-        x,y=random.random()*512,random.random()*512;v=random.choice((38,42,45,56,60,66));p.ellipse([x,y,x+1+random.random()*2.2,y+1+random.random()*1.8],fill=(v,v+1,v+4))
-    im.filter(ImageFilter.GaussianBlur(.6)).save(os.path.join(OUT,'plastik.png'))
+    # Pehme plast: ühtlane toon, väga peen ja vaevu nähtav muster
+    import numpy as np
+    g=np.random.default_rng(4);n=g.normal(0,1,(512,512));F=np.fft.rfft2(n);fy=np.fft.fftfreq(512)[:,None];fx=np.fft.rfftfreq(512)[None];f=np.hypot(fx,fy);n=np.fft.irfft2(F*np.exp(-((f-.16)/.05)**2),s=(512,512));n/=n.std()
+    a=np.stack([c+n*1.3 for c in(47,49,52)],-1);Image.fromarray(np.clip(a,0,255).astype('u1')).save(os.path.join(OUT,'plastik.png'))
 grain()
 def keys():
     S=128;im=Image.new('RGB',(8*S,4*S),(17,18,20));p=ImageDraw.Draw(im);W=(232,240,244);B=(70,170,255);A=(255,176,50);R=(255,84,66);G=(80,230,130)

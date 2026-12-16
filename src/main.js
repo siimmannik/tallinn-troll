@@ -5,6 +5,10 @@ import {street,surroundings,headroom} from './street.js'
 import {buildings,stretch,clearView} from './city.js'
 import {vehicle} from './vehicle.js'
 import {loadActors,vehicle as car,human} from './actors.js'
+import {dressCar,cityBus,ownCar} from './fleet.js'
+import {within} from './trolley.js'
+import {model as modelFile} from './assets.js'
+import {footway} from './footway.js'
 import {pick as topic} from './talk.js'
 import {Shift,autopilot,parts,waiting} from './shift.js'
 import {main,stops,wire,clamp,guide,paved,setCity} from './road.js'
@@ -45,7 +49,7 @@ let sort='kuiv';try{sort=localStorage.getItem('troll-ilm')||sort}catch{}
 if(!kinds.includes(sort))sort='kuiv'
 let part='koik';try{part=localStorage.getItem('troll-osa')||part}catch{}
 if(!parts[part])part='koik'
-let weather,game=new Shift({weather:sort,part}),mode=2,state='menu',auto=false,lights,bus,sky,pan=0,last=performance.now(),tipped=false,messageUntil=0,frame=0
+let strolling,weather,game=new Shift({weather:sort,part}),mode=2,state='menu',auto=false,lights,bus,sky,pan=0,last=performance.now(),tipped=false,messageUntil=0,frame=0
 const cars=[],crowd=[],walkers=[],keys=new Set(),held=new Set(),input={gas:0,brake:0,turn:0,emergency:false}
 
 const passing='varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
@@ -68,9 +72,12 @@ async function load(){
  const env=new T.Scene()
  env.add(new T.Mesh(new T.SphereGeometry(50,24,16),new T.ShaderMaterial({side:T.BackSide,vertexShader:passing,fragmentShader:'varying vec3 d;void main(){float h=normalize(d).y;gl_FragColor=vec4(h>0.?mix(vec3(.82,.88,.94),vec3(.25,.45,.75),h):mix(vec3(.42,.43,.42),vec3(.16),-h),1.);}'})))
  scene.environment=new T.PMREMGenerator(renderer).fromScene(env,.03).texture;scene.environmentIntensity=.55
+ const autos=await modelFile('street/autod.glb?v=2')
  lights=street(scene);bus=await vehicle(scene)
  for(const c of game.traffic.cars){
-  const m=car(c.shade);m.traverse(o=>{if(o.isMesh&&o.geometry.type!=='PlaneGeometry')o.castShadow=true})
+  if(c.shade===6){const e=cityBus(bus.bare,c.line);scene.add(e.root);e.root.userData.update=e.update;cars.push(e.root);continue}
+  if(c.shade>6){const e=ownCar(autos.scene,c);scene.add(e.root);e.root.userData.update=e.update;cars.push(e.root);continue}
+  const m=car(c.shade);m.traverse(o=>{if(o.isMesh&&o.geometry.type!=='PlaneGeometry')o.castShadow=true});m.userData.update=dressCar(m,c)
   scene.add(m);cars.push(m)
  }
  stops.forEach((st,i)=>{
@@ -80,6 +87,7 @@ async function load(){
   }
  })
  for(let j=0;j<13;j++){const p=human(j*7+2,(j*.41+.2)%1);p.visible=false;scene.add(p);if(j<12)walkers.push(p);else runner=p}
+ strolling=footway(scene)
  weather=weatherSystem(scene,renderer,bus,sky,sun,hemi,game.traffic.cars.length)
  await around();$('start').disabled=$('demo').disabled=false
  requestAnimationFrame(loop)
@@ -216,7 +224,7 @@ function chatter(){
  const [kind,n]=line,text=voices[kind].find(v=>v[0]===n);chat.busy=now+60
  sound.length(kind,n).then(s=>{const len=Math.max(2,s||text[1].length*.07);chat.busy=game.time+len+.25;if(game===g&&state==='run')speak(kind,text,len+.2)})
 }
-const bad=new Set(['red','speed','curb','dewired','missed','pothole','skid','crash','left']),good=new Set(['live','ready','saved'])
+const bad=new Set(['yield','red','speed','curb','dewired','missed','pothole','skid','crash','left']),good=new Set(['live','ready','saved'])
 function handle(){
  for(const e of game.events.splice(0)){
   if(state!=='run')continue
@@ -283,7 +291,7 @@ function strollers(){
   const s=w.s+dir*far,o=main.halfAt(s)+1.25+(w.j%4)*.12,[x,y]=main.at(s,o);v.set(x,.14,-y);const g=clamp(q/1.1,0,1)
   if(paved(x,y)){p.userData.way=null;continue}
   const h=main.heading(s);p.rotation.y=g<1?Math.atan2(v.x-w.a.x,v.z-w.a.z):Math.atan2(dir*Math.cos(h),-dir*Math.sin(h))
-  p.position.copy(w.a).lerp(v,g);p.visible=true;p.userData.pose(game.time,q*6,1,cam.position.distanceTo(p.position))
+  p.position.copy(w.a).lerp(v,g);p.visible=g<1||!within(b,x,y);p.userData.pose(game.time,q*6,1,cam.position.distanceTo(p.position))
  }
  const r=game.runner;runner.visible=false
  if(!r||!game.flow&&r.state!=='left'||r.state==='in')return
@@ -292,7 +300,7 @@ function strollers(){
  const [x,y]=main.at(r.s,main.halfAt(r.s)+1.35),h=main.heading(r.s),go=r.state==='coming';runner.position.set(x,.14,-y)
  const way=r.ahead?-1:1;let face=Math.atan2(way*Math.cos(h),-way*Math.sin(h));if(go&&r.rest<.7){bus.world(doorway[r.ahead?0:2],.5,.36,v);face=Math.atan2(v.x-x,v.z+y);runner.position.lerp(v,1-r.rest/.7)}
  if(!go)r.sulk??=game.time
- runner.rotation.y=face;runner.visible=true;runner.userData.pose(game.time,go?-r.rest*11:0,go?1.35:0,cam.position.distanceTo(runner.position),0,go?-1:game.time-r.sulk)
+ runner.rotation.y=face;runner.visible=!!game.flow||!within(b,x,y);runner.userData.pose(game.time,go?-r.rest*11:0,go?1.35:0,cam.position.distanceTo(runner.position),0,go?-1:game.time-r.sulk)
 }
 function people(dt){
  const b=game.bus
@@ -303,7 +311,7 @@ function people(dt){
   const since=u.soak?game.time-u.soak:-1;if(since>.05&&!u.damp){u.damp=true;dress(p,true)}if(!u.soak)u.damp=false
   // A quick step back from the kerb, and a slower one forward again.
   const back=since>0?.75*T.MathUtils.smoothstep(since,0,.28)*(1-.5*T.MathUtils.smoothstep(since,2.5,4)):0
-  const g=clamp(u.gone||0,0,1),[x,y]=main.at(s,o+back),h=main.heading(s)
+  const g=clamp(u.gone||0,0,1),[x,y]=main.at(s,o+back),h=main.heading(s);if(!g&&within(b,x,y,.1))p.visible=false
   p.position.set(x,.14+(since>0&&since<.3?Math.sin(since/.3*Math.PI)*.13:0),-y);let face
   if(g>0){bus.world(doorway.reduce((a,d)=>Math.abs(d-b.s+s)<Math.abs(a-b.s+s)?d:a),.5,.36,v);face=Math.atan2(v.x-x,v.z+y);p.position.lerp(v,g)}
   else face=Math.atan2(Math.cos(h+2.2+k*.5),-Math.sin(h+2.2+k*.5))
@@ -313,7 +321,7 @@ function people(dt){
 function view(dt,chosen){
  const b=game.bus,portrait=cam.aspect<1;let fov
  // The driver's and passengers' heads lag behind the vehicle.
- lurch.x+=(b.a-lurch.x)*Math.min(1,dt*7);lurch.y+=(b.lateral-lurch.y)*Math.min(1,dt*7)
+ lurch.x+=(b.a*b.way-lurch.x)*Math.min(1,dt*7);lurch.y+=(b.lateral-lurch.y)*Math.min(1,dt*7)
  cam.up.copy(up)
  // A collision is shown from in front, with the car in the picture.
  const mode=game.crash?2:chosen
@@ -342,9 +350,9 @@ function loop(now,once){
  game.blink=game.doors!=='closed'||game.stop&&game.left<45&&game.left>1&&b.v>.3?1:0
  bus.update(game,dt,game.crash?2:mode,input,game.aboard);lights(game.time)
  const poses=game.traffic.cars.map(c=>game.traffic.pose(c))
- game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];m.visible=!c.away;m.position.set(at[0],0,-at[1]);m.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h))})
+ game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];m.visible=!c.away&&Math.hypot(at[0]-game.bus.x,at[1]-game.bus.y)<340;m.position.set(at[0],0,-at[1]);m.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h));if(m.visible)m.userData.update?.(c,game.time)})
  if(frame%15===0)around()
- view(dt,mode);people(dt);strollers();if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()
+ view(dt,mode);people(dt);strollers();if(state==='run'||state==='menu')strolling(game,dt,cam);if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()
  bus.world(0,0,0,v);sun.target.position.set(v.x+Math.cos(b.h)*18,0,v.z-Math.sin(b.h)*18);sun.position.copy(sun.target.position).add(w.set(70,105,82))
  sound.drive(game,input,state==='run',mode===1||mode===2);if(state!=='menu')hud()
  weather.step(game,state==='paused'||state==='done'?0:dt,cam,game.crash?2:mode,poses,frame%3)

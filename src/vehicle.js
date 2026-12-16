@@ -5,8 +5,8 @@ import {canvas,rand} from './mesh.js'
 import {size} from './trolley.js'
 import {wire,main,wireOffset} from './road.js'
 import {roughness} from './shift.js'
-import {actor,seated} from './cast.js'
-import {human} from './actors.js'
+import {actor,seated,settle} from './cast.js'
+import {human,passengers} from './actors.js'
 import {grip} from './grip.js'
 // The monitor beside the driver. With the doors open it shows all three doorways, in
 // reverse gear the road behind, and otherwise the kerb side.
@@ -45,7 +45,7 @@ function screenOf(mesh){
   }}
 }
 export async function vehicle(scene){
- const gltf=await loadModel('troll/troll.glb?v=14'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
+ const gltf=await loadModel('troll/troll.glb?v=18'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
  const body=new T.Group();body.add(model);scene.add(body)
  model.traverse(o=>{if(o.isMesh){o.receiveShadow=true;const g=/Klaas/.test(o.material.name);o.castShadow=!g;mat[o.material.name]=o.material;if(g){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.renderOrder=2}}})
  const screen=(name,w,h)=>{const t=canvas(w,h,()=>{});t.flipY=false;const m=mat[name];if(m){m.map=t;m.color.set(0);m.emissive.set(0xffffff);m.emissiveMap=t;m.emissiveIntensity=.9;m.needsUpdate=true}return {t,c:t.image.getContext('2d'),w,h}}
@@ -62,32 +62,57 @@ export async function vehicle(scene){
  const booms=[['Varras_V',-1],['Varras_P',1]].map(([n,s])=>[get(n),s])
  const pilot=actor('driver');model.add(pilot.root);let hands;pilot.root.position.set(1.47,.25,.62);pilot.root.rotation.y=-Math.PI/2
  // Seated passengers.
+ const all=passengers()
  const seats=[];model.traverse(o=>{if(/^Koht_/.test(o.name))seats.push(o)});const riders=[],r=rand(31)
  Promise.all(['granny','sing','argue','film'].map(k=>seated(k))).then(list=>{
-  list=list.filter(Boolean);if(!list.length)return
-  seats.map(s=>[r(),s]).sort((a,b)=>a[0]-b[0]).forEach(([,seat],i)=>{const p=list[i%list.length].clone();p.position.copy(seat.position);p.position.x+=.02;p.position.z-=Math.sign(p.position.z)*Math.max(0,Math.abs(p.position.z)-.97);p.userData.turn=seat.rotation.y;p.rotation.order='YXZ';p.rotation.y=-Math.PI/2+seat.rotation.y;p.visible=false;model.add(p);riders.push(p)})
+  // Neighbours should not be twins: everyone is used once before anyone comes again.
+  // Most of them look at a phone.
+  const folk=all.filter(e=>!e.stands);for(const e of folk){settle([e.p.children[0].geometry]);e.give();e.p.userData.phone=e.phone}
+  const who=[...new Set(folk.map(e=>e.who))].map((w,i,l)=>l[i*5%l.length]),take=(w,k)=>folk.find(e=>e.who===w&&e.pose===k).p,twice=[...who.map((w,i)=>take(w,i%4===3?0:1+i%2)),...who.map((w,i)=>take(w,i%4===3?1:2-i%2))]
+  list=list.filter(Boolean);list=[...twice.slice(0,14),...list,...twice.slice(14)];if(!list.length)return
+  seats.forEach((seat,i)=>{const p=list[i%list.length].clone();p.position.copy(seat.position);p.position.x+=.02;p.position.z-=Math.sign(p.position.z)*Math.max(0,Math.abs(p.position.z)-.97);p.userData.turn=seat.rotation.y;p.rotation.order='YXZ';p.rotation.y=-Math.PI/2+seat.rotation.y;p.visible=false;model.add(p);riders.push(p)})
  })
  const taken=new Set()
+ // Whoever sits down or leaves, at least half of those on the seats are busy with a phone.
+ const pickSeat=(from,phone)=>{const l=from.filter(i=>!!riders[i].userData.phone===phone),m=l.length?l:from;return m[Math.floor(r()*m.length)]},few=()=>[...taken].filter(i=>riders[i].userData.phone).length<taken.size*.55+.5
  // When the seats are full, people stand in the aisle.
- const standing=[[5.35,.72],[4.95,.1],[7.15,.05],[6.15,-.1],[3.55,.12],[8.05,.02],[9.55,.62],[10.4,.5]].map(([x,y],i)=>{const p=human(i*4+1,(i*.31+.12)%1);p.position.set(x,.372,-y);p.userData.face=i*2.3+.4;p.rotation.order='YXZ';p.visible=false;model.add(p);return p})
+ const standing=[[5.35,.72],[4.95,.1],[7.15,.05],[6.15,-.1],[3.05,.12],[8.05,.02],[9.55,.62],[10.4,.5]].map(([x,y],i)=>{const e=i%2?null:all.filter(e=>e.stands)[i/2],p=e?e.p:human(i*4+1,(i*.31+.12)%1);if(e){e.p.children[0].geometry.computeVertexNormals();e.p.children[0].geometry.computeBoundingSphere();e.give();p.userData.pose=()=>{}}p.position.set(x,.372,-y);p.userData.face=i*2.3+.4;p.rotation.order='YXZ';p.visible=false;model.add(p);return p})
  const v=new T.Vector3(),q=new T.Vector3()
  function world(back,right,up,out=new T.Vector3()){return out.set(-(size.base+size.front)+back,up,-right).applyMatrix4(body.matrixWorld)}
  model.position.x=-(size.base+size.front)
  let throwX=0,throwY=0,lean=0,dip=0,shown=-1,flail=0
+ // Somebody always prefers to stand, also when there are free seats.
+ const upright=n=>riders.length?Math.min(standing.length,Math.max(n-riders.length,n>1?1+Math.floor(n*.16):0)):0
+ // A third of those standing lose their footing: whoever has a clear piece of aisle to fall into.
+ const down=new Set();let lastFall=null
+ function topple(fall,n){
+  down.clear();const up=standing.slice(0,n).map(p=>p.position),free=i=>!up.some((o,j)=>j!==i&&!down.has(j)&&Math.abs(o.z-up[i].z)<.5&&(up[i].x-o.x)*fall.ahead>.05&&(up[i].x-o.x)*fall.ahead<1.7)
+  const roomy=i=>{const end=up[i].x-fall.ahead*1.75;return Math.abs(up[i].z)<.4&&end>2.5&&end<11.2}
+  for(let left=Math.max(1,Math.round(n/3)),k=0;left>0&&k<n;k++){const i=[...up.keys()].find(i=>!down.has(i)&&roomy(i)&&free(i));if(i==null)break;down.add(i);left--}
+ }
+ // How far somebody has gone over, 0–1, so long after losing their footing.
+ const fallen=t=>t<0||t>5.6?0:t<.6?(t/.6)**2:t<3.6?1:1-T.MathUtils.smoothstep(t,3.6,5.6)
+ // People keep going when the trolley does not: forward under braking, outward in a bend.
+ const tip=new T.Euler(),yaw=new T.Quaternion(),sway=(p,turn,ahead,right)=>p.quaternion.setFromEuler(tip.set(-right,0,ahead)).multiply(yaw.setFromAxisAngle(axis,turn))
  // Passengers are left out of the driver's own view, but the cameras and the mirror see them.
- const show=(on,n)=>{riders.forEach((p,i)=>{p.visible=on&&taken.has(i)});standing.forEach((p,i)=>{p.visible=on&&riders.length>0&&i<n-riders.length})}
- return {body,model,world,show,saloon,buttons,mirrors,monitor,mat,pilot,
+ const show=(on,n)=>{riders.forEach((p,i)=>{p.visible=on&&taken.has(i)});standing.forEach((p,i)=>{p.visible=on&&i<upright(n)})}
+ const bare=gltf.scene.clone(true)
+ return {bare,body,model,world,show,saloon,buttons,mirrors,monitor,mat,pilot,
   update(g,dt,mode,input,people){
    const b=g.bus
-   lean+=(b.lateral*.017-lean)*Math.min(1,dt*4);dip+=(b.a*.0105-dip)*Math.min(1,dt*5)
+   lean+=(b.lateral*.017-lean)*Math.min(1,dt*4);dip+=(-b.a*b.way*.0052-dip)*Math.min(1,dt*5)
    // Unevenness belongs to the place, not to the clock.
    const at=b.odo,bump=g.ride.y+roughness(b.s)*Math.min(1,b.v/8)*(.0065*Math.sin(at*.83)+.004*Math.sin(at*2.17+1)+.0025*Math.sin(at*5.3))
    // The group origin is the middle of the rear axle and the nose points along −X.
-   body.position.set(b.x,bump,-b.y);body.rotation.set(0,b.h+Math.PI,0);body.rotateX(lean);body.rotateZ(dip+g.ride.pitch+roughness(b.s)*Math.min(1,b.v/8)*.0016*Math.sin(at*.61+2));if(g.doors!=='closed'&&g.door>0)body.rotateX(-.018*g.door)
+   // It dips its nose under braking and sits back when pulling away, about the middle of the
+   // wheelbase; the wheels themselves stay on the road.
+   const nod=dip+g.ride.pitch+roughness(b.s)*Math.min(1,b.v/8)*.0016*Math.sin(at*.61+2),mid=size.base/2
+   body.position.set(b.x,bump+mid*nod,-b.y);body.rotation.set(0,b.h+Math.PI,0);body.rotateX(lean);body.rotateZ(nod);if(g.doors!=='closed'&&g.door>0)body.rotateX(-.018*g.door)
    body.updateMatrixWorld(true)
    wheels.forEach((w,i)=>{
     // A turned front wheel also moves in under the body, as it does on its real pivot.
     if(i<2){const a=Math.max(-.6,Math.min(.6,b.steer)),z=w.userData.z??=w.position.z;w.rotation.y=-a;w.position.z=z-Math.sign(z)*.68*Math.max(0,.478*Math.sin(Math.abs(a))+.14*Math.cos(a)-.14)}
+    w.position.y=(w.userData.y??=w.position.y)-bump-(w.position.x-size.base-size.front+mid)*nod+w.position.z*lean
     w.rotation.z=b.odo/.478})
    rool.quaternion.copy(tilt).multiply(spin.setFromAxisAngle(axis,-b.steer*8.5))
    const e=T.MathUtils.smoothstep(g.door,0,1);for(const [o,s] of leaves)if(o)o.rotation.y=s*e*1.42
@@ -107,14 +132,14 @@ export async function vehicle(scene){
    if(pilot.root.visible){hands??=grip(pilot.root,rool,tilt);hands?.(-b.steer*8.5)}
    // Seated people swing with the push, each a little differently.
    throwX+=(b.a-throwX)*Math.min(1,dt*5);throwY+=(b.lateral-throwY)*Math.min(1,dt*5)
-   const full=Math.min(people,riders.length);while(taken.size<full){let k=Math.floor(r()*riders.length);while(taken.has(k))k=(k+1)%riders.length;taken.add(k)}while(taken.size>full)taken.delete([...taken][Math.floor(r()*taken.size)])
-   standing.forEach((p,i)=>{p.visible=mode!==0&&riders.length>0&&i<people-riders.length&&!(mode===3&&Math.abs(p.position.x-9)<2.4);if(p.visible||mode===0&&g.time%.5<dt){p.userData.pose(g.time,0,0,9);p.rotation.set(throwX*.05,p.userData.face,throwY*.05)}})
-   riders.forEach((p,i)=>{const k=.8+i*.37%1*.5,face=Math.cos(p.userData.turn);p.rotation.set(throwX*.05*k*face,p.userData.turn-Math.PI/2,Math.max(-.05,Math.min(.05,throwY*.045*k))*face);p.visible=mode!==0&&taken.has(i)&&!(mode===3&&Math.abs(p.position.x-9)<1.15)})
+   const up=upright(people);if(g.fall!==lastFall){lastFall=g.fall;if(g.fall)topple(g.fall,up)}const full=Math.min(people-up,riders.length);while(taken.size<full)taken.add(pickSeat([...riders.keys()].filter(i=>!taken.has(i)),few()||r()<.5));while(taken.size>full)taken.delete(pickSeat([...taken],!few()&&r()<.5))
+   standing.forEach((p,i)=>{p.visible=mode!==0&&i<up&&!(mode===3&&Math.abs(p.position.x-9)<2.4);const over=down.has(i)&&g.fall?fallen(g.time-g.fall.time-i*.07):0;if(p.visible||mode===0&&(over>0||g.time%.5<dt)){p.userData.pose(g.time,.8+i,over*.75,9);sway(p,p.userData.face,-throwX*b.way*.05*(1-over)+(g.fall?.ahead||0)*1.47*over,-throwY*.05*(1-over));p.position.y=.372+.13*over}})
+   riders.forEach((p,i)=>{const k=.8+i*.37%1*.5,face=Math.cos(p.userData.turn),push=-throwX*b.way*.05*k;/* a backrest gives little */sway(p,p.userData.turn-Math.PI/2,push*face<0?push*.25:push,Math.max(-.05,Math.min(.05,-throwY*.045*k)));p.visible=mode!==0&&taken.has(i)&&!(mode===3&&Math.abs(p.position.x-9)<1.15)})
    if(mat.Tagurdustuli)mat.Tagurdustuli.emissiveIntensity=b.way<0?4:.1
    if(mat.Pidurituli)mat.Pidurituli.emissiveIntensity=input.brake>.05||b.a<-.6?3.5:.5
    const blink=g.time%.8<.4;if(mat.Suund_parem)mat.Suund_parem.emissiveIntensity=blink&&g.blink>0?3:.15;if(mat.Suund_vasak)mat.Suund_vasak.emissiveIntensity=blink&&g.blink<0?3:.15
    // The little tree hangs from the sun blind and answers every push.
-   if(tree&&dt>0){for(const [k,v,a] of [['x','vx',b.a*.11],['y','vy',b.lateral*.11]]){swing[v]+=(-58*(swing[k]-a)-1.7*swing[v])*dt;swing[k]+=swing[v]*dt}tree.rotation.set(-swing.y,tree.userData.turn??=tree.rotation.y,swing.x)}
+   if(tree&&dt>0){for(const [k,v,a] of [['x','vx',b.a*b.way*.11],['y','vy',b.lateral*.11]]){swing[v]+=(-58*(swing[k]-a)-1.7*swing[v])*dt;swing[k]+=swing[v]*dt}tree.rotation.set(-swing.y,tree.userData.turn??=tree.rotation.y,swing.x)}
    // Lit rings show what can be pressed and what is on.
    const pulse=.5+.5*Math.sin(g.time*6),glow=(n,v)=>{if(mat[n])mat[n].emissiveIntensity=v}
    glow('Lamp_uks',g.doors==='closed'?g.atStop?.5+2.5*pulse:.25:g.board<=0?.5+2.5*pulse:2.4);glow('Lamp_sarv',b.live?2.4:b.v<.1&&(b.poles==='off'||b.poles==='down'&&b.underWire)?.5+2.5*pulse:.2);glow('Lamp_koja',g.wiper?1.2+g.wiper*.7:g.weather.wet+g.weather.snow>.3?.4+2*pulse:.2);glow('Lamp_kaik',b.way<0?1+1.6*pulse:.15);glow('Klahvid',g.weather.wet>.2||g.weather.snow?.75:.42)

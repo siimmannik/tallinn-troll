@@ -3,6 +3,14 @@
 import {main,opp,signals,oppSignals,aspect,guide,LANE,clamp} from './road.js'
 // The last of the opposite carriageway is the same road as the start of ours.
 const endOf=path=>path===opp?path.length-102:path.length
+// The same few models in many colours; now and then a taxi or a city bus of another line.
+const paints=[null,'#c9ccd0','#1d2125','#7c1f24','#24508c','#e9e9e6','#5b6a58','#8d9298','#b4522c','#2f6d6a','#d8c79a','#3a3f63']
+function looks(i){
+ if(i===5||i===17)return {shade:6,length:12,line:i===5?'33  VÄIKE-ÕISMÄE':'24  RANDLA',paint:null}
+ // What is seen on Tallinn's streets: estate cars, hatchbacks, a few saloons, white vans.
+ const shade=[8,0,9,1,7,8,3,9,4,8,2,7,9,0,8][i%15],van=shade===7,paint=van?['#eceeee','#eceeee','#d9dcdd','#e7e9e8','#3b4a5c'][i%5]:paints[1+i*5%(paints.length-1)]
+ return {shade,length:{7:5.9,8:4.7,9:4.05}[shade]||4.5,paint:shade===2?null:paint,taxi:i%11===3&&!van&&shade<7}
+}
 export class Traffic{
  constructor(seed=7,count=30,weather={grip:7.8,pace:1}){
   this.weather=weather
@@ -11,7 +19,7 @@ export class Traffic{
   this.cars=[]
   for(let i=0;i<count;i++){
    const path=i%2?opp:main
-   this.cars.push({id:i,path,s:0,k:i%4<2?1:0,v:7,haste:.9+this.rnd()*.2,length:4.5,shade:i%6,drift:0})
+   this.cars.push({id:i,path,s:0,k:i%4<2?1:0,v:7,haste:.9+this.rnd()*.2,...looks(i),drift:0,way:0})
   }
  }
  // Traffic keeps to the surroundings of the trolley, from well behind it to well ahead.
@@ -67,6 +75,7 @@ export class Traffic{
     }
    }
    const way=this.blocked(c,bus);if(way!=null)see(c.s+way,0)
+   const folk=this.walkers?.hold(c);if(folk!=null)see(c.s+folk+2,0)
    for(const l of c.path===main?signals:oppSignals){
     const d=l.s-c.s
     if(d>-.5&&d<90&&aspect(l,time)!=='green'&&(aspect(l,time)!=='amber'||d>c.v*c.v/(5*Math.min(1,this.weather.grip/5))))see(l.s,0)
@@ -75,7 +84,7 @@ export class Traffic{
    if(c.slow)want=c.slow
    const f=this.weather,g=Math.max(.3,gap-2),star=2+Math.max(0,c.v*1.3/f.pace+c.v*(c.v-lead)/(5*Math.min(1,f.grip/5)))
    const a=1.6*(1-Math.min(3,(c.v/want)**4)-(gap<Infinity?(star/g)**2:0))
-   c.v=Math.max(0,c.v+clamp(a,-Math.min(7,f.grip*.92),Math.min(1.6,f.grip*.5))*dt);c.s+=c.v*dt
+   const was=c.v;c.v=Math.max(0,c.v+clamp(a,-Math.min(7,f.grip*.92),Math.min(1.6,f.grip*.5))*dt);c.slowing=(c.slowing||0)+(((was-c.v)/dt>.7||c.v<.3?1:0)-(c.slowing||0))*Math.min(1,dt*9);c.rolled=(c.rolled||0)+c.v*dt;c.turning=c.drift>.15?1:c.drift<-.15?-1:0;c.s+=c.v*dt
    if(c.s>endOf(c.path)-6)c.away=true
   }
  }
@@ -96,10 +105,12 @@ export class Traffic{
  hit(bus){
   for(const c of this.cars){
    if(c.away||c.path===main&&Math.abs(c.s-bus.s+4)>14)continue
-   const {at,h}=this.pose(c),cos=Math.cos(bus.h),sin=Math.sin(bus.h)
-   const [mx,my]=bus.point(6),dx=at[0]-mx,dy=at[1]-my;if(Math.hypot(dx,dy)>11)continue
-   const along=dx*cos+dy*sin,side=dx*sin-dy*cos,t=Math.abs(Math.sin(h-bus.h)),u=Math.abs(Math.cos(h-bus.h))
-   if(Math.abs(along)<6+2.15*u+.85*t&&Math.abs(side)<1.275+.85*u+2.15*t-.05)return {car:c,along,side}
+   const {at,h}=this.pose(c),half=c.length/2-.1,cos=Math.cos(bus.h),sin=Math.sin(bus.h)
+   const [mx,my]=bus.point(6),dx=at[0]-mx,dy=at[1]-my;if(Math.hypot(dx,dy)>15)continue
+   const along=dx*cos+dy*sin,side=dx*sin-dy*cos,t=Math.abs(Math.sin(h-bus.h)),u=Math.abs(Math.cos(h-bus.h)),wide=c.shade===6?1.2:c.shade===7?.98:.85
+   // Two turned boxes touch only if their shadows overlap along the sides of both.
+   const ahead=dx*Math.cos(h)+dy*Math.sin(h),aside=dx*Math.sin(h)-dy*Math.cos(h)
+   if(Math.abs(along)<6+half*u+wide*t&&Math.abs(side)<1.225+wide*u+half*t&&Math.abs(ahead)<half+6*u+1.225*t&&Math.abs(aside)<wide+6*t+1.225*u)return {car:c,along,side}
   }
  }
 }

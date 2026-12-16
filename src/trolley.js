@@ -2,6 +2,12 @@
 // current collectors, the battery and the driver's steering aid.
 import {main,guide,wire,wireOffset,clamp} from './road.js'
 export const size={length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3}
+// Whether a point of the street is inside the trolley. People there are not drawn, so that
+// nobody walks through the saloon when it is driven over the pavement or a crossing.
+export function within(b,x,y,room=.3){
+ const c=Math.cos(b.h),s=Math.sin(b.h),dx=x-b.x,dy=y-b.y,ahead=dx*c+dy*s,side=dx*s-dy*c
+ return ahead>-size.rear-room&&ahead<size.base+size.front+room&&Math.abs(side)<size.width/2+room
+}
 const lock=.82,reach=4.4
 export const poleTime=5.5
 // Strongest pull and service braking, m/s².

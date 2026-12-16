@@ -11,6 +11,7 @@ https://geoportaal.maaruum.ee/
 Fotod on mängu jaoks lõigatud, vähendatud ja ühtlustatud.
 
 Reisijad peatustes ja autod: Mint, CC0 1.0  https://mint.gg/free-3d-models
+Kaubabussid, universaalid ja luukpärad on tehtud selle mängu jaoks.
 Juht ja istuvad reisijad: Microsoft Rocketbox (MIT), vt cast/LICENSE-Rocketbox.md
 Pinnad ja pilved: Poly Haven, CC0 1.0  https://polyhaven.com/license
 

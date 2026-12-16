@@ -7,7 +7,7 @@ IY=-.045;MY=.345;MW=-.70   # info- ja uste kuvari koht ning pööre
 IKOON={n:i for i,n in enumerate(('uks1','uks2','uks3','kogu','sarv','aku','koja','signaal','tuled','udu','ohutuli','soojus','jahutus','peegel','polvitus','ramp','mikrofon','salongituli','stopp','piletid','kaart','pidur','abi','vent','tagasi','edasi','kuum','raadio','neutraal','katus','voti','luuk'))}
 def build(obj,mat,M,root,DOORS):
     plast,pult,hall,hele,puit,kangas,kollane,teras,kklaas,ekr,ekr2=(M[k] for k in('plast','pult','hall','hele','puit','kangas','kollane','teras','kklaas','ekr','ekr2'))
-    nahk=mat('Kabiin_tume',(1,1,1),.78,tex='plastik');kesk=mat('Kabiin_kesk',(.060,.064,.071),.55);hele2=mat('Kabiin_hele',(.135,.140,.146),.8);riba=mat('Valgusriba',(.25,.62,1),.4,0,1.5);rooliputk=mat('Roolipuit',(.23,.052,.016),.22);astmik=mat('Pult_hele',(.17,.175,.18),.8,tex=None);juhikangas=mat('Juhi_kangas',(1,1,1),.95,tex='juhikangas');nahkvest=mat('Vosa',(.62,.55,.33),.8);omblus=mat('Omblus',(.21,.23,.25),.85);raadio=mat('Ekraan_raadio',(1,1,1),.3,0,1.1,tex='raadio',temit=True);tela=mat('Ekraan_telefon',(1,1,1),.2,0,.9,tex='telefon',temit=True);riie=mat('Rulookardin',(.030,.033,.038),.9);klots=mat('Klahv_kere',(.030,.032,.036),.45)
+    nahk=mat('Kabiin_tume',(1,1,1),.62,tex='plastik');roolinahk=mat('Rooli_nahk',(.020,.021,.023),.46);rummukate=mat('Rooli_kate',(.030,.032,.035),.5);kesk=mat('Kabiin_kesk',(.060,.064,.071),.55);hele2=mat('Kabiin_hele',(.135,.140,.146),.8);riba=mat('Valgusriba',(.10,.34,.62),.5,0,.55);rooliputk=mat('Roolipuit',(.23,.052,.016),.22);astmik=mat('Pult_hele',(.17,.175,.18),.8,tex=None);juhikangas=mat('Juhi_kangas',(1,1,1),.95,tex='juhikangas');nahkvest=mat('Vosa',(.62,.55,.33),.8);omblus=mat('Omblus',(.21,.23,.25),.85);raadio=mat('Ekraan_raadio',(1,1,1),.3,0,1.1,tex='raadio',temit=True);tela=mat('Ekraan_telefon',(1,1,1),.2,0,.9,tex='telefon',temit=True);riie=mat('Rulookardin',(.030,.033,.038),.9);klots=mat('Klahv_kere',(.030,.032,.036),.45)
     klahv=mat('Klahvid',(1,1,1),.4,0,.75,tex='klahvid',temit=True);ring=mat('Liist',(.55,.57,.59),.28,.9);sinine=mat('Aktsent',(.01,.24,.62),.4);oranz=mat('Voo_oranz',(.85,.22,.03),.7);paber=mat('Paber',(1,1,1),.9,tex='soiduplaan');tass=mat('Tass',(.86,.85,.80),.4)
     lamp={n:mat('Lamp_'+n,c,.35,0,1.2) for n,c in(('uks',(.05,.75,.25)),('sarv',(1,.55,.05)),('koja',(.15,.5,1)),('kaik',(.95,.95,1)),('hoiatus',(1,.06,.04)))}
     # ---- põrand, vaheseinad ja uks salongi
@@ -36,9 +36,9 @@ def build(obj,mat,M,root,DOORS):
             u=lambda y,i:(y*2.2,sum(math.dist(A[j],A[j+1]) for j in range(i))*2.2)
             t.face([(A[k][0],p,A[k][1]),(A[k+1][0],p,A[k+1][1]),(B[k+1][0],q,B[k+1][1]),(B[k][0],q,B[k][1])],m,[u(p,k),u(p,k+1),u(q,k+1),u(q,k)],True)
     # hele liist kahe tooni vahel
-    for p,q in zip(st,st[1:]):t.tube((ribs(p)[5][0]+.003,p,ribs(p)[5][1]),(ribs(q)[5][0]+.003,q,ribs(q)[5][1]),.0035,ring,6)
+    for p,q in zip(st,st[1:]):t.tube((ribs(p)[5][0]+.003,p,ribs(p)[5][1]),(ribs(q)[5][0]+.003,q,ribs(q)[5][1]),.0018,ring,6)
     for p,q in zip(st[1:-1],st[2:-1]):
-        a,b=ribs(p),ribs(q);t.tube((a[8][0]+.002,p,a[8][1]-.006),(b[8][0]+.002,q,b[8][1]-.006),.0028,riba,6)
+        a,b=ribs(p),ribs(q);t.tube((a[8][0]+.001,p,a[8][1]-.006),(b[8][0]+.001,q,b[8][1]-.006),.0015,riba,6)
     for i in range(2,len(st)*4-8):
         y=-1.215+2.43*i/(58*4);a=ribs(y);b=ribs(y+.0062);t.tube((a[4][0]-.016,y,a[4][1]+.0042),(b[4][0]-.016,y+.0062,b[4][1]+.0042),.0011,omblus,5)
     o=obj(t,'Pult',parent=root)
@@ -125,15 +125,24 @@ def build(obj,mat,M,root,DOORS):
     def vent(y,r=.036):
         P,nrm,side,up=plane(y);A=ribs(y);C=Vector((A[3][0]-.02,y,A[3][1]+.004));R=(0,.35,0)
         q.cyl(r+.008,.016,C,klots,seg=28,rot=R);q.cyl(r+.003,.02,C+Vector((.001,0,.002)),ring,seg=28,rot=R);q.cyl(r,.021,C+Vector((.0012,0,.0024)),plast,seg=28,rot=R)
-        for i in range(-2,3):q.box((.006,2*math.sqrt(max(.0001,r*r-(i*.0135)**2))*.94,.005),C+Vector((i*.0135*math.cos(.35),0,.0135-i*.0135*math.sin(.35))),kesk,(0,.9,0))
-    for y in(Yd-.40,Yd+.40):vent(y)
+        for i in range(-2,3):q.box((.006*r/.036,2*math.sqrt(max(.0001,r*r-(i*r*.34)**2))*.94,.005),C+Vector((i*r*.34*math.cos(.35),0,.0120-i*r*.34*math.sin(.35))),kesk,(0,.9,0))
+    vent(Yd-.425,.029);vent(Yd+.40)
     for y in(.80,1.02):vent(y,.032)
     # seisupiduri hoob vasakul, kollane nupp
     P,nrm,side,up=plane(Yd-.545);C=P-up*.034+nrm*.0
     q.box((.05,.045,.035),(1.12,-1.135,1.085),klots,(0,0,0));q.tube((1.12,-1.135,1.10),(1.105,-1.135,1.145),.009,ring,12);q.ball(.019,(1.103,-1.135,1.155),kollane,(1,1,.85),16,10)
-    q.cyl(.028,.02,(.955,-1.10,1.190),kollane,seg=28,rot=(0,.1,0));q.cyl(.020,.034,(.957,-1.10,1.207),M['punane'],seg=24,rot=(0,.1,0))
+    # Hädastopp: alus peab terves ulatuses toetuma armatuuri tasasele osale, mitte kaarduvale servale.
+    def pind(x,y):
+        A=ribs(y)
+        for (x0,z0),(x1,z1) in zip(A,A[1:9]):
+            if x0<=x<=x1:return z0+(z1-z0)*(x-x0)/(x1-x0)
+    EX,EY=.742,-.941;hs=.033;zz=[pind(EX+i*hs/2,EY+j*hs/2) for i in range(-2,3) for j in range(-2,3)]
+    assert None not in zz and max(zz)-min(zz)<.006,('hadastopp ei toetu',zz)
+    EZ=max(zz);print('HADASTOPP vahe mm',round((max(zz)-min(zz))*1000,1))
+    q.box((2*hs,2*hs,.022),(EX,EY,EZ-.006),klots);q.box((2*hs-.008,2*hs-.008,.003),(EX,EY,EZ+.0062),kollane);q.cyl(.021,.008,(EX,EY,EZ+.010),klots,seg=32);q.cyl(.0135,.014,(EX,EY,EZ+.018),teras,seg=24);q.cyl(.0215,.008,(EX,EY,EZ+.026),M['punane'],seg=36);q.ball(.0215,(EX,EY,EZ+.0300),M['punane'],(1,1,.40),28,12)
+    for i,j in((-1,-1),(-1,1),(1,-1),(1,1)):q.cyl(.0020,.002,(EX+i*.025,EY+j*.025,EZ+.0082),ring,seg=10)
     # painduva varrega mikrofon
-    g=[(.70,-.98,1.185),(.70,-.985,1.27),(.725,-.975,1.345),(.785,-.955,1.395),(.85,-.935,1.405)]
+    g=[(.655,-1.00,1.183),(.655,-1.00,1.27),(.690,-.985,1.345),(.785,-.955,1.395),(.85,-.935,1.405)]
     for a,b in zip(g,g[1:]):q.tube(a,b,.0055,klots,10)
     q.cyl(.02,.02,g[0],klots,seg=18);q.ball(.016,(.866,-.930,1.402),plast,(1.5,1,1),14,9)
     # topsihoidja ja kohvitops
@@ -147,8 +156,8 @@ def build(obj,mat,M,root,DOORS):
     for i in range(5):q.cyl(.0042,.006,mp(.0165,-.10+i*.05,-.1135),kesk,seg=12,rot=(MR.to_matrix()@Euler((0,PI/2,0)).to_matrix()).to_euler())
     q.cyl(.0028,.006,mp(.0165,.20,-.1135),lamp['uks'],seg=10,rot=(MR.to_matrix()@Euler((0,PI/2,0)).to_matrix()).to_euler())
     # telefon hoidikus, päikeseprillid, pastakas, võtmed paelaga
-    q.tube((.80,-1.045,1.15),(.80,-1.045,1.235),.007,klots,10);q.box((.012,.076,.150),(.800,-1.045,1.300),klots,(0,-.22,.38))
-    g=Euler((0,-.22,.38)).to_matrix();G=lambda y,z:Vector((.800,-1.045,1.300))+g@Vector((.0068,y,z));q.quad([G(-.033,-.069),G(.033,-.069),G(.033,.069),G(-.033,.069)],tela)
+    q.tube((.695,-1.105,1.15),(.695,-1.105,1.235),.007,klots,10);q.box((.012,.076,.150),(.695,-1.105,1.300),klots,(0,-.22,.38))
+    g=Euler((0,-.22,.38)).to_matrix();G=lambda y,z:Vector((.695,-1.105,1.300))+g@Vector((.0068,y,z));q.quad([G(-.033,-.069),G(.033,-.069),G(.033,.069),G(-.033,.069)],tela)
     for s in(-1,1):q.ball(.024,(.585,-.315+s*.032,1.206),klots,(.35,1.05,.72),16,10);q.tube((.580,-.315+s*.058,1.212),(.500,-.315+s*.050,1.196),.0022,klots,6)
     q.tube((.585,-.323,1.212),(.585,-.307,1.212),.0022,klots,6);q.tube((.655,-.905,1.196),(.545,-.865,1.194),.0034,sinine,8)
     # küljekonsool: uksenupud, aknalüliti ja väike juhtkang
@@ -203,33 +212,49 @@ def build(obj,mat,M,root,DOORS):
         mp=mat('Ekraan_peegel_'+nm,(.02,.02,.03),.3);R=Euler((0,0,-sg*PG[sg][2])).to_matrix();C=Vector((PG[sg][0],sg*PG[sg][1],PZ))
         f=lambda y,z:tuple(C+R@Vector((.0165,y,z)));e=MB();e.quad([f(-.079,-.130),f(.079,-.130),f(.079,.130),f(-.079,.130)],mp,((0,0),(1,0),(1,1),(0,1)));obj(e,'Ekr_peegel_'+nm,parent=root)
     mp2=mat('Ekraan_salong',(.02,.02,.03),.3);e=MB();e.quad([sp(.0125,-.176,-.066),sp(.0125,.176,-.066),sp(.0125,.176,.066),sp(.0125,-.176,.066)],mp2,((0,0),(1,0),(1,1),(0,1)));obj(e,'Ekr_salongipeegel',parent=root)
-    # ---- rool: paks rant, kolm kodarat, klahvid, horisontaalne keskosa
-    r=MB();R0=.222;n=56
-    tor=lambda a,b:Vector(((R0+.0165*math.cos(b))*math.cos(a),(R0+.0165*math.cos(b))*math.sin(a),.0165*math.sin(b)*1.12))
+    # ---- rool: sile rant, kolm ümarat kodarat, pehme kumerusega rummu kate
+    r=MB();R0=.222;n=112;J=22
+    def rim(a,b):
+        # Haardekohtades veidi jämedam
+        g=.0158+.0022*max(0,1-abs(abs(math.sin(a))-1)*5);return Vector(((R0+g*math.cos(b))*math.cos(a),(R0+g*math.cos(b))*math.sin(a),g*math.sin(b)*1.08))
     for i in range(n):
-        a0,a1=2*PI*i/n,2*PI*(i+1)/n;grip=abs(((a0+a1)/2+PI/2)%PI-PI/2)  # haardekohad kell 3 ja 9
-        puit_=abs(math.sin((a0+a1)/2))<math.sin(.95);m=rooliputk if puit_ else nahk
-        for j in range(14):
-            b0,b1=2*PI*j/14,2*PI*(j+1)/14;r.face([tor(a0,b0),tor(a1,b0),tor(a1,b1),tor(a0,b1)],m,[(i/4,j/7),((i+1)/4,j/7),((i+1)/4,(j+1)/7),(i/4,(j+1)/7)],True)
+        a0,a1=2*PI*i/n,2*PI*(i+1)/n;m=rooliputk if abs(math.sin((a0+a1)/2))<math.sin(.95) else roolinahk
+        for j in range(J):
+            b0,b1=2*PI*j/J,2*PI*(j+1)/J;r.face([rim(a0,b0),rim(a1,b0),rim(a1,b1),rim(a0,b1)],m,[(0,0)]*4,True)
+    for a in(.95,PI-.95,-.95,-PI+.95):r.cyl(.0171,.004,(math.cos(a)*R0,math.sin(a)*R0,0),ring,seg=28,rot=(PI/2,0,a))
+    # Õmblus kulgeb ranti mööda seespool, peenikese niidina
+    for i in range(220):
+        a0,a1=2*PI*i/220,2*PI*(i+.62)/220
+        if abs(math.sin(a0))<math.sin(.99):continue
+        e=R0-.0172;r.tube((math.cos(a0)*e,math.sin(a0)*e,.0),(math.cos(a1)*e,math.sin(a1)*e,.0),.0006,omblus,5)
+    def spoke(dirn,secs,m):
+        # secs: (kaugus keskmest, poollaius, poolpaksus, kõrgus); ristlõige on ümar
+        d=Vector((math.cos(dirn),math.sin(dirn),0));s=Vector((-d.y,d.x,0));K_=20
+        def P(q,j):
+            c,v=math.cos(2*PI*j/K_),math.sin(2*PI*j/K_);e=.62;return d*q[0]+s*(math.copysign(abs(c)**e,c)*q[1])+Vector((0,0,q[3]+math.copysign(abs(v)**e,v)*q[2]))
+        for p,q in zip(secs,secs[1:]):
+            for j in range(K_):r.face([P(p,j),P(q,j),P(q,j+1),P(p,j+1)],m,[(0,0)]*4,True)
+    for a in(PI/2,-PI/2):
+        spoke(a,((.030,.047,.0100,-.010),(.075,.043,.0100,-.008),(.110,.033,.0090,-.006),(.150,.027,.0085,-.004),(.185,.0235,.0085,-.002),(.207,.026,.0100,0),(.219,.032,.0120,0)),rummukate)
+        spoke(a,((.082,.0265,.0030,.0030),(.112,.0205,.0030,.0035),(.150,.0165,.0030,.0040),(.172,.0135,.0026,.0040)),kesk)
+    spoke(0,((.030,.034,.0100,-.010),(.075,.026,.0100,-.009),(.120,.0185,.0090,-.006),(.170,.0165,.0085,-.003),(.205,.021,.0100,0),(.219,.027,.0120,0)),rummukate)
+    # Rummu kate: pööratud profiil, ilma teravate servadeta
+    prof=((.0005,.0285),(.020,.0282),(.036,.0268),(.050,.0238),(.061,.0188),(.0685,.0120),(.0725,.0040),(.0735,-.0050),(.0715,-.0150),(.0600,-.0240),(.0300,-.0280));S_=56
+    for (r0,z0),(r1,z1) in zip(prof,prof[1:]):
+        for i in range(S_):
+            a0,a1=2*PI*i/S_,2*PI*(i+1)/S_;r.face([(r1*math.cos(a0),r1*math.sin(a0),z1),(r1*math.cos(a1),r1*math.sin(a1),z1),(r0*math.cos(a1),r0*math.sin(a1),z0),(r0*math.cos(a0),r0*math.sin(a0),z0)],rummukate,[(0,0)]*4,True)
+    r.cyl(.0190,.0022,(0,0,.0286),ring,seg=40);r.cyl(.0176,.0030,(0,0,.0289),sinine,seg=40)
+    for a in(-.6,.6):r.tube((-.0085,a*.010,.0306),(.0085,a*.010,.0306),.0013,M['valgen'],8)
+    a=1.95;C=Vector((math.cos(a)*R0,math.sin(a)*R0,0));r.cyl(.0205,.020,C+Vector((0,0,.002)),klots,seg=28,rot=(PI/2,0,a));r.cyl(.0068,.034,C+Vector((0,0,.028)),ring,seg=18);r.ball(.0200,C+Vector((0,0,.052)),roolinahk,(1,1,.95),28,16)
+    w=obj(r,'Rool',(1.005,Yd,1.272),bevel=0,parent=root);w.rotation_euler=(0,.62,0)
+    # Nupud kodaratel: ümarate servadega, oma objektina rooli küljes
+    nb=MB()
     for a in(PI/2,-PI/2):
         s=math.sin(a)
-        for dz,w0,w1,m in((-.010,.074,.050,plast),(-.002,.058,.038,kesk)):
-            r.face([Vector((-w0/2,s*.055,dz)),Vector((w0/2,s*.055,dz)),Vector((w1/2,s*(R0-.008),dz+.004)),Vector((-w1/2,s*(R0-.008),dz+.004))][::int(s)],m,[(0,0)]*4)
-            r.face([Vector((-w0/2,s*.055,dz-.012)),Vector((w0/2,s*.055,dz-.012)),Vector((w1/2,s*(R0-.008),dz-.008)),Vector((-w1/2,s*(R0-.008),dz-.008))][::-int(s)],plast,[(0,0)]*4)
         for i in range(2):
-            for j in range(2):
-                x,y=-.013+i*.026,s*(.098+j*.030);r.box((.020,.023,.010),(x,y,.004),klots)
-                r.box((.006,.010,.0012),(x,y,.0097),M['valgen'] if j else lamp['koja'])
-    r.box((R0-.06,.044,.012),(.145,0,-.008),plast);r.box((R0-.10,.020,.003),(.135,0,.0),kesk)
-    # õmblus rooliranti mööda ja haardekohtade servad
-    for i in range(140):
-        if i%2 or abs(math.sin(2*PI*i/140))<math.sin(.97):continue
-        a0,a1=2*PI*i/140,2*PI*(i+1)/140;r.tube((math.cos(a0)*(R0-.0165),math.sin(a0)*(R0-.0165),.003),(math.cos(a1)*(R0-.0165),math.sin(a1)*(R0-.0165),.003),.0011,omblus,5)
-    for a in(.95,PI-.95,-.95,-PI+.95):r.cyl(.0180,.005,(math.cos(a)*R0,math.sin(a)*R0,0),ring,seg=20,rot=(PI/2,0,a))
-    a=1.95;C=Vector((math.cos(a)*R0,math.sin(a)*R0,0));r.box((.040,.034,.030),C,klots,(0,0,a));r.cyl(.0085,.030,C+Vector((0,0,.026)),ring,seg=16);r.ball(.0215,C+Vector((0,0,.050)),klots,(1,1,.92),18,12)
-    r.cyl(.079,.030,(0,0,-.010),plast,seg=40);r.cyl(.072,.016,(0,0,.008),nahk,seg=40,r2=.060);r.cyl(.0215,.004,(0,0,.018),ring,seg=32);r.cyl(.0198,.005,(0,0,.0186),sinine,seg=32)
-    for a in(-.6,.6):r.tube((-.009,a*.011,.0216),(.009,a*.011,.0216),.0016,M['valgen'],6)
-    w=obj(r,'Rool',(1.005,Yd,1.272),bevel=0,parent=root);w.rotation_euler=(0,.62,0)
+            for j in range(2):nb.box((.0135,.0185,.0055),(-.0085+i*.017,s*(.1085+j*.0235),.0090),klots)
+        nb.box((.0020,.0090,.0008),(-.0085,s*.1085,.0120),M['valgen']);nb.box((.0020,.0090,.0008),(.0085,s*.1085,.0120),lamp['koja']);nb.box((.0020,.0090,.0008),(-.0085,s*.132,.0120),M['valgen']);nb.box((.0020,.0090,.0008),(.0085,s*.132,.0120),lamp['uks'])
+    obj(nb,'Roolinupud',bevel=.0016,parent=w)
     s=MB();ax=Vector((math.sin(.62),0,math.cos(.62)));C=Vector((1.005,Yd,1.272))
     s.tube(C-ax*.02,C-ax*.12,.046,plast,20);s.tube(C-ax*.11,(.80,Yd,.93),.062,kesk,20);s.tube((.80,Yd,.93),(.70,Yd,CF),.045,plast,16)
     for sg in(-1,1):

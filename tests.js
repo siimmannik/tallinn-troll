@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import {main,opp,stops,signals,wire,guide,wireOffset,aspect} from './src/road.js'
-import {Trolley,size} from './src/trolley.js'
+import {Trolley,size,within} from './src/trolley.js'
 import {Shift,autopilot,waiting,parts} from './src/shift.js'
 import {pick} from './src/talk.js'
+import {crossings} from './src/walkers.js'
 import {readFileSync,existsSync} from 'node:fs'
 import {flaws,oppFlaws} from './src/surface.js'
 // Places in the older tests are counted from the beginning of the first trial section.
@@ -132,6 +133,28 @@ check('cars on either side stop for a trolley standing across the street',()=>{
  // Steering into an oncoming car is a collision.
  const g=new Shift({seed:5}),b=g.bus;b.place(O+1000);const c=g.traffic.cars.find(c=>c.path===opp);g.traffic.cars=[c];g.traffic.recycle=()=>{};c.away=false;c.v=0;c.k=0;c.s=opp.project(b.x,b.y).s
  const p=g.traffic.pose(c).at;b.x=p[0];b.y=p[1];b.locate();g.step(dt,idle);assert.equal(g.phase,'crash');g.recover();for(let i=0;i<30;i++)g.step(dt,idle);assert.equal(g.phase,'drive')
+})
+check('people at a crossing are let over, by the trolley and by the cars',()=>{
+ let crossed=0,refused=0,close=0,stuck=0
+ for(let seed=1;seed<=5;seed++){const g=new Shift({seed:seed*41});while(g.phase!=='over'&&g.time<3000){g.step(1/30,autopilot(g))
+  for(const p of g.walkers.people){if(p.state==='gone'&&!p.counted){p.counted=1;crossed++}if(p.state==='waiting'&&p.t>45&&!p.long){p.long=1;stuck++}
+   if(p.state!=='crossing')continue
+   for(const c of g.traffic.cars){if(c.away||c.v<1||c.path!==main)continue;const lane=main.lane(c.s,0)-3.25*(c.k+c.drift);if(p.s<c.s+.3&&p.s>c.s-c.length&&Math.abs(lane-p.off)<.9)close++}
+   if(g.bus.v>1&&p.s<g.bus.s&&p.s>g.bus.s-12&&Math.abs(g.bus.off-p.off)<1.2)close++}}
+  refused+=g.faults.yield||0;assert.equal(g.phase,'over','stuck at '+g.bus.s)}
+ console.log('    '+crossed+' crossed, '+refused+' refused, '+close+' too close, '+stuck+' waited long');assert(crossed>15);assert(refused<=2);assert.equal(close,0);assert(stuck<4)
+ // Driving on regardless costs points.
+ const c=crossings.find(c=>c.s>2900),ride=brake=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.walkers.rnd=()=>.9;g.bus.place(c.s-34);g.bus.v=9;g.i=7
+  g.walkers.people=[{c,s:c.s,look:1,dir:-1,off:c.near+.7,state:'waiting',t:0,fair:true,speed:1.3}];while(g.bus.s<c.s+10&&g.time<40)g.step(dt,{...idle,gas:brake&&g.walkers.ahead(g.bus.s)!=null?0:g.bus.v<9?.4:0,brake:brake&&g.walkers.ahead(g.bus.s)!=null?.45:0});return g}
+ const rude=ride(false),kind=ride(true);assert.equal(rude.faults.yield,1);assert(!kind.faults.yield);assert(kind.bus.s>=c.s+10,'the trolley never got away again')
+})
+check('people inside the body are known, those beside it are not',()=>{
+ const b=new Trolley(3800),at=(ahead,side)=>[b.x+Math.cos(b.h)*ahead+Math.sin(b.h)*side,b.y+Math.sin(b.h)*ahead-Math.cos(b.h)*side]
+ for(const [a,s] of [[0,0],[8,1],[-3,-1],[4,1.2]])assert(within(b,...at(a,s)));for(const [a,s] of [[9.5,0],[-4,0],[3,1.9],[3,-1.9]])assert(!within(b,...at(a,s)))
+})
+check('only a stamp on the pedals knocks people over',()=>{
+ const ride=(v,input)=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(3800);g.bus.v=v;g.load=Array(20).fill(18);for(let i=0;i<150;i++)g.step(dt,{...idle,...input});return g.fall?.ahead}
+ assert.equal(ride(12,{brake:1}),1);assert.equal(ride(12,{emergency:true}),1);assert.equal(ride(0,{gas:1}),-1);assert.equal(ride(12,{brake:.7}),undefined);assert.equal(ride(0,{gas:.8}),undefined)
 })
 check('a red light and a collision are noticed',()=>{
  const g=new Shift();g.traffic.cars=[];const l=signals.find(l=>l.s>O+300);g.bus.place(l.s-30);while(aspect(l,g.time+2)!=='red')g.time++;g.bus.v=12

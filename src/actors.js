@@ -1,3 +1,4 @@
+import held from './telefonid.json'
 import {retryDownload} from './reconnect.js'
 import {bytes} from './assets.js'
 import * as T from 'three'
@@ -30,8 +31,8 @@ export function readModels(bytes){
  return models
 }
 const library={}
-async function load(name){
- const path='street/'+name
+async function load(name,dir='street/'){
+ const path=dir+name
  const [list,map]=await Promise.all([
    retryDownload(()=>bytes(path+'.bin')).then(b=>readModels(new Uint8Array(b))),
    retryDownload(()=>new T.TextureLoader().loadAsync(path+'.webp'))
@@ -41,7 +42,28 @@ async function load(name){
  const material=new T.MeshStandardMaterial({map,roughness:name==='cars'?.34:.86,metalness:name==='cars'?.10:0})
  library[name]={list,material}
 }
-export const loadActors=()=>Promise.all([load('people'),load('cars')])
+export const loadActors=()=>Promise.all([load('people'),load('cars'),load('istujad','cast/').then(()=>{const m=library.istujad.material;m.alphaTest=.45;m.side=T.DoubleSide})])
+// Passengers as one light mesh each. Those who sit come in three poses, two of them with a
+// phone; those who stand have one. telefonid.json tells where the phone is in each.
+export const passengers=()=>(library.istujad?.list||[]).map((g,i)=>{
+ const [who,pose,at]=held[i],p=new T.Group();g.deleteAttribute('normal');p.add(new T.Mesh(g,library.istujad.material))
+ const stands=held.filter(h=>h[0]===who).length===1
+ return {p,who,pose,stands,phone:!!at,give(){if(at)p.add(phone(at,i))}}
+})
+let glass
+const screens=[[0xf3f5f8,0x2f6fd6,0xc9d2dd],[0x14181f,0xe8eaee,0x3fa66a],[0xfafafa,0xd8583f,0xe7c35a],[0x101a33,0x7fb2ff,0x2b4f9c]].map(l=>l.map(c=>new T.Color(c)))
+function phone(at,k){
+ const P=[],C=[],I=[],quad=(x0,y0,x1,y1,z,c)=>{const n=P.length/3;P.push(x0,y0,z,x1,y0,z,x1,y1,z,x0,y1,z);for(let i=0;i<4;i++)C.push(c.r,c.g,c.b);I.push(n,n+1,n+2,n,n+2,n+3)}
+ const dark=new T.Color(0x08090b),[page,top,card]=screens[k%screens.length],a=.036,b=.075,d=.0045
+ quad(-a,-b,a,b,d,dark);quad(-a+.003,-b+.004,a-.003,b-.004,d+.0006,page);quad(-a+.003,b-.026,a-.003,b-.004,d+.001,top)
+ for(let i=0;i<3;i++)quad(-a+.009,b-.062-i*.033,a-.009-(i+k)%3*.012,b-.036-i*.033,d+.001,card)
+ for(const [x0,y0,x1,y1] of [[-a,-b,a,-b],[a,-b,a,b],[a,b,-a,b],[-a,b,-a,-b]]){const n=P.length/3;P.push(x0,y0,d,x1,y1,d,x1,y1,-d,x0,y0,-d);for(let i=0;i<4;i++)C.push(.02,.02,.025);I.push(n,n+2,n+1,n,n+3,n+2)}
+ quad(a,-b,-a,b,-d,dark)
+ const g=new T.BufferGeometry();g.setIndex(I);g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3))
+ glass??=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+ const m=new T.Mesh(g,glass),z=new T.Vector3(...at[1]).normalize(),y=new T.Vector3(...at[2]).normalize();m.matrixAutoUpdate=false
+ m.matrix.makeBasis(new T.Vector3().crossVectors(y,z),y,z).setPosition(...at[0]);return m
+}
 const plane=new T.PlaneGeometry(1,1)
 let sm
 function shadow(w,length,y){

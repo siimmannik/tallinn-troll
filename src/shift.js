@@ -5,6 +5,7 @@ import {conditions} from './conditions.js'
 import {blows,unevenness,splash} from './surface.js'
 import {Trolley} from './trolley.js'
 import {Traffic} from './cars.js'
+import {Walkers,crossings} from './walkers.js'
 export const roughness=unevenness
 // Parts of line 81 that can be driven on their own, as first and last stop.
 export const parts={koik:[0,stops.length-1],kesklinn:[0,7],kristiine:[7,11],mustamae:[11,stops.length-1]}
@@ -26,16 +27,17 @@ export class Shift{
   const at=Math.max(78,stops[from].s-78);this.bus=new Trolley(at);this.bus.charge=from?46:27;this.bus.heat=this.weather.heat;this.bus.assist=assist;this.bus.grip=this.weather.grip
   this.traffic=new Traffic(seed,30,this.weather);this.traffic.spread(this.bus)
   this.time=0;this.i=this.first=from;this.door=0;this.doors='closed';this.phase='drive';this.log=[];this.score=100;this.board=0
-  this.faults={red:0,speed:0,curb:0,dewired:0,rough:0,crash:0,missed:0};this.marks=[];this.events=[];this.ride={y:0,v:0,pitch:0,pv:0};this.sway=0;this.calm=0;this.mood=100;this.over=0
+  this.faults={red:0,speed:0,curb:0,dewired:0,rough:0,crash:0,missed:0,yield:0};this.marks=[];this.events=[];this.ride={y:0,v:0,pitch:0,pv:0};this.sway=0;this.calm=0;this.mood=100;this.over=0
   // Everyone on board knows where they are going: a list of stop numbers.
   let z=seed*7919+from*31+11;this.random=()=>{z=z+0x6D2B79F5|0;let t=Math.imul(z^z>>>15,1|z);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}
+  this.walkers=new Walkers(this.random);this.traffic.walkers=this.walkers
   this.load=Array.from({length:from?15:4},()=>this.goal(from-1));this.carried=this.load.length;this.flow=null;this.runner=null;this.asked=-1;this.grumble=-9
   this.plan(from)
  }
  plan(i){
   const st=stops[i];if(!st)return
   // Street limits, bends and an average wait at the lights make up the timetable.
-  let t=0;for(let s=this.bus.s;s<st.s;s+=10)t+=10/Math.min(main.limitAt(s)/3.6*.80,main.ease[Math.round(s)]);t+=signals.filter(l=>l.s>this.bus.s&&l.s<st.s).length*11
+  let t=0;for(let s=this.bus.s;s<st.s;s+=10)t+=10/Math.min(main.limitAt(s)/3.6*.80,main.ease[Math.round(s)]);t+=signals.filter(l=>l.s>this.bus.s&&l.s<st.s).length*11;t+=crossings.filter(c=>c.s>this.bus.s&&c.s<st.s).length*4.5
   this.due=this.time+(t+(i===this.first?14:22))/this.weather.pace
  }
  goal(i){return Math.min(this.last,i+1+Math.floor(this.random()*9))}
@@ -159,6 +161,7 @@ export class Shift{
   }
   if(this.stop&&this.left<-32){this.lose('missed',6);this.i++;if(!this.stop){this.phase='over';this.say('over');return}this.plan(this.i)}
   // Rules of the road.
+  this.walkers.step(dt,this);if(this.walkers.passed(before,b.s))this.lose('yield',5)
   for(const l of signals)if(before<=l.s&&b.s>l.s&&aspect(l,this.time)==='red'&&aspect(l,this.time-.7)==='red')this.lose('red',15)
   if(b.v*3.6>Math.max(this.limit,main.limitAt(b.s-25))+5){this.over+=dt;if(this.over>2){this.over=-6;this.lose('speed',3)}}else this.over=Math.max(0,this.over-dt)
   // What the passengers feel. Everyone can brace for a steady push below about 2.1 m/s², or 2.6 when braking;
@@ -169,6 +172,9 @@ export class Shift{
    const kind=Math.abs(b.lateral)/2.1>Math.abs(this.thrown)/2.3?'bend':this.thrown>0?'launch':'brake',hard=this.sway>1.45
    this.calm=this.time+3.2;this.faults.rough++;this.score=Math.max(0,this.score-(hard?3:1));this.mood=Math.max(0,this.mood-(hard?15:8));this.say('jolt',{kind,hard,points:hard?3:1})
   }
+  // A stamp on either pedal takes the feet from under some of those who stand.
+  const along=Math.abs(this.thrown)/2.3>Math.abs(b.lateral)/2.1
+  if(along&&this.aboard>1&&this.sway>(this.thrown>0?1.04:1.4)&&!(this.time-this.fall?.time<7)){this.fall={time:this.time,ahead:(this.thrown>0?-1:1)*b.way};this.mood=Math.max(0,this.mood-6)}
   this.mood=Math.min(100,this.mood+dt*.35)
   this.traffic.step(dt,this.time,b)
   const hit=this.traffic.hit(b)
@@ -186,13 +192,16 @@ export function autopilot(g){
   if(b.poles==='raising')return {...out,brake:1}
   g.toggleDoors();return {...out,brake:1}
  }
- let room=g.stop?g.left:200
- const l=g.light;if(l){const c=aspect(l,g.time),d=l.s-b.s;if(c!=='green'&&(c!=='amber'||d>b.v*b.v/3.4)&&d>-.4)room=Math.min(room,d-1)}
+ let room=g.stop?g.left:200,hard=.55
+ const l=g.light;if(l){const c=aspect(l,g.time),d=l.s-b.s;
+  // On amber: stop if that is easy, or if the line can't be reached in time and the brakes allow it.
+  const late=c==='amber'&&d>b.v*2.5&&d>b.v*b.v/4.4;if(c!=='green'&&(c!=='amber'||d>b.v*b.v/3.4||late||g.halting===l.s)&&d>-.4){room=Math.min(room,d-1);g.halting=l.s;if(d<b.v*b.v/3.2)hard=.68}else if(c==='green')g.halting=0}
+ const people=g.walkers?.ahead(b.s,b.off);if(people!=null&&(b.v<.5||people-b.s>b.v*b.v/4.2))room=Math.min(room,people-b.s)
  for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+2.5&&c.s-b.s<90&&(main.value(main.swing,b.s+5)>.35&&c.s-c.length<b.s+3||Math.min(Math.abs(main.lane(c.s,0)-3.25*(c.k+c.drift)-b.off),Math.abs(main.lane(c.s+6,0)-3.25*(c.k+c.drift)-guide(c.s+6)-b.off+guide(b.s)))<2.45))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  const slow=g.weather.pace,firm=Math.min(1,.45+g.weather.grip/10);let top=Math.min(g.limit,main.limitAt(b.s+12))/3.6*.95*slow
  for(let d=0;d<48;d+=3){const e=main.ease[Math.min(main.length,Math.round(b.s+d-3))];if(e<top)top=Math.min(top,Math.hypot(e*Math.min(1,.4+g.weather.grip/8),Math.sqrt(2*.8*firm*Math.max(0,d-2))))}
  const safe=Math.min(top,Math.sqrt(Math.max(0,2*.95*Math.min(1,.45+g.weather.grip/10)*(room-.25))))
- if(b.v<safe-.5)out.gas=b.v<6?.6:.85;else if(b.v>safe)out.brake=clamp((b.v-safe)*.5+.35,0,.55)
+ if(b.v<safe-.5)out.gas=b.v<6?.6:.85;else if(b.v>safe)out.brake=clamp((b.v-safe)*.5+.35,0,hard)
  if(room<.4&&b.v<.6)out.brake=.4
  if(g.stop&&g.left<40&&g.left>-2&&b.v>.5&&(g.left<12||Math.abs(main.curvature(b.s))<.012)){const need=b.gap-.24,slide=b.v*Math.sin(main.heading(b.s)-b.h);if(need-slide*.9>.05)out.turn=clamp((need-slide*.9)*.5,.03,.3)}
  return out
