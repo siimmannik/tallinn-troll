@@ -1,6 +1,10 @@
 // What passengers talk about, and when. Each entry is a short exchange of recorded
 // lines ([kind, number] as in voices.json). `at` ties it to the way towards a stop.
+const T=(...n)=>n.map(i=>['talk',i])
 const scenes=[
+ {lines:T(24,25)},{lines:T(26,27)},{lines:T(28,29)},{lines:T(30)},{lines:T(31,32)},{lines:T(33,34)},{lines:T(35,36)},{lines:T(37,38)},{lines:T(39)},{lines:T(40)},{lines:T(41)},{lines:T(42)},{lines:T(43,44)},{lines:T(45,46)},{lines:T(49)},{lines:T(50,51)},
+ {lines:T(48),when:g=>g.kind==='kuiv'},{lines:T(52),when:g=>g.kind==='lumi'},{lines:T(53),when:g=>g.kind==='vihm'},{lines:T(54),when:g=>g.kind==='vihm'||g.kind==='lorts'},{lines:T(55),when:g=>g.kind==='lorts'},
+ {at:1,lines:T(56)},{at:5,lines:T(59,60)},{at:9,lines:T(57)},{at:10,lines:T(61,62)},{at:17,lines:T(58)},
  {lines:[['talk',0],['talk',1]]},{lines:[['talk',2],['talk',3]]},{lines:[['talk',4],['talk',5]]},{lines:[['talk',8],['talk',9]]},
  {lines:[['talk',6],['talk',7]],when:g=>g.bus.live},
  {at:1,lines:[['talk',14]]},{at:4,lines:[['talk',15]]},{at:6,lines:[['talk',16]],when:g=>g.bus.s<2600},{at:8,lines:[['talk',10]]},{at:11,lines:[['talk',12]]},{at:15,lines:[['talk',13]]},{at:17,lines:[['talk',11]]},
@@ -8,8 +12,9 @@ const scenes=[
  {lines:[['talk',19]],when:g=>g.aboard>24},{lines:[['talk',20],['talk',21]],when:g=>g.aboard>20},
  {lines:[['chat',2]],when:g=>g.bus.v<6},{lines:[['chat',5]]},{lines:[['chat',7]]},{lines:[['chat',9]]},{lines:[['chat',1]],when:g=>g.left<260},{lines:[['chat',11]]}
 ]
-// The next exchange that suits the moment; the ones about this very place go first.
-export function pick(g,used,random=Math.random){
- const fits=scenes.filter(s=>!used.has(s)&&(s.at==null||s.at===g.i)&&(!s.when||s.when(g))),here=fits.filter(s=>s.at!=null),list=here.length?here:fits
+// The next exchange that suits the moment: what has been heard least, on this ride or any
+// before it, and among those the ones about this very place.
+export function pick(g,used,random=Math.random,times=()=>0){
+ const fits=scenes.filter(s=>!used.has(s)&&(s.at==null||s.at===g.i)&&(!s.when||s.when(g))),least=Math.min(...fits.map(s=>times(s.lines[0]))),fresh=fits.filter(s=>times(s.lines[0])===least),here=fresh.filter(s=>s.at!=null),list=here.length?here:fresh
  const s=list[Math.floor(random()*list.length)];if(s)used.add(s);return s?.lines
 }

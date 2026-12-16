@@ -163,6 +163,7 @@ for sg in(-1,1):
     for x in(3.6,6.5,10.9):d.box((.09,.02,.04),(x,sg*(HW+.004),.62),suundP if sg>0 else suundV)
 d.box((.02,.52,.115),(.03,0,.47),valge)
 d.box((.02,.52,.115),(12.0,0,.56),valge)
+for sg in(-1,1):d.cyl(.055,.05,(11.958,sg*.86,.62),plast,'X',20);d.cyl(.044,.058,(11.966,sg*.86,.62),mat('Tagurdustuli',(.9,.92,.95),.3,0,.1) if sg<0 else bpy.data.materials['Tagurdustuli'],'X',20)
 # seadmed katusel
 d.box((2.1,1.75,.22),(2.35,0,3.34),valge);d.box((2.5,1.8,.26),(4.95,0,3.36),valge);d.box((1.2,1.7,.2),(10.3,0,3.33),valge)
 for x in(4.0,4.5,5.0,5.5,6.0):d.box((.05,1.5,.02),(x,0,3.495),hall)

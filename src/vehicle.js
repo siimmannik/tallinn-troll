@@ -7,14 +7,51 @@ import {wire,main,wireOffset} from './road.js'
 import {roughness} from './shift.js'
 import {actor,seated} from './cast.js'
 import {human} from './actors.js'
+// The monitor beside the driver. With the doors open it shows all three doorways, in
+// reverse gear the road behind, and otherwise the kerb side.
+function screenOf(mesh){
+ const W=720,H=360,t=new T.WebGLRenderTarget(W,H),o=canvas(W,H,()=>{}),c=o.image.getContext('2d'),cam=new T.PerspectiveCamera(60,2,.08,900)
+ t.texture.colorSpace=T.SRGBColorSpace;t.texture.wrapS=t.texture.wrapT=T.RepeatWrapping;t.scissorTest=true;o.flipY=false
+ if(mesh){mesh.material=new T.MeshBasicMaterial({map:t.texture});const over=new T.Mesh(mesh.geometry,new T.MeshBasicMaterial({map:o,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));over.renderOrder=1;mesh.add(over)}
+ let turn=0,kind='',said=''
+ const v=new T.Vector3(),eye=new T.Vector3()
+ return {t,cam,
+  // Sets the camera up for the next picture; doors take turns.
+  aim(g,world){
+   const now=g.doors!=='closed'?'doors':g.bus.way<0?'back':'side';if(now!==kind){kind=now;turn=0}
+   const mirrored=kind!=='doors';t.texture.repeat.set(mirrored?-1:1,-1);t.texture.offset.set(mirrored?1:0,1)
+   if(kind==='doors'){
+    const i=turn++%3,w=W/3,x=[1.5,5.43,10.35][i];t.viewport.set(i*w,0,w,H);t.scissor.copy(t.viewport);cam.fov=94;cam.aspect=w/H
+    world(x,.40,2.40,eye);world(x,1.72,.40,v)
+   }else{
+    t.viewport.set(0,0,W,H);t.scissor.copy(t.viewport);cam.aspect=W/H
+    if(kind==='back'){cam.fov=62;world(11.95,0,2.75,eye);world(17.5,0,.1,v)}else{cam.fov=40;world(.28,1.42,2.6,eye);world(10,2.35,.55,v)}
+   }
+   cam.position.copy(eye);cam.up.set(0,1,0);cam.updateProjectionMatrix();cam.lookAt(v)
+  },
+  label(g){
+   const key=kind+g.doors+Math.floor(g.time)+Math.floor(g.door*4);if(key===said)return;said=key
+   c.clearRect(0,0,W,H);c.textBaseline='middle';c.fillStyle='#0a1218cc';c.fillRect(0,0,W,38);c.font='700 23px Arial';c.fillStyle='#e8f2f7'
+   const clock='12:'+String(Math.floor(g.time/60)%60).padStart(2,'0')+':'+String(Math.floor(g.time)%60).padStart(2,'0');c.textAlign='right';c.fillText(clock,W-14,20);c.textAlign='left'
+   if(kind==='doors'){
+    c.fillText('UKSED',14,20);for(let i=0;i<3;i++){const x=i*W/3;if(i){c.fillStyle='#05090c';c.fillRect(x-3,38,6,H)}c.fillStyle=g.door>=1?'#2fd07c':'#ffb13d';c.beginPath();c.roundRect(x+12,H-50,40,38,7);c.fill();c.fillStyle='#06131a';c.font='700 26px Arial';c.textAlign='center';c.fillText(i+1,x+32,H-30);c.textAlign='left'}
+   }else if(kind==='back'){
+    c.fillStyle='#ffb13d';c.fillText('TAGURDAMINE',14,20)
+    // Lines as wide as the trolley, coloured by how near they are.
+    c.lineWidth=5;for(const [y0,y1,k] of [[H-8,H-70,'#ff4b3a'],[H-74,H-124,'#ffb13d'],[H-128,H-166,'#2fd07c']]){c.strokeStyle=k;for(const s of [-1,1]){const x=y=>W/2+s*(52+(y-150)*.98);c.beginPath();c.moveTo(x(y0),y0);c.lineTo(x(y1),y1);c.lineTo(x(y1)-s*26,y1);c.stroke()}}
+   }else c.fillText('PAREM KÜLG',14,20)
+   o.needsUpdate=true
+  }}
+}
 export async function vehicle(scene){
- const gltf=await loadModel('troll/troll.glb?v=8'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
+ const gltf=await loadModel('troll/troll.glb?v=9'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
  const body=new T.Group();body.add(model);scene.add(body)
  model.traverse(o=>{if(o.isMesh){o.receiveShadow=true;const g=/Klaas/.test(o.material.name);o.castShadow=!g;mat[o.material.name]=o.material;if(g){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.renderOrder=2}}})
  const screen=(name,w,h)=>{const t=canvas(w,h,()=>{});t.flipY=false;const m=mat[name];if(m){m.map=t;m.color.set(0);m.emissive.set(0xffffff);m.emissiveMap=t;m.emissiveIntensity=.9;m.needsUpdate=true}return {t,c:t.image.getContext('2d'),w,h}}
  const dash=screen('Ekraan_spido',896,400),info=screen('Ekraan_info',640,404)
  // Rear-view cameras in place of mirrors, drawn in turn.
  const mirrors=['V','P'].map((n,i)=>{const t=new T.WebGLRenderTarget(220,362),m=new T.MeshBasicMaterial({map:t.texture}),o=get('Ekr_peegel_'+n);t.texture.colorSpace=T.SRGBColorSpace;t.texture.wrapS=t.texture.wrapT=T.RepeatWrapping;t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=m;const cam=new T.PerspectiveCamera(38,220/362,.1,1600);return {t,cam,side:i?1:-1}})
+ const monitor=screenOf(get('Ekr_uksed'))
  const wheels=['0_P','0_V','1_P','1_V'].map(n=>{const o=get('Ratas_'+n);o.rotation.order='YXZ';return o}),rool=get('Rool'),tilt=rool.quaternion.clone(),spin=new T.Quaternion(),axis=new T.Vector3(0,1,0)
  const leaves=[];for(let i=0;i<3;i++)for(const s of ['a','b'])leaves.push([get('Uks_'+i+s),s==='a'?1:-1])
  const buttons=['uks','sarv','koja','signaal'].map(n=>get('Vajuta_'+n)).filter(Boolean),tree=get('Lohnakuusk')
@@ -34,7 +71,7 @@ export async function vehicle(scene){
  function world(back,right,up,out=new T.Vector3()){return out.set(-(size.base+size.front)+back,up,-right).applyMatrix4(body.matrixWorld)}
  model.position.x=-(size.base+size.front)
  let throwX=0,throwY=0,lean=0,dip=0,shown=-1,flail=0
- return {body,model,world,buttons,mirrors,mat,pilot,
+ return {body,model,world,buttons,mirrors,monitor,mat,pilot,
   update(g,dt,mode,input,people){
    const b=g.bus
    lean+=(b.lateral*.017-lean)*Math.min(1,dt*4);dip+=(b.a*.0105-dip)*Math.min(1,dt*5)
@@ -64,13 +101,14 @@ export async function vehicle(scene){
    const full=Math.min(people,riders.length);while(taken.size<full){let k=Math.floor(r()*riders.length);while(taken.has(k))k=(k+1)%riders.length;taken.add(k)}while(taken.size>full)taken.delete([...taken][Math.floor(r()*taken.size)])
    standing.forEach((p,i)=>{p.visible=mode!==0&&riders.length>0&&i<people-riders.length&&!(mode===3&&Math.abs(p.position.x-9)<2.4);if(p.visible){p.userData.pose(g.time,0,0,9);p.rotation.set(throwX*.05,p.userData.face,throwY*.05)}})
    riders.forEach((p,i)=>{const k=.8+i*.37%1*.5,face=Math.cos(p.userData.turn);p.rotation.set(throwX*.05*k*face,p.userData.turn-Math.PI/2,Math.max(-.05,Math.min(.05,throwY*.045*k))*face);p.visible=mode!==0&&taken.has(i)&&!(mode===3&&Math.abs(p.position.x-9)<1.15)})
+   if(mat.Tagurdustuli)mat.Tagurdustuli.emissiveIntensity=b.way<0?4:.1
    if(mat.Pidurituli)mat.Pidurituli.emissiveIntensity=input.brake>.05||b.a<-.6?3.5:.5
    const blink=g.time%.8<.4;if(mat.Suund_parem)mat.Suund_parem.emissiveIntensity=blink&&g.blink>0?3:.15;if(mat.Suund_vasak)mat.Suund_vasak.emissiveIntensity=blink&&g.blink<0?3:.15
    // The little tree hangs from the sun blind and answers every push.
    if(tree&&dt>0){for(const [k,v,a] of [['x','vx',b.a*.11],['y','vy',b.lateral*.11]]){swing[v]+=(-58*(swing[k]-a)-1.7*swing[v])*dt;swing[k]+=swing[v]*dt}tree.rotation.set(-swing.y,tree.userData.turn??=tree.rotation.y,swing.x)}
    // Lit rings show what can be pressed and what is on.
    const pulse=.5+.5*Math.sin(g.time*6),glow=(n,v)=>{if(mat[n])mat[n].emissiveIntensity=v}
-   glow('Lamp_uks',g.doors==='closed'?g.atStop?.5+2.5*pulse:.25:g.board<=0?.5+2.5*pulse:2.4);glow('Lamp_sarv',b.live?2.4:b.v<.1&&(b.poles==='off'||b.poles==='down'&&b.underWire)?.5+2.5*pulse:.2);glow('Lamp_koja',g.wiper?1.2+g.wiper*.7:g.weather.wet+g.weather.snow>.3?.4+2*pulse:.2);glow('Klahvid',g.weather.wet>.2||g.weather.snow?1.15:.8)
+   glow('Lamp_uks',g.doors==='closed'?g.atStop?.5+2.5*pulse:.25:g.board<=0?.5+2.5*pulse:2.4);glow('Lamp_sarv',b.live?2.4:b.v<.1&&(b.poles==='off'||b.poles==='down'&&b.underWire)?.5+2.5*pulse:.2);glow('Lamp_koja',g.wiper?1.2+g.wiper*.7:g.weather.wet+g.weather.snow>.3?.4+2*pulse:.2);glow('Lamp_kaik',b.way<0?1+1.6*pulse:.15);glow('Klahvid',g.weather.wet>.2||g.weather.snow?1.15:.8)
    if(mode===0&&g.time-shown>.1||g.time<shown){shown=g.time;paint(g)}
   }}
  function paint(g){

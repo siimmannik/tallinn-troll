@@ -29,6 +29,41 @@
    5,
    "Mu õunad veerevad!",
    "My apples are rolling away!"
+  ],
+  [
+   6,
+   "Püha müristus!",
+   "Good heavens!"
+  ],
+  [
+   7,
+   "Mu müts on nüüd juhi juures!",
+   "My hat's up front with the driver now!"
+  ],
+  [
+   8,
+   "Ma istun nüüd vist kellegi süles.",
+   "I think I'm sitting in somebody's lap."
+  ],
+  [
+   9,
+   "Mu telefon lendas istme alla!",
+   "My phone flew under the seat!"
+  ],
+  [
+   10,
+   "Sõjaväes sõitsime ka nii. Tankiga.",
+   "We drove like this in the army. In a tank."
+  ],
+  [
+   11,
+   "Ma oleks peaaegu vastu klaasi lennanud!",
+   "I nearly hit the glass!"
+  ],
+  [
+   12,
+   "Nüüd on mul salat särgi peal!",
+   "Now I've got salad on my shirt!"
   ]
  ],
  "bend": [
@@ -76,6 +111,21 @@
    9,
    "Nagu Ameerika mägedel!",
    "Like a roller coaster!"
+  ],
+  [
+   10,
+   "Hoia kurvis, mees!",
+   "Steady on the bend, man!"
+  ],
+  [
+   11,
+   "See oli tango, mitte kurv.",
+   "That was a tango, not a turn."
+  ],
+  [
+   12,
+   "Vabandust! Kas teiega on kõik korras?",
+   "Sorry! Are you all right?"
   ]
  ],
  "smooth": [
@@ -103,6 +153,26 @@
    4,
    "Täpselt graafikus. Müts maha!",
    "Bang on time. Hats off!"
+  ],
+  [
+   5,
+   "Nagu pilve peal!",
+   "Like riding on a cloud!"
+  ],
+  [
+   6,
+   "Sõin kooki ja ühtegi puru ei kukkunud.",
+   "I ate a cake and didn't drop a crumb."
+  ],
+  [
+   7,
+   "Ma sain isegi sõnumi ilma vigadeta kirjutatud.",
+   "I even typed a message without typos."
+  ],
+  [
+   8,
+   "Kas me üldse liigume? Nii vaikne!",
+   "Are we moving at all? So quiet!"
   ]
  ],
  "crash": [
@@ -291,6 +361,31 @@
    4,
    "Sõiduplaan on vist soovituslik.",
    "The timetable's just a suggestion, I see."
+  ],
+  [
+   5,
+   "Ma saatsin ülemusele juba teise vabanduse.",
+   "I've already sent my boss a second apology."
+  ],
+  [
+   6,
+   "Kirjutan neile, et olen viie minuti pärast kohal. Jälle.",
+   "I'll text them I'm five minutes away. Again."
+  ],
+  [
+   7,
+   "Mul pole kiiret. Aga põhimõte!",
+   "I'm in no hurry. But it's the principle!"
+  ],
+  [
+   8,
+   "Õpetaja ei usu mind enam.",
+   "My teacher doesn't believe me any more."
+  ],
+  [
+   9,
+   "Trenn algas viis minutit tagasi.",
+   "My workout started five minutes ago."
   ]
  ],
  "door": [
@@ -425,6 +520,16 @@
    9,
    "Ma võlgnen sulle kohvi!",
    "I owe you a coffee!"
+  ],
+  [
+   10,
+   "Uus isiklik rekord!",
+   "A new personal best!"
+  ],
+  [
+   11,
+   "Suur aitäh! Nii kena sinust!",
+   "Thank you so much! How kind of you!"
   ]
  ],
  "chat": [
@@ -596,6 +701,243 @@
    23,
    "Aitäh sõidu eest!",
    "Thanks for the ride!"
+  ],
+  [
+   24,
+   "Kas teil on ka lapselapsi? Mul on neid seitse.",
+   "Do you have grandchildren? I've got seven."
+  ],
+  [
+   26,
+   "Kartulid olid turul täna jälle kallimad.",
+   "Potatoes cost more at the market again today."
+  ],
+  [
+   30,
+   "Mu kass ootab juba akna peal.",
+   "My cat is already waiting at the window."
+  ],
+  [
+   33,
+   "Vabandage, kas te saaksite akna kinni panna?",
+   "Excuse me, could you close the window?"
+  ],
+  [
+   37,
+   "Mina sõidan trolliga juba nelikümmend aastat.",
+   "I've been riding trolleys for forty years."
+  ],
+  [
+   52,
+   "Lumega on linn kohe puhtam.",
+   "The city looks cleaner with snow."
+  ],
+  [
+   57,
+   "Hipodroomil kihutasid vanasti hobused. Nüüd kihutab troll.",
+   "Horses used to race at Hipodroom. Now it's trolleys."
+  ],
+  [
+   62,
+   "Ainult hinnad kasvavad.",
+   "Only the prices grow."
+  ],
+  [
+   25,
+   "Kaks. Ja mõlemad tahavad ainult telefoni.",
+   "Two. And all they want is the phone."
+  ],
+  [
+   27,
+   "Kõik on kallimaks läinud, peale trollipileti.",
+   "Everything has gone up, except the trolley fare."
+  ],
+  [
+   31,
+   "Eile jäin tukkuma ja ärkasin Mustamäel. Ma elan kesklinnas.",
+   "I dozed off yesterday and woke up in Mustamäe. I live in the centre."
+  ],
+  [
+   34,
+   "Proovin. See aken on minust vanem.",
+   "I'll try. This window is older than I am."
+  ],
+  [
+   40,
+   "Kas keegi jättis vihmavarju maha?",
+   "Did somebody leave an umbrella?"
+  ],
+  [
+   51,
+   "Panin. Vist.",
+   "I did. I think."
+  ],
+  [
+   56,
+   "Kaubamaja. Sinna jäi mu palk.",
+   "Kaubamaja. That's where my salary went."
+  ],
+  [
+   28,
+   "Jah, ema. Jah, ema. Söön korralikult, ema.",
+   "Yes, Mum. Yes, Mum. I'm eating properly, Mum."
+  ],
+  [
+   35,
+   "Kas siin laadida ka saab? Telefonil on kolm protsenti.",
+   "Can you charge a phone here? Mine's at three per cent."
+  ],
+  [
+   41,
+   "Ma ütlen sulle, see mäng läks lisaajale!",
+   "I'm telling you, that match went to extra time!"
+  ],
+  [
+   53,
+   "Vihmavari jäi muidugi koju.",
+   "Of course I left my umbrella at home."
+  ],
+  [
+   58,
+   "Tudengid magavad siin alati kaks peatust üle.",
+   "Students always sleep two stops past this one."
+  ],
+  [
+   29,
+   "Tubli poiss.",
+   "Good lad."
+  ],
+  [
+   32,
+   "Mustamäel on ka hea elada. Õhk on puhtam.",
+   "Mustamäe's a nice place to live too. The air is cleaner."
+  ],
+  [
+   36,
+   "Minu telefon oli seina küljes ja tühjaks ei saanud kunagi.",
+   "My phone was on the wall and never ran flat."
+  ],
+  [
+   38,
+   "Siis te teate ju iga auku nimepidi.",
+   "Then you know every pothole by name."
+  ],
+  [
+   42,
+   "Ilm läheb vist paremaks. Või halvemaks.",
+   "The weather's getting better, I think. Or worse."
+  ],
+  [
+   55,
+   "Enne jõule on ikka lörts. Alati.",
+   "There's always slush before Christmas. Always."
+  ],
+  [
+   60,
+   "Elasid. Nüüd on siin liiga kallis.",
+   "They used to. It's too expensive now."
+  ],
+  [
+   39,
+   "Mul on kodutöö tegemata ja tund algab kümne minuti pärast.",
+   "I haven't done my homework and class starts in ten minutes."
+  ],
+  [
+   43,
+   "Kas sa said matemaatikast aru? Mina ka mitte.",
+   "Did you get the maths? Me neither."
+  ],
+  [
+   45,
+   "Vaata, koer! Nii armas koer!",
+   "Look, a dog! Such a cute dog!"
+  ],
+  [
+   54,
+   "Mu tossud on läbimärjad.",
+   "My trainers are soaked through."
+  ],
+  [
+   61,
+   "Marja peatus. Kas siin marju ka kasvab?",
+   "Marja, the Berry stop. Do berries grow here?"
+  ],
+  [
+   44,
+   "Keegi ei saanud. Isegi õpetaja mitte.",
+   "Nobody did. Not even the teacher."
+  ],
+  [
+   46,
+   "Kus? Ah, see on müts.",
+   "Where? Oh, that's a hat."
+  ],
+  [
+   48,
+   "Vaata, kui ilus taevas täna on!",
+   "Look how lovely the sky is today!"
+  ],
+  [
+   49,
+   "Homme alustan trenniga. Päriselt. Homme.",
+   "I'm starting at the gym tomorrow. Really. Tomorrow."
+  ],
+  [
+   50,
+   "Kas sa panid triikraua välja?",
+   "Did you switch the iron off?"
+  ],
+  [
+   59,
+   "Kelmiküla. Kas siin elavadki kelmid?",
+   "Kelmiküla, Rogues' Village. Do rogues really live here?"
+  ]
+ ],
+ "hole": [
+  [
+   0,
+   "Oi! Mu hambad kolisesid!",
+   "Ooh! My teeth rattled!"
+  ],
+  [
+   1,
+   "Selle augu panid nad vist meelega siia.",
+   "They must have put that hole there on purpose."
+  ],
+  [
+   2,
+   "Auk. Seesama auk nagu eile.",
+   "A pothole. The same one as yesterday."
+  ],
+  [
+   3,
+   "Kas rattad on ikka all?",
+   "Are the wheels still on?"
+  ],
+  [
+   4,
+   "Uhh! See oli nagu hüppemägi.",
+   "Whoa! That was like a ski jump."
+  ],
+  [
+   5,
+   "Ettevaatust, mul on uus puus!",
+   "Careful, I've got a new hip!"
+  ],
+  [
+   6,
+   "Jee, veel üks kord!",
+   "Yay, again!"
+  ],
+  [
+   7,
+   "Mu jook läks üle serva!",
+   "My drink spilled over!"
+  ],
+  [
+   8,
+   "Ai! Ma hammustasin keelde.",
+   "Ow! I bit my tongue."
   ]
  ]
 }

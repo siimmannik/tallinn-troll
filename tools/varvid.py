@@ -63,7 +63,7 @@ def grain():
 grain()
 def keys():
     S=128;im=Image.new('RGB',(8*S,4*S),(17,18,20));p=ImageDraw.Draw(im);W=(232,240,244);B=(70,170,255);A=(255,176,50);R=(255,84,66);G=(80,230,130)
-    names=('uks1','uks2','uks3','kogu','sarv','aku','koja','signaal','tuled','udu','ohutuli','soojus','jahutus','peegel','polvitus','ramp','mikrofon','salongituli','stopp','piletid','kaart','pidur','abi','vent')
+    names=('uks1','uks2','uks3','kogu','sarv','aku','koja','signaal','tuled','udu','ohutuli','soojus','jahutus','peegel','polvitus','ramp','mikrofon','salongituli','stopp','piletid','kaart','pidur','abi','vent','tagasi','edasi','kuum','raadio')
     def door(x,y,c,w=40,h=62):
         p.rounded_rectangle([x-w/2,y-h/2,x+w/2,y+h/2],5,outline=c,width=5);p.line([(x,y-h/2),(x,y+h/2)],fill=c,width=5)
     for i,n in enumerate(names):
@@ -72,6 +72,7 @@ def keys():
         if n.startswith('uks'):door(x-10,y,G);p.text((x+18,y-22),n[-1],font=F(42),fill=W)
         elif n=='kogu':door(x,y,G,54,66);L([(-44,0),(-32,-9)],W);L([(-44,0),(-32,9)],W);L([(44,0),(32,-9)],W);L([(44,0),(32,9)],W)
         elif n=='sarv':p.rounded_rectangle([x-36,y+8,x+36,y+34],6,outline=W,width=6);L([(-8,8),(30,-34)],A);L([(10,8),(44,-30)],A);L([(-48,-40),(48,-40)],A,4)
+        elif n in('tagasi','edasi'):p.text((x,y),'R' if n=='tagasi' else 'D',font=F(84),fill=W,anchor='mm')
         elif n=='aku':p.rectangle([x-36,y-20,x+36,y+26],outline=G,width=6);p.rectangle([x-24,y-30,x-10,y-20],fill=G);p.rectangle([x+10,y-30,x+24,y-20],fill=G);L([(-22,4),(-8,4)]);L([(8,4),(22,4)]);L([(15,-3),(15,11)])
         elif n=='koja':p.arc([x-46,y-34,x+46,y+58],200,340,fill=W,width=6);L([(0,34),(26,-22)],B,7);L([(-30,34),(30,34)],W)
         elif n=='signaal':L([(-34,-8),(-12,-8),(18,-28),(18,28),(-12,8),(-34,8),(-34,-8)]);p.arc([x+10,y-26,x+48,y+26],300,60,fill=A,width=6)
@@ -99,3 +100,18 @@ def plan():
         y=70+i*55;p.text((16,y),n,font=F(27),fill=(24,38,48));p.text((260,y+2),'%02d:%02d'%(12,4+i*2),font=F(25,False),fill=(24,38,48));p.line([(12,y+42),(408,y+42)],fill=(190,188,178),width=2)
     im.save(os.path.join(OUT,'soiduplaan.png'))
 plan()
+
+def radio():
+    im=Image.new('RGB',(528,168),(6,14,20));p=ImageDraw.Draw(im);c=(120,215,255)
+    p.text((18,12),'KANAL 3',font=F(40),fill=c);p.text((510,12),'●',font=F(34),fill=(80,230,130),anchor='ra')
+    p.text((18,66),'Juhtimiskeskus',font=F(52),fill=(236,246,250));p.text((18,128),'LIIN 81   VAGUN 6351',font=F(28,False),fill=(130,160,175))
+    for i in range(6):p.rectangle([410+i*16,150-i*7,420+i*16,152],fill=c if i<5 else (40,60,70))
+    im.save(os.path.join(OUT,'raadio.png'))
+radio()
+def phone():
+    im=Image.new('RGB',(264,552),(16,36,64));p=ImageDraw.Draw(im)
+    for y in range(552):p.line([(0,y),(264,y)],fill=(16+y//14,44+y//9,84+y//6))
+    p.text((132,120),'12:04',font=F(78,False),fill='white',anchor='mm');p.text((132,178),'kolmapäev, 16. dets',font=F(22,False),fill=(220,230,240),anchor='mm')
+    for i,(a,b) in enumerate((('Ema','Osta piima'),('Garaaž','Troll 6351 pessu kl 18'))):p.rounded_rectangle([14,240+i*92,250,318+i*92],14,fill=(236,241,246));p.text((28,252+i*92),a,font=F(22),fill=(20,30,40));p.text((28,282+i*92),b,font=F(19,False),fill=(60,70,80))
+    im.save(os.path.join(OUT,'telefon.png'))
+phone()

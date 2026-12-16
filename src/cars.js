@@ -22,7 +22,7 @@ export class Traffic{
   const at=c.path===main?bus.s:this.here,d=c.s-at,far=c.path===main?(d>560||d<-240):(d>260||d<-640)
   if(!far&&!c.away)return
   // Come back at the edge of sight: slow streets feed cars in from behind, or from ahead.
-  const s=c.path===main?(d>0&&this.rnd()<.55||bus.v<3?at-200-this.rnd()*30:at+430+this.rnd()*110):at-520-this.rnd()*110
+  const s=c.path===main?(d>0&&this.rnd()<.55||bus.pace<3?at-200-this.rnd()*30:at+430+this.rnd()*110):at-520-this.rnd()*110
   if(s<5||s>c.path.length-8||this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&Math.abs(o.s-s)<15)){c.away=true;return}
   Object.assign(c,{s,away:false,v:7,drift:0,k:this.rnd()<.45?0:Math.max(0,Math.min(1,c.path.laneCount(s)-1))})
  }
@@ -48,20 +48,20 @@ export class Traffic{
     // A long vehicle needs the whole width of a tight bend, and a lane that ends beside
     // it is no place to be: wait behind.
     const tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35,ends=main.laneCount(c.s+28)-1<c.k
-    if((tight||ends)&&c.s<bus.s+3&&c.s>tail-14){if(c.s>tail-1)see(c.s+.3,Math.max(0,bus.v-3.5));else see(tail,bus.v)}
+    if((tight||ends)&&c.s<bus.s+3&&c.s>tail-14){if(c.s>tail-1)see(c.s+.3,Math.max(0,bus.pace-3.5));else see(tail,bus.pace)}
     if(!clear&&c.s>tail&&c.s-c.length<bus.s){
      const off=c.path.lane(c.s,0)-LANE*(c.k+c.drift),
       // Where its lane is about to lead it counts too.
       soon=guide(bus.s+45)-guide(bus.s)+bus.off,next=c.path.lane(c.s+45,0)-LANE*(c.k+c.drift),side=Math.min(Math.abs(bus.off-off),Math.abs(bus.tail.off-off),Math.abs(soon-next))
-     if(side<2.75){if(c.s<bus.s+2.6)see(c.s+.3,Math.max(0,bus.v-3));else gap=Infinity}
+     if(side<2.75){if(c.s<bus.s+2.6)see(c.s+.3,Math.max(0,bus.pace-3));else gap=Infinity}
     }
    }
    if(c.path===main&&bus.s>c.s-2&&tail>c.s-c.length){
     const off=c.path.lane(c.s,0)-LANE*c.k
     if(Math.min(Math.abs(bus.off-off),Math.abs(bus.tail.off-off))<2.3){
-     see(tail,bus.v)
+     see(tail,bus.pace)
      // Pull out around a trolley standing at a stop when the next lane is free.
-     if(bus.v<2&&tail-c.s<34&&tail-c.s>6&&c.k<limit&&!this.cars.some(o=>o!==c&&o.path===main&&o.k===c.k+1&&Math.abs(o.s-c.s)<14)){c.k++;c.drift=-1}
+     if(bus.pace<2&&tail-c.s<34&&tail-c.s>6&&c.k<limit&&!this.cars.some(o=>o!==c&&o.path===main&&o.k===c.k+1&&Math.abs(o.s-c.s)<14)){c.k++;c.drift=-1}
     }
    }
    for(const l of c.path===main?signals:oppSignals){

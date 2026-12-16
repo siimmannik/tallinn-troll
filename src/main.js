@@ -123,12 +123,12 @@ function message(k,kind='',seconds=3.4){
  $('message').textContent=text;$('message').className='on '+kind;messageUntil=performance.now()+seconds*1000
 }
 const act={
- doors(){game.toggleDoors()},poles(){game.togglePoles()},camera(){mode=(mode+1)%4;pan=0},horn(){sound.horn()},
+ doors(){game.toggleDoors()},poles(){game.togglePoles()},gear(){if(!auto)game.toggleGear()},camera(){mode=(mode+1)%4;pan=0},horn(){sound.horn()},
  assist(){const b=game.bus;b.assist=!b.assist;b.aim=b.off-guide(b.s);message(b.assist?'assistOn':'assistOff')},
  wiper(){game.wiper=(game.wiper+1)%3;message('wiper'+game.wiper,'',1.6)},
  mute(){sound.mute=!sound.mute}
 }
-const bind={KeyE:'doors',KeyP:'poles',KeyC:'camera',KeyH:'horn',KeyR:'assist',KeyM:'mute',KeyV:'wiper'}
+const bind={KeyE:'doors',KeyP:'poles',KeyT:'gear',KeyC:'camera',KeyH:'horn',KeyR:'assist',KeyM:'mute',KeyV:'wiper'}
 addEventListener('keydown',e=>{
  if(state!=='run'||e.ctrlKey||e.metaKey)return
  if(/Arrow|Space/.test(e.code))e.preventDefault()
@@ -151,7 +151,7 @@ function pressed(e){
  if(state!=='run'||mode!==0||!bus?.buttons.length)return null
  spot.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);finger.setFromCamera(spot,cam);finger.far=1.8
  let o=finger.intersectObjects(bus.buttons,true)[0]?.object;while(o&&!o.name.startsWith('Vajuta_'))o=o.parent
- return o?{uks:'doors',sarv:'poles',koja:'wiper',signaal:'horn'}[o.name.slice(7).split('_')[0]]:null
+ return o?{uks:'doors',sarv:'poles',koja:'wiper',kaik:'gear',signaal:'horn'}[o.name.slice(7).split('_')[0]]:null
 }
 renderer.domElement.addEventListener('pointerdown',e=>{const k=pressed(e);if(k){act[k]();return}drag={x:e.clientX,p:pan}})
 renderer.domElement.addEventListener('pointermove',e=>{renderer.domElement.style.cursor=pressed(e)?'pointer':''})
@@ -185,13 +185,18 @@ function controls(dt){
  input.turn+=clamp(want-input.turn,-dt*4,dt*4)
 }
 // Passengers answer in turn, and never over one another.
-const reply={red:'red',speed:'speed',crash:'crash',pothole:'brake',late:'late',left:'door',saved:'saved'},said={};let captionUntil=0,soaks=0,runner
+const reply={red:'red',speed:'speed',crash:'crash',pothole:'hole',late:'late',left:'door',saved:'saved'}
+// How often each line has been heard, kept between rides so that the new ones come first.
+let heard={};try{heard=JSON.parse(localStorage.getItem('troll-kuuldud'))||{}}catch{}
+const times=([kind,i])=>heard[kind+i]||0
+let captionUntil=0,soaks=0,runner
 function passenger(kind){
- const list=voices[kind],n=said[kind]=((said[kind]??Math.floor(Math.random()*list.length))+1)%list.length,[i,et,en]=list[n]
+ const all=voices[kind],least=Math.min(...all.map(v=>times([kind,v[0]]))),list=all.filter(v=>times([kind,v[0]])===least),[i,et,en]=list[Math.floor(Math.random()*list.length)]
  if(kind!=='crash'&&performance.now()<captionUntil-900)return
  chat.lines=[];speak(kind,[i,et,en])
 }
 function speak(kind,[i,et,en],seconds=3.2){
+ heard[kind+i]=times([kind,i])+1;try{localStorage.setItem('troll-kuuldud',JSON.stringify(heard))}catch{}
  $('caption').textContent=language()==='en'?en:et;$('caption').className='on';captionUntil=performance.now()+seconds*1000
  if(language()==='et')setTimeout(()=>sound.voice_line(kind,i),kind==='talk'||kind==='chat'?0:250)
 }
@@ -204,7 +209,7 @@ function chatter(){
  if(now<chat.busy||chat.pa||performance.now()<captionUntil)return
  if(!chat.lines.length){
   if(now<chat.next||g.doors!=='closed'||g.bus.v<3||g.left<110||g.aboard<4)return
-  chat.lines=[...topic(g,chat.used)||[]];chat.next=now+30+Math.random()*25
+  chat.lines=[...topic(g,chat.used,Math.random,times)||[]];chat.next=now+30+Math.random()*25
  }
  const line=chat.lines.shift();if(!line)return
  const [kind,n]=line,text=voices[kind].find(v=>v[0]===n);chat.busy=now+60
@@ -226,18 +231,18 @@ function handle(){
   }
   if(e.type==='flow'){leave(e);if(e.stop!==game.last&&e.out&&game.mood>80&&Math.random()<.4){chat.lines=[['talk',22+Math.round(Math.random())]];chat.busy=Math.max(chat.busy,game.time+2.4)}continue}
   if(e.type==='depart'){chat.pa={kind:'next',i:e.to,at:game.time+1.6};continue}
-  sound.play(e.type);if(reply[e.type])passenger(reply[e.type]);if(e.type==='jolt'){passenger(e.kind==='bend'?'bend':'brake');message('jolt-'+e.kind,'bad',2.2);continue}
+  sound.play(e.type);if(reply[e.type]&&(e.type!=='pothole'||Math.random()<.6))passenger(reply[e.type]);if(e.type==='jolt'){passenger(e.kind==='bend'?'bend':'brake');message('jolt-'+e.kind,'bad',2.2);continue}
   message(e.type==='ready'&&game.i===game.last?'empty':e.type,bad.has(e.type)?'bad':good.has(e.type)?'good':'')
   if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points')+' · '+game.carried+' '+t('carried'),t('again'),()=>begin(false),game.marks)}
   if(e.type==='crash')setTimeout(()=>{if(state==='run'&&game.phase==='crash')panel(t('crashed'),t('crashText'),t('replace'),()=>{game.recover();$('end').hidden=true;$('again').blur();around()})},1500)
  }
  if(state==='run'&&!tipped&&game.bus.s>wire.from-180&&game.bus.s<wire.from+400&&game.bus.poles==='down'){tipped=true;message('tip2','',7)}
 }
-const call=Object.fromEntries(['doors','poles','wiper'].map(n=>[n,document.querySelector('[data-do='+n+']')]))
+const call=Object.fromEntries(['doors','poles','wiper','gear'].map(n=>[n,document.querySelector('[data-do='+n+']')]))
 const marker=id=>$(id).querySelector('i')
 function hud(){
  const b=game.bus,k=b.v*3.6,p=$('power');document.body.classList.toggle('cab',mode===0)
- $('kmh').textContent=Math.round(k);$('kmh').className=k>game.limit+2?'fast':'';$('limit').textContent=game.limit
+ $('kmh').textContent=(b.way<0?'R ':'')+Math.round(k);call.gear.classList.toggle('call',b.way<0);$('kmh').className=k>game.limit+2?'fast':'';$('limit').textContent=game.limit
  p.textContent=(b.live?'600 V · ':t('battery')+' ')+Math.round(b.charge)+' %';p.className=b.live?'live':b.poles==='off'?'off':''
  $('aboard').textContent=game.aboard;$('points').textContent=Math.round(game.score)
  if(game.stop){
@@ -272,7 +277,7 @@ function strollers(){
  const b=game.bus
  for(const p of walkers){
   const w=p.userData.way;p.visible=false;if(!w)continue
-  if(!w.from){if(w.flow.t<w.at)continue;w.from=game.time;w.s=b.s-doorway[w.j%3];w.a=bus.world(doorway[w.j%3],1.1,.36).clone()}
+  if(!w.from){if(w.flow.t<w.at)continue;w.from=game.time;w.s=b.s-doorway[w.j%3];w.a=bus.world(doorway[w.j%3],.5,.36).clone()}
   const q=game.time-w.from,dir=w.j%2?-1:1,far=Math.max(0,q-1.1)*1.25;if(q>24||Math.abs(w.s-b.s)>160){p.userData.way=null;continue}
   const s=w.s+dir*far,o=main.halfAt(s)+1.25+(w.j%4)*.12,[x,y]=main.at(s,o);v.set(x,.14,-y);const g=clamp(q/1.1,0,1)
   if(paved(x,y)){p.userData.way=null;continue}
@@ -284,7 +289,7 @@ function strollers(){
  if(game.flow&&r.state==='coming'){r.rest=r.at-game.flow.t;r.ahead??=game.i%3!==0;r.s=b.s-doorway[r.ahead?0:2]+(r.ahead?1:-1)*Math.max(0,r.rest-.7)*3.3}
  if(!(r.rest<10)||Math.abs(r.s-b.s)>140)return
  const [x,y]=main.at(r.s,main.halfAt(r.s)+1.35),h=main.heading(r.s),go=r.state==='coming';runner.position.set(x,.14,-y)
- const way=r.ahead?-1:1;let face=Math.atan2(way*Math.cos(h),-way*Math.sin(h));if(go&&r.rest<.7){bus.world(doorway[r.ahead?0:2],1.1,.36,v);face=Math.atan2(v.x-x,v.z+y);runner.position.lerp(v,1-r.rest/.7)}
+ const way=r.ahead?-1:1;let face=Math.atan2(way*Math.cos(h),-way*Math.sin(h));if(go&&r.rest<.7){bus.world(doorway[r.ahead?0:2],.5,.36,v);face=Math.atan2(v.x-x,v.z+y);runner.position.lerp(v,1-r.rest/.7)}
  if(!go)r.sulk??=game.time
  runner.rotation.y=face;runner.visible=true;runner.userData.pose(game.time,go?-r.rest*11:0,go?1.35:0,cam.position.distanceTo(runner.position),0,go?-1:game.time-r.sulk)
 }
@@ -299,7 +304,7 @@ function people(dt){
   const back=since>0?.75*T.MathUtils.smoothstep(since,0,.28)*(1-.5*T.MathUtils.smoothstep(since,2.5,4)):0
   const g=clamp(u.gone||0,0,1),[x,y]=main.at(s,o+back),h=main.heading(s)
   p.position.set(x,.14+(since>0&&since<.3?Math.sin(since/.3*Math.PI)*.13:0),-y);let face
-  if(g>0){bus.world(doorway.reduce((a,d)=>Math.abs(d-1.5-k*1.75)<Math.abs(a-1.5-k*1.75)?d:a),1.1,.36,v);face=Math.atan2(v.x-x,v.z+y);p.position.lerp(v,g)}
+  if(g>0){bus.world(doorway.reduce((a,d)=>Math.abs(d-1.5-k*1.75)<Math.abs(a-1.5-k*1.75)?d:a),.5,.36,v);face=Math.atan2(v.x-x,v.z+y);p.position.lerp(v,g)}
   else face=Math.atan2(Math.cos(h+2.2+k*.5),-Math.sin(h+2.2+k*.5))
   p.rotation.y=face;u.pose(game.time,g*14,g>0?1:0,cam.position.distanceTo(p.position),0,since>0&&since<5?since:-1)
  }
@@ -341,10 +346,11 @@ function loop(now,once){
  bus.world(0,0,0,v);sun.target.position.set(v.x+Math.cos(b.h)*18,0,v.z-Math.sin(b.h)*18);sun.position.copy(sun.target.position).add(w.set(70,105,82))
  sound.drive(game,input,state==='run');if(state!=='menu')hud()
  weather.step(game,state==='paused'||state==='done'?0:dt,cam,game.crash?2:mode,poses,frame%3)
- // The rear-view cameras take turns, each at a third of the frame rate.
- if(mode===0&&frame%3<2){
-  const m=bus.mirrors[frame%3];bus.world(.28,m.side*1.4,2.6,m.cam.position);bus.world(12,m.side*2.5,.6,v);m.cam.lookAt(v)
-  renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(m.t);renderer.render(scene,m.cam);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=true
+ // The rear-view cameras take turns, so that at most one extra picture is drawn per frame.
+ const seen=mode===0&&(frame%4===0?bus.mirrors[0]:game.doors!=='closed'?bus.monitor:frame%4===2&&(game.bus.way<0||frame%8===2)?bus.monitor:frame%4===1&&pan>.2?bus.mirrors[1]:null)
+ if(seen){
+  if(seen===bus.monitor){seen.aim(game,bus.world);seen.label(game)}else{bus.world(.28,seen.side*1.4,2.6,seen.cam.position);bus.world(12,seen.side*2.5,.6,v);seen.cam.lookAt(v)}
+  renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(seen.t);renderer.render(scene,seen.cam);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=true
  }
  renderer.render(scene,cam)
 }

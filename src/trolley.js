@@ -14,7 +14,7 @@ export class Trolley{
  }
  place(s){
   const h=main.heading(s-size.front-size.base),[x,y]=main.at(s-size.front-size.base,guide(s))
-  Object.assign(this,{x,y,h,v:0,a:0,steer:0,lateral:0,aim:0,curb:false,s,off:guide(s),odo:this.odo||0})
+  Object.assign(this,{x,y,h,v:0,way:1,a:0,steer:0,lateral:0,aim:0,curb:false,s,off:guide(s),odo:this.odo||0})
   this.locate()
  }
  // A point of the body, measured back from the front bumper and right of the middle.
@@ -31,6 +31,14 @@ export class Trolley{
   this.poleAt=p.s;this.reach=p.off-wireOffset(p.s)
  }
  get underWire(){return this.poleAt>wire.from+2&&this.poleAt<wire.to}
+ // Forward speed, negative when backing up.
+ get pace(){return this.v*this.way}
+ // Returns why the direction can't change, or nothing when it has.
+ toggleWay(){
+  if(this.v>.05)return 'moving'
+  this.way=-this.way;const at=this.axle();this.aim=this.way<0?at.off-guide(at.s):this.off-guide(this.s);this.held=false
+ }
+ axle(){return main.project(this.x,this.y,this.s-size.front-size.base)}
  get live(){return this.poles==='up'}
  // Returns why the poles can't move, or nothing when they have started to.
  togglePoles(){
@@ -50,6 +58,8 @@ export class Trolley{
   // An electric drive gives all its pull from a standstill: a floored pedal throws
   // people backwards. The pedals are progressive, so the first half is gentle.
   let pull=Math.min(launch*gas**1.5,165e3/15e3/Math.max(3,this.v)*gas)*(this.live||this.charge>5?1:.45)
+  // Backing up is gentle and no faster than a brisk walk.
+  if(this.way<0)pull=this.v>2.1||this.s<32?0:pull*.4
   let stop=input.emergency?6:brakes*input.brake**1.4
   // Only the rear axle pulls, so it spins first. Spinning or sliding wheels do less
   // than wheels kept just inside their grip.
@@ -63,7 +73,8 @@ export class Trolley{
   if(this.v+this.a*dt<=0&&a<=0){this.v=0;this.a=Math.max(0,this.a)}
   else this.v=Math.max(0,this.v+this.a*dt)
   if(this.v>18.2)this.v=18.2
-  const moved=this.v*dt;this.odo+=moved
+  if(this.way<0&&this.s<30)this.v=0
+  const moved=this.v*dt*this.way;this.odo+=moved
   // Percent of the battery. A full one lasts some 25 km, as on the real vehicle.
   const used=(pull*15e3*this.v/.86*dt/3.6e6+(3.2+this.heat)*dt/3600)-(Math.min(1.1,stop)*15e3*this.v*.55*dt/3.6e6)
   if(this.live)this.charge=Math.min(100,this.charge+dt*.11)
@@ -71,7 +82,13 @@ export class Trolley{
   // Steering.
   const limit=Math.min(lock,Math.atan(4.6*size.base/Math.max(1,this.v*this.v)))
   let want
-  if(this.assist){
+  if(this.way<0){
+   // Going backwards the rear axle leads. The aid keeps it at the same distance from
+   // the lane; turning the wheel right takes the tail to the right.
+   const r=this.axle(),lean=wrap(this.h-main.heading(r.s)),here=guide(r.s)
+   if(!this.assist||Math.abs(input.turn)>.02){want=input.turn*Math.min(limit,this.assist?.5:lock);this.aim=r.off-here}
+   else want=Math.atan(-size.base*.35*(lean+.15*(r.off-here-this.aim)))
+  }else if(this.assist){
    // `aim` is the sideways distance from the lane the trolley should be in, so
    // the aid follows the lane by itself where the street widens or narrows.
    const here=guide(this.s),lo=-main.halfAt(this.s)+1.9-here,hi=main.halfAt(this.s)-size.width/2-.06-here
@@ -90,7 +107,7 @@ export class Trolley{
   want=clamp(want,-limit,limit)
   const rate=(this.assist?1.5:input.turn?.95:1.2)*dt
   this.steer+=clamp(want-this.steer,-rate,rate)
-  let turn=-this.v*Math.tan(this.steer)/size.base
+  let turn=-this.v*this.way*Math.tan(this.steer)/size.base
   // Grip left over from braking or pulling is what can turn the trolley.
   const side=Math.sqrt(Math.max(.1,(this.grip*.92)**2-Math.min(this.grip*.9,Math.abs(this.a))**2))*(this.slide?.45:1),asked=Math.abs(turn*this.v),over2=Math.max(0,asked-side)
   if(over2)turn*=side/asked
@@ -105,8 +122,9 @@ export class Trolley{
   // Over the kerb, outside junctions where there is none.
   const open=main.cross[clamp(Math.round(this.s-3),0,main.length)]
   const over=!open&&(this.gap<-.06||this.off-size.width/2<-main.halfAt(this.s)-.06)
-  if(over&&!this.curb&&this.v>.5){events.push('curb');this.v*=.82}
-  this.curb=over
+  const back=this.way<0&&!main.cross[clamp(Math.round(this.s-size.length+2),0,main.length)]&&this.tailGap<-.06
+  if((over||back)&&!this.curb&&this.v>.5){events.push('curb');this.v*=.82}
+  this.curb=over||back
   // Current collectors.
   if(this.poles==='raising'){this.lift=Math.min(1,this.lift+dt/poleTime);if(this.lift===1){this.poles='up';events.push('live')}}
   if(this.poles==='lowering'){this.lift=Math.max(0,this.lift-dt/poleTime);if(!this.lift){this.poles='down';events.push('stowed')}}

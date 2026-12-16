@@ -55,7 +55,7 @@ export class Shift{
   if(this.doors!=='closed')return
   if(this.bus.v>.05)return this.say('rolling')
   if(!this.atStop)return this.say(this.stop&&Math.abs(this.left)<5?'fargap':'nostop')
-  this.doors='opening';this.say('open')
+  this.doors='opening';this.say('open');if(this.bus.way<0)this.bus.toggleWay()
   const gap=Math.max(this.bus.gap,this.bus.tailGap),late=this.time-this.due
   const mark={name:this.stop.name,gap,off:this.left,late,points:0}
   if(gap>.45)mark.points+=Math.min(6,Math.round((gap-.45)*8)+1)
@@ -70,6 +70,11 @@ export class Shift{
   this.runner=!ends&&this.random()<.4?{state:'coming',at:this.flow.end+1.5+this.random()*3.5}:null
   if(late>60&&this.i-this.grumble>2){this.grumble=this.i;this.mood=Math.max(0,this.mood-6);this.say('late')}
   this.say('flow',{stop:this.i,out,into})
+ }
+ toggleGear(){
+  if(this.phase!=='drive')return
+  if(this.doors!=='closed')return this.say('gear-doors')
+  this.say(this.bus.toggleWay()?'gear-moving':this.bus.way<0?'reverse':'forward')
  }
  togglePoles(){
   if(this.phase!=='drive')return
@@ -89,12 +94,14 @@ export class Shift{
   if(this.phase==='crash'){this.traffic.step(dt,this.time,b);return}
   const locked=this.doors!=='closed'||b.poles==='raising'||b.poles==='lowering'
   b.hold=!!this.stop&&Math.abs(this.left)<9
-  const before=b.s,use=locked?{...input,gas:0,brake:Math.max(input.brake,b.v>.01?1:0)}:input
+  const start=b.s,use=locked?{...input,gas:0,brake:Math.max(input.brake,b.v>.01?1:0)}:input
   for(const e of b.step(dt,use)){
    if(e==='curb')this.lose('curb',3)
    else if(e==='dewired')this.lose('dewired',8)
    else this.say(e)
   }
+  // Joints, puddles and stop lines only matter on the way forward.
+  const before=b.way<0?b.s:start
   // The springs answer each wheel that meets a joint, a cover or a hole.
   const R=this.ride
   for(const [back,sign] of [[2.75,-1],[8.7,1]]){

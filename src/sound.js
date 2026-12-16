@@ -78,6 +78,7 @@ export class Sound{
   const w=g.weather,falls=g.kind==='vihm'?1:g.kind==='lorts'?.55:0;set(this.rain.g.gain,falls*.05);set(this.hiss.g.gain,w.wet*Math.min(1,k)*.12)
   // Snow creaks under slow wheels in uneven grains.
   this.crunch.g.gain.setTargetAtTime(w.snow*Math.min(1,b.v/3)*.2*(.3+.7*Math.abs(Math.sin(g.bus.odo*5.1)*Math.sin(g.bus.odo*8.7))),t,.02)
+  if(b.way<0&&on&&t-(this.beeped||0)>1){this.beeped=t;this.tone('square',1180,.42,.045,0,.01)}
   if(this.wipers)set(this.wipers.gain,g.wiper?.12+.12*g.wiper:0)
   set(this.wind.g.gain,.05*k*k);set(this.scrape.g.gain,b.live?.018*Math.min(1,k*1.5):0)
  }
