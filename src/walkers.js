@@ -56,9 +56,9 @@ export class Walkers{
   return best
  }
  // Somebody was at the crossing when the trolley drove over it without letting them go.
- passed(before,now){
+ passed(before,now,off=0){
   let cut=false
-  for(const p of this.people)if(p.c.s>before&&p.c.s<=now&&!p.cut&&(p.state==='waiting'&&p.t>1.2&&p.fair||p.state==='crossing'&&Math.abs(p.off)<p.c.near+.4)){p.cut=true;cut=true;if(p.state==='crossing'){p.dir=-p.dir}}
+  for(const p of this.people)if(p.c.s>before&&p.c.s<=now&&!p.cut&&(p.state==='waiting'&&p.t>1.2&&p.fair||p.state==='crossing'&&Math.abs(p.off)<p.c.near+.4&&(p.dir<0?p.off>off-2.3:p.off<off+2.3))){p.cut=true;cut=true;if(p.state==='crossing'){p.dir=-p.dir}}
   return cut
  }
 }

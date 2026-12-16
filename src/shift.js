@@ -1,14 +1,17 @@
 // One run of the line, independent of the screen: stops, doors, signals,
 // rules and the final mark.
-import {main,stops,signals,aspect,wire,clamp,guide} from './road.js'
+import {main,stops,signals,outward,aspect,wire,clamp,guide} from './road.js'
 import {conditions} from './conditions.js'
 import {blows,unevenness,splash} from './surface.js'
 import {Trolley} from './trolley.js'
 import {Traffic} from './cars.js'
 import {Walkers,crossings} from './walkers.js'
 export const roughness=unevenness
-// Parts of line 81 that can be driven on their own, as first and last stop.
-export const parts={koik:[0,stops.length-1],kesklinn:[0,7],kristiine:[7,11],mustamae:[11,stops.length-1]}
+// Parts of the line that can be driven on their own, as first and last stop.
+const L=stops.findIndex(s=>s.name==='Lille'),W=stops.findIndex(s=>s.name==='Löwenruh'),end=stops.length-1
+export const parts=outward?{koik:[0,end],kesklinn:[0,L],kristiine:[L,W],mustamae:[W,end]}:{koik:[0,end],mustamae:[0,W],kristiine:[W,L],kesklinn:[L,end]}
+// Metres of wire left ahead of the collectors.
+export const wireLeft=b=>wire.to-b.poleAt
 // Anywhere along the waiting area will do: metres short of the marker and past it.
 export const zone={before:15,after:10}
 export const waiting=i=>5+i%3
@@ -24,7 +27,7 @@ export class Shift{
  constructor({assist=true,seed=7,weather='kuiv',part='koik'}={}){
   const [from,to]=parts[part];this.last=to
   this.kind=weather;this.weather=conditions[weather];this.wiper=0
-  const at=Math.max(78,stops[from].s-78);this.bus=new Trolley(at);this.bus.charge=from?46:27;this.bus.heat=this.weather.heat;this.bus.assist=assist;this.bus.grip=this.weather.grip
+  const at=Math.max(78,stops[from].s-78);this.bus=new Trolley(at);this.bus.charge=from||!outward?46:27;this.bus.heat=this.weather.heat;this.bus.assist=assist;this.bus.grip=this.weather.grip
   this.traffic=new Traffic(seed,30,this.weather);this.traffic.spread(this.bus)
   this.time=0;this.i=this.first=from;this.door=0;this.doors='closed';this.phase='drive';this.log=[];this.score=100;this.board=0
   this.faults={red:0,speed:0,curb:0,dewired:0,rough:0,crash:0,missed:0,yield:0};this.marks=[];this.events=[];this.ride={y:0,v:0,pitch:0,pv:0};this.sway=0;this.calm=0;this.mood=100;this.over=0
@@ -162,7 +165,7 @@ export class Shift{
   }
   if(this.stop&&this.left<-32){this.lose('missed',6);this.i++;if(!this.stop){this.phase='over';this.say('over');return}this.plan(this.i)}
   // Rules of the road.
-  this.walkers.step(dt,this);if(this.walkers.passed(before,b.s))this.lose('yield',5)
+  this.walkers.step(dt,this);if(this.walkers.passed(before,b.s,b.off))this.lose('yield',5)
   for(const l of signals)if(before<=l.s&&b.s>l.s&&aspect(l,this.time)==='red'&&aspect(l,this.time-.7)==='red')this.lose('red',15)
   if(b.v*3.6>Math.max(this.limit,main.limitAt(b.s-25))+5){this.over+=dt;if(this.over>2){this.over=-6;this.lose('speed',3)}}else this.over=Math.max(0,this.over-dt)
   // What the passengers feel. Everyone can brace for a steady push below about 2.1 m/s², or 2.6 when braking;
@@ -190,8 +193,10 @@ export function autopilot(g){
  if(g.doors!=='closed')return {...out,brake:1}
  const pending=g.stop&&g.atStop
  if(pending&&Math.abs(g.left)<1.5){
-  if(b.poles==='down'&&b.underWire&&b.v<.05){g.togglePoles();return {...out,brake:1}}
-  if(b.poles==='raising')return {...out,brake:1}
+  // The poles come down at the last stop before the wire ends.
+  const next=stops[g.i+1],gone=wire.to<main.length-60&&(!next||next.s>wire.to-30)
+  if(b.v<.05&&b.underWire&&(b.poles==='down'&&!gone||b.poles==='up'&&gone)){g.togglePoles();return {...out,brake:1}}
+  if(b.poles==='raising'||b.poles==='lowering')return {...out,brake:1}
   g.toggleDoors();return {...out,brake:1}
  }
  let room=g.stop?g.left:200,hard=.55

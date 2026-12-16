@@ -3,10 +3,10 @@ import json,os,math,io,urllib.request,numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 from pyproj import Transformer
-from shapely.geometry import LineString,Polygon,Point
+from shapely.geometry import LineString,MultiLineString,Polygon,Point
 from shapely.ops import nearest_points
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));T=os.path.join(ROOT,'andmed','foto');os.makedirs(T,exist_ok=True)
-K=json.load(open(os.path.join(ROOT,'public','kaart.json'),encoding='utf8'));C=json.load(open(os.path.join(ROOT,'public','linn.json'),encoding='utf8'));m=list(zip(K['main']['x'],K['main']['y']));axis=LineString(m);both=axis.union(LineString(list(zip(K['opp']['x'],K['opp']['y']))))
+K=json.load(open(os.path.join(ROOT,'public','kaart.json'),encoding='utf8'));C=json.load(open(os.path.join(ROOT,'public','linn.json'),encoding='utf8'));axes=[LineString(list(zip(p['x'],p['y']))).simplify(.3) for p in K['paths'].values()];both=MultiLineString(axes)
 to=Transformer.from_crs(4326,3301,always_xy=True)
 def lest(x,y):return to.transform(24.72+np.asarray(x)/56750,59.433+np.asarray(y)/111400)
 Z=13;R=4000/2**Z;S=C['cell'];N=800
@@ -47,7 +47,7 @@ for c in C['cells']:
         if n>=110:break
 C['trees']=real+add;print('puid',len(real),'+',len(add),'maapind MB',size/1e6)
 asphalt=[]
-el=json.load(open(os.path.join(ROOT,'andmed','osm3.json'),encoding='utf8'))['elements'];hp=[Polygon(np.array(h['p']).reshape(-1,2)).buffer(0) for h in C['houses']]
+el=[e for f in('osm3.json','osm85c.json') for e in json.load(open(os.path.join(ROOT,'andmed',f),encoding='utf8'))['elements']];hp=[Polygon(np.array(h['p']).reshape(-1,2)).buffer(0) for h in C['houses']]
 signs=[];boards=[];seen=set()
 kinds=dict(fuel=0,supermarket=0,fast_food=1,mall=1,pharmacy=1,restaurant=2,cafe=2,car=2,company=3)
 items=[]
@@ -68,7 +68,7 @@ for _,d,name,q,kind in sorted(items,key=lambda i:i[:2]):
     h=min(range(len(hp)),key=lambda i:hp[i].distance(q))
     if hp[h].distance(q)>9:continue
     # Sein, mis vaatab tänava poole
-    ring=np.array(hp[h].exterior.coords);best=None;foot=axis.interpolate(axis.project(q))
+    ring=np.array(hp[h].exterior.coords);best=None;axis=min(axes,key=lambda a:a.distance(q));foot=axis.interpolate(axis.project(q))
     for a,b in zip(ring,ring[1:]):
         l=math.dist(a,b)
         if l<5:continue

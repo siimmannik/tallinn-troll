@@ -1,0 +1,1 @@
+[out:json][timeout:120][bbox:59.4315,24.7240,59.4450,24.7490];(nwr["shop"];nwr["amenity"~"fuel|restaurant|cafe|fast_food|pharmacy|bank|bar|school|kindergarten|theatre|cinema|library"];nwr["office"];nwr["advertising"];);out tags center;

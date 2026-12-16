@@ -1,6 +1,6 @@
 // Everything that stands still along the section, from the OpenStreetMap extract.
 import * as T from 'three'
-import {map,main,opp,stops,signals,oppSignals,wire,wireOffset,LANE,aspect,guide,paved,city} from './road.js'
+import {main,opp,stops,oppStops,oppWired,outward,line,signals,oppSignals,wire,wireOffset,LANE,aspect,guide,paved,city} from './road.js'
 import {flaws,oppFlaws,slabs} from './surface.js'
 import {Batch,mats,rand,canvas} from './mesh.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -159,7 +159,7 @@ export const oppWire=s=>opp.halfAt(s)-.55-1.275-.5
 function overhead(scene){
  const b=new Batch(),r=.011
  const run=(path,from,to,off)=>{for(let s=from;s<to;s+=6)for(const d of [-wire.gap/2,wire.gap/2]){const e=Math.min(to,s+6),[x,y]=path.at(s,off(s)+d),[u,v]=path.at(e,off(e)+d);b.beam([x,wire.height,y],[u,wire.height,v],r,'wire',0xffffff,3)}}
- run(main,wire.from,wire.to,wireOffset);run(opp,4,map.wireOpp[1],oppWire)
+ run(main,wire.from,wire.to,wireOffset);run(opp,Math.max(4,oppWired[0]),oppWired[1],oppWire)
  const mast=(path,s,arm)=>{
   const at=frame(path,s,path.halfAt(s)+.75),[x,y]=at(0,0),[u,v]=at(0,-arm)
   b.post(x,y,[[0,.152],[8.4,.095]],'plain',0xb4b5b1);b.post(x,y,[[8.4,.095],[8.43,.07],[8.45,.0]],'plain',0x7d8182);b.post(x,y,[[0,.235],[.10,.232],[.16,.19],[.17,.165]],'plain',0x9b9b96);b.post(x,y,[[1.5,.153],[1.5,.158],[1.56,.158],[1.56,.152]],'plain',0x84898b);b.box(at,-.163,-.135,.55,.95,-.055,.055,'plain',0x9da09d)
@@ -169,12 +169,12 @@ function overhead(scene){
   for(const d of [-.3,.3]){const [p,q]=at(0,-arm+.25+d);b.beam([p,5.95,q],[p,wire.height,q],.012,'wire',0xffffff,3)}
  }
  const clear=(path,s)=>!path.cross[Math.round(s)]
- for(let s=wire.from-4;s<wire.to;s+=27){let q=s;while(q<s+14&&!clear(main,q))q+=2;if(stops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(main,q))mast(main,q,main.halfAt(q)+.75-wireOffset(q)+.25)}
- for(let s=12;s<map.wireOpp[1];s+=27){let q=s;while(q<s+14&&!clear(opp,q))q+=2;if(clear(opp,q))mast(opp,q,opp.halfAt(q)+.75-oppWire(q)+.25)}
+ for(let s=Math.max(8,wire.from-4);s<wire.to;s+=27){let q=s;while(q<s+14&&!clear(main,q))q+=2;if(stops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(main,q))mast(main,q,main.halfAt(q)+.75-wireOffset(q)+.25)}
+ for(let s=Math.max(12,oppWired[0]-4);s<oppWired[1];s+=27){let q=s;while(q<s+14&&!clear(opp,q))q+=2;if(oppStops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(opp,q))mast(opp,q,opp.halfAt(q)+.75-oppWire(q)+.25)}
  // Street lamps on the stretch without wires.
- for(const [path,a,z] of [[main,10,wire.from-20],[opp,map.wireOpp[1]+15,opp.length-10]])for(let s=a;s<z;s+=32){
+ for(const [path,a,z] of [[main,wire],[opp,{from:oppWired[0],to:oppWired[1]}]].flatMap(([p,w])=>[[p,10,w.from-20],[p,w.to+15,p.length-10]]))for(let s=a;s<z;s+=32){
   if(!clear(path,s))continue
-  if(path===main&&/Paldiski/.test(path.nameAt(s))){
+  if(path===(outward?main:opp)&&/Paldiski/.test(path.nameAt(s))){
    // The rusty lattice masts that Paldiski maantee kept from its old overhead line.
    const at=frame(path,s,path.halfAt(s)+1.1),rust=0x7a4a38,H=9.6,leg=(i,y)=>{const w=.30-.19*y/H,[u,v]=at([-1,1,1,-1][i%4]*w,[-1,-1,1,1][i%4]*w);return [u,y,v]}
    for(let i=0;i<4;i++){b.beam(leg(i,0),leg(i,H),.035,'metal',rust,4,.022);for(let y=.2,k=0;y<H-.7;y+=.74,k++)b.beam(leg(i+k%2,y),leg(i+1-k%2,y+.74),.013,'metal',rust,3)}
@@ -188,20 +188,22 @@ function overhead(scene){
 function signs(scene){
  const b=new Batch()
  const ad=(h)=>plate(256,384,(c,w,q)=>{c.fillStyle='hsl('+h+' 60% 42%)';c.fillRect(0,0,w,q);c.fillStyle='hsl('+(h+45)+' 80% 70%)';c.beginPath();c.arc(w*.55,q*.4,w*.3,0,7);c.fill();c.fillStyle='#fff';c.fillRect(0,q*.78,w,q*.22)})
- stops.forEach((st,n)=>{
+ for(const [path,list] of [[main,stops],[opp,oppStops]])list.forEach((st,n)=>{
+  // The other way's stops stand there too, unless both ways share that very street.
+  if(path===opp){const q=main.project(...opp.at(st.s,opp.halfAt(st.s)));if(st.s>opp.length-12||q.s>0&&q.s<main.length&&Math.abs(q.off)<main.halfAt(q.s)+3&&Math.cos(main.heading(q.s)-opp.heading(st.s))>0)return}
   // Dark glass shelter with a lit poster at one end and the tall stop marker beside it.
-  const at=frame(main,st.s-9,main.halfAt(st.s-9)+2.5),w=2.1,ink=0x24292c
+  const at=frame(path,st.s-9,path.halfAt(st.s-9)+2.5),w=2.1,ink=0x24292c
   for(const x of [-w,-w/3,w/3,w])b.beam([at(x,.72)[0],0,at(x,.72)[1]],[at(x,.72)[0],2.42,at(x,.72)[1]],.03,'metal',ink,6)
   b.box(at,-w-.2,w+.2,2.42,2.52,-.75,.9,'plain',ink);b.box(at,-w,w,.3,2.35,.71,.73,'pane');b.box(at,w-.01,w+.01,.3,2.35,-.45,.7,'pane')
   b.box(at,-w-.09,-w+.09,.2,2.3,-.62,.68,'plain',ink)
-  for(const d of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(1.14,1.78),ad(n*67%360+(d>0?0:140))),[u,v]=at(-w+d*.1,.03);m.position.set(u,1.3,-v);m.rotation.y=main.heading(st.s-9)+d*Math.PI/2;scene.add(m)}
+  for(const d of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(1.14,1.78),ad(n*67%360+(d>0?0:140))),[u,v]=at(-w+d*.1,.03);m.position.set(u,1.3,-v);m.rotation.y=path.heading(st.s-9)+d*Math.PI/2;scene.add(m)}
   b.box(at,-1.5,1.4,.55,.61,.28,.6,'plain',0x8a6a4a);for(const x of [-1.3,1.2])b.box(at,x-.04,x+.04,.14,.55,.3,.56,'metal',ink)
   b.box(at,w+.5,w+.95,.14,.95,.2,.62,'plain',0x2e3336)
-  const pole=frame(main,st.s+.4,main.halfAt(st.s)+.75);b.box(pole,-.07,.07,.1,3.0,-.21,.21,'plain',ink)
-  const art=plate(128,912,c=>{c.fillStyle='#22282b';c.fillRect(0,0,128,912);c.fillStyle='#fff';c.beginPath();c.arc(64,70,50,0,7);c.fill();c.fillStyle='#1b7fce';c.beginPath();c.arc(64,70,42,0,7);c.fill();c.fillStyle='#fff';c.fillRect(42,48,44,38);c.fillStyle='#1b7fce';c.fillRect(47,54,34,14);c.fillStyle='#fff';for(const x of [48,74])c.fillRect(x,86,7,7);c.textAlign='center';c.font='bold 58px Arial';c.fillText('81',64,196);c.save();c.translate(64,470);c.rotate(-Math.PI/2);c.font='bold 50px Arial';c.textBaseline='middle';c.fillText(st.name,0,0,400);c.restore();c.fillStyle='#e9eef0';c.fillRect(16,700,96,140)})
-  for(const d of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(.4,2.85),art),[u,v]=pole(-.078*d,0);m.position.set(u,1.56,-v);m.rotation.y=main.heading(st.s)-d*Math.PI/2;scene.add(m)}
+  const pole=frame(path,st.s+.4,path.halfAt(st.s)+.75);b.box(pole,-.07,.07,.1,3.0,-.21,.21,'plain',ink)
+  const art=plate(128,912,c=>{c.fillStyle='#22282b';c.fillRect(0,0,128,912);c.fillStyle='#fff';c.beginPath();c.arc(64,70,50,0,7);c.fill();c.fillStyle='#1b7fce';c.beginPath();c.arc(64,70,42,0,7);c.fill();c.fillStyle='#fff';c.fillRect(42,48,44,38);c.fillStyle='#1b7fce';c.fillRect(47,54,34,14);c.fillStyle='#fff';for(const x of [48,74])c.fillRect(x,86,7,7);c.textAlign='center';c.font='bold 58px Arial';c.fillText(line.no,64,196);c.save();c.translate(64,470);c.rotate(-Math.PI/2);c.font='bold 50px Arial';c.textBaseline='middle';c.fillText(st.name,0,0,400);c.restore();c.fillStyle='#e9eef0';c.fillRect(16,700,96,140)})
+  for(const d of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(.4,2.85),art),[u,v]=pole(-.078*d,0);m.position.set(u,1.56,-v);m.rotation.y=path.heading(st.s)-d*Math.PI/2;scene.add(m)}
   // Only Hipodroom has its kerb painted.
-  if(st.name==='Hipodroom')for(let s=st.s-16;s<st.s+3;s+=2){const P=(t,o,y)=>{const [x,n]=main.at(t,main.halfAt(t)+o);return [x,y,n]};b.quad(P(s,-.004,0),P(s+2,-.004,0),P(s+2,-.004,kerbH+.02),P(s,-.004,kerbH+.02),'plain',[0,0,1,1],0xc99a35);b.quad(P(s,0,kerbH+.02),P(s,.17,kerbH+.02),P(s+2,.17,kerbH+.02),P(s+2,0,kerbH+.02),'plain',[0,0,1,1],0xc99a35)}
+  if(st.name==='Hipodroom')for(let s=st.s-16;s<st.s+3;s+=2){const P=(t,o,y)=>{const [x,n]=path.at(t,path.halfAt(t)+o);return [x,y,n]};b.quad(P(s,-.004,0),P(s+2,-.004,0),P(s+2,-.004,kerbH+.02),P(s,-.004,kerbH+.02),'plain',[0,0,1,1],0xc99a35);b.quad(P(s,0,kerbH+.02),P(s,.17,kerbH+.02),P(s+2,.17,kerbH+.02),P(s+2,0,kerbH+.02),'plain',[0,0,1,1],0xc99a35)}
  })
  b.finish(scene,{cast:['plain','metal']})
 }

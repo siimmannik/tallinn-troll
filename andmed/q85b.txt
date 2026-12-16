@@ -1,0 +1,1 @@
+[out:json][timeout:120][bbox:59.4315,24.7240,59.4450,24.7490];(way["building"];way["highway"];way["amenity"="parking"];way["landuse"];way["leisure"];way["railway"];node["natural"="tree"];way["natural"="water"];node["highway"~"traffic_signals|crossing"];);out tags geom;

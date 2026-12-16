@@ -1,4 +1,4 @@
-# Laeb Maa- ja Ruumiameti tekstuuriga hooned (LOD2/LOD3) liini 81 ümbrusest: python tools/majad_lae.py
+# Laeb Maa- ja Ruumiameti tekstuuriga hooned (LOD2/LOD3) liinide ümbrusest: python tools/majad_lae.py
 import json,os,sys,gzip,urllib.request,numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from pyproj import Transformer
@@ -17,9 +17,10 @@ def get(u,f=None):
     return b
 K=json.load(open(os.path.join(ROOT,'public','kaart.json'),encoding='utf8'))
 to=Transformer.from_crs(4326,3301,always_xy=True)
-loc=lambda k:LineString([to.transform(24.72+x/56750,59.433+y/111400) for x,y in zip(K[k]['x'][::10],K[k]['y'][::10])])
+loc=lambda k:LineString([to.transform(24.72+x/56750,59.433+y/111400) for x,y in zip(K['paths'][k]['x'][::10],K['paths'][k]['y'][::10])])
 reach=float(sys.argv[1]) if len(sys.argv)>1 else 135
-area=loc('main').buffer(reach).union(loc('opp').buffer(reach))
+from shapely.ops import unary_union
+area=unary_union([loc(k).buffer(reach) for k in K['paths']])
 def rot(q):
     x,y,z,w=q;return np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
 from shapely.geometry import MultiPoint

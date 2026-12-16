@@ -4,6 +4,9 @@
 <div id="world"></div>
 <section id="hud">
  <div id="next"><b class="line">81</b><div><small data-t="next"></small><strong id="stop"></strong></div><div class="far"><span id="far"></span><span id="due"></span></div><span id="limit"></span></div>
+ <div id="tools" role="toolbar"><button data-tool="pause" data-title="paused">❚❚</button><button data-tool="list" data-title="stopList">☰</button><button data-tool="mute" data-title="sound">♪</button><button data-tool="leave" class="leave"><span data-t="leave"></span> ✕</button></div>
+ <div id="hint" role="status"></div>
+ <div id="list" hidden><b></b><ol></ol></div>
  <div id="score"><strong id="points">100</strong> <span data-t="points"></span><small><span id="aboard"></span> <span data-t="people"></span><span class="wide"> · <span data-t="mood"></span></span></small><div class="meter"><i id="mood"></i></div></div>
  <div id="message" role="status"></div>
  <div id="dock"><small data-t="gap"></small><div class="bar"><i></i></div><span id="gap"></span></div>
@@ -19,7 +22,9 @@
  <div id="pedals"><button data-hold="brake" data-t="brake"></button><button data-hold="gas" data-t="gas"></button></div>
 </section>
 <section id="title" class="panel">
- <div class="tag">81</div><h1 data-t="title"></h1><p class="route" data-t="line"></p>
+ <h1 data-t="title"></h1>
+ <div id="lines" role="group"></div>
+ <p class="route"><span id="route"></span><button id="turn" data-t="turn"></button></p>
  <div class="row"><button id="start" class="go" data-t="start" disabled></button><button id="demo" data-t="demo" disabled></button></div>
  <div class="skies" role="group"><span data-t="which"></span><button data-part="koik" data-t="koik"></button><button data-part="kesklinn" data-t="kesklinn"></button><button data-part="kristiine" data-t="kristiine"></button><button data-part="mustamae" data-t="mustamae"></button></div>
  <div class="skies" role="group"><span data-t="weather"></span><button data-sky="kuiv" data-t="kuiv"></button><button data-sky="vihm" data-t="vihm"></button><button data-sky="lumi" data-t="lumi"></button><button data-sky="lorts" data-t="lorts"></button></div>
@@ -27,6 +32,7 @@
  <p class="keys" data-t="keys"></p>
  <div class="foot"><span data-t="trial"></span><a href="credits.txt" target="_blank" data-t="credits"></a><button id="lang"></button></div>
 </section>
-<section id="end" class="panel" hidden><h1 id="endTitle"></h1><p id="endText"></p><ol id="marks"></ol><button id="again" class="go"></button></section>
+<section id="end" class="panel" hidden><h1 id="endTitle"></h1><p id="endText"></p><ol id="marks"></ol><div class="row"><button id="again" class="go"></button><button id="quit" data-t="quit" hidden></button></div></section>
+<canvas id="plan" aria-hidden="true"></canvas>
 <script src="game.js"></script>
 </body></html>

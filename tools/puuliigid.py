@@ -4,7 +4,7 @@ import json,os,random
 from scipy.spatial import cKDTree
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));F=os.path.join(ROOT,'public','linn.json');C=json.load(open(F,encoding='utf8'));rng=random.Random(81)
 at=[];kind=[]
-for f in('osm.json','osm2.json'):
+for f in('osm.json','osm2.json','osm85b.json'):
     for e in json.load(open(os.path.join(ROOT,'andmed',f),encoding='utf8'))['elements']:
         t=e.get('tags',{})
         if t.get('natural')!='tree':continue

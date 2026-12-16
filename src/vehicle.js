@@ -3,7 +3,8 @@ import * as T from 'three'
 import {model as loadModel} from './assets.js'
 import {canvas,rand} from './mesh.js'
 import {size} from './trolley.js'
-import {wire,main,wireOffset} from './road.js'
+import {wire,main,wireOffset,line,run} from './road.js'
+import {destination} from './fleet.js'
 import {roughness} from './shift.js'
 import {actor,seated,settle} from './cast.js'
 import {human,passengers} from './actors.js'
@@ -97,6 +98,7 @@ export async function vehicle(scene){
  // Passengers are left out of the driver's own view, but the cameras and the mirror see them.
  const show=(on,n)=>{riders.forEach((p,i)=>{p.visible=on&&taken.has(i)});standing.forEach((p,i)=>{p.visible=on&&i<upright(n)})}
  const bare=gltf.scene.clone(true)
+ if(run!=='81v')model.traverse(o=>{if(o.isMesh&&o.material.name==='Silt')o.material=destination(o.material,line.no+'   '+line.to.toUpperCase())})
  return {bare,body,model,world,show,saloon,buttons,mirrors,monitor,mat,pilot,
   update(g,dt,mode,input,people){
    const b=g.bus
@@ -168,7 +170,7 @@ export async function vehicle(scene){
   const now=new Date(2026,11,16,12,0,g.time);c.fillStyle=ink;c.font='600 24px Arial';c.fillText(String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+'   '+(g.kind==='lumi'?'−4':g.kind==='lorts'?'+1':g.kind==='vihm'?'+9':'+17')+' °C',x,366)
   if(g.blink&&g.time%.8<.4){c.fillStyle='#39f08d';c.font='700 46px Arial';c.fillText(g.blink<0?'◄':'►',x+(g.blink<0?-150:150),40)}
   t.needsUpdate=true
-  const i=info.c;i.fillStyle='#08131a';i.fillRect(0,0,640,404);i.fillStyle='#1b6fb4';i.fillRect(0,0,640,74);i.fillStyle='#fff';i.font='700 46px Arial';i.textAlign='left';i.textBaseline='middle';i.fillText('81  Mustamäe',22,39);if(g.asked===g.i&&g.doors==='closed'){i.fillStyle='#e2291c';i.beginPath();i.roundRect(478,10,146,54,10);i.fill();i.fillStyle='#fff';i.font='700 38px Arial';i.textAlign='center';i.fillText('STOPP',551,39);i.textAlign='left'}
+  const i=info.c;i.fillStyle='#08131a';i.fillRect(0,0,640,404);i.fillStyle='#1b6fb4';i.fillRect(0,0,640,74);i.fillStyle='#fff';i.font='700 46px Arial';i.textAlign='left';i.textBaseline='middle';i.fillText(line.no+'  '+line.to,22,39);if(g.asked===g.i&&g.doors==='closed'){i.fillStyle='#e2291c';i.beginPath();i.roundRect(478,10,146,54,10);i.fill();i.fillStyle='#fff';i.font='700 38px Arial';i.textAlign='center';i.fillText('STOPP',551,39);i.textAlign='left'}
   if(g.stop){i.font='700 62px Arial';i.fillText(g.stop.name,22,150,600);i.font='40px Arial';i.fillStyle='#9fc3d8';i.fillText(Math.max(0,Math.round(g.left))+' m',22,222);const d=Math.round(g.due-g.time);i.fillStyle=d<0?'#ff8a5c':'#58dd98';i.font='700 64px Arial';i.fillText((d<0?'+':'−')+Math.floor(Math.abs(d)/60)+':'+String(Math.abs(d)%60).padStart(2,'0'),22,320)}
   info.t.needsUpdate=true
  }

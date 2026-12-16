@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {gunzipSync} from 'three/addons/libs/fflate.module.js'
 import list from '../public/majad/majad.json' with {type:'json'}
-import {main,opp,paved,city} from './road.js'
+import {main,opp,paved,city,refAt,refOf,outward} from './road.js'
 import {Batch,canvas,rand} from './mesh.js'
 import {bytes} from './assets.js'
 import {weathered} from './weather.js'
@@ -51,10 +51,11 @@ async function raise(scene,renderer,s){
  m.castShadow=m.receiveShadow=true;m.updateMatrixWorld();renderer.initTexture(map);scene.add(m);walls.push(m);s.mesh=m
 }
 // Resolves once everything beside the given place is standing.
-export function stretch(scene,renderer,at){
+export function stretch(scene,renderer,place){
+ const at=refAt(place)
  const near=[],span=list.span
  for(const s of sheets){
-  const ahead=s.at-at,behind=at-(s.at+span),want=ahead<620&&behind<330
+  const on=s.at-at,past=at-(s.at+span),ahead=outward?on:past,behind=outward?past:on,want=ahead<620&&behind<330
   if(want&&!s.wanted){s.wanted=true;s.ready=raise(scene,renderer,s).catch(e=>{console.error(e);s.wanted=false})}
   else if(!want&&s.wanted&&(ahead>900||behind>520)){
    s.wanted=false;const m=s.mesh;s.mesh=null
@@ -73,7 +74,7 @@ const ink=['#b3261e','#1f5f3a','#17457c','#2b2f33','#7a3b12','#0f6b78','#5b2a6e'
 // Names stand on a plain band of their own: the companies' real logos are not copied.
 function shopSigns(scene,bin){
  const W=1024,H=64
- names??=city.signs.map((s,i)=>({s,i,at:main.project(s[1],s[2]).s}))
+ names??=city.signs.map((s,i)=>({s,i,at:refOf(s[1],s[2])}))
  // The photographed walls differ a little from the map, so each sign is moved onto
  // the wall it faces. A sign with no wall behind it is left out.
  const fronts=new Fronts(),ray=new T.Raycaster(),from=new T.Vector3(),dir=new T.Vector3(),n=new T.Vector3()
@@ -102,7 +103,8 @@ function shopSigns(scene,bin){
  // A front door every so often in the walls that face the street.
  function doors(){
   const r=rand(bin+7)
-  for(let s=Math.max(8,bin+6);s<Math.min(main.length-8,bin+list.span);s+=15+r()*9)for(const side of [1,-1]){
+  for(let s=8+r()*9;s<main.length-8;s+=15+r()*9)for(const side of [1,-1]){
+   const here=refAt(s);if(here<bin||here>=bin+list.span)continue
    const [x,y]=main.at(s,side*(main.halfAt(s)+1)),h=main.heading(s);dir.set(Math.sin(h)*side,0,Math.cos(h)*side);from.set(x,4.6,-y);ray.set(from,dir);ray.far=side>0?26:38
    const hit=ray.intersectObjects(walls,false)[0];if(!hit)continue
    n.copy(hit.face.normal);if(n.dot(dir)>0)n.negate();if(Math.abs(n.y)>.2||n.dot(dir)>-.6)continue

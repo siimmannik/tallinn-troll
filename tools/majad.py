@@ -4,7 +4,7 @@ import json,os,math,gzip,struct,glob
 import numpy as np
 from PIL import Image
 from pyproj import Transformer
-from shapely.geometry import LineString,MultiPoint,Point,Polygon
+from shapely.geometry import LineString,MultiLineString,MultiPoint,Point,Polygon
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 Image.MAX_IMAGE_PIXELS=None
@@ -13,8 +13,9 @@ os.makedirs(OUT,exist_ok=True)
 for f in glob.glob(OUT+'/*'):os.remove(f)
 K=json.load(open(os.path.join(ROOT,'public','kaart.json'),encoding='utf8'))
 K.update(json.load(open(os.path.join(ROOT,'public','linn.json'),encoding='utf8')))
-axis=LineString(list(zip(K['main']['x'],K['main']['y'])));both=axis.union(LineString(list(zip(K['opp']['x'],K['opp']['y']))))
-road=unary_union([LineString(list(zip(K[k]['x'],K[k]['y']))[::4]).buffer(sum(K[k]['half'])/len(K[k]['half'])) for k in('main','opp')])
+# Pildid jagatakse lehtedeks liini 81 telje järgi; teised liinid leiavad lehed samuti selle kaudu.
+axes={k:LineString(list(zip(p['x'],p['y']))) for k,p in K['paths'].items()};axis=axes['81v'];both=MultiLineString([a.simplify(.3) for a in axes.values()])
+road=unary_union([LineString(list(zip(p['x'],p['y']))[::4]).buffer(sum(p['half'])/len(p['half'])) for p in K['paths'].values()])
 back=Transformer.from_crs(3301,4326,always_xy=True)
 leaves=json.load(open(os.path.join(SRC,'lehed2.json')))
 feats=[]

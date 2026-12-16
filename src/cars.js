@@ -1,8 +1,13 @@
 // Other traffic on both carriageways. Each car follows the one ahead in its lane,
 // the signals and the trolley, using the intelligent driver model.
-import {main,opp,signals,oppSignals,aspect,guide,LANE,clamp} from './road.js'
+import {main,opp,outward,signals,oppSignals,aspect,guide,LANE,clamp} from './road.js'
 // The last of the opposite carriageway is the same road as the start of ours.
-const endOf=path=>path===opp?path.length-102:path.length
+// Cars coming the other way leave before the turning loop at Mustamäe, where the trolley stands
+// at the start of a run back; they also move to the kerb lane in good time.
+const edge=outward?opp.length-102:opp.project(...main.at(44)).s
+// Places where the two directions cut across each other, as [opposite way, our way].
+const cuts=[];for(let s=10;s<opp.length-10;s+=4){const [x,y]=opp.at(s),q=main.project(x,y),turn=Math.abs(Math.sin(main.heading(q.s)-opp.heading(s)));if(Math.abs(q.off)<2.2&&q.s>5&&q.s<main.length-5&&turn>.6&&!cuts.some(c=>Math.abs(c[0]-s)<30))cuts.push([s,q.s])}
+const endOf=path=>path===opp?edge:path.length
 // The same few models in many colours; now and then a taxi or a city bus of another line.
 const paints=[null,'#c9ccd0','#1d2125','#7c1f24','#24508c','#e9e9e6','#5b6a58','#8d9298','#b4522c','#2f6d6a','#d8c79a','#3a3f63']
 function looks(i){
@@ -44,12 +49,14 @@ export class Traffic{
   const tail=bus.s-12
   for(const c of this.cars){
    this.recycle(c,bus);if(c.away)continue
-   const limit=Math.max(0,c.path.laneCount(c.s)-1)
+   const limit=!outward&&c.path===opp&&c.s>edge-320?0:Math.max(0,c.path.laneCount(c.s)-1)
    if(c.k>limit&&c.drift===0){c.k=limit;c.drift=1}
    c.drift*=Math.exp(-dt*1.1);if(Math.abs(c.drift)<.01)c.drift=0
    let gap=Infinity,lead=0
    const see=(s,v)=>{const d=s-c.s;if(d>-1.5&&d<gap){gap=d;lead=v}}
    for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&Math.abs(o.k+o.drift-c.k)<.75&&o.s>c.s)see(o.s-o.length,o.v)
+   // Where the streets cross, the trolley goes first.
+   if(c.path===opp)for(const [at,ours] of cuts){const d=ours-bus.s;if(c.s<at-5&&at-c.s<60&&d>-15&&(d<9||d/Math.max(1.5,bus.v)<6))see(at-8,0)}
    if(c.path===main){
     const mate=k=>this.cars.some(o=>o!==c&&o.path===main&&o.k===k&&Math.abs(o.s-c.s)<11),clear=c.s<tail-9||c.s-c.length>bus.s+9
     // Leave a lane that only turns right well before the junction.

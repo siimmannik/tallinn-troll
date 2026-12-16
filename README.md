@@ -1,6 +1,6 @@
 # Tallinna troll
 
-Trolliliin 81 tervikuna: Kaubamaja – Mustamäe, 8,4 km ja 19 peatust. Majad ja maapinna fotod
+Trolliliinid 81 (Kaubamaja – Mustamäe) ja 85 (Balti jaam – Mustamäe) mõlemas suunas. Majad ja maapinna fotod
 laaditakse sõidu ajal jupikaupa. Troll on Škoda 32Tr,
 mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustamäe teel kontaktliiniga.
 
@@ -24,5 +24,8 @@ Reisijad lähevad peale ja maha kolmest uksest (`src/shift.js`), nende jutud val
 kaustas `public/haaled`: `et-next-N` ja `et-stop-N` on peatuse number N teadaanded, ülejäänud `src/voices.json` repliigid.
 
 Juhi mikrofon (klahv K, teated ja nende mõju) on failis `src/intercom.js`; salvestised `et-driver-N` ja `et-reply-N`.
+
+Sõidud on kirjas failis `src/road.js` (81v, 85v Mustamäele, 81t, 85t tagasi), linn on ühine. `LIIN=85t node liinid.mjs 5` sõidab ühe liini
+ise läbi. Peatuseteadaannete numbrid on failis `src/calls.js`.
 
 Allikad ja litsentsid: `public/credits.txt`.

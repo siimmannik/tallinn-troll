@@ -1,6 +1,15 @@
 // The street as the driver meets it: two one-way carriageways sampled every metre,
 // in east/north metres. Offsets are to the right of the direction of travel.
 import map from '../public/kaart.json' with {type:'json'}
+// The runs that can be driven: towards Mustamäe (v) and back (t). All share one city.
+export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'}}
+// The choice is made before the street is built; changing it loads the page again.
+function chosen(){
+ const g=globalThis;let k=g.process?.env?.LIIN||(g.location?.hash||'').slice(1)
+ if(!lines[k])try{k=g.localStorage?.getItem('troll-liin')}catch{}
+ return lines[k]?k:'81v'
+}
+export const run=chosen(),line=lines[run],back=run.slice(0,2)+(run[2]==='v'?'t':'v'),outward=run[2]==='v'
 export {map}
 export const LANE=map.lane
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
@@ -42,9 +51,14 @@ export class Path{
  // Lane 0 is the one beside the kerb.
  lane(s,k){return this.halfAt(s)-LANE/2-LANE*k}
 }
-export const main=new Path(map.main),opp=new Path(map.opp)
-// The terminus lies right behind a bend; a vehicle needs a few metres more to stand straight.
-export const stops=map.stops.map(([name,s],i,all)=>({name,s:i===all.length-1?s+13:s}))
+export const main=new Path(map.paths[run]),opp=new Path(map.paths[back])
+// Mustamäe lies right behind a bend; a vehicle needs a few metres more to stand straight.
+const halts=k=>map.stops[k].map(([name,s],i,all)=>({name,s:i===all.length-1&&k[2]==='v'?s+13:s}))
+export const stops=halts(run),oppStops=halts(back)
+// The photographed houses are kept in sheets along line 81; this finds the place there.
+const ref=run==='81v'?main:new Path(map.paths['81v']),near=ref===main?null:Array.from({length:Math.ceil(main.length/20)+1},(_,i)=>ref.project(...main.at(i*20)).s)
+export const refAt=s=>near?near[clamp(Math.round(s/20),0,near.length-1)]:s
+export const refOf=(x,y)=>ref.project(x,y).s
 // The trolley keeps to the kerb lane all the way: where that lane turns right, public
 // transport goes straight on from it. It rides a little to the left of the middle, so
 // that a stop has to be steered into.
@@ -53,7 +67,7 @@ const kerbGap=.55,halfBus=1.275
 const straight=stops.map(p=>p.s)
 const settle=s=>{let k=1;for(const p of straight){const d=s-p;if(d>-20&&d<22)k=Math.min(k,d<-6?(-6-d)/14:d>5?(d-5)/17:0)}return k}
 export const guide=s=>main.halfAt(s)-kerbGap-halfBus-settle(s)*Math.min(main.value(main.swing,s),Math.max(0,2*main.halfAt(s)-3.3))
-export const wire={from:map.wire[0],to:map.wire[1],height:5.6,gap:.6}
+export const wire={from:map.wire[run][0],to:map.wire[run][1],height:5.6,gap:.6},oppWired=map.wire[back]
 export const wireOffset=s=>guide(s)-.5
 // Whether a place is paved for traffic (even-odd rule over the mapped outlines).
 // The surroundings are loaded separately, for the picture only.
