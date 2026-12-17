@@ -11,6 +11,15 @@ export const night={dark:{value:0},sheet:{value:sheet},area:{value:new T.Vector3
 // Where street lamps hang: east, height, minus north. Filled in as the street is built.
 export const hanging=[]
 const varyings='varying vec3 vNight,vNightUp;\n'
+// The trolley's own headlights and the glow of its windows are worked out in every picture:
+// on the sheet, drawn every third time, they would trail behind and flicker on the nose.
+const mine=`vec3 own(vec2 p,float y){
+ vec2 q=(cabin*vec4(p.x,y,p.y,1.)).xz;vec3 sum=vec3(0.);float u=(-8.5-q.x)/46.;
+ if(u>0.&&u<1.){float v=q.y/9.5/(.10+.62*pow(u,.8));sum=vec3(1.,.957,.878)*.95*min(1.,exp(-v*v*2.6)*min(1.,u*9.)*pow(1.-u,1.15)*1.05);}
+ for(int i=0;i<3;i++){vec2 d=(q-vec2(i==0?-5.:i==1?-1.:2.,0.))/4.6;float f=max(0.,1.-dot(d,d));sum+=vec3(1.,.878,.698)*.2*f*f;}
+ return sum;
+}
+`
 // The paintwork outside never takes light from the saloon: the edge of the lit room would
 // cut across the nose and flicker as the body moves.
 function light(m,s){
@@ -22,12 +31,12 @@ function light(m,s){
  full=full*instanceMatrix;
 #endif
  vNight=(full*vec4(transformed,1.)).xyz;vNightUp=mat3(full)*objectNormal;}`)
- s.fragmentShader='uniform float dark,nightGlow;uniform sampler2D nightSheet;uniform vec3 nightArea;uniform mat4 cabin,trailer;\n'+varyings+s.fragmentShader.replace('#include <opaque_fragment>',`
+ s.fragmentShader='uniform float dark,nightGlow;uniform sampler2D nightSheet;uniform vec3 nightArea;uniform mat4 cabin,trailer;\n'+mine+varyings+s.fragmentShader.replace('#include <opaque_fragment>',`
  if(dark>0.){
   vec3 q=(cabin*vec4(vNight,1.)).xyz,fall=vec3(0.),r=(trailer*vec4(vNight,1.)).xyz,face=normalize(vNightUp);
 ${/^(paint|dark)$/.test(m.userData.coat||'')?'  ':`  if(abs(q.z)<1.2&&q.y>${old?'.38':'.25'}&&q.y<${old?'2.84':'2.74'}&&q.x>${old?'-7.84':'-8.45'}&&q.x<${old?'3.05':'3.1'})fall=q.x>${old?'-6.08':'-6.5'}?vec3(${old?'.86,.75,.58':'1.05,.99,.88'})*(.55+.45*smoothstep(.3,2.2,q.y)):vec3(.105,.115,.135);
   else if(abs(r.z)<1.2&&r.y>.25&&r.y<2.74&&r.x>-4.5&&r.x<3.28)fall=vec3(1.05,.99,.88)*(.55+.45*smoothstep(.3,2.2,r.y));
-  else`}{vec2 u=(vNight.xz${/^(paint|dark)$/.test(m.userData.coat||'')?'-face.xz*1.2':''}-nightArea.xy)/nightArea.z;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){fall=texture2D(nightSheet,u).rgb;fall*=fall*2.1*mix(.42,1.,clamp(face.y,0.,1.))*smoothstep(12.5,5.5,vNight.y);}}
+  else`}{vec2 u=(vNight.xz${/^(paint|dark)$/.test(m.userData.coat||'')?'-face.xz*1.2':''}-nightArea.xy)/nightArea.z;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){fall=texture2D(nightSheet,u).rgb+own(u*nightArea.z+nightArea.xy,vNight.y);fall=min(fall,1.);fall*=fall*2.1*mix(.42,1.,clamp(face.y,0.,1.))*smoothstep(12.5,5.5,vNight.y);}}
   outgoingLight+=diffuseColor.rgb*(fall+nightGlow)*dark;${m.userData.windows?`
   // Somebody is at home behind about every fourth window.
   float wall=1.-smoothstep(.3,.6,abs(face.y)),run=vNight.x*face.z-vNight.z*face.x;vec2 g=vec2(run/2.9,(vNight.y-.8)/2.9),cell=floor(g),f=fract(g);
@@ -50,8 +59,13 @@ const beam=()=>{
  x.putImageData(d,0,0);return e
 }
 let warm,cool,red,cone
+// The lit room goes with the trolley in every picture. Any lag makes its edges flicker.
+export function follow(bus){
+ bus.body.updateWorldMatrix(true,false);night.cabin.value.copy(bus.body.matrixWorld).invert()
+ if(bus.tail){bus.tail.updateWorldMatrix(true,false);night.trailer.value.copy(bus.tail.matrixWorld).invert()}
+}
 export function shine(bus,cars,poses){
- const b=bus.body,k=N/reach;night.cabin.value.copy(b.matrixWorld).invert();if(bus.tail)night.trailer.value.copy(bus.tail.matrixWorld).invert()
+ const b=bus.body,k=N/reach
  if(!warm){warm=blob('255,224,178',1);cool=blob('236,240,255',1);red=blob('255,40,24',1);cone=beam()}
  const h=b.rotation.y-Math.PI,fx=Math.cos(h),fz=-Math.sin(h),x0=Math.round(b.position.x+fx*45-reach/2),z0=Math.round(b.position.z+fz*45-reach/2);night.area.value.set(x0,z0,reach)
  const at=(x,z)=>[(x-x0)*k,(z-z0)*k],spot=(e,x,z,r,a)=>{const [u,v]=at(x,z),q=r*k;if(u<-q||v<-q||u>N+q||v>N+q)return;c.globalAlpha=a;c.drawImage(e,u-q,v-q,q*2,q*2)}
@@ -60,11 +74,8 @@ export function shine(bus,cars,poses){
  const throwLight=(x,z,a,l,w,s)=>{const [u,v]=at(x,z);if(u<-90||v<-90||u>N+90||v>N+90)return;c.save();c.translate(u,v);c.rotate(a);c.globalAlpha=s;c.drawImage(cone,0,-w*k/2,l*k,w*k);c.restore()}
  cars.forEach((o,i)=>{
   if(o.away)return;const {at:p,h:a}=poses[i],x=p[0],z=-p[1],ux=Math.cos(a),uz=-Math.sin(a),l=o.length/2
-  throwLight(x+ux*l,z+uz*l,-a,27,13,.62);spot(red,x-ux*(l+.6),z-uz*(l+.6),2.6,.28+.45*(o.slowing||0))
+  throwLight(x+ux*(l+.7),z+uz*(l+.7),-a,27,13,.62);spot(red,x-ux*(l+.6),z-uz*(l+.6),2.6,.28+.45*(o.slowing||0))
  })
- const nose=6+2.7;throwLight(b.position.x+fx*(nose-.2),b.position.z+fz*(nose-.2),-h,46,19,.95)
- // What spills from the saloon windows.
- for(const d of [5,1,-2])spot(warm,b.position.x+fx*d,b.position.z+fz*d,4.6,.20)
  c.globalAlpha=1;sheet.needsUpdate=true
 }
 // The lamps themselves, seen from afar.
