@@ -2,6 +2,7 @@
 // rules and the final mark.
 import {long,old,axles,main,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide} from './road.js'
 import {conditions} from './conditions.js'
+import {caught,step as police,held,drop} from './police.js'
 import {blows,unevenness,splash,hazard} from './surface.js'
 import {Trolley} from './trolley.js'
 import {inside} from './trams.js'
@@ -129,7 +130,7 @@ export class Shift{
   const b=this.bus,s=clamp(b.s-25,40,main.length-40)
   for(const c of this.traffic.cars)if(c.path===main&&Math.abs(c.s-s)<45){c.s=s+50+c.id*9;c.v=0}else if(c===this.crash?.car)this.traffic.leave(c)
   if(this.crash?.car.tram)Object.assign(this.crash.car,{away:true,rest:30})
-  this.tow=null;b.place(s);if(!old){b.poles='down';b.lift=0}this.phase='drive';this.crash=null
+  drop(this);this.tow=null;b.place(s);if(!old){b.poles='down';b.lift=0}this.phase='drive';this.crash=null
  }
  step(dt,input){
   if(this.phase==='over')return
@@ -142,7 +143,7 @@ export class Shift{
   }
   const locked=!!this.tow&&this.tow.stage!=='leave'||this.doors!=='closed'||b.poles==='raising'||b.poles==='lowering'
   b.hold=!!this.stop&&this.left<zone.before&&this.left>-zone.after
-  const start=b.s,use=locked?{...input,gas:0,brake:Math.max(input.brake,b.v>.01?1:0)}:input
+  const start=b.s,stopped=held(this),use=locked||stopped===1?{...input,gas:0,brake:Math.max(input.brake,b.v>.01?1:0)}:stopped?{...input,gas:0,brake:Math.max(input.brake,stopped)}:input
   for(const e of b.step(dt,use)){
    if(e==='curb')this.lose('curb',3)
    else if(e==='dewired')this.lose('dewired',8)
@@ -203,7 +204,7 @@ export class Shift{
   // Rules of the road.
   this.walkers.step(dt,this);if(this.walkers.passed(before,b.s,b.off))this.lose('yield',5)
   for(const l of signals)if(before<=l.s&&b.s>l.s&&aspect(l,this.time)==='red'&&aspect(l,this.time-.7)==='red')this.lose('red',15)
-  if(b.v*3.6>Math.max(this.limit,main.limitAt(b.s-25))+5){this.over+=dt;if(this.over>2){this.over=-6;this.lose('speed',3)}}else this.over=Math.max(0,this.over-dt)
+  if(b.v*3.6>Math.max(this.limit,main.limitAt(b.s-25))+5){this.over+=dt;if(this.over>2){this.over=-6;caught(this,b.v*3.6-this.limit);this.lose('speed',3)}}else this.over=Math.max(0,this.over-dt)
   // What the passengers feel. Everyone can brace for a steady push below about 2.1 m/s², or 2.6 when braking;
   // above it, and on a sudden change, they are thrown about.
   this.still=b.v<.3&&this.doors==='closed'?(this.still||0)+dt:0
@@ -217,7 +218,7 @@ export class Shift{
   const along=Math.abs(this.thrown)/2.3>Math.abs(b.lateral)/2.1
   if(along&&this.aboard>1&&this.sway>(this.thrown>0?1.04:1.4)&&this.time>(this.braced??-1)&&!(this.time-this.fall?.time<7)){this.fall={time:this.time,ahead:(this.thrown>0?-1:1)*b.way};this.mood=Math.max(0,this.mood-6)}
   this.mood=Math.min(100,this.mood+dt*.35)
-  this.traffic.step(dt,this.time,b)
+  police(this,dt);this.traffic.step(dt,this.time,b)
   const hit=this.tow?null:this.traffic.hit(b)
   if(hit){this.phase='crash';this.crash={...hit,speed:Math.max(b.v,hit.car.v),time:this.time};b.v=0;hit.car.v=0;this.lose('crash',25)}
  }

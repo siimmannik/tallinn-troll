@@ -31,12 +31,14 @@ export class Traffic{
    this.cars.push({id:i,path,home:path,s:0,k:i%4<2?1:0,v:7,haste:.9+this.rnd()*.2,...looks(i),drift:0,way:0})
   }
   for(let i=count;i<count+CROSSING;i++)this.cars.push({id:i,path:null,home:null,s:0,k:0,v:0,haste:.9+this.rnd()*.2,...looks(i+3),drift:0,way:0,away:true,rest:i-count})
+  // The patrol car waits out of sight until police.js sends it after the trolley.
+  this.patrol={id:this.cars.length,path:null,home:main,s:0,k:0,v:0,haste:1,shade:10,length:4.79,paint:'#f1f3f4',drift:0,way:0,away:true,patrol:true};this.cars.push(this.patrol)
   this.trams=new Trams(()=>this.rnd());this.time=0
  }
  // Traffic keeps to the surroundings of the trolley, from well behind it to well ahead.
  spread(bus){
   const q=opp.project(...main.at(bus.s,0)).s;let a=0,b=0
-  for(const c of this.cars){c.branch=c.turn=null;if(!c.home){c.away=true;c.path=null;c.rest=this.rnd()*4;continue}c.path=c.home;const n=c.path===main?a++:b++;c.s=c.path===main?bus.s-150+n*46+(bus.s-150+n*46>bus.s-30-bus.length+12?45:0):q-560+n*50;c.s+=this.rnd()*16;c.k=Math.min(c.k,c.path.laneCount(c.s)-1);c.away=c.s<4||c.s>endOf(c.path)-6;c.drift=0}
+  for(const c of this.cars){c.branch=c.turn=null;if(c.patrol){c.away=true;continue}if(!c.home){c.away=true;c.path=null;c.rest=this.rnd()*4;continue}c.path=c.home;const n=c.path===main?a++:b++;c.s=c.path===main?bus.s-150+n*46+(bus.s-150+n*46>bus.s-30-bus.length+12?45:0):q-560+n*50;c.s+=this.rnd()*16;c.k=Math.min(c.k,c.path.laneCount(c.s)-1);c.away=c.s<4||c.s>endOf(c.path)-6;c.drift=0}
  }
  // While the trolley is towed its half of the street is closed, and the other one too
  // where the truck has to use it. Cars already past the barrier are gone by then.
@@ -117,9 +119,10 @@ export class Traffic{
   this.time=time;this.bus=bus;this.seen={bus,waited:this.waited,cars:this.cars,time,boxes:(x,y,r)=>this.boxes(x,y,r)};this.boxed=null;this.trams.step(dt,this.seen)
   const patient=this.cars.filter(o=>o.branch&&!o.away&&o.stuck>12),turned=this.cars.some(c=>c.branch&&!c.away)||this.trams.list.some(t=>!t.away&&t.claims.length),odd=turned?this.boxes(0,0,1e9).filter(q=>q.of.branch||q.of.tram):[]
   for(const c of this.cars){
+   if(c.patrol&&c.away)continue
    if(!c.home&&c.away){this.emerge(c,bus,dt);continue}
    if(c.branch&&!c.away){this.roam(c,dt,bus);continue}
-   this.recycle(c,bus);if(c.away)continue
+   if(!c.patrol)this.recycle(c,bus);if(c.away)continue
    const limit=!outward&&c.path===opp&&c.s>edge-320?0:Math.max(0,c.path.laneCount(c.s)-1)
    if(c.k>limit&&c.drift===0){c.drift=c.k-limit;c.k=limit}
    c.drift*=Math.exp(-dt*1.1);if(Math.abs(c.drift)<.01)c.drift=0
@@ -128,7 +131,7 @@ export class Traffic{
    for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&Math.abs(o.k+o.drift-c.k)<.75&&o.s>c.s)see(o.s-o.length,o.v)
    if(shut&&c.s<shut[0]+1)see(shut[0],0)
    // Some turn off: right from the kerb lane, left from the other one.
-   if(!c.turn&&c.length<6.3&&c.drift===0&&c.v>2&&(this.round+c.id)%12===0)for(const b of ways.get(c.path)){if(b.k!==c.k||b.id===c.asked)continue;const d=b.s-c.s;if(d<32||d>62)continue;c.asked=b.id;if(this.rnd()<(b.side>0?.30:.22)){c.turn=b;break}}
+   if(!c.turn&&!c.patrol&&c.length<6.3&&c.drift===0&&c.v>2&&(this.round+c.id)%12===0)for(const b of ways.get(c.path)){if(b.k!==c.k||b.id===c.asked)continue;const d=b.s-c.s;if(d<32||d>62)continue;c.asked=b.id;if(this.rnd()<(b.side>0?.30:.22)){c.turn=b;break}}
    if(c.turn){const d=c.turn.s-c.s;if(c.k!==c.turn.k||d<-3)c.turn=null;else if(d<=0){const b=c.turn;Object.assign(c,{branch:b,path:b.way,s:-d,k:0,drift:0,turn:null,stuck:0,go:b.meets[0]?.from<4?0:-1});this.roam(c,dt,bus);continue}}
    // A turn across the other half waits in its own lane.
    if(c.turn){const m=c.turn.meets[0],d=c.turn.s-c.s;if(m&&m.from<4&&d<25&&!clear(m,(m.to-m.from+c.length)/5.2+1.2,this.seen,c,c.jam>5))see(c.turn.s+.6,0)}
@@ -167,17 +170,19 @@ export class Traffic{
     if(Math.min(Math.abs(bus.off-off),Math.abs(bus.tail.off-off),Math.abs(bus.tail.off-then))<2.55){
      see(tail,bus.pace)
      // Pull out around a trolley standing at a stop when the next lane is free.
-     if(bus.pace<2&&tail-c.s<34&&tail-c.s>6&&c.k<limit&&!this.cars.some(o=>o!==c&&o.path===main&&o.k===c.k+1&&Math.abs(o.s-c.s)<14)){c.k++;c.drift=-1}
+     if(bus.pace<2&&!c.lights&&tail-c.s<34&&tail-c.s>6&&c.k<limit&&!this.cars.some(o=>o!==c&&o.path===main&&o.k===c.k+1&&Math.abs(o.s-c.s)<14)){c.k++;c.drift=-1}
     }
    }
    const way=this.blocked(c,bus);if(way!=null)see(c.s+way,0)
    const folk=this.walkers?.hold(c);if(folk!=null)see(c.s+folk+2,0)
-   for(const l of c.path===main?signals:oppSignals){
+   if(!c.siren)for(const l of c.path===main?signals:oppSignals){
     const d=l.s-c.s
     if(d>-.5&&d<90&&aspect(l,time)!=='green'&&(aspect(l,time)!=='amber'||d>c.v*c.v/(5*Math.min(1,this.weather.grip/5))))see(l.s,0)
    }
    let want=c.path.limitAt(c.s)/3.6*c.haste*this.weather.pace;for(const d of [0,6,13,22])want=Math.min(want,Math.hypot(c.path.ease[Math.min(c.path.length,Math.round(c.s+d))]*1.12,Math.sqrt(2.4*d)))
    if(c.slow)want=c.slow
+   // With the siren on it closes in on the trolley quickly.
+   if(c.siren)want=Math.min(27,Math.max(want,bus.v+9))
    if(c.turn)want=Math.min(want,Math.hypot(4.4,Math.sqrt(3.2*Math.max(0,c.turn.s-c.s))))
    const f=this.weather,g=Math.max(.3,gap-2),star=2+Math.max(0,c.v*1.3/f.pace+c.v*(c.v-lead)/(5*Math.min(1,f.grip/5)))
    const a=1.6*(1-Math.min(3,(c.v/want)**4)-(gap<Infinity?(star/g)**2:0))

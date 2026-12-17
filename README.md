@@ -26,7 +26,8 @@ mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustam
   joonistamine failis `src/wrecker.js`.
 - `python tools/soiduplaan.py gtfs.zip` teeb Tallinna avaandmetest (https://transport.tallinn.ee/data/gtfs.zip)
   faili `public/soiduplaan.json`; kui sõiduplaan muutub, käivita see uuesti.
-- `blender --background --python tools/autod.py -- public/street/autod.glb` teeb kaubabussi, universaali ja luukpära.
+- `blender --background --python tools/autod.py -- public/street/autod.glb` teeb kaubabussi, universaali ja luukpära;
+  `-- public/street/politsei.glb --ainult Avant` teeb politseiauto (Audi 100 Avanti mõõtude järgi). Politsei: `src/police.js`, `src/patrol.js`.
 - `tools/inimesed/istujad.py` ja `pakkimine.py` teevad Rocketboxi inimestest istuvad reisijad (`public/cast/istujad.*`).
 - `tools/heli/` lõikab sõiduhelid vabadest salvestistest (allikad failis `public/credits.txt`).
 

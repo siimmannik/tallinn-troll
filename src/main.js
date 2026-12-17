@@ -8,6 +8,7 @@ import {buildings,stretch,clearView,foresee} from './city.js'
 import {vehicle,doorway,doors,deck} from './vehicle.js'
 import {loadActors,vehicle as car,human} from './actors.js'
 import {dressCar,cityBus,ownCar} from './fleet.js'
+import {patrolCar,constableOf,beat} from './patrol.js'
 import {tramcars} from './rails.js'
 import {wrecker} from './wrecker.js'
 import {stranded} from './tow.js'
@@ -134,6 +135,7 @@ async function load(){
  lights=street(scene);bus=await vehicle(scene);const later=[]
  for(const c of game.traffic.cars){
   if(c.shade===6){const root=new T.Group();scene.add(root);cars.push(root);later.push(async bare=>{const e=cityBus(bare,c.line);await ready1(e.root);root.add(e.root);root.userData.update=e.update});continue}
+  if(c.patrol){const root=new T.Group();scene.add(root);cars.push(root);later.push(async()=>{const e=ownCar((await modelFile('street/politsei.glb')).scene,c);patrolCar(e);await ready1(e.root);root.add(e.root);root.userData.update=e.update});continue}
   if(c.shade>6){const e=ownCar(autos.scene,c);scene.add(e.root);e.root.userData.update=e.update;cars.push(e.root);continue}
   const m=car(c.shade);m.traverse(o=>{if(o.isMesh&&o.geometry.type!=='PlaneGeometry')o.castShadow=true});m.userData.update=dressCar(m,c)
   scene.add(m);cars.push(m)
@@ -145,6 +147,7 @@ async function load(){
   }
  })
  for(let j=0;j<13;j++){const p=human(j*7+2,(j*.41+.2)%1);p.visible=false;scene.add(p);if(j<12)walkers.push(p);else runner=p}
+ constable=constableOf(human(9,.3));constable.visible=false;scene.add(constable)
  towing=wrecker(scene);strolling=footway(scene);cycling=cyclists(scene)
  weather=weatherSystem(scene,renderer,bus,sky,sun,hemi,game.traffic.cars.length)
  // The shaders are put together while the last pictures are still on their way.
@@ -269,6 +272,7 @@ let idle=0
 function advice(dt){
  const b=game.bus,left=wireLeft(b),over=wireAt(b.poleAt),ends=!!over&&endsEarly(over);idle=b.v<.1&&game.doors==='closed'?idle+dt:0
  if(auto||game.phase!=='drive'||state!=='run')return null
+ if(game.police&&game.police.stage!=='after')return game.police.stage==='talk'?'papers':'police'
  if(game.doors==='open'&&game.board<=0&&!game.elsewhere&&game.ahead>20&&game.runner?.state!=='coming')return 'early'
  if(game.doors==='open')return game.board>0?(game.board>2.5?'wait':null):game.runner?.state==='coming'?null:'close'
  if(game.doors!=='closed'||b.poles==='raising'||b.poles==='lowering')return null
@@ -299,9 +303,9 @@ $('back').onclick=()=>{$('back').disabled=true;$('back').textContent=t('changing
 const tool={pause:()=>pause(),leave:()=>pause(true),mute(){act.mute()},list(){$('list').hidden=!$('list').hidden;stopList()},view(){act.camera()},more(){$('hud').classList.toggle('more')}}
 for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{if(state==='run'){if(b.dataset.tool!=='more')$('hud').classList.remove('more');tool[b.dataset.tool]()}b.blur()}
 const olds=new Set(['live','raising','lowering','pole-nowire'])
-function message(k,kind='',seconds=3.4){
+function message(k,kind='',seconds=3.4,...fill){
  const text=say(k==='tip1'?(old?'tipOld':k)+(lite?'Touch':''):old&&olds.has(k)?k+'Old':k);if(!text)return
- $('message').textContent=lite?text.replace(/ \([A-Z]\)/g,''):text;$('message').className='on '+kind;messageUntil=performance.now()+seconds*1000
+ $('message').textContent=(lite?text.replace(/ \([A-Z]\)/g,''):text).replace('%',fill[0]??'%').replace('#',fill[1]??'#');$('message').className='on '+kind;messageUntil=performance.now()+seconds*1000
 }
 const act={
  doors(){game.toggleDoors()},poles(){game.togglePoles()},gear(){if(!auto)game.toggleGear()},camera(){mode=(mode+1)%4;pan=0;backTo=null},horn(){sound.horn()},
@@ -385,7 +389,7 @@ const reply={red:'red',speed:'speed',crash:'crash',pothole:'hole',late:'late',le
 // How often each line has been heard, kept between rides so that the new ones come first.
 let heard={};try{heard=JSON.parse(localStorage.getItem('troll-kuuldud'))||{}}catch{}
 const times=([kind,i])=>heard[kind+i]||0
-let captionUntil=0,soaks=0,runner
+let captionUntil=0,soaks=0,runner,constable
 function passenger(kind){
  const all=voices[kind],least=Math.min(...all.map(v=>times([kind,v[0]]))),list=all.filter(v=>times([kind,v[0]])===least),[i,et,en]=list[Math.floor(Math.random()*list.length)]
  if(kind!=='crash'&&performance.now()<captionUntil-900)return
@@ -412,7 +416,7 @@ function chatter(){
  sound.length(kind,n).then(s=>{const len=Math.max(2,s||text[1].length*.07);chat.busy=game.time+len+.25;if(game===g&&state==='run')speak(kind,text,len+.2)})
 }
 let backTo=null
-const bad=new Set(['early','yield','red','speed','curb','dewired','missed','pothole','skid','crash','left']),good=new Set(['tow-done','tow-charged','live','ready','saved'])
+const bad=new Set(['early','yield','red','speed','curb','dewired','missed','pothole','skid','crash','left','police','police-run','police-forced']),good=new Set(['tow-done','tow-charged','live','ready','saved'])
 function handle(){
  for(const e of game.events.splice(0)){
   if(state!=='run')continue
@@ -436,12 +440,13 @@ function handle(){
    if(hit&&performance.now()>captionUntil-2200){const lines=say('soakedLines');const n=soaks++%lines.length;$('caption').textContent=lines[n];if(language()==='et')setTimeout(()=>sound.voice_line('soaked',n),200);$('caption').className='on';captionUntil=performance.now()+3000;message('soaked','bad',2.6)}
    continue
   }
+  if(e.type==='police-why'||e.type==='police-fine'){message(e.type,'bad',4.6,e.sum??e.v,e.limit);continue}
   if(e.type==='hole-ahead'){if(!auto)message(e.side<0?'hole-left':'hole-right','',3.6);continue}
   if(e.type==='flow'){leave(e);if(e.stop>=0&&e.stop!==game.last&&e.out&&game.mood>80&&Math.random()<.4){chat.lines=[['talk',22+Math.round(Math.random())]];chat.busy=Math.max(chat.busy,game.time+2.4)}continue}
   if(e.type==='depart'){chat.pa={kind:'next',i:e.to,at:game.time+1.6};continue}
   sound.play(e.type);if(reply[e.type]&&(e.type!=='pothole'||Math.random()<.6))passenger(reply[e.type]);if(e.type==='jolt'){passenger(e.kind);message('jolt-'+e.kind,'bad',2.2);continue}
   message(e.type==='ready'&&game.i===game.last?'empty':e.type,bad.has(e.type)?'bad':good.has(e.type)?'good':'')
-  if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points')+' · '+clock(game.time)+' · '+game.carried+' '+t('carried'),t('again'),()=>begin(false),game.marks);$('back').hidden=part!=='koik';if(!watched)$('record').textContent=record({run,part,sky:sort,when,long,score:Math.round(game.score),time:Math.round(game.time),carried:game.carried,at:Date.now()})?t('newBest'):''}
+  if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points')+' · '+clock(game.time)+' · '+game.carried+' '+t('carried')+(game.fine?' · '+say('fined').replace('%',game.fine):''),t('again'),()=>begin(false),game.marks);$('back').hidden=part!=='koik';if(!watched)$('record').textContent=record({run,part,sky:sort,when,long,score:Math.round(game.score),time:Math.round(game.time),carried:game.carried,at:Date.now()})?t('newBest'):''}
   if(e.type==='crash')setTimeout(()=>{if(state==='run'&&game.phase==='crash')panel(t('crashed'),t('crashText'),t('replace'),()=>{game.recover();$('end').hidden=true;$('again').blur();around()})},1500)
  }
  if(state==='run'&&!tipped&&wire.from<100&&game.time>9&&game.bus.underWire&&game.bus.poles==='down'){tipped=true;message('tip3','',6)}
@@ -560,7 +565,7 @@ function loop(now,once){
  game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];m.visible=!c.away&&Math.hypot(at[0]-game.bus.x,at[1]-game.bus.y)<340;m.position.set(at[0],0,-at[1]);m.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h));if(m.visible)m.userData.update?.(c,game.time)})
  railway?.(game.traffic.trams,game.bus);towing(game,dt)
  if(frame%15===0)around()
- view(dt,mode);people(dt);strollers();if(state==='run'||state==='menu'){strolling(game,dt,cam);cycling(game,dt,cam,strolling.folk)};if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()
+ view(dt,mode);people(dt);beat(constable,game,bus,cam);strollers();if(state==='run'||state==='menu'){strolling(game,dt,cam);cycling(game,dt,cam,strolling.folk)};if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()
  bus.world(0,0,0,v);sun.target.position.set(v.x+Math.cos(b.h)*18,0,v.z-Math.sin(b.h)*18);sun.position.copy(sun.target.position).add(when==='hamar'?w.set(-150,44,-88):when==='oo'?w.set(88,78,112):w.set(70,105,82))
  sound.drive(game,input,state==='run',mode===1||mode===2);if(state!=='menu')hud(dt)
  weather.step(game,state==='paused'||state==='done'?0:dt,cam,game.crash?2:mode,poses,frame%3,when)

@@ -72,6 +72,14 @@ check('other drivers keep clear of a trolley that is driven well',()=>{
  for(let seed=1;seed<=12;seed++){const g=new Shift({seed:seed*131});while(g.phase!=='over'&&g.phase!=='crash'&&g.time<2600)g.step(1/30,autopilot(g));score+=g.score;if(g.phase!=='over')bad.push(seed+':'+g.phase+'@'+Math.round(g.bus.s)+(g.crash?' k'+g.crash.car.k+' '+g.crash.along.toFixed(1)+'/'+g.crash.side.toFixed(1):''))}
  console.log('    mean score '+(score/12).toFixed(1));assert.equal(bad.length,0,bad.join(', '))
 })
+check('the police stop whoever keeps speeding, and let a stopped trolley go on',()=>{
+ for(const obey of [true,false]){
+  const g=new Shift({seed:7}),seen=new Set(),b=g.bus;while(g.time<40)g.step(dt,autopilot(g));assert(!g.police)
+  g.strikes=3.5;g.fastest={v:72,over:22,limit:50};const score=g.score
+  while(g.time<260&&g.phase==='drive'&&!seen.has('police-go')){const a=autopilot(g);if(obey&&g.police?.stage==='chase'&&g.police.t>5)Object.assign(a,{gas:0,brake:.5});g.step(dt,a);for(const e of g.events.splice(0))seen.add(e.type)}
+  assert(seen.has('police')&&seen.has('police-fine')&&seen.has('police-go'),[...seen].join());assert(g.fine>0&&g.score<score);const at=b.s;for(let i=0;i<60*40;i++)g.step(dt,autopilot(g));assert(b.s>at+5)
+ }
+})
 check('each weather has its own grip',()=>{
  const stop=w=>{const g=new Shift({weather:w});g.traffic.cars=[];g.bus.place(O+1000);g.bus.v=12;const s=g.bus.s;let skid=0;while(g.bus.v>0&&g.time<60){g.step(dt,{...idle,brake:1});skid+=g.events.splice(0).filter(e=>e.type==='skid').length}return [g.bus.s-s,skid]}
  const d=['kuiv','vihm','lorts','lumi'].map(stop);console.log('    stops in '+d.map(x=>x[0].toFixed(0)+' m').join(', '));for(let i=1;i<4;i++)assert(d[i][0]>=d[i-1][0]-.01);assert.equal(d[0][1],0);assert(d[3][1]>0)

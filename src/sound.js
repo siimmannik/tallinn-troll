@@ -126,6 +126,12 @@ export class Sound{
   // Snow creaks under slow wheels in uneven grains; at speed it only muffles the street.
   this.crunch.g.gain.setTargetAtTime(w.snow*Math.min(1,b.v/1.5)*(.016+.05*Math.max(0,1-b.v/6))*(.3+.7*Math.abs(Math.sin(g.bus.odo*5.1)*Math.sin(g.bus.odo*8.7))),t,.02)
   if((b.way<0||g.tow?.stage==='come')&&on&&t-(this.beeped||0)>1){this.beeped=t;this.tone('square',1180,.42,.045,0,.01)}
+  // The siren rises and falls, and is quieter behind glass and further away.
+  const cop=g.traffic.patrol
+  if(cop.siren&&!cop.away||this.siren){
+   this.siren??=this.voice('sawtooth',700);this.siren.f.frequency.value=outside?2600:1500
+   const far=Math.hypot(...[0,1].map(i=>g.traffic.pose(cop).at[i]-[b.x,b.y][i]));this.siren.o.frequency.setTargetAtTime(640+460*Math.abs((t/1.6%2)-1),t,.03);set(this.siren.g.gain,cop.siren&&!cop.away?(outside?.075:.045)*Math.min(1,22/Math.max(12,far)):0)
+  }
   if(this.wipers)set(this.wipers.gain,g.wiper?.12+.12*g.wiper:0)
   set(this.scrape.g.gain,b.live?.018*Math.min(1,k*1.5):0)
  }

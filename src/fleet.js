@@ -99,7 +99,7 @@ function build(model,name){
  const g=new T.BufferGeometry();g.setIndex(I);const a=(k,l,s)=>g.setAttribute(k,new T.Float32BufferAttribute(l,s));a('position',P,3);a('normal',N,3);a('color',C,3);a('part',K,1);a('hub',H,3);a('plate',U,2);g.computeBoundingSphere();g.computeBoundingBox();const X=well.map(c=>c.x);return built[name]={g,len,well:new T.Vector4(Math.min(...X),Math.max(...X),well[0].y,Math.min(...well.map(c=>Math.abs(c.z)))-.118)}
 }
 export function ownCar(model,info){
- const name={7:'Kaubabuss',8:'Universaal',9:'Luukpara'}[info.shade],{g,len,well}=build(model,name),u={well:{value:well},roll:{value:0},brake:{value:0},turn:{value:new T.Vector2()},paint:{value:new T.Color(info.paint||'#e9e9e6')},number:{value:info.id%16},sheet:{value:plateSheet()}}
+ const name={7:'Kaubabuss',8:'Universaal',9:'Luukpara',10:'Avant'}[info.shade],{g,len,well}=build(model,name),u={well:{value:well},roll:{value:0},brake:{value:0},turn:{value:new T.Vector2()},paint:{value:new T.Color(info.paint||'#e9e9e6')},number:{value:info.id%16},sheet:{value:plateSheet()}}
  const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.36,metalness:.12,side:T.DoubleSide});m.name='auto'
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,u)

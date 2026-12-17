@@ -20,7 +20,9 @@ def lerp(T,x):
             m0=0 if s0*d<=0 else 2*s0*d/(s0+d);m1=0 if s1*d<=0 else 2*s1*d/(s1+d);t=(x-a)/(b-a);h=b-a
             return p*(1+2*t)*(1-t)**2+m0*h*t*(1-t)**2+q*t*t*(3-2*t)+m1*h*t*t*(t-1)
     return T[-1][1]
+ONLY=sys.argv[sys.argv.index('--ainult')+1] if '--ainult' in sys.argv else None
 def car(name,S):
+    if ONLY and name!=ONLY or not ONLY and S.get('eraldi'):return
     root=bpy.data.objects.new(name,None);scene.collection.objects.link(root)
     def obj(mb,n,loc=(0,0,0),bevel=0):
         o=bpy.data.objects.new(name+'_'+n,mb.mesh(n,bevel));scene.collection.objects.link(o);o.location=loc;o.parent=root;return o
@@ -72,8 +74,17 @@ def car(name,S):
             d.box((.012,.62,.52),(L+.003,sg*.40,1.80),klaas);d.box((.02,.10,.03),(L+.01,sg*.09,1.16),must)
             if sg>0:d.box((.010,.012,1.95),(L+.003,0,1.45),must)
         if S.get('van'):d.box((2.2,.012,.022),(3.4,sg*(hw(3)+.002),1.02),must)
+    for x0,x1,z,h in S.get('strips',()):
+        # Must liist piki külge, järgib kere laiust.
+        n=max(1,round((x1-x0)/.16))
+        for sg in(1,-1):
+            for i in range(n):
+                a,b=x0+(x1-x0)*i/n,x0+(x1-x0)*(i+1)/n;ya,yb=hw(a),hw(b);d.box((math.dist((a,ya),(b,yb))+.004,.028,h),((a+b)/2,sg*(ya+yb)/2,z),must,(0,0,sg*math.atan2(yb-ya,b-a)))
+    for x,y,z,sx,sy,sz in S.get('corner',()):
+        for sg,m in((1,sp),(-1,sv)):d.box((sx,sy,sz),(x,sg*y,z),m,(0,0,sg*.55))
+    for x,z,sx,sy,sz in S.get('panels',()):d.box((sx,sy,sz),(x,0,z),must)
     f,b=S['plate'];zf=S['grille']
-    d.box((.03,W*.50,.12),(S['nose']+.012,0,zf),must);d.box((.03,W*.62,.10),(S['nose']+.004,0,zf-.24),must);d.box((.018,.52,.112),(S['nose']-.012,0,f),mark);d.box((.018,.52,.112),(L+.012,0,b),mark)
+    d.box((.03,W*.50,.12),(S['nose']+.012,0,zf),must);d.box((.03,W*.62,.10),(S['nose']+.004,0,zf-.24),must);d.box((.018,.52,.112),(S['nose']-.012,0,f),mark);d.box((.018,.52,.112),(S.get('platex',L+.012),0,b),mark)
     for y in(-.16,.16):d.tube((S['shield'][0]+.02,y*2.2,lerp(S['top'],S['shield'][0])+.03),(S['shield'][0]+.10,y*2.2+.46,lerp(S['top'],S['shield'][0]+.10)+.03),.009,must,6)
     obj(d,'Osad',bevel=.006)
     for i,ax in enumerate(AX):
@@ -91,6 +102,16 @@ car('Kaubabuss',dict(L=5.9,W=2.02,r=.345,ax=(1.02,4.62),van=1,nose=0,
 car('Universaal',dict(L=4.69,W=1.83,r=.325,ax=(.92,3.62),nose=0,
  top=[(0,.66),(.10,.80),(.70,.945),(1.18,1.0),(1.95,1.385),(2.35,1.455),(3.4,1.45),(4.15,1.385),(4.46,1.18),(4.60,1.0),(4.69,.88)],belt=[(0,.60),(.7,.86),(1.2,.92),(3.6,.965),(4.3,.975),(4.69,.84)],plan=[(0,.72),(.14,.86),(.5,.96),(1.2,1.0),(3.8,1.0),(4.4,.955),(4.69,.86)],low=[(0,.26),(.5,.20),(4.2,.20),(4.69,.32)],roofw=[(0,.9),(1.2,.86),(2.1,.74),(3.4,.73),(4.3,.72),(4.69,.86)],
  win=[(1.42,4.16)],shield=(1.20,2.02),tail=(4.17,4.52),lamp=[(.25,.66,.70,.30,.20,.095)],rearlamp=[(4.575,.69,.86,.12,.22,.14)],mirror=(1.56,1.02),doors=(1.36,2.42,3.36),handles=(2.24,3.18),pillars=(2.42,3.36),rails=(2.05,4.05),plate=(.40,.72),grille=.60))
+# Audi 100 Avanti (C4, 1991–94) mõõtude ja kujuga universaal, ilma tootjamärgita: politseiauto.
+# blender --background --python tools/autod.py -- public/street/politsei.glb --ainult Avant
+car('Avant',dict(eraldi=1,L=4.79,W=1.777,r=.317,ax=(.90,3.587),nose=0,
+ top=[(0,.55),(.05,.64),(.14,.70),(.35,.80),(.60,.885),(1.0,.96),(1.24,.995),(1.60,1.185),(1.94,1.34),(2.26,1.395),(2.7,1.412),(3.1,1.408),(3.6,1.392),(3.95,1.368),(4.06,1.345),(4.32,1.155),(4.57,.965),(4.66,.90),(4.71,.80),(4.75,.60),(4.79,.54)],
+ belt=[(0,.50),(.14,.64),(.6,.82),(1.24,.885),(2.5,.905),(3.6,.925),(4.3,.935),(4.6,.86),(4.72,.72),(4.79,.50)],
+ plan=[(0,.74),(.06,.83),(.20,.915),(.5,.97),(1.0,.995),(1.5,1.0),(3.4,1.0),(4.0,.985),(4.5,.95),(4.70,.915),(4.79,.87)],
+ low=[(0,.24),(.4,.19),(4.3,.20),(4.79,.31)],roofw=[(0,.90),(1.24,.87),(1.95,.75),(2.6,.73),(3.6,.72),(4.05,.715),(4.6,.80),(4.79,.88)],
+ win=[(1.44,4.25)],shield=(1.26,1.97),tail=(4.07,4.56),lamp=[(.085,.555,.640,.13,.36,.125)],lampturn=.16,rearlamp=[(4.70,.60,.745,.07,.40,.185)],corner=[(.235,.790,.640,.17,.07,.115)],
+ panels=[(4.722,.745,.04,.82,.175),(4.79,.47,.035,1.50,.10),(.004,.47,.035,1.28,.10),(.048,.645,.06,.66,.115),(4.07,1.352,.10,1.10,.018)],strips=[(.03,.56,.47,.10),(1.26,3.22,.475,.055),(3.95,4.78,.47,.10)],
+ mirror=(1.66,.97),doors=(1.36,2.49,3.23),handles=(2.30,3.10),pillars=(2.50,3.30),rails=(2.15,3.92),plate=(.40,.745),platex=4.748,grille=.655,spokes=10))
 # Väike luukpära: 4,0 m
 car('Luukpara',dict(L=4.02,W=1.74,r=.305,ax=(.80,3.34),nose=0,
  top=[(0,.68),(.10,.82),(.55,.95),(.95,1.02),(1.62,1.40),(2.05,1.475),(2.9,1.455),(3.45,1.36),(3.80,1.10),(3.92,.96),(4.02,.82)],belt=[(0,.62),(.6,.88),(1.0,.94),(2.9,1.0),(3.6,1.02),(4.02,.80)],plan=[(0,.72),(.14,.87),(.5,.97),(1.1,1.0),(3.3,1.0),(3.8,.95),(4.02,.85)],low=[(0,.27),(.5,.21),(3.6,.21),(4.02,.33)],roofw=[(0,.9),(1.0,.86),(1.8,.75),(2.9,.74),(3.7,.74),(4.02,.86)],
@@ -99,6 +120,6 @@ bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',export_yup=True);prin
 if '--pilt' in sys.argv:
     S=scene;S.render.engine='BLENDER_EEVEE';S.render.resolution_x=1300;S.render.resolution_y=620;wl=bpy.data.worlds.new('W');S.world=wl;wl.use_nodes=True;wl.node_tree.nodes['Background'].inputs[0].default_value=(.6,.72,.88,1);su=bpy.data.objects.new('S',bpy.data.lights.new('S','SUN'));su.data.energy=3;su.rotation_euler=(.7,.3,.4);S.collection.objects.link(su)
     g=MB();g.box((60,60,.02),(0,0,-.01),mat('maa',(.2,.2,.2),.9));me=bpy.data.objects.new('maa',g.mesh('maa'));S.collection.objects.link(me)
-    for i,n in enumerate(('Kaubabuss','Universaal','Luukpara')):bpy.data.objects[n].location=(0,(i-1)*3.4,0)
-    for k,(a,b) in enumerate((((-7,-6.5,2.6),(2.4,0,.8)),((12,-7.5,3),(2.4,0,.8)))):
-        c=bpy.data.objects.new('C%d'%k,bpy.data.cameras.new('C%d'%k));S.collection.objects.link(c);c.location=a;c.rotation_euler=(Vector(b)-Vector(a)).to_track_quat('-Z','Y').to_euler();c.data.lens=34;S.camera=c;S.render.filepath=OUT.replace('.glb','_%d.png'%k);bpy.ops.render.render(write_still=True)
+    for i,n in enumerate(('Kaubabuss','Universaal','Luukpara') if not ONLY else (ONLY,)):bpy.data.objects[n].location=(0,(i-1)*3.4 if not ONLY else 0,0)
+    for k,(a,b) in enumerate((((-7,-6.5,2.6),(2.4,0,.8)),((12,-7.5,3),(2.4,0,.8))) if not ONLY else (((2.4,10,1.0),(2.4,0,.75)),((8.2,-4.6,1.9),(2.6,0,.7)),((-3.6,4.4,1.5),(2.0,0,.7)))):
+        c=bpy.data.objects.new('C%d'%k,bpy.data.cameras.new('C%d'%k));S.collection.objects.link(c);c.location=a;c.rotation_euler=(Vector(b)-Vector(a)).to_track_quat('-Z','Y').to_euler();c.data.lens=34 if not ONLY else (60,40,40)[k];S.camera=c;S.render.filepath=OUT.replace('.glb','_%d.png'%k);bpy.ops.render.render(write_still=True)
