@@ -4,7 +4,7 @@
 import {night,tone,shine,lanterns} from './night.js'
 import * as T from 'three'
 import {conditions} from './conditions.js'
-import {main,opp,stops,paved} from './road.js'
+import {main,opp,stops,paved,old} from './road.js'
 import {puddles,oppPuddles} from './surface.js'
 import {mats,canvas,rand,Batch} from './mesh.js'
 // One set of values shared by every surface shader.
@@ -209,8 +209,8 @@ function lamps(scene,count){
 }
 // Drops and slush on the windscreen, wiped by two blades that really pass over them.
 function windscreen(bus,renderer){
- const W=768,H=480,pane=canvas(W,H,()=>{}),c=pane.image.getContext('2d'),mat=new T.MeshBasicMaterial({map:pane,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false}),y0=-1.14,y1=1.14,z0=1.16,z1=2.52
- const g=new T.BufferGeometry(),v=[],uv=[],idx=[],N=16,deep=(y,z)=>.10+.30*(Math.abs(y)/1.2)**3.4+.115*(z-1.16)
+ const W=768,H=480,pane=canvas(W,H,()=>{}),c=pane.image.getContext('2d'),mat=new T.MeshBasicMaterial({map:pane,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false}),y0=old?-1.13:-1.14,y1=-y0,z0=old?1.50:1.16,z1=old?2.46:2.52,foot=old?1.50:1.17
+ const g=new T.BufferGeometry(),v=[],uv=[],idx=[],N=16,deep=old?(y,z)=>.035+.125*(z-1.36)+.10*(Math.abs(y)/1.2)**9:(y,z)=>.10+.30*(Math.abs(y)/1.2)**3.4+.115*(z-1.16)
  for(let i=0;i<=N;i++)for(const [z,t] of [[z0,0],[z1,1]]){const y=y0+(y1-y0)*i/N;v.push(deep(y,z),z,-y);uv.push(i/N,t)}
  for(let i=0;i<N;i++)idx.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)
  g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx)
@@ -241,8 +241,8 @@ function windscreen(bus,renderer){
   const gl=r.getContext(),id=r.properties.get(copy).__webglTexture;r.state.bindTexture(gl.TEXTURE_2D,id);gl.generateMipmap(gl.TEXTURE_2D);r.state.unbindTexture()
  }
  let wet=0,owed=0,rest=0
- const black=new T.MeshLambertMaterial({color:0x121315}),arms=[[-.10,1.0],[.82,1.07]].map(([y,L])=>{
-  const hub=new T.Group();hub.position.set(deep(y,1.17)-.115,1.17,-y)
+ const black=new T.MeshLambertMaterial({color:0x121315}),arms=(old?[[-.12,.90],[1.02,.90]]:[[-.10,1.0],[.82,1.07]]).map(([y,L])=>{
+  const hub=new T.Group();hub.position.set(deep(y,foot)-(old?.065:.115),foot,-y)
   const arm=new T.Mesh(new T.BoxGeometry(.018,.62,.022),black),blade=new T.Mesh(new T.BoxGeometry(.022,.82,.03),black);arm.position.y=.31;blade.position.set(.012,.66,.02);hub.add(arm,blade);hub.scale.y=L/1.07;bus.model.add(hub);return {hub,y,L}
  })
  const UP=new T.Vector3(0,1,0),lean=new T.Vector3()
@@ -253,7 +253,7 @@ function windscreen(bus,renderer){
  const sector=(y,L,a,b)=>{
   // Angles are from straight up, towards the driver's side.
   for(const [c,W,H] of [[pane.image.getContext('2d'),768,480],[f,vw,vh]]){
-  const X=y=>(y-y0)/(y1-y0)*W,Z=z=>(1-(z-z0)/(z1-z0))*H,s=W/(y1-y0),t=H/(z1-z0);c.save();c.translate(X(y),Z(1.17));c.scale(s,t);c.beginPath();for(let i=0;i<=6;i++){const q=a+(b-a)*i/6;c.lineTo(-Math.sin(q)*(L+.02),-Math.cos(q)*(L+.02))}for(let i=6;i>=0;i--){const q=a+(b-a)*i/6;c.lineTo(-Math.sin(q)*.24,-Math.cos(q)*.24)}c.closePath();c.restore();c.globalCompositeOperation='destination-out';c.fillStyle='#000';c.fill();c.globalCompositeOperation='source-over'}
+  const X=y=>(y-y0)/(y1-y0)*W,Z=z=>(1-(z-z0)/(z1-z0))*H,s=W/(y1-y0),t=H/(z1-z0);c.save();c.translate(X(y),Z(foot));c.scale(s,t);c.beginPath();for(let i=0;i<=6;i++){const q=a+(b-a)*i/6;c.lineTo(-Math.sin(q)*(L+.02),-Math.cos(q)*(L+.02))}for(let i=6;i>=0;i--){const q=a+(b-a)*i/6;c.lineTo(-Math.sin(q)*.24,-Math.cos(q)*.24)}c.closePath();c.restore();c.globalCompositeOperation='destination-out';c.fillStyle='#000';c.fill();c.globalCompositeOperation='source-over'}
  }
  return {clear,veil:()=>wet,dim(d){mat.color.setScalar(1-.72*d)},step(g,dt,on,weather,splat){
   glass.visible=on&&(weather.wet>0||weather.snow>0)
@@ -264,7 +264,7 @@ function windscreen(bus,renderer){
   const ang=p=>park+(far-park)*(.5-.5*Math.cos(p)),a=ang(before),b=ang(phase)
   // At rest both blades lie to the driver's side, inside the width of the glass, and
   // they lean with its curve.
-  for(const {hub,y,L} of arms){const dy=Math.sin(b)*L,up=Math.cos(b)*L;hub.quaternion.setFromUnitVectors(UP,lean.set((deep(y-dy,1.17+up)-deep(y,1.17))*(.65+.35*Math.cos(b)),up,dy).normalize())}
+  for(const {hub,y,L} of arms){const dy=Math.sin(b)*L,up=Math.cos(b)*L;hub.quaternion.setFromUnitVectors(UP,lean.set((deep(y-dy,foot+up)-deep(y,foot))*(.65+.35*Math.cos(b)),up,dy).normalize())}
   if(!glass.visible){lens.visible=false;return}
   // The film thickens faster at speed. Without wipers it hides the road in some fifteen seconds.
   if(on&&dt>0){

@@ -1,8 +1,8 @@
 // Puts the driver's hands on the steering wheel: each arm is bent so that the wrist
 // meets the rim, the hand is turned along it and the fingers close around it.
 import * as T from 'three'
-const R=.222,v=()=>new T.Vector3(),q=()=>new T.Quaternion()
-export function grip(root,wheel,tilt){
+const v=()=>new T.Vector3(),q=()=>new T.Quaternion()
+export function grip(root,wheel,tilt,R=.222){
  const bone=n=>root.getObjectByName('Bip01_'+n),spine=bone('Spine');if(!spine)return null
  const arms=[['L',-1],['R',1]].map(([s,side])=>({side,upper:bone(s+'_UpperArm'),fore:bone(s+'_Forearm'),hand:bone(s+'_Hand'),thumb:bone(s+'_Finger0'),
   fingers:[1,2,3,4].map(i=>['','1','2'].map(j=>bone(s+'_Finger'+i+j)))}))

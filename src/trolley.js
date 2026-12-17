@@ -1,7 +1,9 @@
 // The trolleybus itself: a single-track model driven from the rear axle, with the
 // current collectors, the battery and the driver's steering aid.
-import {main,guide,wireAt,wireOffset,shared,clamp,long} from './road.js'
-export const size={length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3}
+import {main,guide,wireAt,wireOffset,shared,clamp,long,old} from './road.js'
+export const size=old?{length:11.34,width:2.5,height:3.4,base:5.42,front:2.64,rear:3.28}:{length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3}
+// Where on the roof the poles stand, metres back from the nose.
+export const mount=old?5.75:7.4
 // The articulated trolley: where the front part ends, the joint is and the trailer begins,
 // all measured back from the nose. The trailer is the rear of the same body, `shift` further back.
 export const hitch={cut:9.65,at:10.25,from:10.85,shift:6.65,base:5.10}
@@ -14,7 +16,9 @@ export function within(b,x,y,room=.3){
 const lock=.82,reach=4.4
 export const poleTime=5.5
 // Strongest pull and service braking, m/s².
-export const launch=2.35,brakes=4.2
+export const launch=old?1.75:2.35,brakes=old?3.9:4.2
+// Power over weight, W/kg. The 14Tr has a 100 kW motor, which can give more for a while.
+const punch=old?118e3/12.5e3:165e3/15e3
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export class Trolley{
  constructor(s=100){
@@ -25,6 +29,7 @@ export class Trolley{
   const h=main.heading(s-size.front-size.base),[x,y]=main.at(s-size.front-size.base,guide(s))
   this.length=LENGTH;this.h2=long?main.heading(Math.max(3,s-hitch.at-hitch.base)):h
   Object.assign(this,{x,y,h,v:0,way:1,a:0,steer:0,lateral:0,aim:0,curb:false,s,off:guide(s),odo:this.odo||0})
+  if(old){this.poles='up';this.lift=1;this.charge=100}
   this.locate()
  }
  // A point of the body, measured back from the front bumper and right of the middle.
@@ -45,7 +50,7 @@ export class Trolley{
   this.s=f.s;this.off=f.off;this.tail=r
   this.gap=main.halfAt(f.s)-f.off-size.width/2
   this.tailGap=main.halfAt(r.s)-r.off-size.width/2
-  const p=main.project(...this.point(7.4),this.s-7.4)
+  const p=main.project(...this.point(mount),this.s-mount)
   this.poleAt=p.s;this.reach=p.off-wireOffset(p.s)
  }
  get underWire(){return !!wireAt(this.poleAt)}
@@ -72,10 +77,10 @@ export class Trolley{
  step(dt,input){
   const events=[]
   // Traction. Constant power above about 20 km/h, and regeneration on the brake.
-  const gas=this.charge>0||this.live?input.gas:0
+  const gas=this.live||this.charge>0&&!old?input.gas:0
   // An electric drive gives all its pull from a standstill: a floored pedal throws
   // people backwards. The pedals are progressive, so the first half is gentle.
-  let pull=Math.min(launch*gas**1.5,165e3/15e3/Math.max(3,this.v)*gas)*(this.live||this.charge>5?1:.45)
+  let pull=Math.min(launch*gas**1.5,punch/Math.max(3,this.v)*gas)*(this.live||this.charge>5?1:.45)
   // Backing up is gentle and no faster than a brisk walk.
   if(this.way<0)pull=this.v>2.1||this.s<32?0:pull*.4
   let stop=input.emergency?6:brakes*input.brake**1.4
@@ -95,7 +100,10 @@ export class Trolley{
   const moved=this.v*dt*this.way;this.odo+=moved
   // Percent of the battery. A full one lasts some 25 km, as on the real vehicle.
   const used=(pull*(long?21e3:15e3)*this.v/.86*dt/3.6e6+(3.2+this.heat)*dt/3600)-(Math.min(1.1,stop)*15e3*this.v*.55*dt/3.6e6)
-  if(this.live)this.charge=Math.min(100,this.charge+dt*.11)
+  // What the motor draws, or gives back, in amperes at 600 V.
+  this.amps=(this.amps||0)+((pull*13e3*this.v/.86-Math.min(1.1,stop)*(old?5e3:8e3)*this.v)/600-(this.amps||0))*Math.min(1,dt*6)
+  if(old)this.charge=this.live?100:0
+  else if(this.live)this.charge=Math.min(100,this.charge+dt*.11)
   else this.charge=clamp(this.charge-used*2.1,0,100)
   // Steering.
   const limit=Math.min(lock,Math.atan(4.6*size.base/Math.max(1,this.v*this.v)))

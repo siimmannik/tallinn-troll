@@ -1,6 +1,6 @@
 // One run of the line, independent of the screen: stops, doors, signals,
 // rules and the final mark.
-import {long,main,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide} from './road.js'
+import {long,old,axles,main,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide} from './road.js'
 import {conditions} from './conditions.js'
 import {blows,unevenness,splash} from './surface.js'
 import {Trolley} from './trolley.js'
@@ -105,7 +105,7 @@ export class Shift{
   const b=this.bus,s=clamp(b.s-25,40,main.length-40)
   for(const c of this.traffic.cars)if(c.path===main&&Math.abs(c.s-s)<45){c.s=s+50+c.id*9;c.v=0}else if(c===this.crash?.car)this.traffic.leave(c)
   if(this.crash?.car.tram)Object.assign(this.crash.car,{away:true,rest:30})
-  b.place(s);b.poles='down';b.lift=0;this.phase='drive';this.crash=null
+  b.place(s);if(!old){b.poles='down';b.lift=0}this.phase='drive';this.crash=null
  }
  step(dt,input){
   if(this.phase==='over')return
@@ -124,7 +124,7 @@ export class Shift{
   const before=b.way<0?b.s:start
   // The springs answer each wheel that meets a joint, a cover or a hole.
   const R=this.ride
-  for(const [back,sign] of [[2.75,-1],[8.7,1]]){
+  for(const [back,sign] of [[axles[0],-1],[axles[1],1]]){
    const {hit,kind}=blows(before-back,b.s-back,b.off)
    if(hit&&b.v>.6){
     const force=hit*Math.min(1,b.v/11);R.v-=force*.3;R.pv+=sign*force*.045;this.say('bump',{force})

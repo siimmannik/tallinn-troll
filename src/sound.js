@@ -1,4 +1,5 @@
 import {speech} from './assets.js'
+import {old} from './road.js'
 // The ride itself is a recording of a Škoda trolleybus, cut into loops at five steady
 // speeds. Each plays at the pitch that fits the present speed, and neighbours blend.
 const ride=[['soit-1',6.1,3.0],['soit-2',7.25,3.9],['soit-3',10,3.3],['soit-4',12.05,3.7],['soit-5',13.3,3.5]]
@@ -107,7 +108,11 @@ export class Sound{
   })
   if(this.idle)set(this.idle.g.gain,(outside?.35:.9)*(1-.55*Math.min(1,k)))
   if(this.town)set(this.town.g.gain,(outside?.85:g.doors==='closed'?.16:.16+.5*g.door)*(g.weather.snow>.5?.6:1))
-  for(const i of this.inverter){set(i.o.frequency,2000+i.k*v*42.5);set(i.g.gain,(Math.abs(i.k)<.3?.0055:.0035)*Math.min(1,v/.8)*(.25+.75*load))}
+  if(old){
+   // A thyristor drive hums under load, and the compressor fills the air tanks now and then.
+   this.inverter.forEach((i,n)=>{set(i.o.frequency,[150,300,302,604][n]);set(i.g.gain,[.020,.016,.012,.004][n]*load*Math.min(1,.35+v/4))})
+   const on2=t%47<7?1:0;this.pump??=this.voice('noise',118);this.beat??=this.voice('square',46);set(this.pump.g.gain,on2*(outside?.05:.11));set(this.beat.g.gain,on2*(outside?.006:.014));this.beat.f.frequency.value=240
+  }else for(const i of this.inverter){set(i.o.frequency,2000+i.k*v*42.5);set(i.g.gain,(Math.abs(i.k)<.3?.0055:.0035)*Math.min(1,v/.8)*(.25+.75*load))}
   set(this.tyres.g.gain,.05*Math.min(1.2,k)*(1+g.weather.wet));set(this.tyres.f.frequency,300+k*500)
   if(on)this.passing(g,t,outside)
   const w=g.weather,falls=g.kind==='vihm'?1:g.kind==='lorts'?.55:0;set(this.rain.g.gain,falls*.05);set(this.hiss.g.gain,w.wet*(1-.9*w.snow)*Math.min(1,k)*.12)

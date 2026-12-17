@@ -15,10 +15,11 @@ function chosen(){
  if(!lines[k])try{k=g.localStorage?.getItem('troll-liin')}catch{}
  return lines[k]?k:'81v'
 }
-// Twelve metres, or eighteen with a joint in the middle.
-export const long=(()=>{const g=globalThis;if(g.process?.env?.MASIN)return g.process.env.MASIN==='18';try{return g.localStorage?.getItem('troll-masin')==='18'}catch{return false}})()
+// Twelve metres, eighteen with a joint in the middle, or the old Škoda 14Tr.
+export const machine=(()=>{const g=globalThis,k=g.process?.env?.MASIN||(()=>{try{return g.localStorage?.getItem('troll-masin')}catch{}})();return ['12','18','14'].includes(k)?k:'12'})()
+export const long=machine==='18',old=machine==='14'
 // Metres from the nose to the front and the rear axle.
-export const axles=[2.75,8.70]
+export const axles=old?[2.64,8.06]:[2.75,8.70]
 export const run=chosen(),line=lines[run],back=run.slice(0,2)+(run[2]==='v'?'t':'v'),outward=run[2]==='v'
 // Which city to load: '' for 81 and 85, otherwise the line number. `home` is its first path.
 export const town=line.no==='81'||line.no==='85'?'':line.no
@@ -89,9 +90,11 @@ const kerbGap=.55,halfBus=1.275
 const straight=stops.map(p=>p.s)
 const settle=s=>{let k=1;for(const p of straight){const d=s-p;if(d>-20&&d<22)k=Math.min(k,d<-6?(-6-d)/14:d>5?(d-5)/17:0)}return k}
 export const guide=s=>main.halfAt(s)-kerbGap-halfBus-settle(s)*Math.min(main.value(main.swing,s)*(long?1.4:1),Math.max(0,2*main.halfAt(s)-3.3))
+// The old trolley has no battery. In its day the wire ran the whole way.
+const strung=(k,p)=>old?[[-12,p.length+12]]:map.wire[k]
 // The wire comes in one or more stretches; `from` and `to` are those of the longest.
-const most=map.wire[run].reduce((a,b)=>b[1]-b[0]>a[1]-a[0]?b:a,[0,0])
-export const wire={runs:map.wire[run],from:most[0],to:most[1],height:5.6,gap:.6},oppWired=map.wire[back]
+const most=strung(run,main).reduce((a,b)=>b[1]-b[0]>a[1]-a[0]?b:a,[0,0])
+export const wire={runs:strung(run,main),from:most[0],to:most[1],height:5.6,gap:.6},oppWired=strung(back,opp)
 export const wireAt=s=>wire.runs.find(([a,b])=>s>a+2&&s<b)||null
 // Whether a stretch runs out before the end of the line.
 export const endsEarly=w=>w[1]<main.length-60

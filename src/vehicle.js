@@ -2,9 +2,9 @@
 import * as T from 'three'
 import {model as loadModel} from './assets.js'
 import {canvas,rand} from './mesh.js'
-import {size,hitch,LENGTH} from './trolley.js'
+import {size,hitch,mount,LENGTH} from './trolley.js'
 import {slice,bellows} from './joint.js'
-import {long,wire,main,wireOffset,line,run} from './road.js'
+import {long,old,wire,main,wireOffset,line,run} from './road.js'
 import {destination} from './fleet.js'
 import {roughness} from './shift.js'
 import {actor,seated,settle} from './cast.js'
@@ -49,9 +49,12 @@ function screenOf(mesh){
   }}
 }
 // Doorways, back from the nose.
-export const doorway=long?[1.5,5.43,5.43+hitch.shift,10.35+hitch.shift]:[1.5,5.43,10.35],doors=doorway.length
+// Height of the saloon floor. Into the old trolley people climb three steps.
+export const deck=old?.86:.36
+const stand=deck+.012
+export const doorway=old?[1.30,5.17,9.35]:long?[1.5,5.43,5.43+hitch.shift,10.35+hitch.shift]:[1.5,5.43,10.35],doors=doorway.length
 export async function vehicle(scene){
- const gltf=await loadModel('troll/troll.glb?v=22'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
+ const gltf=await loadModel(old?'troll/troll14.glb?v=1':'troll/troll.glb?v=22'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
  const body=new T.Group();body.add(model);scene.add(body)
  model.traverse(o=>{if(o.isMesh){o.receiveShadow=true;const g=/Klaas/.test(o.material.name);o.castShadow=!g;mat[o.material.name]=coat(o.material);if(g){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true;o.renderOrder=2}}})
  // The articulated one: the rear half of the same body follows as a trailer.
@@ -65,17 +68,21 @@ export async function vehicle(scene){
  const screen=(name,w,h)=>{const t=canvas(w,h,()=>{});t.flipY=false;const m=mat[name];if(m){m.map=t;m.color.set(0);m.emissive.set(0xffffff);m.emissiveMap=t;m.emissiveIntensity=.9;m.needsUpdate=true}return {t,c:t.image.getContext('2d'),w,h}}
  const dash=screen('Ekraan_spido',896,400),info=screen('Ekraan_info',640,404)
  // Rear-view cameras in place of mirrors, drawn in turn.
- const mirrors=['V','P'].map((n,i)=>{const t=new T.WebGLRenderTarget(220,362),m=new T.MeshBasicMaterial({map:t.texture}),o=get('Ekr_peegel_'+n);t.texture.colorSpace=T.SRGBColorSpace;t.texture.wrapS=t.texture.wrapT=T.RepeatWrapping;t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=m;const cam=new T.PerspectiveCamera(38,220/362,.1,1600);return {t,cam,side:i?1:-1}})
+ const mirrors=['V','P'].map((n,i)=>{const t=new T.WebGLRenderTarget(old?196:220,362),m=new T.MeshBasicMaterial({map:t.texture}),o=get('Ekr_peegel_'+n);t.texture.colorSpace=T.SRGBColorSpace;t.texture.wrapS=t.texture.wrapT=T.RepeatWrapping;t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=m;const cam=new T.PerspectiveCamera(38,(old?196:220)/362,.1,1600);return {t,cam,side:i?1:-1}})
  // The mirror above the windscreen looks down the saloon.
  const saloon=(()=>{const t=new T.WebGLRenderTarget(512,192),o=get('Ekr_salongipeegel'),cam=new T.PerspectiveCamera(30,512/192,.05,160);t.texture.colorSpace=T.SRGBColorSpace;t.texture.wrapS=t.texture.wrapT=T.RepeatWrapping;t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=new T.MeshBasicMaterial({map:t.texture});return {t,cam}})()
- const monitor=screenOf(get('Ekr_uksed'))
+ const monitor=old?null:screenOf(get('Ekr_uksed')),R=old?.49:.478
+ // The old dials have needles.
+ const needles=old?Object.fromEntries(['kiirus','vool','pinge','rohk'].map(k=>{const o=get('Osuti_'+k);return [k,{o,rest:o.quaternion.clone(),at:null}]})):null
+ // Turns a needle to its place on a scale that runs from lower left over the top to lower right.
+ const point=(k,v,lo,hi,dt)=>{const n=needles[k],to=Math.max(-.02,Math.min(1.03,(v-lo)/(hi-lo)));n.at=n.at==null?to:n.at+(to-n.at)*Math.min(1,dt*9);n.o.quaternion.copy(n.rest).multiply(spin.setFromAxisAngle(axis,(.75-1.5*n.at)*Math.PI))}
  const wheels=['0_P','0_V','1_P','1_V'].map(n=>{const o=get('Ratas_'+n);o.rotation.order='YXZ';return o}),rool=get('Rool'),tilt=rool.quaternion.clone(),spin=new T.Quaternion(),axis=new T.Vector3(0,1,0)
  const leaves=[];for(const m of long?[model,rear]:[model])for(let i=0;i<3;i++)for(const s of ['a','b'])leaves.push([m.getObjectByName('Uks_'+i+s),s==='a'?1:-1])
  const behind=long?['1_P','1_V'].map(n=>rear.getObjectByName('Ratas_'+n)):[]
  const buttons=['uks','sarv','koja','signaal','kaik','mikrofon'].map(n=>get('Vajuta_'+n)).filter(Boolean),tree=get('Lohnakuusk')
  const swing={x:0,vx:0,y:0,vy:0}
  const booms=[['Varras_V',-1],['Varras_P',1]].map(([n,s])=>[get(n),s])
- const pilot=actor('driver');model.add(pilot.root);let hands;pilot.root.position.set(1.47,.25,.62);pilot.root.rotation.y=-Math.PI/2
+ const pilot=actor('driver');model.add(pilot.root);let hands;pilot.root.position.set(...(old?[1.52,.50,.60]:[1.47,.25,.62]));pilot.root.rotation.y=-Math.PI/2
  // Seated passengers.
  const all=passengers()
  const seats=[],homes=new Map();for(const m of long?[model,rear]:[model])m.traverse(o=>{if(/^Koht_/.test(o.name)){homes.set(o,m);seats.push(o)}});const riders=[],r=rand(31)
@@ -91,7 +98,7 @@ export async function vehicle(scene){
  // Whoever sits down or leaves, at least half of those on the seats are busy with a phone.
  const pickSeat=(from,phone)=>{const l=from.filter(i=>!!riders[i].userData.phone===phone),m=l.length?l:from;return m[Math.floor(r()*m.length)]},few=()=>[...taken].filter(i=>riders[i].userData.phone).length<taken.size*.55+.5
  // When the seats are full, people stand in the aisle.
- const standing=(long?[[5.35,.72],[11.95,.62],[7.15,.05],[6.15,-.1],[13.8,.04],[8.05,.02],[16.2,.62],[17.05,.5],[3.05,.12],[12.8,-.12],[14.9,.05]]:[[5.35,.72],[4.95,.1],[7.15,.05],[6.15,-.1],[3.05,.12],[8.05,.02],[9.55,.62],[10.4,.5]]).map(([at,y],i)=>{const shift=long&&at>hitch.at?hitch.shift:0,x=at-shift;const e=i%2?null:all.filter(e=>e.stands)[i/2],p=e?e.p:human(i*4+1,(i*.31+.12)%1);if(e){e.p.children[0].geometry.computeVertexNormals();e.p.children[0].geometry.computeBoundingSphere();e.give();p.userData.pose=()=>{}}p.position.set(x,.372,-y);p.userData.face=i*2.3+.4;p.rotation.order='YXZ';p.visible=false;p.userData.shift=shift;(shift?rear:model).add(p);return p})
+ const standing=(old?[[5.2,.40],[4.3,.12],[7.15,.04],[6.15,-.02],[3.05,.10],[8.05,.02],[9.3,.26],[9.9,.06]]:long?[[5.35,.72],[11.95,.62],[7.15,.05],[6.15,-.1],[13.8,.04],[8.05,.02],[16.2,.62],[17.05,.5],[3.05,.12],[12.8,-.12],[14.9,.05]]:[[5.35,.72],[4.95,.1],[7.15,.05],[6.15,-.1],[3.05,.12],[8.05,.02],[9.55,.62],[10.4,.5]]).map(([at,y],i)=>{const shift=long&&at>hitch.at?hitch.shift:0,x=at-shift;const e=i%2?null:all.filter(e=>e.stands)[i/2],p=e?e.p:human(i*4+1,(i*.31+.12)%1);if(e){e.p.children[0].geometry.computeVertexNormals();e.p.children[0].geometry.computeBoundingSphere();e.give();p.userData.pose=()=>{}}p.position.set(x,stand,-y);p.userData.face=i*2.3+.4;p.rotation.order='YXZ';p.visible=false;p.userData.shift=shift;(shift?rear:model).add(p);return p})
  const v=new T.Vector3(),q=new T.Vector3()
  function world(back,right,up,out=new T.Vector3()){if(long&&back>hitch.at)return out.set(-(size.base+size.front)+back-hitch.shift,up,-right).applyMatrix4(tail.matrixWorld);return out.set(-(size.base+size.front)+back,up,-right).applyMatrix4(body.matrixWorld)}
  model.position.x=-(size.base+size.front)
@@ -111,11 +118,13 @@ export async function vehicle(scene){
  const tip=new T.Euler(),yaw=new T.Quaternion(),sway=(p,turn,ahead,right)=>p.quaternion.setFromEuler(tip.set(-right,0,ahead)).multiply(yaw.setFromAxisAngle(axis,turn))
  // Passengers are left out of the driver's own view, but the cameras and the mirror see them.
  const show=(on,n)=>{riders.forEach((p,i)=>{p.visible=on&&taken.has(i)});standing.forEach((p,i)=>{p.visible=on&&i<upright(n)})}
- const bare=whole||gltf.scene.clone(true)
- if(run!=='81v')for(const m of long?[model,rear]:[model])m.traverse(o=>{if(o.isMesh&&o.material.name==='Silt')o.material=destination(o.material,line.no+'   '+line.to.toUpperCase())})
+ // The other buses in the street are modern ones all the same.
+ const bare=old?(await loadModel('troll/troll.glb?v=22')).scene:whole||gltf.scene.clone(true)
+ if(old)bare.traverse(o=>{if(o.isMesh){coat(o.material);if(/Klaas/.test(o.material.name)){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true}}})
+ if(run!=='81v'||old)for(const m of long?[model,rear]:[model])m.traverse(o=>{if(o.isMesh&&o.material.name==='Silt')o.material=destination(o.material,line.no+'   '+line.to.toUpperCase())})
  // Small things in the cab throw no shadow that anybody could see.
  const tiny=/^(Klahv|Nupp|Lamp_|Ekraan|Omblus|Valgusriba|Laevalgus|Suund|Tagatuli|Pidurituli|Tagurdustuli|Esituli|Paevatuli|Silt|Aktsent|Paber|Tass|Sinine|Vosa|Rulookardin|Kuuse_niit|Vahtkate)/
- for(const m of long?[model,rear]:[model]){m.traverse(o=>{if(o.isMesh&&tiny.test(o.material.name))o.castShadow=false});fuse(m,/^(Uks_|Ratas_|Varras_|Rool$|Vajuta_|Ekr_|Lohnakuusk|Koht_|Kojamehed)/,b=>b.max.x<3.4?'cab':b.min.x>2.4?'back':'all')}
+ for(const m of long?[model,rear]:[model]){m.traverse(o=>{if(o.isMesh&&tiny.test(o.material.name))o.castShadow=false});fuse(m,/^(Uks_|Ratas_|Varras_|Rool$|Vajuta_|Ekr_|Lohnakuusk|Koht_|Kojamehed|Osuti_)/,b=>b.max.x<3.4?'cab':b.min.x>2.4?'back':'all')}
  return {bare,body,tail,model,world,show,saloon,buttons,mirrors,monitor,mat,pilot,
   update(g,dt,mode,input,people){
    indoors.value=mode===0||mode===3?1:0
@@ -138,27 +147,28 @@ export async function vehicle(scene){
     // A turned front wheel also moves in under the body, as it does on its real pivot.
     if(i<2){const a=Math.max(-.6,Math.min(.6,b.steer)),z=w.userData.z??=w.position.z;w.rotation.y=-a;w.position.z=z-Math.sign(z)*.68*Math.max(0,.478*Math.sin(Math.abs(a))+.14*Math.cos(a)-.14)}
     w.position.y=(w.userData.y??=w.position.y)-bump-(w.position.x-size.base-size.front+mid)*nod+w.position.z*lean
-    w.rotation.z=b.odo/.478})
+    w.rotation.z=b.odo/R})
+   if(needles&&dt>0&&mode===0){point('kiirus',b.v*3.6,0,90,dt);point('vool',b.amps||0,-400,400,dt);point('pinge',b.live?590+14*Math.sin(g.time*1.7)-Math.abs(b.amps||0)*.12:0,0,800,dt);point('rohk',7.1-(input.brake>.05?.5*input.brake:0)+.4*Math.sin(g.time*.05),0,10,dt)}
    rool.quaternion.copy(tilt).multiply(spin.setFromAxisAngle(axis,-b.steer*8.5))
-   const e=T.MathUtils.smoothstep(g.door,0,1);for(const [o,s] of leaves)if(o)o.rotation.y=s*e*1.42
+   const e=T.MathUtils.smoothstep(g.door,0,1);for(const [o,s] of leaves)if(o)o.rotation.y=s*e*(old?-1.5:1.42)
    for(const [o,s] of booms){
     if(!o)continue
     // Point each boom at its own wire; a lost one swings loose above the roof.
-    const L=6.05;world(7.4,s*.3,3.52,v);let yaw=0,pitch=.012
+    const L=old?6.22:6.05,H0=old?3.26:3.52;world(mount,s*.3,H0,v);let yaw=0,pitch=.012
     if(b.lift>0){
-     const at=b.poleAt-5.6,[x,y]=main.at(at,wireOffset(at)+s*wire.gap/2);q.set(x,wire.height-.1,-y);body.worldToLocal(q);q.x-=model.position.x+7.4;q.z+=s*.3;q.y-=3.52
-     const up=Math.asin(Math.min(.95,(wire.height-.1-3.52)/L))
+     const at=b.poleAt-5.6,[x,y]=main.at(at,wireOffset(at)+s*wire.gap/2);q.set(x,wire.height-.1,-y);body.worldToLocal(q);q.x-=model.position.x+mount;q.z+=s*.3;q.y-=H0
+     const up=Math.asin(Math.min(.95,(wire.height-.1-H0)/L))
      if(b.poles==='off'){flail+=dt;const k=Math.exp(-flail*.5);yaw=s*.12+Math.sin(flail*6+s)*.4*k;pitch=.5+.35*Math.sin(flail*7)*k}
      else{flail=0;const l=T.MathUtils.smoothstep(b.lift,0,1);yaw=-Math.atan2(q.z,Math.max(1,q.x))*l;pitch=up*l+.012}
     }
     o.rotation.set(0,yaw,pitch,'YZX')
    }
    pilot.root.visible=mode!==0&&pilot.ready;if(pilot.root.visible)pilot.pose(g.time,{istu:1},0,.15*Math.sin(g.time*.4)+b.steer*-.5)
-   if(pilot.root.visible){hands??=grip(pilot.root,rool,tilt);hands?.(-b.steer*8.5)}
+   if(pilot.root.visible){hands??=grip(pilot.root,rool,tilt,old?.245:.222);hands?.(-b.steer*8.5)}
    // Seated people swing with the push, each a little differently.
    throwX+=(b.a-throwX)*Math.min(1,dt*5);throwY+=(b.lateral-throwY)*Math.min(1,dt*5)
    const up=upright(people);if(g.fall!==lastFall){lastFall=g.fall;if(g.fall)topple(g.fall,up)}const full=Math.min(people-up,riders.length);while(taken.size<full)taken.add(pickSeat([...riders.keys()].filter(i=>!taken.has(i)),few()||r()<.5));while(taken.size>full)taken.delete(pickSeat([...taken],!few()&&r()<.5))
-   standing.forEach((p,i)=>{p.visible=mode!==0&&i<up&&!(mode===3&&p.userData.shift===(long?hitch.shift:0)&&Math.abs(p.position.x-9)<2.4);const over=down.has(i)&&g.fall?fallen(g.time-g.fall.time-i*.07):0;if(p.visible||mode===0&&(over>0||g.time%.5<dt)){p.userData.pose(g.time,.8+i,over*.75,9);sway(p,p.userData.face,-throwX*b.way*.05*(1-over)+(g.fall?.ahead||0)*1.47*over,-throwY*.05*(1-over));p.position.y=.372+.13*over}})
+   standing.forEach((p,i)=>{p.visible=mode!==0&&i<up&&!(mode===3&&p.userData.shift===(long?hitch.shift:0)&&Math.abs(p.position.x-9)<2.4);const over=down.has(i)&&g.fall?fallen(g.time-g.fall.time-i*.07):0;if(p.visible||mode===0&&(over>0||g.time%.5<dt)){p.userData.pose(g.time,.8+i,over*.75,9);sway(p,p.userData.face,-throwX*b.way*.05*(1-over)+(g.fall?.ahead||0)*1.47*over,-throwY*.05*(1-over));p.position.y=stand+.13*over}})
    riders.forEach((p,i)=>{const k=.8+i*.37%1*.5,face=Math.cos(p.userData.turn),push=-throwX*b.way*.05*k;/* a backrest gives little */sway(p,p.userData.turn-Math.PI/2,push*face<0?push*.25:push,Math.max(-.05,Math.min(.05,-throwY*.045*k)));p.visible=mode!==0&&taken.has(i)&&!(mode===3&&(p.userData.shift||0)===(long?hitch.shift:0)&&Math.abs(p.position.x-9)<1.15)})
    if(mat.Tagurdustuli)mat.Tagurdustuli.emissiveIntensity=b.way<0?4:.1
    if(mat.Pidurituli)mat.Pidurituli.emissiveIntensity=input.brake>.05||b.a<-.6?3.5:.5
@@ -172,6 +182,10 @@ export async function vehicle(scene){
    if(mode===0&&g.time-shown>.1||g.time<shown){shown=g.time;paint(g)}
   }}
  function paint(g){
+  if(!old)gauges(g)
+  const i=info.c;i.fillStyle='#08131a';station(g,i)
+ }
+ function gauges(g){
   const {c,w,h,t}=dash,b=g.bus,k=b.v*3.6
   const bg=c.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#0a1218');bg.addColorStop(1,'#04070a');c.fillStyle=bg;c.fillRect(0,0,w,h);c.textBaseline='middle'
   const ink='#d9e8f0',faint='#6f8794',A0=2.45,A1=6.97,arc=(x,y,r,a,e,col,wd)=>{c.strokeStyle=col;c.lineWidth=wd;c.beginPath();c.arc(x,y,r,a,e);c.stroke()}
@@ -193,7 +207,9 @@ export async function vehicle(scene){
   const now=new Date(2026,11,16,12,0,g.time);c.fillStyle=ink;c.font='600 24px Arial';c.fillText(String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+'   '+(g.kind==='lumi'?'−4':g.kind==='lorts'?'+1':g.kind==='vihm'?'+9':'+17')+' °C',x,366)
   if(g.blink&&g.time%.8<.4){c.fillStyle='#39f08d';c.font='700 46px Arial';c.fillText(g.blink<0?'◄':'►',x+(g.blink<0?-150:150),40)}
   t.needsUpdate=true
-  const i=info.c;i.fillStyle='#08131a';i.fillRect(0,0,640,404);i.fillStyle='#1b6fb4';i.fillRect(0,0,640,74);i.fillStyle='#fff';i.font='700 46px Arial';i.textAlign='left';i.textBaseline='middle';i.fillText(line.no+'  '+line.to,22,39);if(g.asked===g.i&&g.doors==='closed'){i.fillStyle='#e2291c';i.beginPath();i.roundRect(478,10,146,54,10);i.fill();i.fillStyle='#fff';i.font='700 38px Arial';i.textAlign='center';i.fillText('STOPP',551,39);i.textAlign='left'}
+ }
+ function station(g,i){
+  i.fillRect(0,0,640,404);i.fillStyle='#1b6fb4';i.fillRect(0,0,640,74);i.fillStyle='#fff';i.font='700 46px Arial';i.textAlign='left';i.textBaseline='middle';i.fillText(line.no+'  '+line.to,22,39);if(g.asked===g.i&&g.doors==='closed'){i.fillStyle='#e2291c';i.beginPath();i.roundRect(478,10,146,54,10);i.fill();i.fillStyle='#fff';i.font='700 38px Arial';i.textAlign='center';i.fillText('STOPP',551,39);i.textAlign='left'}
   if(g.stop){i.font='700 62px Arial';i.fillText(g.stop.name,22,150,600);i.font='40px Arial';i.fillStyle='#9fc3d8';i.fillText(Math.max(0,Math.round(g.left))+' m',22,222);const d=Math.round(g.due-g.time);i.fillStyle=d<0?'#ff8a5c':'#58dd98';i.font='700 64px Arial';i.fillText((d<0?'+':'−')+Math.floor(Math.abs(d)/60)+':'+String(Math.abs(d)%60).padStart(2,'0'),22,320)}
   info.t.needsUpdate=true
  }

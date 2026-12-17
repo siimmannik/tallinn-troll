@@ -3,7 +3,7 @@ import {materials} from './materials.js'
 import {clearing} from './trees.js'
 import {street,surroundings,headroom} from './street.js'
 import {buildings,stretch,clearView} from './city.js'
-import {vehicle,doorway,doors} from './vehicle.js'
+import {vehicle,doorway,doors,deck} from './vehicle.js'
 import {loadActors,vehicle as car,human} from './actors.js'
 import {dressCar,cityBus,ownCar} from './fleet.js'
 import {tramcars} from './rails.js'
@@ -14,7 +14,7 @@ import {model as modelFile} from './assets.js'
 import {footway} from './footway.js'
 import {pick as topic} from './talk.js'
 import {Shift,autopilot,parts,waiting,wireLeft} from './shift.js'
-import {main,stops,wire,wireAt,endsEarly,clamp,guide,paved,setCity,map,lines as runs,numbers,town,run,line,outward,long} from './road.js'
+import {main,stops,wire,wireAt,endsEarly,clamp,guide,paved,setCity,map,lines as runs,numbers,town,run,line,outward,long,old,machine} from './road.js'
 import {heard as recording} from './calls.js'
 import {record,history,best} from './log.js'
 import {Sound} from './sound.js'
@@ -164,7 +164,7 @@ function pickHour(k){when=k;try{localStorage.setItem('troll-aeg',k)}catch{}for(c
 for(const b of document.querySelectorAll('[data-hour]'))b.onclick=()=>pickHour(b.dataset.hour)
 pickHour(when)
 // Another vehicle means another model: the page loads again.
-for(const b of document.querySelectorAll('[data-size]')){const on=(b.dataset.size==='18')===long;b.setAttribute('aria-pressed',on);b.onclick=()=>{if(on)return;try{localStorage.setItem('troll-masin',b.dataset.size)}catch{return}location.reload()}}
+for(const b of document.querySelectorAll('[data-size]')){const on=b.dataset.size===machine;b.setAttribute('aria-pressed',on);b.onclick=()=>{if(on)return;try{localStorage.setItem('troll-masin',b.dataset.size)}catch{return}location.reload()}}
 $('start').onclick=()=>begin(false)
 $('demo').onclick=()=>begin(true)
 // ---- Which line to drive. The street is built for one run, so another one loads the page anew.
@@ -259,7 +259,7 @@ $('back').onclick=()=>{$('back').disabled=true;$('back').textContent=t('changing
 const tool={pause:()=>pause(),leave:()=>pause(true),mute(){act.mute()},list(){$('list').hidden=!$('list').hidden;stopList()}}
 for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{if(state==='run')tool[b.dataset.tool]();b.blur()}
 function message(k,kind='',seconds=3.4){
- const text=say(k);if(!text)return
+ const text=say(old&&k==='live'?'liveOld':old&&k==='tip1'?'tipOld':k);if(!text)return
  $('message').textContent=text;$('message').className='on '+kind;messageUntil=performance.now()+seconds*1000
 }
 const act={
@@ -398,7 +398,7 @@ const marker=id=>$(id).querySelector('i')
 function hud(dt){
  const b=game.bus,k=b.v*3.6,p=$('power');document.body.classList.toggle('cab',mode===0)
  $('kmh').textContent=(b.way<0?'R ':'')+Math.round(k);call.gear.classList.toggle('call',b.way<0);$('kmh').className=k>game.limit+2?'fast':'';$('limit').textContent=game.limit
- p.textContent=(b.live?'600 V · ':t('battery')+' ')+Math.round(b.charge)+' %';p.className=b.live?'live':b.poles==='off'?'off':''
+ p.textContent=old?(b.live?'600 V':t('noPower')):(b.live?'600 V · ':t('battery')+' ')+Math.round(b.charge)+' %';p.className=b.live?'live':b.poles==='off'||old?'off':''
  $('aboard').textContent=game.aboard;$('points').textContent=Math.round(game.score)
  if(game.stop){
   const d=Math.round(game.due-game.time)
@@ -434,7 +434,7 @@ function strollers(){
  const b=game.bus
  for(const p of walkers){
   const w=p.userData.way;p.visible=false;if(!w)continue
-  if(!w.from){if(w.flow.t<w.at)continue;w.from=game.time;w.s=b.s-doorway[w.j%doors];w.a=bus.world(doorway[w.j%doors],.5,.36).clone()}
+  if(!w.from){if(w.flow.t<w.at)continue;w.from=game.time;w.s=b.s-doorway[w.j%doors];w.a=bus.world(doorway[w.j%doors],.5,deck).clone()}
   const q=game.time-w.from,dir=w.j%2?-1:1,far=Math.max(0,q-1.1)*1.25;if(q>24||Math.abs(w.s-b.s)>160){p.userData.way=null;continue}
   const s=w.s+dir*far,o=main.halfAt(s)+1.25+(w.j%4)*.12,[x,y]=main.at(s,o);v.set(x,.14,-y);const g=clamp(q/1.1,0,1)
   if(paved(x,y)){p.userData.way=null;continue}
@@ -446,7 +446,7 @@ function strollers(){
  if(game.flow&&r.state==='coming'){r.rest=r.at-game.flow.t;r.ahead??=game.i%3!==0;r.s=b.s-doorway[r.ahead?0:doors-1]+(r.ahead?1:-1)*Math.max(0,r.rest-.7)*3.3}
  if(!(r.rest<10)||Math.abs(r.s-b.s)>140)return
  const [x,y]=main.at(r.s,main.halfAt(r.s)+1.35),h=main.heading(r.s),go=r.state==='coming';runner.position.set(x,.14,-y)
- const way=r.ahead?-1:1;let face=Math.atan2(way*Math.cos(h),-way*Math.sin(h));if(go&&r.rest<.7){bus.world(doorway[r.ahead?0:doors-1],.5,.36,v);face=Math.atan2(v.x-x,v.z+y);runner.position.lerp(v,1-r.rest/.7)}
+ const way=r.ahead?-1:1;let face=Math.atan2(way*Math.cos(h),-way*Math.sin(h));if(go&&r.rest<.7){bus.world(doorway[r.ahead?0:doors-1],.5,deck,v);face=Math.atan2(v.x-x,v.z+y);runner.position.lerp(v,1-r.rest/.7)}
  if(!go)r.sulk??=game.time
  runner.rotation.y=face;runner.visible=!!game.flow||!within(b,x,y);runner.userData.pose(game.time,go?-r.rest*11:0,go?1.35:0,cam.position.distanceTo(runner.position),0,go?-1:game.time-r.sulk)
 }
@@ -461,7 +461,7 @@ function people(dt){
   const back=since>0?.75*T.MathUtils.smoothstep(since,0,.28)*(1-.5*T.MathUtils.smoothstep(since,2.5,4)):0
   const g=clamp(u.gone||0,0,1),[x,y]=main.at(s,o+back),h=main.heading(s);if(!g&&within(b,x,y,.1))p.visible=false
   p.position.set(x,.14+(since>0&&since<.3?Math.sin(since/.3*Math.PI)*.13:0),-y);let face
-  if(g>0){bus.world(doorway.reduce((a,d)=>Math.abs(d-b.s+s)<Math.abs(a-b.s+s)?d:a),.5,.36,v);face=Math.atan2(v.x-x,v.z+y);p.position.lerp(v,g)}
+  if(g>0){bus.world(doorway.reduce((a,d)=>Math.abs(d-b.s+s)<Math.abs(a-b.s+s)?d:a),.5,deck,v);face=Math.atan2(v.x-x,v.z+y);p.position.lerp(v,g)}
   else face=Math.atan2(Math.cos(h+2.2+k*.5),-Math.sin(h+2.2+k*.5))
   p.rotation.y=face;u.pose(game.time,g*9*(game.flow?.walk||1.6),g>0?1:0,cam.position.distanceTo(p.position),0,since>0&&since<5?since:-1)
  }
@@ -474,13 +474,13 @@ function view(dt,chosen){
  // A collision is shown from in front, with the car in the picture.
  const mode=game.crash?2:chosen
  if(mode===0){
-  bus.world(1.74+lurch.x*.022,-.62-lurch.y*.018,1.86,cam.position);bus.world(-6,-.54,-.04,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan-b.steer*.3);fov=portrait?84:66
+  bus.world((old?1.62:1.74)+lurch.x*.022,-.61-lurch.y*.018,old?2.17:1.86,cam.position);bus.world(-6,-.54,old?.30:-.04,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan-b.steer*.3);fov=portrait?84:66
  }else if(mode===1){
   if(long)bus.world(28.5,-4.2,6.3,goal);else bus.world(21,-3.4,5.4,goal);if(eye.distanceTo(goal)>30)eye.copy(goal);eye.lerp(goal,1-Math.exp(-dt*5))
   bus.world(long?8:3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));cam.lookAt(v);fov=portrait?74:52
  }else if(mode===2){
   bus.world(-9,5.2,2.1,w);bus.world(4.5,.2,1.7,v);cam.position.copy(w.sub(v).applyAxisAngle(up,pan).add(v));bus.world(-1.2,1.5,2,w);clearView(w,cam.position);cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));cam.lookAt(v);fov=portrait?78:50
- }else{bus.world((long?15.85:9.2)+lurch.x*.05,.1-lurch.y*.04,1.95,cam.position);bus.world(0,.15,1.55,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan);fov=portrait?86:68}
+ }else{bus.world((long?15.85:old?8.5:9.2)+lurch.x*.05,.1-lurch.y*.04,old?2.40:1.95,cam.position);bus.world(0,.15,old?1.95:1.55,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan);fov=portrait?86:68}
  clearing.value=mode===1||mode===2?1:0
  if(game.crash){const k=Math.max(0,1-(game.time-game.crash.time)*1.6);cam.rotateZ(Math.sin(game.time*38)*.03*k)}
  if(!drag)pan*=Math.exp(-dt*(b.v>1?1.6:.25))
@@ -506,12 +506,12 @@ function loop(now,once){
  sound.drive(game,input,state==='run',mode===1||mode===2);if(state!=='menu')hud(dt)
  weather.step(game,state==='paused'||state==='done'?0:dt,cam,game.crash?2:mode,poses,frame%3,when)
  // The rear-view cameras take turns, so that at most one extra picture is drawn per frame.
- const seen=mode===0&&(frame%4===0?bus.mirrors[0]:game.doors!=='closed'?bus.monitor:frame%4===2&&(game.bus.way<0||frame%8===2)?bus.monitor:frame%4===1&&pan>.2?bus.mirrors[1]:frame%8===3?bus.saloon:null)
+ const seen=mode===0&&(frame%4===0?bus.mirrors[0]:game.doors!=='closed'?bus.monitor||bus.mirrors[1]:frame%4===2&&(game.bus.way<0||frame%8===2)?bus.monitor||bus.mirrors[1]:frame%4===1&&pan>.2?bus.mirrors[1]:frame%8===3?bus.saloon:null)
  if(seen){
   const inside=seen===bus.saloon||seen===bus.monitor&&game.doors!=='closed'
   if(inside)bus.show(true,game.aboard)
-  if(seen===bus.saloon){bus.world(.75,.05,2.22,seen.cam.position);bus.world(8,.02,1.28,v);seen.cam.up.set(0,1,0);seen.cam.lookAt(v)}
-  else if(seen===bus.monitor){seen.aim(game,bus.world);seen.label(game)}else{bus.world(.28,seen.side*1.4,2.6,seen.cam.position);bus.world(12,seen.side*2.5,.6,v);seen.cam.lookAt(v)}
+  if(seen===bus.saloon){bus.world(old?.62:.75,.05,old?2.44:2.22,seen.cam.position);bus.world(8,.02,old?1.62:1.28,v);seen.cam.up.set(0,1,0);seen.cam.lookAt(v)}
+  else if(seen===bus.monitor){seen.aim(game,bus.world);seen.label(game)}else{bus.world(old?.05:.28,seen.side*1.4,old?2.04:2.6,seen.cam.position);bus.world(12,seen.side*2.5,.6,v);seen.cam.lookAt(v)}
   renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(seen.t);if(inside)renderer.setClearColor(0xaab6be);renderer.render(scene,seen.cam);renderer.setRenderTarget(null);renderer.setClearColor(0);renderer.shadowMap.autoUpdate=true
   if(inside)bus.show(false)
  }
