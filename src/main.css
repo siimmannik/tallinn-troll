@@ -84,7 +84,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;
 #turn{margin-left:auto;background:#ffffff1f;border-radius:8px;padding:8px 13px;font-size:14px;white-space:nowrap}
 #turn:hover{background:#ffffff33}
 #plan{display:none}
-@media(min-width:1000px) and (min-height:560px){.menu #plan{display:block;position:absolute;right:clamp(20px,4vw,70px);top:50%;transform:translateY(-50%);width:min(46vw,640px,calc(90vw - 550px));height:min(76vh,600px);background:#0d1a22ed;border-radius:16px;cursor:pointer}}
+@media(min-width:1220px) and (min-height:560px){.menu #plan{display:block;position:absolute;right:clamp(20px,4vw,70px);top:50%;transform:translateY(-50%);width:min(46vw,640px,calc(90vw - 550px));height:min(76vh,600px);background:#0d1a22ed;border-radius:16px;cursor:pointer}}
 #mic{left:50%;top:22%;transform:translateX(-50%);z-index:3;width:min(540px,92vw);padding:14px 16px;background:#0d1a22ed;border-radius:12px}
 #mic>b{display:block;font-size:15px;margin-bottom:10px}
 #mic div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
