@@ -22,7 +22,15 @@ export class Way{
  heading(s){const [a,b]=this.at(s-1.2),[c,d]=this.at(s+1.2);return Math.atan2(d-b,c-a)}
  drive(){return 0}
  laneCount(){return 1}
+ // Moves every point to the right by so much, in tenths of a metre.
+ shift(list){
+  const p=this.x.map((_,i)=>this.at(i*this.step,(list[i]||0)/10));this.x=p.map(q=>q[0]);this.y=p.map(q=>q[1]);return this
+ }
 }
+// Which way this is, whatever else the list holds. Corners are kept on the asphalt by the
+// shifts that tools/nurgad.mjs has worked out for them.
+export const sign=(kind,path,s,k)=>kind+(path===main?run:back)+Math.round(s)+'-'+k
+const fitted=(points,kind,path,s,k)=>{const way=new Way(points),f=map.fix?.[sign(kind,path,s,k)];return f?way.shift(f):way}
 // Where a way lies on either half of our street: `from`–`to` along the way, `lo`–`hi` along the street.
 function meets(way,skip=null){
  const out=[]
@@ -64,11 +72,11 @@ for(const [path,list] of [[main,map.side[run]],[opp,map.side[back]]]){
   if(e.out&&(right&&e.turn<-.6&&e.turn>-2.3||!right&&e.turn>.6&&e.turn<2.3)){
    const k=right?0:path.laneCount(e.s-14)-1;if(!right&&path.laneCount(e.s-2)-1!==k)continue
    const c=corner(path,e,pts,k,true);if(!c||branches.some(b=>b.path===path&&b.kind==='off'&&Math.abs(b.s-c.s)<9&&b.k===k))continue
-   const way=new Way(c.points);branches.push({kind:'off',path,s:c.s,k,way,side:right?1:-1,meets:meets(way,m=>m.path===path&&m.from<3)})
+   const way=fitted(c.points,'off',path,c.s,k);branches.push({kind:'off',path,s:c.s,k,way,side:right?1:-1,meets:meets(way,m=>m.path===path&&m.from<3)})
   }
   if(!e.out&&right&&e.turn>.6&&e.turn<2.3){
    const c=corner(path,e,pts,0,false);if(!c||branches.some(b=>b.path===path&&b.kind==='on'&&Math.abs(b.s-c.s)<9))continue
-   const way=new Way(c.points),m=meets(way).filter(m=>m.path===path&&m.to>way.length-3);if(!m.length)continue
+   const way=fitted(c.points,'on',path,c.s,0),m=meets(way).filter(m=>m.path===path&&m.to>way.length-3);if(!m.length)continue
    branches.push({kind:'on',path,s:c.s,k:0,way,side:1,meets:m})
   }
   if(path===main&&!e.out&&Math.abs(Math.sin(e.turn))>.6&&own.some(l=>e.s>l.s-12&&e.s<l.end+34)){
@@ -76,7 +84,7 @@ for(const [path,list] of [[main,map.side[run]],[opp,map.side[back]]]){
    const a=pts.at(-1),ha=Math.atan2(a[1]-pts.at(-3)[1],a[0]-pts.at(-3)[0]);let best=null,miss=.5
    for(const o of list){if(!o.out||o.off*e.off>0||Math.abs(o.s-e.s)>32)continue;const q=pairs(o.xy),hb=Math.atan2(q[3][1]-q[0][1],q[3][0]-q[0][0]),line=Math.atan2(q[0][1]-a[1],q[0][0]-a[0]),w=Math.abs(turn(ha,hb))+Math.abs(turn(ha,line));if(w<miss){miss=w;best={q,hb}}}
    if(best&&!branches.some(b=>b.kind==='over'&&Math.hypot(b.way.x[0]-pts[0][0],b.way.y[0]-pts[0][1])<9)){
-    const way=new Way([...pts.slice(0,-1),...bend(a,ha,best.q[0],best.hb),...best.q.slice(1)]),m=meets(way);if(m.length)branches.push({kind:'over',path:main,s:e.s,k:0,way,side:0,meets:m})
+    const way=fitted([...pts.slice(0,-1),...bend(a,ha,best.q[0],best.hb),...best.q.slice(1)],'over',main,e.s,0),m=meets(way);if(m.length)branches.push({kind:'over',path:main,s:e.s,k:0,way,side:0,meets:m})
    }
   }
  }

@@ -16,6 +16,8 @@ mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustam
   `kaart.py`) lisavad Maa- ja Ruumiameti majad, maapinna toonid, puud ja poesildid.
 - `python tools/puuliigid.py` (pärast `maapind.py`) lisab puudele kaardi järgi liigi. Puud ise on failis `src/trees.js`,
   vitriinid ja uksed failis `src/fronts.js`.
+- `python tools/peatused.py` (pärast `puuliigid.py`) hoiab peatused ja sõidutee majadest ning puudest vabad;
+  `node tools/nurgad.mjs` (pärast `liiklus.py` ja `peatused.py`) hoiab pööravad autod asfaldil.
 - `python tools/varvid.py` ja `blender --background --python tools/troll3d.py -- troll3d`
   teevad trolli mudeli (juhikabiin on failis `tools/kabiin.py`); kopeeri `troll3d/troll.glb` kausta `public/troll`.
 - `python tools/varvid14.py` ja `blender --background --python tools/troll14.py -- troll3d` teevad vana Škoda 14Tr mudeli

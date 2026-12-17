@@ -311,9 +311,13 @@ const act={
 }
 const bind={KeyE:'doors',KeyP:'poles',KeyT:'gear',KeyC:'camera',KeyH:'horn',KeyR:'assist',KeyM:'mute',KeyV:'wiper',KeyK:'mic',KeyB:'tow',KeyL:'list'}
 addEventListener('keydown',e=>{
- if(state!=='run'||e.ctrlKey||e.metaKey)return
+ if(e.ctrlKey||e.metaKey)return
+ // The space bar drives on from a pause, unless another button has been chosen with the keyboard.
+ if(state==='paused'&&e.code==='Space'&&!/^(quit|back)$/.test(document.activeElement?.id)){e.preventDefault();if(!e.repeat)$('again').click();return}
+ if(state!=='run')return
  if(/Arrow|Space/.test(e.code))e.preventDefault()
- keys.add(e.code)
+ // Held on from that press it does not brake yet.
+ if(e.code!=='Space'||!e.repeat)keys.add(e.code)
  if(auto&&/^Key[WASD]$|Arrow/.test(e.code)){auto=false;mode=0}
  if(!e.repeat&&bind[e.code])act[bind[e.code]]()
  const n=/^(?:Digit|Numpad)([1-6])$/.exec(e.code);if(n&&!$('mic').hidden)tell(n[1]-1)
@@ -360,6 +364,7 @@ function pause(leaving=false){
  if(state!=='run'||game.phase==='crash'&&leaving!==true)return
  state='paused';keys.clear();held.clear();wheel.reset();$('list').hidden=true;talk(false)
  panel(leaving===true?t('leave')+'?':t('paused'),leaving===true?t('quitText'):'',t('go'),()=>{keep();state='run';$('end').hidden=true;$('again').blur();last=performance.now()})
+ $('again').append(Object.assign(document.createElement('kbd'),{textContent:t('space')}))
 }
 addEventListener('blur',()=>pause())
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
@@ -431,6 +436,7 @@ function handle(){
    if(hit&&performance.now()>captionUntil-2200){const lines=say('soakedLines');const n=soaks++%lines.length;$('caption').textContent=lines[n];if(language()==='et')setTimeout(()=>sound.voice_line('soaked',n),200);$('caption').className='on';captionUntil=performance.now()+3000;message('soaked','bad',2.6)}
    continue
   }
+  if(e.type==='hole-ahead'){if(!auto)message(e.side<0?'hole-left':'hole-right','',3.6);continue}
   if(e.type==='flow'){leave(e);if(e.stop>=0&&e.stop!==game.last&&e.out&&game.mood>80&&Math.random()<.4){chat.lines=[['talk',22+Math.round(Math.random())]];chat.busy=Math.max(chat.busy,game.time+2.4)}continue}
   if(e.type==='depart'){chat.pa={kind:'next',i:e.to,at:game.time+1.6};continue}
   sound.play(e.type);if(reply[e.type]&&(e.type!=='pothole'||Math.random()<.6))passenger(reply[e.type]);if(e.type==='jolt'){passenger(e.kind);message('jolt-'+e.kind,'bad',2.2);continue}

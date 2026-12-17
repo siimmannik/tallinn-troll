@@ -2,7 +2,7 @@
 // rules and the final mark.
 import {long,old,axles,main,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide} from './road.js'
 import {conditions} from './conditions.js'
-import {blows,unevenness,splash} from './surface.js'
+import {blows,unevenness,splash,hazard} from './surface.js'
 import {Trolley} from './trolley.js'
 import {inside} from './trams.js'
 import {Traffic} from './cars.js'
@@ -158,6 +158,11 @@ export class Shift{
     const force=hit*Math.min(1,b.v/11);R.v-=force*.3;R.pv+=sign*force*.045;this.say('bump',{force})
     if(kind==='hole'&&sign<0&&b.v>7){this.mood=Math.max(0,this.mood-5);this.say('pothole')}
    }
+  }
+  // A pothole is pointed out early enough to steer around it without a jerk.
+  if(b.way>0&&b.v>6){
+   const h=hazard(b.s+8,b.s+clamp(b.v*6.5,50,110),s=>guide(s)+b.off-guide(b.s))
+   if(h&&!(h.s<=this.warnedAt)){this.warnedAt=h.s;this.say('hole-ahead',{side:h.side})}
   }
   // Water thrown up by the front wheels, and whoever is waiting beside it.
   if(this.weather.wet>.5&&b.v>1.5){

@@ -6,7 +6,7 @@ import {model as loadModel} from './assets.js'
 import {canvas,rand} from './mesh.js'
 import {size,hitch,mount,LENGTH} from './trolley.js'
 import {slice,bellows} from './joint.js'
-import {long,old,wire,main,wireOffset,line,run} from './road.js'
+import {long,old,wire,main,wireOffset,line,run,stops} from './road.js'
 import {destination} from './fleet.js'
 import {roughness} from './shift.js'
 import {actor,seated,settle} from './cast.js'
@@ -73,6 +73,13 @@ export async function vehicle(scene){
   for(const [m,keep] of [[model,x=>x<hitch.cut-.3],[rear,x=>x>hitch.from-hitch.shift+.35]]){const gone=[];m.traverse(o=>{if(/^Koht_/.test(o.name)&&!keep(o.position.x))gone.push(o)});for(const o of gone)o.removeFromParent()}
  }
  const screen=(name,w,h)=>{const t=canvas(w,h,()=>{},true);t.flipY=false;const m=mat[name];if(m){m.map=t;m.color.set(0);m.emissive.set(0xffffff);m.emissiveMap=t;m.emissiveIntensity=.9;m.needsUpdate=true}return {t,c:t.image.getContext('2d'),w,h}}
+ // The radio and the timetable on the dashboard name the line that is driven.
+ const write=(name,draw)=>{for(const m of Object.values(mat))if(m.map?.name===name||m.emissiveMap?.name===name){const old=m.map?.name===name?m.map:m.emissiveMap,{width:w,height:h}=old.image,t=canvas(w,h,c=>{c.drawImage(old.image,0,0);c.textBaseline='top';draw(c,w/528,w/420)});t.flipY=false;t.name=name;if(m.emissiveMap===old)m.emissiveMap=t;if(m.map===old)m.map=t;m.needsUpdate=true}}
+ if(line.no!=='81'){
+  write('raadio',(c,k)=>{c.scale(k,k);c.fillStyle='rgb(6,14,20)';c.fillRect(12,122,122,42);c.fillStyle='rgb(130,160,175)';c.font='28px Arial';c.fillText('LIIN '+line.no,18,131)})
+  write('soiduplaan',(c,_,k)=>{c.scale(k,k);c.fillStyle='rgb(241,238,226)';c.fillRect(0,56,420,304);c.fillStyle='rgb(20,128,206)';c.fillRect(0,0,64,52);c.fillStyle='#fff';c.font='700 32px Arial';c.fillText(line.no,14,11)
+   stops.slice(1,6).forEach((s,i)=>{const y=70+i*55;c.fillStyle='rgb(24,38,48)';c.font='700 27px Arial';c.fillText(s.name,16,y,236);c.font='25px Arial';c.fillText('12:'+String(4+i*2).padStart(2,'0'),260,y+2);c.fillStyle='rgb(190,188,178)';c.fillRect(12,y+41,396,2)})})
+ }
  const dash=screen('Ekraan_spido',896,400),info=screen('Ekraan_info',640,404)
  // Rear-view cameras in place of mirrors, drawn in turn.
  const mirrors=['V','P'].map((n,i)=>{const t=small(old?196:220,362),m=pictured(t),o=get('Ekr_peegel_'+n);t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=m;const cam=new T.PerspectiveCamera(38,(old?196:220)/362,.1,1600);return {t,cam,side:i?1:-1}})

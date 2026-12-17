@@ -65,5 +65,17 @@ export function blows(from,to,off){
  }
  return {hit,kind}
 }
+// The first pothole that a wheel is going to meet, and which way round it is the shorter one:
+// left (-1) or right (1). `off` tells where the trolley is expected to be at a place.
+export function hazard(from,to,off){
+ for(const f of flaws){
+  if(f.kind!=='hole'||f.s<=from)continue
+  if(f.s>to)return null
+  const o=off(f.s),near=t=>[-track,track].some(w=>Math.abs(o+t+w-f.off)<f.r+.24);if(!near(0))continue
+  for(let t=.1;t<1.8;t+=.1){if(t<.45&&!near(t))return {s:f.s,side:1};if(!near(-t))return {s:f.s,side:-1}}
+  return {s:f.s,side:-1}
+ }
+ return null
+}
 // Steady unevenness; the old surface of Paldiski maantee shakes more.
 export const unevenness=s=>/Paldiski|Tehnika/.test(main.nameAt(s))?1:.45

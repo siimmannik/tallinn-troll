@@ -202,21 +202,30 @@ function overhead(scene){
  }
  b.finish(scene,{cast:['metal']})
 }
+// Whether a mapped house stands on this place.
+function built(x,y){
+ return city.houses.some(({p})=>{let inside=false;if(Math.abs(p[0]-x)>250||Math.abs(p[1]-y)>250)return false;for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if(p[i+1]>y!==p[j+1]>y&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])inside=!inside;return inside})
+}
 const lit=(m,k)=>(m.userData.glow=k,m)
 function signs(scene){
  const b=new Batch()
  const ad=(h)=>plate(256,384,(c,w,q)=>{c.fillStyle='hsl('+h+' 60% 42%)';c.fillRect(0,0,w,q);c.fillStyle='hsl('+(h+45)+' 80% 70%)';c.beginPath();c.arc(w*.55,q*.4,w*.3,0,7);c.fill();c.fillStyle='#fff';c.fillRect(0,q*.78,w,q*.22)})
+ const shelter=(path,s,n,ink)=>{
+  const at=frame(path,s,path.halfAt(s)+2.5),w=2.1
+  for(const x of [-w,-w/3,w/3,w])b.beam([at(x,.72)[0],0,at(x,.72)[1]],[at(x,.72)[0],2.42,at(x,.72)[1]],.03,'metal',ink,6)
+  b.box(at,-w-.2,w+.2,2.42,2.52,-.75,.9,'plain',ink);b.box(at,-w,w,.3,2.35,.71,.73,'pane');b.box(at,w-.01,w+.01,.3,2.35,-.45,.7,'pane')
+  b.box(at,-w-.09,-w+.09,.2,2.3,-.62,.68,'plain',ink)
+  for(const d of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(1.14,1.78),lit(ad(n*67%360+(d>0?0:140)),.95)),[u,v]=at(-w+d*.1,.03);m.position.set(u,1.3,-v);m.rotation.y=path.heading(s)+d*Math.PI/2;scene.add(m)}
+  b.box(at,-1.5,1.4,.55,.61,.28,.6,'plain',0x8a6a4a);for(const x of [-1.3,1.2])b.box(at,x-.04,x+.04,.14,.55,.3,.56,'metal',ink)
+  b.box(at,w+.5,w+.95,.14,.95,.2,.62,'plain',0x2e3336)
+ }
  for(const [path,list] of [[main,stops],[opp,oppStops]])list.forEach((st,n)=>{
   // The other way's stops stand there too, unless both ways share that very street.
   if(path===opp){const q=main.project(...opp.at(st.s,opp.halfAt(st.s)));if(st.s>opp.length-12||q.s>0&&q.s<main.length&&Math.abs(q.off)<main.halfAt(q.s)+3&&Math.cos(main.heading(q.s)-opp.heading(st.s))>0)return}
   // Dark glass shelter with a lit poster at one end and the tall stop marker beside it.
-  const at=frame(path,st.s-9,path.halfAt(st.s-9)+2.5),w=2.1,ink=0x24292c
-  for(const x of [-w,-w/3,w/3,w])b.beam([at(x,.72)[0],0,at(x,.72)[1]],[at(x,.72)[0],2.42,at(x,.72)[1]],.03,'metal',ink,6)
-  b.box(at,-w-.2,w+.2,2.42,2.52,-.75,.9,'plain',ink);b.box(at,-w,w,.3,2.35,.71,.73,'pane');b.box(at,w-.01,w+.01,.3,2.35,-.45,.7,'pane')
-  b.box(at,-w-.09,-w+.09,.2,2.3,-.62,.68,'plain',ink)
-  for(const d of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(1.14,1.78),lit(ad(n*67%360+(d>0?0:140)),.95)),[u,v]=at(-w+d*.1,.03);m.position.set(u,1.3,-v);m.rotation.y=path.heading(st.s-9)+d*Math.PI/2;scene.add(m)}
-  b.box(at,-1.5,1.4,.55,.61,.28,.6,'plain',0x8a6a4a);for(const x of [-1.3,1.2])b.box(at,x-.04,x+.04,.14,.55,.3,.56,'metal',ink)
-  b.box(at,w+.5,w+.95,.14,.95,.2,.62,'plain',0x2e3336)
+  // Where a house comes close to the pavement it stands a little further along, or not at all.
+  const spot=[9,11,13,15,7].find(d=>![-2.6,-1.3,0,1.3,2.6].some(a=>[1.6,2.6,3.7,4.5].some(o=>built(...path.at(st.s-d+a,path.halfAt(st.s-d+a)+o))))),ink=0x24292c
+  if(spot)shelter(path,st.s-spot,n,ink)
   const pole=frame(path,st.s+.4,path.halfAt(st.s)+.75);b.box(pole,-.07,.07,.1,3.0,-.21,.21,'plain',ink)
   const art=plate(128,912,c=>{c.fillStyle='#22282b';c.fillRect(0,0,128,912);c.fillStyle='#fff';c.beginPath();c.arc(64,70,50,0,7);c.fill();c.fillStyle='#1b7fce';c.beginPath();c.arc(64,70,42,0,7);c.fill();c.fillStyle='#fff';c.fillRect(42,48,44,38);c.fillStyle='#1b7fce';c.fillRect(47,54,34,14);c.fillStyle='#fff';for(const x of [48,74])c.fillRect(x,86,7,7);c.textAlign='center';c.font='bold 58px Arial';c.fillText(line.no,64,196);c.save();c.translate(64,470);c.rotate(-Math.PI/2);c.font='bold 50px Arial';c.textBaseline='middle';c.fillText(st.name,0,0,400);c.restore();c.fillStyle='#e9eef0';c.fillRect(16,700,96,140)})
   for(const d of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(.4,2.85),lit(art,.42)),[u,v]=pole(-.078*d,0);m.position.set(u,1.56,-v);m.rotation.y=path.heading(st.s)-d*Math.PI/2;scene.add(m)}
