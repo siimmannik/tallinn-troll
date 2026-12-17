@@ -17,6 +17,8 @@ function chosen(){
 }
 // Twelve metres, or eighteen with a joint in the middle.
 export const long=(()=>{const g=globalThis;if(g.process?.env?.MASIN)return g.process.env.MASIN==='18';try{return g.localStorage?.getItem('troll-masin')==='18'}catch{return false}})()
+// Metres from the nose to the front and the rear axle.
+export const axles=[2.75,8.70]
 export const run=chosen(),line=lines[run],back=run.slice(0,2)+(run[2]==='v'?'t':'v'),outward=run[2]==='v'
 // Which city to load: '' for 81 and 85, otherwise the line number. `home` is its first path.
 export const town=line.no==='81'||line.no==='85'?'':line.no

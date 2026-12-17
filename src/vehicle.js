@@ -11,6 +11,7 @@ import {actor,seated,settle} from './cast.js'
 import {human,passengers} from './actors.js'
 import {grip} from './grip.js'
 import {fuse} from './merge.js'
+import {coat,indoors} from './paint.js'
 // The monitor beside the driver. With the doors open it shows all three doorways, in
 // reverse gear the road behind, and otherwise the kerb side.
 function screenOf(mesh){
@@ -50,9 +51,9 @@ function screenOf(mesh){
 // Doorways, back from the nose.
 export const doorway=long?[1.5,5.43,5.43+hitch.shift,10.35+hitch.shift]:[1.5,5.43,10.35],doors=doorway.length
 export async function vehicle(scene){
- const gltf=await loadModel('troll/troll.glb?v=21'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
+ const gltf=await loadModel('troll/troll.glb?v=22'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
  const body=new T.Group();body.add(model);scene.add(body)
- model.traverse(o=>{if(o.isMesh){o.receiveShadow=true;const g=/Klaas/.test(o.material.name);o.castShadow=!g;mat[o.material.name]=o.material;if(g){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true;o.renderOrder=2}}})
+ model.traverse(o=>{if(o.isMesh){o.receiveShadow=true;const g=/Klaas/.test(o.material.name);o.castShadow=!g;mat[o.material.name]=coat(o.material);if(g){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true;o.renderOrder=2}}})
  // The articulated one: the rear half of the same body follows as a trailer.
  const whole=long?gltf.scene.clone(true):null,tail=long?new T.Group():null,rear=long?gltf.scene.clone(true):null,folds=long?bellows():null
  if(long){
@@ -117,6 +118,7 @@ export async function vehicle(scene){
  for(const m of long?[model,rear]:[model]){m.traverse(o=>{if(o.isMesh&&tiny.test(o.material.name))o.castShadow=false});fuse(m,/^(Uks_|Ratas_|Varras_|Rool$|Vajuta_|Ekr_|Lohnakuusk|Koht_|Kojamehed)/,b=>b.max.x<3.4?'cab':b.min.x>2.4?'back':'all')}
  return {bare,body,tail,model,world,show,saloon,buttons,mirrors,monitor,mat,pilot,
   update(g,dt,mode,input,people){
+   indoors.value=mode===0||mode===3?1:0
    const b=g.bus
    lean+=(b.lateral*.017-lean)*Math.min(1,dt*4);dip+=(-b.a*b.way*.0052-dip)*Math.min(1,dt*5)
    // Unevenness belongs to the place, not to the clock.

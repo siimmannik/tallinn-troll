@@ -7,19 +7,24 @@ import vork
 from vork import MB,Vector,Euler,Matrix,PI
 A=sys.argv[sys.argv.index('--')+1:];OUT=os.path.abspath(A[0]);TEX=os.path.join(OUT,'tekstuurid')
 bpy.ops.wm.read_factory_settings(use_empty=True);scene=vork.scene=bpy.context.scene
-def mat(n,rgb,rough=.5,metal=0,emit=0,alpha=1,tex=None,temit=False):
+def mat(n,rgb,rough=.5,metal=0,emit=0,alpha=1,tex=None,temit=False,relief=False):
     m=bpy.data.materials.new(n);m.use_nodes=True;nt=m.node_tree;b=nt.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value=(*rgb,1);b.inputs['Roughness'].default_value=rough;b.inputs['Metallic'].default_value=metal
     if tex:
         i=nt.nodes.new('ShaderNodeTexImage');i.image=bpy.data.images.load(os.path.join(TEX,tex+'.png'),check_existing=True);nt.links.new(i.outputs[0],b.inputs['Base Color'])
         if temit:nt.links.new(i.outputs[0],b.inputs['Emission Color'])
+        if relief:
+            def im(s):
+                i=nt.nodes.new('ShaderNodeTexImage');i.image=bpy.data.images.load(os.path.join(TEX,tex+s+'.png'),check_existing=True);i.image.colorspace_settings.name='Non-Color';return i
+            k=nt.nodes.new('ShaderNodeNormalMap');nt.links.new(im('_n').outputs[0],k.inputs['Color']);nt.links.new(k.outputs[0],b.inputs['Normal'])
+            s=nt.nodes.new('ShaderNodeSeparateColor');nt.links.new(im('_r').outputs[0],s.inputs[0]);nt.links.new(s.outputs['Green'],b.inputs['Roughness'])
     if emit:
         if not temit:b.inputs['Emission Color'].default_value=(*rgb,1)
         b.inputs['Emission Strength'].default_value=emit
     if alpha<1:b.inputs['Alpha'].default_value=alpha;m.surface_render_method='BLENDED'
     return m
 valge=mat('Valge',(.86,.87,.88),.28);sinine=mat('Sinine',(.007,.215,.62),.3);must=mat('Must_laik',(.006,.007,.009),.12)
-kulgP=mat('Kulg_parem',(1,1,1),.3,tex='kulg_p');kulgV=mat('Kulg_vasak',(1,1,1),.3,tex='kulg_v')
+kulgP=mat('Kulg_parem',(1,1,1),.3,tex='kulg_p',relief=True);kulgV=mat('Kulg_vasak',(1,1,1),.3,tex='kulg_v',relief=True)
 klaas=mat('Klaas_esi',(.5,.6,.62),.04,alpha=.07);kklaas=mat('Klaas_kulg',(.05,.07,.08),.05,alpha=.38)
 plast=mat('Plast_must',(.018,.019,.021),.62);pult=mat('Pult',(.042,.045,.05),.7);hall=mat('Hall',(.17,.18,.19),.6);hele=mat('Hele',(.62,.63,.63),.65)
 puit=mat('Puit',(1,1,1),.7,tex='puit');kangas=mat('Kangas',(1,1,1),.95,tex='kangas');kollane=mat('Kollane',(.93,.56,.02),.5);teras=mat('Teras',(.66,.67,.68),.28,1)
@@ -184,6 +189,30 @@ d.box((.8,1.1,.12),(7.4,0,3.31),hall);d.cyl(.2,.16,(7.4,.3,3.42),plast);d.cyl(.2
 d.box((.12,1.3,.16),(11.5,0,3.31),hall)
 for y in(-.3,.3):d.box((.06,.07,.24),(11.5,y,3.42),plast)
 obj(d,'Detailid',bevel=.008,parent=root)
+# Vahed ja liistud, mis annavad ninale, sabale ja katusele vormi: õhukesed tumedad ribad pinna peal.
+vahe=mat('Vahe',(.012,.013,.014),.8);v=MB()
+def joon(pts,r=.0028,m=vahe):
+    for a,b in zip(pts,pts[1:]):v.tube(a,b,r,m,5)
+for z in(.415,.665):joon([nose(i,z)+Vector((-.0005,0,0)) for i in range(3,N-2)])
+for sg in(-1,1):
+    joon([Vector((skin(sg*.52,z),sg*.52,z)) for z in(.42,.50,.58,.665)]);joon([Vector((skin(sg*1.12,z),sg*1.12,z)) for z in(.42,.5,.6,.7,.8,.9,1.0)])
+for z in(.515,.735):joon([tail(i,z) for i in range(2,N-1)])
+# tagumise masinaruumi luuk, selle võre, käepide ja hinged
+R_=lambda y,z:Vector((tail(N//2,z).x+.003,y,z))
+joon([R_(-.80,.80),R_(.80,.80),R_(.80,1.31),R_(-.80,1.31),R_(-.80,.80)],.0034)
+for k in range(9):z=.86+k*.030;v.box((.014,.86,.012),(tail(N//2,z).x+.004,-.22,z),plast,(0,.6,0))
+v.box((.02,.16,.035),(tail(N//2,.9).x+.006,.56,.92),plast)
+for y in(-.6,.6):v.box((.02,.11,.03),(tail(N//2,1.31).x+.006,y,1.315),hall)
+for sg in(-1,1):
+    joon([Vector((x,sg*(HW-.128),3.103)) for x in(.95,3,5,7,9,11.65)],.006,hall)
+    for x in(1.9,3.1,6.6,7.0,8.9,10.95):joon([Vector((x,y*sg,roofz(y,x)+.002)) for y in(.02,.3,.6,.85,1.0,1.1)])
+    # katusekatete poltidega servad ja ribid
+    for a,b,w,h in((1.30,3.40,.875,3.45),(3.70,6.20,.90,3.49),(9.70,10.90,.85,3.43)):
+        v.tube((a,sg*w,h),(b,sg*w,h),.010,hall,6)
+        for k in range(int((b-a)/.35)+1):v.cyl(.010,.008,(a+.12+k*.35,sg*(w+.002),h-.07),teras,'Y',8)
+        for k in range(int((b-a)/.5)):v.box((.02,.012,.15),(a+.4+k*.5,sg*(w+.003),h-.11),valge)
+v.tube((6.3,.55,3.32),(9.6,.55,3.30),.022,plast,8);v.tube((6.3,-.62,3.32),(9.6,-.62,3.30),.016,plast,8)
+obj(v,'Vahed',parent=root)
 # silt õigete pildikoordinaatidega
 s=MB();M0,M1=5,N-5
 for i in range(M0,M1):

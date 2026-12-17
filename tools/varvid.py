@@ -7,9 +7,8 @@ WHITE=(238,240,242);BLUE=(20,128,206);DARK=(14,17,20)
 # Külg: 12 m x 3,4 m, 340 px meetri kohta; vasak serv on nina.
 K=340
 def side(name,mirror):
-    im=Image.new('RGB',(12*K,int(3.4*K)),WHITE);d=ImageDraw.Draw(im)
-    X=lambda x:(12-x if mirror else x)*K
-    Z=lambda z:(3.4-z)*K
+    from pind import Pind
+    p=Pind(12,3.4,K,WHITE,mirror);d=p.dc;X,Z=p.X,p.Z
     poly=lambda pts,c:d.polygon([(X(x),Z(z)) for x,z in pts],fill=c)
     # sinised kaldribad alaservas nagu Tallinna trollidel
     poly([(0,0),(0,1.02),(1.75,1.02),(2.35,.0)],BLUE)
@@ -24,9 +23,25 @@ def side(name,mirror):
     text('Tallinna Transport',5.35,2.86,F(62,False),DARK)
     text('tlt',6.35 if not mirror else 6.3,.92,F(190),DARK)
     text('6351',3.62,.97,F(62,False),DARK)
-    d.line([(0,Z(2.44)),(12*K,Z(2.44))],fill=(190,194,198),width=3)
-    for x in (2.1,4.55,6.6,9.0,11.2):d.line([(X(x),Z(0)),(X(x),Z(1))],fill=(150,158,166),width=3)
-    im.resize((4096,1160),Image.LANCZOS).save(os.path.join(OUT,name))
+    doors=[(1.0,2.02),(4.78,6.08),(9.72,10.98)] if mirror else []
+    free=lambda a,b:not any(a<d1 and b>d0 for d0,d1 in doors) and not any(a<x+.62 and b>x-.62 for x in(2.75,8.70))
+    # alumised luugid lukkude ja hingedega, nende vahel püstised vahed
+    for a,b,n in((3.42,4.02,1),(4.04,4.72,1),(4.86,5.60,2),(5.64,6.44,2),(6.48,7.24,2),(7.28,8.02,2),(9.36,9.68,1),(9.72,10.50,2),(11.06,11.66,1)):
+        if free(a,b):p.flap(a,.335,b,.80,n)
+    for x in(.93,3.38,4.74,6.12,7.26,8.04,9.33,11.02,11.70):
+        if free(x-.02,x+.02):p.seam([(x,.28),(x,1.0)],.005,1.8,.5)
+    # veeliist akende all ja peal, katuseserva renn ja needid
+    for a,b in([(.92,1.0),(2.04,4.76),(6.10,9.70),(11.0,11.72)] if mirror else [(.92,11.72)]):p.trim(a,.955,b,.985,2.6)
+    p.trim(.9,2.425,11.72,2.452,2.2,(60,64,68));p.trim(.9,3.052,11.72,3.074,2.6)
+    for x in(2.12,3.42,4.72,6.14,7.42,8.66,9.68,11.04):p.seam([(x,2.452),(x,3.05)],.004,1.2,.62)
+    p.rivets(.95,2.475,11.7,2.475,.16,.004)
+    # tagumine jahutusvõre, kütuse- ja laadimisluuk, rattakoopa servad
+    p.louvre(11.12,.86,11.62,.945,4,(40,43,46))
+    if not mirror:p.louvre(10.62,2.56,11.50,2.96,11,(56,60,64));p.flap(9.0,2.52,10.5,3.0,3,False)
+    else:p.flap(7.6,2.52,8.6,3.0,2,False)
+    for x in(2.75,8.70):
+        for r,h in((.645,3.2),(.625,3.2)):b=[X(x)-r*K,Z(.45)-r*K,X(x)+r*K,Z(.45)+r*K];p.dh.arc(b,180,360,fill=h,width=p.w(.020));p.dc.arc(b,180,360,fill=(22,24,26),width=p.w(.022));p.dr.arc(b,180,360,fill=.8,width=p.w(.022))
+    p.save(os.path.join(OUT,name[:-4]),(4096,1160),.30,.5)
 side('kulg_p.png',True);side('kulg_v.png',False)
 def front():
     im=Image.new('RGB',(1024,256),(9,10,12));d=ImageDraw.Draw(im);f=F(150)

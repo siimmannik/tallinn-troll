@@ -2,6 +2,7 @@
 // lights and indicators that work, taxi signs, and city buses in the operator's livery.
 import * as T from 'three'
 import {canvas,mats} from './mesh.js'
+import {coat as gloss} from './paint.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 // What colour each model was painted in its picture, so that it can be painted again.
 const coat=[[.62,.63,.64],[.44,.12,.14],[.13,.13,.13],[.16,.24,.50],[.80,.77,.71],[.36,.69,.80]]
@@ -117,6 +118,7 @@ export function ownCar(model,info){
 }
 // The lit sign above the windscreen with another text.
 export function destination(old,text){const m=old.clone();m.map=canvas(1024,128,c=>{c.fillStyle='#090a0c';c.fillRect(0,0,1024,128);c.fillStyle='#ffb43c';c.font='700 88px Arial';c.textBaseline='middle';c.fillText(text,34,68,950)});m.map.flipY=false;m.emissiveMap=m.map;m.emissive.set(0xffffff);return m}
+const fresh=m=>{const c=m.clone();delete c.userData.coat;return gloss(c)}
 // A city bus: the trolley's own body without the poles, in the same colours.
 export function cityBus(model,line){
  const g=new T.Group(),skip=/^(Varras|Kojamehed|Juhikoht|Klahv|Vajuta|Roolisammas|Pedaalid|Naidikukoda|Ekr_|Suutevoti|Soiduplaan|Lohnakuusk|Roolinupud|Koht_|Kabiini|Uks_)/,lamps={},wheels=[]
@@ -126,7 +128,7 @@ export function cityBus(model,line){
   if(!o.isMesh)return;const n=o.material.name
   if(/^(Pidurituli|Suund_vasak|Suund_parem)$/.test(n))o.material=lamps[n]??=o.material.clone()
   // Nobody sits at this wheel, so the glass of other buses is darker.
-  if(/^Klaas/.test(n)){const m=o.material=lamps[n]??=o.material.clone();m.opacity=n==='Klaas_esi'?.86:.80;m.color.setRGB(.012,.016,.019)}
+  if(/^Klaas/.test(n)){const m=o.material=lamps[n]??=fresh(o.material);m.opacity=n==='Klaas_esi'?.86:.80;m.color.setRGB(.012,.016,.019)}
   if(n==='Silt')o.material=destination(o.material,line)
   o.castShadow=!/Klaas/.test(n)
  })
