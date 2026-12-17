@@ -37,3 +37,7 @@ Liinidel 81 ja 85 on ühine linn, liinidel 84, 83 ja 72 igaühel oma (`public/li
 ise läbi. Peatuseteadaannete numbrid on failis `src/calls.js`.
 
 Allikad ja litsentsid: `public/credits.txt`.
+
+Laadimine: `src/boot.js` käivitub esimesena, valib liini ja trolli ning küsib nende failid korraga; menüü tekst on juba lehel.
+Iga linn saab oma programmi (`game.js`, `game84.js` …), esimese peatuse pildid on failis `algus/<sõit>.json` (`tools/algus.mjs`),
+istuvad reisijad ja teised bussid tulevad pärast starti. Avapilt on `public/avaleht.webp`.
