@@ -49,7 +49,14 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02
 $('world').append(renderer.domElement)
 // Sharpness gives way when the computer can't keep up.
-let sharp=1,slow=0
+let sharp=1,slow=0,tried=null,enough=false
+// Fewer pixels only help when drawing them is what takes the time. A phone saving its battery
+// shows 30 pictures a second whatever is drawn: then the sharpness comes back and stays.
+function ease(){
+ if(tried&&slow>tried.slow*.88){sharp=tried.sharp;enough=true;tried=null;fit();return}
+ tried=null;if(enough||slow<=20||sharp<=.55)return
+ tried={slow,sharp};sharp*=.75;fit()
+}
 const fit=()=>{
  renderer.setPixelRatio(sharp*Math.min(devicePixelRatio,1.6,Math.sqrt(2400000/innerWidth/innerHeight)))
  renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
@@ -294,7 +301,7 @@ for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{if(state=
 const olds=new Set(['live','raising','lowering','pole-nowire'])
 function message(k,kind='',seconds=3.4){
  const text=say(k==='tip1'?(old?'tipOld':k)+(lite?'Touch':''):old&&olds.has(k)?k+'Old':k);if(!text)return
- $('message').textContent=text;$('message').className='on '+kind;messageUntil=performance.now()+seconds*1000
+ $('message').textContent=lite?text.replace(/ \([A-Z]\)/g,''):text;$('message').className='on '+kind;messageUntil=performance.now()+seconds*1000
 }
 const act={
  doors(){game.toggleDoors()},poles(){game.togglePoles()},gear(){if(!auto)game.toggleGear()},camera(){mode=(mode+1)%4;pan=0;backTo=null},horn(){sound.horn()},
@@ -535,7 +542,7 @@ function loop(now,once){
  if(once!==true)requestAnimationFrame(loop)
  if(hour==='kell'&&frame%600===0&&state==='run')light()
  const took=now-last,dt=clamp(took/1000,0,.05);last=now;frame++
- if(state==='run'&&once!==true&&took<120){slow+=(took-slow)*.02;if(frame%120===0&&slow>20&&sharp>.6){sharp*=.85;slow=16;fit()}}
+ if(state==='run'&&once!==true&&took<120){slow+=(took-slow)*.03;if(frame%180===0)ease()}
  if(state==='menu'||state==='run'){
   if(state==='menu'&&game.phase!=='drive')game=new Shift({weather:sort,part,trip})
   controls(dt);for(let i=0;i<2;i++)game.step(dt/2,input);handle()
