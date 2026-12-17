@@ -121,7 +121,7 @@ async function load(){
  env.add(new T.Mesh(new T.SphereGeometry(50,24,16),new T.ShaderMaterial({side:T.BackSide,vertexShader:passing,fragmentShader:'varying vec3 d;void main(){float h=normalize(d).y;float a=atan(d.z,d.x)*5.,top=.10+.16*(.5+.5*sin(a*1.7+sin(a*3.1)))*step(.0,sin(a*2.3)+.75);vec3 c=h>0.?mix(vec3(.86,.91,.96),vec3(.25,.45,.75),h):mix(vec3(.36,.36,.35),vec3(.13),-h);c=mix(c,mix(vec3(.30,.28,.25),vec3(.52,.49,.44),.5+.5*sin(a*4.7)),step(0.,h)*(1.-smoothstep(top-.02,top+.02,h)));c+=vec3(5.,4.6,4.)*smoothstep(.985,.998,dot(normalize(d),normalize(vec3(70.,105.,82.))));gl_FragColor=vec4(c,1.);}'})))
  scene.environment=new T.PMREMGenerator(renderer).fromScene(env,.03).texture;scene.environmentIntensity=.55
  const autos=await modelFile('street/autod.glb?v=2')
- if(game.traffic.trams.list.length)railway=tramcars(scene,(await modelFile('street/tramm.glb?v=1')).scene,game.traffic.trams.list)
+ if(game.traffic.trams.list.length)railway=tramcars(scene,(await modelFile('street/tramm.glb?v=2')).scene,game.traffic.trams.list)
  lights=street(scene);bus=await vehicle(scene);const later=[]
  for(const c of game.traffic.cars){
   if(c.shade===6){const root=new T.Group();scene.add(root);cars.push(root);later.push(async bare=>{const e=cityBus(bare,c.line);await ready1(e.root);root.add(e.root);root.userData.update=e.update});continue}
@@ -263,9 +263,9 @@ function advice(dt){
  if(game.doors==='open'&&game.board<=0&&!game.elsewhere&&game.ahead>20&&game.runner?.state!=='coming')return 'early'
  if(game.doors==='open')return game.board>0?(game.board>2.5?'wait':null):game.runner?.state==='coming'?null:'close'
  if(game.doors!=='closed'||b.poles==='raising'||b.poles==='lowering')return null
- if(b.poles==='off')return 'off'
  if(game.tow&&game.tow.stage!=='leave')return null
  if(stranded(game))return 'tow'
+ if(b.poles==='off')return 'off'
  if(b.poles==='up'&&ends&&left<330)return b.v<.1?'lowerNow':'lower'
  if(game.atStop)return 'open'
  if(b.v<.1&&b.poles==='down'&&b.underWire&&(!ends||left>700))return 'raise'
@@ -287,12 +287,13 @@ $('quit').onclick=()=>home()
 $('back').onclick=()=>{$('back').disabled=true;$('back').textContent=t('changing');take(line.no+(outward?'t':'v'),true)}
 const tool={pause:()=>pause(),leave:()=>pause(true),mute(){act.mute()},list(){$('list').hidden=!$('list').hidden;stopList()}}
 for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{if(state==='run')tool[b.dataset.tool]();b.blur()}
+const olds=new Set(['live','raising','lowering','pole-nowire'])
 function message(k,kind='',seconds=3.4){
- const text=say(old&&k==='live'?'liveOld':old&&k==='tip1'?'tipOld':k);if(!text)return
+ const text=say(old&&k==='tip1'?'tipOld':old&&olds.has(k)?k+'Old':k);if(!text)return
  $('message').textContent=text;$('message').className='on '+kind;messageUntil=performance.now()+seconds*1000
 }
 const act={
- doors(){game.toggleDoors()},poles(){game.togglePoles()},gear(){if(!auto)game.toggleGear()},camera(){mode=(mode+1)%4;pan=0},horn(){sound.horn()},
+ doors(){game.toggleDoors()},poles(){game.togglePoles()},gear(){if(!auto)game.toggleGear()},camera(){mode=(mode+1)%4;pan=0;backTo=null},horn(){sound.horn()},
  assist(){const b=game.bus;b.assist=!b.assist;b.aim=b.off-guide(b.s);message(b.assist?'assistOn':'assistOff')},
  wiper(){game.wiper=(game.wiper+1)%3;message('wiper'+game.wiper,'',1.6)},
  mute(){sound.mute=!sound.mute;document.querySelector('[data-tool=mute]').classList.toggle('off',sound.mute)},tow(){game.callHelp()},mic(){talk()},list(){tool.list()}
@@ -332,7 +333,7 @@ function pressed(e){
 }
 renderer.domElement.addEventListener('pointerdown',e=>{const k=pressed(e);if(k){act[k]();return}drag={x:e.clientX,p:pan}})
 renderer.domElement.addEventListener('pointermove',e=>{renderer.domElement.style.cursor=pressed(e)?'pointer':''})
-addEventListener('pointermove',e=>{if(drag)pan=clamp(drag.p-(e.clientX-drag.x)*.005,-2.4,2.4)})
+addEventListener('pointermove',e=>{if(drag){const p=drag.p-(e.clientX-drag.x)*.005;pan=mode===1||mode===2?p:clamp(p,-2.4,2.4)}})
 for(const n of ['pointerup','pointercancel'])addEventListener(n,()=>{drag=null})
 function panel(title,text,button,action,marks=[]){
  $('endTitle').textContent=title;$('endText').textContent=text;$('again').textContent=button;$('again').onclick=action
@@ -399,6 +400,9 @@ function handle(){
   if(state!=='run')continue
   if(e.type==='tow-come'){if(mode===0){mode=1;backTo=0}}
   if((e.type==='tow-done'||e.type==='tow-charged')&&backTo!=null){mode=backTo;backTo=null}
+  // The work at the back of the old trolley is watched from behind.
+  if(old&&!auto&&(e.type==='raising'||e.type==='lowering')&&mode===0){mode=1;pan=0;backTo=0}
+  if(old&&(e.type==='live'||e.type==='stowed')&&backTo!=null&&!game.tow){mode=backTo;backTo=null}
   if(e.type==='announce'){
    // The driver has the loudspeakers now: whoever was talking stops.
    const [,et,en]=voices.driver[e.id];sound.line?.stop();sound.line=null;chat.lines=[];chat.pa=null;chat.busy=Math.max(chat.busy,game.micUntil+3.5);captionUntil=0;sound.announce('driver',e.id)
@@ -517,7 +521,8 @@ function view(dt,chosen){
  }else{bus.world((long?15.85:old?8.5:9.2)+lurch.x*.05,.1-lurch.y*.04,old?2.40:1.95,cam.position);bus.world(0,.15,old?1.95:1.55,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan);fov=portrait?86:68}
  clearing.value=mode===1||mode===2?1:0
  if(game.crash){const k=Math.max(0,1-(game.time-game.crash.time)*1.6);cam.rotateZ(Math.sin(game.time*38)*.03*k)}
- if(!drag)pan*=Math.exp(-dt*(b.v>1?1.6:.25))
+ // A view from outside stays the way it was turned.
+ if(!drag&&(mode===0||mode===3))pan*=Math.exp(-dt*(b.v>1?1.6:.25))
  if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
 }
 function loop(now,once){

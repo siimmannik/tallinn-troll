@@ -57,7 +57,11 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;
 #tools button:hover{background:#1b3a4c}
 #tools button.off{opacity:.45;text-decoration:line-through}
 #tools .leave:hover{background:#a52718}
-#hint{left:50%;bottom:calc(var(--low) + 8px);transform:translateX(-50%);background:var(--blue);border-radius:10px;padding:10px 16px;font-weight:700;font-size:16px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+/* The tip stands on top of whatever is already piled up in the middle. */
+#hud{--pile:0px}
+#hud:has(#dock.on),#hud:has(#wire.on){--pile:82px}
+#hud:has(#dock.on):has(#wire.on){--pile:164px}
+#hint{left:50%;bottom:calc(var(--low) + 112px + var(--pile));transform:translateX(-50%);background:var(--blue);border-radius:10px;padding:10px 16px;font-weight:700;font-size:16px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 #hint.on{opacity:1}
 #hint kbd{font:700 13px Inter;background:#ffffff2e;border-radius:5px;padding:2px 7px;margin-left:8px}
 #list{left:var(--left);top:124px;width:268px;max-height:min(560px,calc(100vh - 150px));overflow:auto;background:#0d1a22ed;border-radius:12px;padding:13px 15px;z-index:3;touch-action:pan-y}
@@ -135,13 +139,17 @@ button:disabled{opacity:.45;cursor:wait}
 #end p{margin-top:10px;font-size:17px}
 @media(min-width:561px) and (pointer:fine){
  .cab #speed{left:var(--left);transform:none}
+ .cab #hint{bottom:calc(var(--low) + 8px)}
  .cab #dock,.cab #wire{--up:max(200px,31vh)}
 }
 /* In the cab the dashboard itself shows speed and battery, and its buttons stay in reach. */
 @media(min-width:900px) and (min-height:520px) and (pointer:fine){
  .cab #speed{display:none}
- .cab #actions{bottom:auto;top:86px;flex-direction:column}
- .cab #actions button{min-height:46px;padding:6px 12px}
+}
+/* In a row the buttons would run under the speed in the middle. */
+@media(min-height:520px) and (pointer:fine){
+ #actions{bottom:auto;top:92px;flex-direction:column}
+ #actions button{min-height:46px;padding:6px 12px}
 }
 @media(pointer:coarse){
  #steer,#pedals{display:flex;bottom:var(--low)}
@@ -157,7 +165,7 @@ button:disabled{opacity:.45;cursor:wait}
  #hint{bottom:calc(var(--low) + 396px);font-size:14px;left:var(--left);transform:none}
  #hint kbd{display:none}
  #speed{bottom:calc(var(--low) + 128px)}
- #dock,#wire{--up:222px}
+ #dock,#wire{--up:222px;left:calc(50% - 42px);width:200px}
  #steer button,#pedals button{width:68px}
  #next{padding:7px 10px;gap:9px}
  #next strong{display:block;font-size:16px;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -171,16 +179,28 @@ button:disabled{opacity:.45;cursor:wait}
  #caption{top:214px;left:var(--left);transform:none;max-width:calc(100vw - 140px);font-size:15px}
 }
 @media(max-height:460px){
- #tools{top:70px}
- #hint{bottom:auto;top:12px}
  .panel{padding:16px 22px}
  .tag{display:none}
  .route{margin:4px 0 10px}
  .switch{margin:10px 0}
  .skies{margin-top:10px}
  .foot{margin-top:8px}
- #dock,#wire{left:34%;--up:0px}
- #actions{flex-direction:row}
+}
+@media(max-height:519px){
+ #hud #actions{bottom:auto;top:92px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ #hud #actions button{min-height:38px;padding:4px 10px}
+}
+/* A phone on its side: speed and distances stand next to each other. */
+@media(max-height:460px){
+ #hud #tools{top:80px}
+ #hud #speed{display:block;left:31%;transform:translateX(-50%)}
+ #hud #dock,#hud #wire{left:54%;--up:0px}
+ #hud #hint{bottom:calc(var(--low) + max(100px,var(--pile) + 8px));white-space:normal;max-width:calc(100vw - 480px)}
+ #hud #message{max-width:calc(100vw - 480px);font-size:14px;padding:7px 12px}
+}
+@media(min-width:561px) and (max-width:900px) and (min-height:461px){
+ #message{top:126px}
+ #caption{top:190px}
 }
 
 #leaves{font-weight:700}

@@ -15,9 +15,9 @@ def parts(node,move=(0,0,0)):
     if 'mesh' in node:
         for p in g['meshes'][node['mesh']]['primitives']:
             m=g['materials'][p['material']];k=KIND.get(m['name'])
-            if not k and m['name'] not in('Teras_harjatud','Kroom','Kere_tumehall'):continue
+            if not k and m['name'] not in('Teras_harjatud','Kroom','Kere_tumehall','Kapp_hall'):continue
             P=read(p['attributes']['POSITION'])+move;I=read(p['indices']).astype(np.uint32).reshape(-1,3)
-            # Roostevabast osast jääb ainult see, mis on katusel: voolupüüdja.
+            # Roostevabast osast ja voolupüüdja varrest (Kapp_hall) jääb ainult see, mis on katusel: voolupüüdja.
             if not k:I=I[(P[I][:,:,1]>2.82).all(1)];k='kere'
             if not len(I):continue
             c=m.get('pbrMetallicRoughness',{}).get('baseColorFactor',[1,1,1,1])[:3]

@@ -7,9 +7,11 @@ import {size,hitch,LENGTH} from './trolley.js'
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 // Metres from the truck's rear axle back to its hook, and over the whole truck ahead and behind.
 export const truck={hook:3.15,front:5.55,rear:3.35},price=10
-export const stranded=g=>{const b=g.bus;return g.phase==='drive'&&!g.tow&&b.v<.1&&!b.live&&(old||b.charge<=0)&&b.poles==='down'&&(!b.underWire||Math.abs(b.reach)>2)}
+// Poles that have come off may still point at the sky: they are taken down on the way.
+export const stranded=g=>{const b=g.bus;return g.phase==='drive'&&!g.tow&&b.v<.1&&(old||b.charge<=0)&&(b.poles==='down'||b.poles==='off')&&(!b.underWire||Math.abs(b.reach)>2)}
 export function call(g){
- if(!stranded(g))return g.say('tow-no')
+ if(!stranded(g))return g.say(g.bus.poles==='off'?'tow-lower':'tow-no')
+ if(g.bus.poles==='off')g.bus.poles='lowering'
  g.tow={stage:'ask',t:0,began:g.time,off:0,lift:0};g.score=Math.max(0,g.score-price);g.faults.tow=(g.faults.tow||0)+1;g.mood=Math.max(0,g.mood-12)
  g.micUntil=g.time+6.2;g.say('announce',{id:6})
 }
@@ -53,7 +55,7 @@ export function step(g,dt){
  const next=s=>{t.stage=s;t.t=0}
  if(t.stage==='ask'){if(t.t>3.6){next('out');g.empty()}return false}
  if(t.stage==='out'){
-  if(g.doors!=='closed'||t.t<1)return false
+  if(g.doors!=='closed'||g.bus.poles!=='down'||t.t<1)return false
   const plan=route(g);if(!plan){g.recover();b.charge=Math.max(b.charge,25);return true}
   Object.assign(t,plan);t.off=Math.min(t.stop+80,t.pts.length/2-2);g.traffic.close(t);g.say('tow-come');next('come');return true
  }

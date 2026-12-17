@@ -14,7 +14,8 @@ export function within(b,x,y,room=.3){
  return b.boxes.some(q=>{const c=Math.cos(q.h),s=Math.sin(q.h),dx=x-q.at[0],dy=y-q.at[1];return Math.abs(dx*c+dy*s)<q.half+room&&Math.abs(dx*s-dy*c)<size.width/2+room})
 }
 const lock=.82,reach=4.4
-export const poleTime=5.5
+// On the old trolley the driver walks round to the ropes at the back.
+export const poleTime=old?16:5.5
 // Strongest pull and service braking, m/s².
 export const launch=old?2.25:2.35,brakes=old?3.9:4.2
 // Power over weight, W/kg. The 14Tr has a 100 kW motor, which can give more for a while.
@@ -29,7 +30,7 @@ export class Trolley{
   const h=main.heading(s-size.front-size.base),[x,y]=main.at(s-size.front-size.base,guide(s))
   this.length=LENGTH;this.h2=long?main.heading(Math.max(3,s-hitch.at-hitch.base)):h
   Object.assign(this,{x,y,h,v:0,way:1,a:0,steer:0,lateral:0,aim:0,curb:false,s,off:guide(s),odo:this.odo||0})
-  if(old){this.poles='up';this.lift=1;this.charge=100}
+  if(old){this.poles='up';this.lift=1;this.loose=false;this.charge=100}
   this.locate()
  }
  // A point of the body, measured back from the front bumper and right of the middle.
@@ -167,9 +168,9 @@ export class Trolley{
   if((over||back)&&!this.curb&&this.v>.5){events.push('curb');this.v*=.82}
   this.curb=over||back
   // Current collectors.
-  if(this.poles==='raising'){this.lift=Math.min(1,this.lift+dt/poleTime);if(this.lift===1){this.poles='up';events.push('live')}}
-  if(this.poles==='lowering'){this.lift=Math.max(0,this.lift-dt/poleTime);if(!this.lift){this.poles='down';events.push('stowed')}}
-  if(this.poles==='raising'&&this.v>.6||this.live&&(Math.abs(this.reach)>reach||!this.underWire)){this.poles='off';this.lift=1;events.push('dewired')}
+  if(this.poles==='raising'){this.lift=Math.min(1,this.lift+dt/poleTime);if(this.lift===1){this.poles='up';this.loose=false;events.push('live')}}
+  if(this.poles==='lowering'){this.lift=Math.max(0,this.lift-dt/poleTime);if(!this.lift){this.poles='down';this.loose=false;events.push('stowed')}}
+  if(this.poles==='raising'&&this.v>.6||this.live&&(Math.abs(this.reach)>reach||!this.underWire)){this.poles='off';this.lift=1;this.loose=true;events.push('dewired')}
   return events
  }
 }

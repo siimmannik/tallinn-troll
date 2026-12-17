@@ -45,3 +45,5 @@ Allikad ja litsentsid: `public/credits.txt`.
 Laadimine: `src/boot.js` käivitub esimesena, valib liini ja trolli ning küsib nende failid korraga; menüü tekst on juba lehel.
 Iga linn saab oma programmi (`game.js`, `game84.js` …), esimese peatuse pildid on failis `algus/<sõit>.json` (`tools/algus.mjs`),
 istuvad reisijad ja teised bussid tulevad pärast starti. Avapilt on `public/avaleht.webp`.
+
+Vana 14Tr sarvi liigutab juht väljas nööridest (`src/ropes.js`). Rataste kõrgus kõnniteel ja murul tuleb failist `src/ride.js`.

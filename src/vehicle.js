@@ -1,4 +1,6 @@
 // The Škoda 32Tr model and what moves on it.
+import {rests} from './ride.js'
+import {ropes,lifted,ajar} from './ropes.js'
 import * as T from 'three'
 import {model as loadModel} from './assets.js'
 import {canvas,rand} from './mesh.js'
@@ -83,11 +85,12 @@ export async function vehicle(scene){
  const point=(k,v,lo,hi,dt)=>{const n=needles[k],to=Math.max(-.02,Math.min(1.03,(v-lo)/(hi-lo)));n.at=n.at==null?to:n.at+(to-n.at)*Math.min(1,dt*9);n.o.quaternion.copy(n.rest).multiply(spin.setFromAxisAngle(axis,(.75-1.5*n.at)*Math.PI))}
  const wheels=['0_P','0_V','1_P','1_V'].map(n=>{const o=get('Ratas_'+n);o.rotation.order='YXZ';return o}),rool=get('Rool'),tilt=rool.quaternion.clone(),spin=new T.Quaternion(),axis=new T.Vector3(0,1,0)
  const leaves=[];for(const m of long?[model,rear]:[model])for(let i=0;i<3;i++)for(const s of ['a','b'])leaves.push([m.getObjectByName('Uks_'+i+s),s==='a'?1:-1])
+ let stood=false;const footing=rests(wheels.map(w=>[w.position.x-size.base-size.front,w.position.z])),trail=rests([[0,1.05],[0,-1.05]])
  const behind=long?['1_P','1_V'].map(n=>rear.getObjectByName('Ratas_'+n)):[]
  const buttons=['uks','sarv','koja','signaal','kaik','mikrofon'].map(n=>get('Vajuta_'+n)).filter(Boolean),tree=get('Lohnakuusk')
  const swing={x:0,vx:0,y:0,vy:0}
  const booms=[['Varras_V',-1],['Varras_P',1]].map(([n,s])=>[get(n),s])
- const pilot=actor('driver');model.add(pilot.root);let hands;pilot.root.position.set(...(old?[1.52,.50,.60]:[1.47,.25,.62]));pilot.root.rotation.y=-Math.PI/2
+ const pilot=actor('driver');let cord=null;model.add(pilot.root);let hands;pilot.root.position.set(...(old?[1.52,.50,.60]:[1.47,.25,.62]));pilot.root.rotation.y=-Math.PI/2
  // Seated passengers.
  const seats=[],homes=new Map();for(const m of long?[model,rear]:[model])m.traverse(o=>{if(/^Koht_/.test(o.name)){homes.set(o,m);seats.push(o)}});const riders=[],r=rand(31)
  // Asked for once the driver can already drive.
@@ -145,20 +148,24 @@ export async function vehicle(scene){
    // wheelbase; the wheels themselves stay on the road.
    const nod=dip+g.ride.pitch+roughness(b.s)*Math.min(1,b.v/8)*.0016*Math.sin(at*.61+2),mid=size.base/2
    body.position.set(b.x,bump+mid*nod,-b.y);body.rotation.set(0,b.h+Math.PI,0);body.rotateX(lean);body.rotateZ(nod);if(g.doors!=='closed'&&g.door>0)body.rotateX(-.018*g.door);if(g.tow?.lift){if(g.tow.tail)body.position.y+=size.base*.042*g.tow.lift;body.rotateZ((g.tow.tail?.042:-.042)*g.tow.lift)}
+   // Up on the pavement with whichever wheels are there.
+   const seat=dt||!stood?footing((x,z)=>b.point(x+size.base+size.front,-z),stood?dt:1):footing.last;footing.last=seat;stood=true
+   body.position.y+=seat.y;body.rotateZ(seat.pitch);body.rotateX(seat.roll)
    body.updateMatrixWorld(true)
    if(long){
     const [x,y]=b.point(hitch.at+hitch.base);tail.position.set(x,bump*.8,-y);tail.rotation.set(0,b.h2+Math.PI,0);tail.rotateX(lean*.9);if(g.doors!=='closed'&&g.door>0)tail.rotateX(-.018*g.door)
+    const s2=trail((u,z)=>b.point(hitch.at+hitch.base+u,-z),dt||1),joint=seat.y+seat.pitch*(hitch.at-size.base-size.front);tail.position.y+=s2.y;tail.rotateZ((s2.y-joint)/hitch.base);tail.rotateX(s2.roll)
     folds.bend(-b.bend);tail.updateMatrixWorld(true)
     for(const w of behind)if(w){w.rotation.z=b.odo/.478;w.position.y=(w.userData.y??=w.position.y)-bump*.8+w.position.z*lean*.9}
    }
    wheels.forEach((w,i)=>{
     // A turned front wheel also moves in under the body, as it does on its real pivot.
     if(i<2){const a=Math.max(-.6,Math.min(.6,b.steer)),z=w.userData.z??=w.position.z;w.rotation.y=-a;w.position.z=z-Math.sign(z)*.68*Math.max(0,.478*Math.sin(Math.abs(a))+.14*Math.cos(a)-.14)}
-    w.position.y=(w.userData.y??=w.position.y)-bump-(w.position.x-size.base-size.front+mid)*nod+w.position.z*lean
+    w.position.y=(w.userData.y??=w.position.y)-bump-(w.position.x-size.base-size.front+mid)*nod+w.position.z*lean+seat.rest[i]
     w.rotation.z=b.odo/R})
    if(needles&&dt>0&&mode===0){point('kiirus',b.v*3.6,0,90,dt);point('vool',b.amps||0,-400,400,dt);point('pinge',b.live?590+14*Math.sin(g.time*1.7)-Math.abs(b.amps||0)*.12:0,0,800,dt);point('rohk',7.1-(input.brake>.05?.5*input.brake:0)+.4*Math.sin(g.time*.05),0,10,dt)}
    rool.quaternion.copy(tilt).multiply(spin.setFromAxisAngle(axis,-b.steer*8.5))
-   const e=T.MathUtils.smoothstep(g.door,0,1);for(const [o,s] of leaves)if(o)o.rotation.y=s*e*(old?-1.5:1.42)
+   const e=T.MathUtils.smoothstep(g.door,0,1);const own=old&&cord?ajar(b):0;leaves.forEach(([o,s],i)=>{if(o)o.rotation.y=s*Math.max(e,i<2?own:0)*(old?-1.5:1.42)})
    for(const [o,s] of booms){
     if(!o)continue
     // Point each boom at its own wire; a lost one swings loose above the roof.
@@ -167,12 +174,13 @@ export async function vehicle(scene){
      const at=b.poleAt-5.6,[x,y]=main.at(at,wireOffset(at)+s*wire.gap/2);q.set(x,wire.height-.1,-y);body.worldToLocal(q);q.x-=model.position.x+mount;q.z+=s*.3;q.y-=H0
      const up=Math.asin(Math.min(.95,(wire.height-.1-H0)/L))
      if(b.poles==='off'){flail+=dt;const k=Math.exp(-flail*.5);yaw=s*.12+Math.sin(flail*6+s)*.4*k;pitch=.5+.35*Math.sin(flail*7)*k}
-     else{flail=0;const l=T.MathUtils.smoothstep(b.lift,0,1);yaw=-Math.atan2(q.z,Math.max(1,q.x))*l;pitch=up*l+.012}
+     else{flail=0;const l=old?lifted(b,s):T.MathUtils.smoothstep(b.lift,0,1);yaw=(b.loose?s*.12:-Math.atan2(q.z,Math.max(1,q.x)))*l;pitch=(b.loose?.5:up)*l+.012}
     }
     o.rotation.set(0,yaw,pitch,'YZX')
    }
-   pilot.root.visible=mode!==0&&pilot.ready;if(pilot.root.visible)pilot.pose(g.time,{istu:1},0,.15*Math.sin(g.time*.4)+b.steer*-.5)
-   if(pilot.root.visible){hands??=grip(pilot.root,rool,tilt,old?.245:.222);hands?.(-b.steer*8.5)}
+   if(old)cord??=ropes(scene,model,pilot,booms,world,deck)
+   const away=cord?.(g,mode);if(!away)pilot.root.visible=mode!==0&&pilot.ready;if(!away&&pilot.root.visible)pilot.pose(g.time,{istu:1},0,.15*Math.sin(g.time*.4)+b.steer*-.5)
+   if(!away&&pilot.root.visible){hands??=grip(pilot.root,rool,tilt,old?.245:.222);hands?.(-b.steer*8.5)}
    // Seated people swing with the push, each a little differently.
    throwX+=(b.a-throwX)*Math.min(1,dt*5);throwY+=(b.lateral-throwY)*Math.min(1,dt*5)
    const up=upright(people);if(g.fall!==lastFall){lastFall=g.fall;if(g.fall)topple(g.fall,up)}const full=Math.min(people-up,riders.length);while(taken.size<full)taken.add(pickSeat([...riders.keys()].filter(i=>!taken.has(i)),few()||r()<.5));while(taken.size>full)taken.delete(pickSeat([...taken],!few()&&r()<.5))

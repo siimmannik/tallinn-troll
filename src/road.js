@@ -103,10 +103,11 @@ export const wireOffset=s=>guide(s)-.5
 // The surroundings are loaded separately, for the picture only.
 export const city={cells:[]}
 export function setCity(data){Object.assign(city,data);city.at=new Map(data.cells.map(c=>[c.i+','+c.j,c]))}
-export function paved(x,y){
+export const paved=(x,y)=>within('asphalt',x,y),lawn=(x,y)=>within('grass',x,y)
+function within(kind,x,y){
  let inside=false
  const c=city.at?.get(Math.floor(x/city.cell)+','+Math.floor(y/city.cell));if(!c)return false
- for(const p of c.asphalt)for(const r of p)for(let i=0,n=r.length,j=n-2;i<n;j=i,i+=2)if(r[i+1]>y!==r[j+1]>y&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])inside=!inside
+ for(const p of c[kind])for(const r of p)for(let i=0,n=r.length,j=n-2;i<n;j=i,i+=2)if(r[i+1]>y!==r[j+1]>y&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])inside=!inside
  return inside
 }
 // Neighbouring signals of one crossing work together.

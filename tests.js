@@ -49,7 +49,7 @@ check('steering by hand turns both ways',()=>{
 })
 if(old)check('the old trolley runs only under the wire, and the poles can be put back',()=>{
  const b=new Trolley(O+400);assert(b.live);b.poles='down';b.lift=0;for(let i=0;i<300;i++)b.step(dt,{...idle,gas:1});assert.equal(b.v,0)
- assert.equal(b.togglePoles(),undefined);for(let i=0;i<60*6;i++)b.step(dt,idle);assert(b.live);for(let i=0;i<300;i++)b.step(dt,{...idle,gas:1});assert(b.v>4)
+ assert.equal(b.togglePoles(),undefined);for(let i=0;i<60*17;i++)b.step(dt,idle);assert(b.live);for(let i=0;i<300;i++)b.step(dt,{...idle,gas:1});assert(b.v>4)
 })
 else check('poles: only standing, under the wire, and off when too far away',()=>{
  const b=new Trolley(O+400);assert.equal(b.togglePoles(),'nowire')
@@ -197,7 +197,12 @@ check('a red light and a collision are noticed',()=>{
 }
 {
  const {stranded}=await import('./src/tow.js')
- check('a tow truck brings a stranded trolley back under its wire',()=>{
+ if(old)check('help also comes while the poles still point at the sky',()=>{
+ const g=new Shift({seed:3}),b=g.bus;g.step(1/30,idle);const s=b.s;b.x+=Math.cos(b.h+Math.PI/2)*9;b.y+=Math.sin(b.h+Math.PI/2)*9;b.locate()
+ for(let i=0;i<30&&b.poles!=='off';i++)g.step(1/30,idle);assert.equal(b.poles,'off');b.v=0;g.step(1/30,idle);assert(stranded(g));g.callHelp();assert(g.tow)
+ let n=0;while(g.tow?.stage!=='leave'&&n++<30*200)g.step(1/30,idle);assert(n<30*150,'takes too long');assert.equal(b.poles,'down');assert(b.underWire&&Math.abs(b.reach)<1.9)
+})
+check('a tow truck brings a stranded trolley back under its wire',()=>{
   const at=stops.length-4
   for(const [off,turn] of [[9,.5],[-12,2.6],[22,3.1]]){
    const g=new Shift({seed:4}),b=g.bus;for(let i=0;i<60;i++)g.step(1/30,autopilot(g))
