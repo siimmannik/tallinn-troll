@@ -7,13 +7,27 @@ from shapely.ops import unary_union
 from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PBF=sys.argv[1]
 REL={'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
-ids={i for n in want for i in REL[n]};X0,Y0,X1,Y1=24.55,59.37,24.86,59.50
+ids={i for n in want for i in REL[n]}|set(REL['83']);X0,Y0,X1,Y1=24.55,59.37,24.86,59.50
 PLACE={'fuel','restaurant','cafe','fast_food','pharmacy','bank','bar','school','kindergarten','theatre','cinema','library'}
 routes={};multi={}
 for o in osmium.FileProcessor(PBF,osmium.osm.RELATION):
     t=dict(o.tags);mem=[dict(type={'n':'node','w':'way','r':'relation'}[m.type],ref=m.ref,role=m.role) for m in o.members] if o.id in ids or 'building' in t or t.get('natural')=='water' else None
     if o.id in ids:routes[o.id]=dict(type='relation',id=o.id,tags=t,members=mem)
     elif mem:multi[o.id]=dict(type='relation',id=o.id,tags=t,members=mem)
+# Kaart jääb sõiduplaanist maha. Liin 72 sõidab Keskuse asemel Mustamäele: Ehitajate teelt edasi ja
+# sinnani tagasi nagu 83. Liini 83 tagasisuunal puudub kaardil Estonia peatus, mille võtame liinilt 81.
+ESTONIA=2428497977
+def path(r):return [m for m in routes[r]['members'] if m['type']=='way' and not m['role'].startswith('platform')]
+def halts_(r):return [m for m in routes[r]['members'] if m['type']=='node' and m['role'].startswith('stop')]
+if '72' in want:
+    for mine,other,out in((11771578,18964846,True),(11771579,18964847,False)):
+        a,b,p,q=path(mine),path(other),halts_(mine),halts_(other);ra,rb=[m['ref'] for m in a],[m['ref'] for m in b];c=[w for w in ra if w in rb];sa,sb=[m['ref'] for m in p],[m['ref'] for m in q];s=[w for w in sa if w in sb]
+        if out:way=a[:ra.index(c[-1])+1]+b[rb.index(c[-1])+1:];stop=p[:sa.index(s[-1])+1]+q[sb.index(s[-1])+1:]
+        else:way=b[:rb.index(c[0])]+a[ra.index(c[0]):];stop=q[:sb.index(s[0])]+p[sa.index(s[0]):]
+        routes[mine]['members']=stop+way
+if '83' in want:
+    m=routes[18964847]['members'];i=next(i for i in range(len(m)-1,-1,-1) if m[i]['type']=='node' and m[i]['role'].startswith('stop'))
+    if not any(x['ref']==ESTONIA for x in m):m.insert(i,dict(type='node',ref=ESTONIA,role='stop'))
 need={m['ref'] for r in list(routes.values())+list(multi.values()) for m in r['members'] if m['type']=='way'};halts={m['ref'] for r in routes.values() for m in r['members'] if m['type']=='node'}
 ways={};nodes={}
 for o in osmium.FileProcessor(PBF,osmium.osm.NODE|osmium.osm.WAY).with_locations():

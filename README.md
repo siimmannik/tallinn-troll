@@ -1,6 +1,6 @@
 # Tallinna troll
 
-Trolliliinid 81, 83 (Kaubamaja – Mustamäe), 85 (Balti jaam – Mustamäe), 84 (Balti jaam – Keskuse) ja 72 (Kopli – Keskuse) mõlemas suunas. Majad ja maapinna fotod
+Trolliliinid 81, 83 (Kaubamaja – Mustamäe), 85 (Balti jaam – Mustamäe), 84 (Balti jaam – Keskuse) ja 72 (Kopli – Mustamäe) mõlemas suunas. Majad ja maapinna fotod
 laaditakse sõidu ajal jupikaupa. Troll on Škoda 32Tr,
 mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustamäe teel kontaktliiniga.
 
@@ -16,6 +16,8 @@ mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustam
   teevad trolli mudeli (juhikabiin on failis `tools/kabiin.py`); kopeeri `troll3d/troll.glb` kausta `public/troll`.
 - `python tools/varvid14.py` ja `blender --background --python tools/troll14.py -- troll3d` teevad vana Škoda 14Tr mudeli
   (`tools/kabiin14.py` on selle kabiin); kopeeri `troll3d/troll14.glb` kausta `public/troll`. Kerepinna läige ja mustus: `src/paint.js`.
+- `blender --background --python tools/puksiir.py -- public/street/puksiir.glb` teeb puksiirauto. Abi kutsumine ja vedamine on failis `src/tow.js`,
+  joonistamine failis `src/wrecker.js`.
 - `python tools/soiduplaan.py gtfs.zip` teeb Tallinna avaandmetest (https://transport.tallinn.ee/data/gtfs.zip)
   faili `public/soiduplaan.json`; kui sõiduplaan muutub, käivita see uuesti.
 - `blender --background --python tools/autod.py -- public/street/autod.glb` teeb kaubabussi, universaali ja luukpära.

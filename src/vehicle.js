@@ -137,7 +137,7 @@ export async function vehicle(scene){
    // It dips its nose under braking and sits back when pulling away, about the middle of the
    // wheelbase; the wheels themselves stay on the road.
    const nod=dip+g.ride.pitch+roughness(b.s)*Math.min(1,b.v/8)*.0016*Math.sin(at*.61+2),mid=size.base/2
-   body.position.set(b.x,bump+mid*nod,-b.y);body.rotation.set(0,b.h+Math.PI,0);body.rotateX(lean);body.rotateZ(nod);if(g.doors!=='closed'&&g.door>0)body.rotateX(-.018*g.door)
+   body.position.set(b.x,bump+mid*nod,-b.y);body.rotation.set(0,b.h+Math.PI,0);body.rotateX(lean);body.rotateZ(nod);if(g.doors!=='closed'&&g.door>0)body.rotateX(-.018*g.door);if(g.tow?.lift){if(g.tow.tail)body.position.y+=size.base*.042*g.tow.lift;body.rotateZ((g.tow.tail?.042:-.042)*g.tow.lift)}
    body.updateMatrixWorld(true)
    if(long){
     const [x,y]=b.point(hitch.at+hitch.base);tail.position.set(x,bump*.8,-y);tail.rotation.set(0,b.h2+Math.PI,0);tail.rotateX(lean*.9);if(g.doors!=='closed'&&g.door>0)tail.rotateX(-.018*g.door)

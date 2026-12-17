@@ -7,6 +7,7 @@ import {Trolley} from './trolley.js'
 import {inside} from './trams.js'
 import {Traffic} from './cars.js'
 import {Walkers,crossings} from './walkers.js'
+import {step as towing,call as callTow} from './tow.js'
 export const roughness=unevenness
 // Parts of the line that can be driven on their own, as first and last stop.
 const L=stops.findIndex(s=>s.name==='Lille'),W=stops.findIndex(s=>s.name==='Löwenruh'),end=stops.length-1
@@ -55,17 +56,19 @@ export class Shift{
  get stop(){return this.i<=this.last?stops[this.i]:undefined}
  get limit(){return main.limitAt(this.bus.s)}
  get left(){return this.stop?this.stop.s-this.bus.s:Infinity}
+ get stops(){return stops}
  get atStop(){return !!this.stop&&this.left<zone.before&&this.left>-zone.after&&this.bus.v<.05&&this.bus.gap<reachable}
  // Time of day in seconds, and when the trolley is to leave a stop, in minutes of the day.
  get clock(){return this.clock0+this.time}
  leaves(i=this.i){return this.trip&&i<=this.last?this.trip.at+this.trip.stops[i]:null}
  // Seconds behind the timetable that count: bad weather is an excuse.
- get behind(){return this.time-this.due-(this.trip?30+this.time*(1/this.weather.pace-1):0)}
+ get behind(){return this.time-this.due-(this.trip?30+this.time*(1/this.weather.pace-1):0)-(this.excuse||0)}
  // Seconds too early to leave the stop the trolley stands at.
  get ahead(){return this.trip&&this.i<this.last?this.due-this.time:0}
  get light(){return signals.find(l=>l.s>this.bus.s-.5)}
  toggleDoors(){
   if(this.phase==='over'||this.phase==='crash')return
+  if(this.tow&&this.tow.stage!=='leave'&&!(this.tow.stage==='out'&&this.board<=0))return this.say('tow-wait')
   if(this.doors==='open'){
    if(this.board>0)return this.say('boarding')
    this.doors='closing';this.say('close')
@@ -107,8 +110,17 @@ export class Shift{
   this.flow=new Flow(before,out,0,1);this.board=this.flow.end;this.doors='opening';this.say('open');if(this.bus.way<0)this.bus.toggleWay()
   this.say('flow',{stop:-1,out,into:0});this.say(this.stop&&this.left<zone.before&&this.left>-zone.after?'fargap':'elsewhere')
  }
+ // Help for a trolley that can't go on: see tow.js.
+ callHelp(){if(this.phase==='drive'&&!this.tow)callTow(this)}
+ // Everybody gets off, wherever the trolley stands.
+ empty(){
+  const n=this.load.length;this.load=[];this.runner=null;this.elsewhere=true;if(this.doors==='open')this.door=1
+  this.flow=new Flow(n,n,0,1);this.board=this.flow.end;if(this.doors!=='open'){this.doors='opening';this.say('open')}
+  this.say('flow',{stop:-1,out:n,into:0})
+ }
  togglePoles(){
   if(this.phase!=='drive')return
+  if(this.tow&&this.tow.stage!=='leave')return this.say('tow-wait')
   const why=this.bus.togglePoles()
   this.say(why?'pole-'+why:this.bus.poles)
  }
@@ -117,14 +129,18 @@ export class Shift{
   const b=this.bus,s=clamp(b.s-25,40,main.length-40)
   for(const c of this.traffic.cars)if(c.path===main&&Math.abs(c.s-s)<45){c.s=s+50+c.id*9;c.v=0}else if(c===this.crash?.car)this.traffic.leave(c)
   if(this.crash?.car.tram)Object.assign(this.crash.car,{away:true,rest:30})
-  b.place(s);if(!old){b.poles='down';b.lift=0}this.phase='drive';this.crash=null
+  this.tow=null;b.place(s);if(!old){b.poles='down';b.lift=0}this.phase='drive';this.crash=null
  }
  step(dt,input){
   if(this.phase==='over')return
   this.time+=dt
   const b=this.bus
   if(this.phase==='crash'){this.traffic.step(dt,this.time,b);return}
-  const locked=this.doors!=='closed'||b.poles==='raising'||b.poles==='lowering'
+  if(this.tow){
+   if(towing(this,dt))return
+   if(this.tow?.stage==='out'&&this.doors==='open'&&this.board<=0&&this.flow.t>this.flow.end+.6){this.doors='closing';this.say('close')}
+  }
+  const locked=!!this.tow&&this.tow.stage!=='leave'||this.doors!=='closed'||b.poles==='raising'||b.poles==='lowering'
   b.hold=!!this.stop&&this.left<zone.before&&this.left>-zone.after
   const start=b.s,use=locked?{...input,gas:0,brake:Math.max(input.brake,b.v>.01?1:0)}:input
   for(const e of b.step(dt,use)){
@@ -178,7 +194,7 @@ export class Shift{
     }
    }
   }
-  if(this.stop&&this.left<-32){this.lose('missed',6);this.i++;if(!this.stop){this.phase='over';this.say('over');return}this.plan(this.i)}
+  if(this.stop&&this.left<-32&&!this.tow){this.lose('missed',6);this.i++;if(!this.stop){this.phase='over';this.say('over');return}this.plan(this.i)}
   // Rules of the road.
   this.walkers.step(dt,this);if(this.walkers.passed(before,b.s,b.off))this.lose('yield',5)
   for(const l of signals)if(before<=l.s&&b.s>l.s&&aspect(l,this.time)==='red'&&aspect(l,this.time-.7)==='red')this.lose('red',15)
@@ -197,7 +213,7 @@ export class Shift{
   if(along&&this.aboard>1&&this.sway>(this.thrown>0?1.04:1.4)&&this.time>(this.braced??-1)&&!(this.time-this.fall?.time<7)){this.fall={time:this.time,ahead:(this.thrown>0?-1:1)*b.way};this.mood=Math.max(0,this.mood-6)}
   this.mood=Math.min(100,this.mood+dt*.35)
   this.traffic.step(dt,this.time,b)
-  const hit=this.traffic.hit(b)
+  const hit=this.tow?null:this.traffic.hit(b)
   if(hit){this.phase='crash';this.crash={...hit,speed:Math.max(b.v,hit.car.v),time:this.time};b.v=0;hit.car.v=0;this.lose('crash',25)}
  }
 }

@@ -38,6 +38,14 @@ export class Traffic{
   const q=opp.project(...main.at(bus.s,0)).s;let a=0,b=0
   for(const c of this.cars){c.branch=c.turn=null;if(!c.home){c.away=true;c.path=null;c.rest=this.rnd()*4;continue}c.path=c.home;const n=c.path===main?a++:b++;c.s=c.path===main?bus.s-150+n*46+(bus.s-150+n*46>bus.s-30-bus.length+12?45:0):q-560+n*50;c.s+=this.rnd()*16;c.k=Math.min(c.k,c.path.laneCount(c.s)-1);c.away=c.s<4||c.s>endOf(c.path)-6;c.drift=0}
  }
+ // While the trolley is towed its half of the street is closed, and the other one too
+ // where the truck has to use it. Cars already past the barrier are gone by then.
+ close(tow){
+  this.shut=null;if(!tow)return
+  const lane=p=>{let lo=1e9,hi=-1e9;tow.pts.slice(0,(tow.stop+20)*2).forEach(([x,y],i)=>{if(i%4)return;const q=p.project(x,y);if(q.s>0&&q.s<p.length&&Math.abs(q.off)<p.halfAt(q.s)+1.5){lo=Math.min(lo,q.s);hi=Math.max(hi,q.s)}});return hi>lo&&hi-lo<400?[lo-6,hi+14]:null}
+  this.shut=new Map([[main,[Math.min(tow.s0-16,tow.end-(tow.tail?150:40)),Math.max(tow.s0+20,tow.end+150)]],[opp,lane(opp)]]);this.tow=tow
+  for(const c of this.cars){const z=!c.away&&this.shut.get(c.path);if(z&&c.s>z[0]&&c.s-c.length<z[1])this.leave(c)}
+ }
  // Everything on wheels near a place, as boxes.
  boxes(x,y,reach){
   if(this.boxed!==this.time){this.boxed=this.time;this.all=[];for(const c of this.cars)if(!c.away){const {at,h}=this.pose(c);this.all.push({of:c,at,h,half:c.length/2,wide:c.length>6?1.2:.92})}for(const t of this.trams.list)if(!t.away)for(const q of this.trams.parts(t))this.all.push({of:t,...q});const b=this.bus;if(b)for(const q of b.boxes)this.all.push({of:b,...q,wide:1.28})}
@@ -52,7 +60,7 @@ export class Traffic{
  }
  // A car out of a side street ahead of the trolley.
  emerge(c,bus,dt){
-  if((c.rest-=dt)>0)return
+  if((c.rest-=dt)>0||this.shut)return
   c.rest=.6+this.rnd();const list=branches.filter(b=>b.kind!=='off'&&b.at>bus.s+45&&b.at<bus.s+330);if(!list.length)return
   const over=list.filter(b=>b.kind==='over'),from=over.length&&this.rnd()<.6?over:list,b=from[Math.floor(this.rnd()*from.length)],s=c.length+2,[x,y]=b.way.at(s)
   if(Math.hypot(x-bus.x,y-bus.y)<80||c.length>6.5||this.cars.some(o=>!o.away&&o.path===b.way&&o.s<s+16)||this.boxes(x,y,9).length)return
@@ -112,9 +120,10 @@ export class Traffic{
    const limit=!outward&&c.path===opp&&c.s>edge-320?0:Math.max(0,c.path.laneCount(c.s)-1)
    if(c.k>limit&&c.drift===0){c.drift=c.k-limit;c.k=limit}
    c.drift*=Math.exp(-dt*1.1);if(Math.abs(c.drift)<.01)c.drift=0
-   let gap=Infinity,lead=0
+   let gap=Infinity,lead=0;const shut=this.shut?.get(c.path)
    const see=(s,v)=>{const d=s-c.s;if(d>-1.5&&d<gap){gap=d;lead=v}}
    for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&Math.abs(o.k+o.drift-c.k)<.75&&o.s>c.s)see(o.s-o.length,o.v)
+   if(shut&&c.s<shut[0]+1)see(shut[0],0)
    // Some turn off: right from the kerb lane, left from the other one.
    if(!c.turn&&c.length<6.3&&c.drift===0&&c.v>2&&(this.round+c.id)%12===0)for(const b of ways.get(c.path)){if(b.k!==c.k||b.id===c.asked)continue;const d=b.s-c.s;if(d<32||d>62)continue;c.asked=b.id;if(this.rnd()<(b.side>0?.30:.22)){c.turn=b;break}}
    if(c.turn){const d=c.turn.s-c.s;if(c.k!==c.turn.k||d<-3)c.turn=null;else if(d<=0){const b=c.turn;Object.assign(c,{branch:b,path:b.way,s:-d,k:0,drift:0,turn:null,stuck:0,go:b.meets[0]?.from<4?0:-1});this.roam(c,dt,bus);continue}}

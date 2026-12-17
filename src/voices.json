@@ -1092,6 +1092,11 @@
    5,
    "Täname, et sõitsite meiega. Ilusat päeva!",
    "Thank you for travelling with us. Have a nice day!"
+  ],
+  [
+   6,
+   "Lugupeetud reisijad, troll kahjuks edasi ei sõida. Palun väljuge kõik. Kutsun abiauto.",
+   "Ladies and gentlemen, this trolley cannot go on. Please get off, everyone. I am calling a tow truck."
   ]
  ],
  "reply": [

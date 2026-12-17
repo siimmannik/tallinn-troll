@@ -11,7 +11,7 @@ https://geoportaal.maaruum.ee/
 Fotod on mängu jaoks lõigatud, vähendatud ja ühtlustatud.
 
 Reisijad peatustes ja autod: Mint, CC0 1.0  https://mint.gg/free-3d-models
-Kaubabussid, universaalid ja luukpärad on tehtud selle mängu jaoks.
+Kaubabussid, universaalid, luukpärad ja puksiirauto on tehtud selle mängu jaoks.
 Juht ja istuvad reisijad: Microsoft Rocketbox (MIT), vt cast/LICENSE-Rocketbox.md
 Pinnad ja pilved: Poly Haven, CC0 1.0  https://polyhaven.com/license
 
@@ -24,7 +24,7 @@ See on sõltumatu simulatsioon. Poesildid (nimed OpenStreetMapist), reklaamid, l
 foorirütmid on väljamõeldud.
 
 Väljumised ja peatuste ajad: Tallinna ühistranspordi avaandmed (GTFS), seis 8. detsember 2026
-https://transport.tallinn.ee/data/gtfs.zip   Liin 72 sõidab praegu Mustamäele, mängus veel Keskusesse.
+https://transport.tallinn.ee/data/gtfs.zip
 
 Trolli sõiduheli, uksed ja uksesignaal: be_a_hero_not_a_patriot, „trolleybus, int, Skoda-Solaris, Ostrava“
 (CC0 1.0)  https://freesound.org/s/474141/  https://freesound.org/s/474142/

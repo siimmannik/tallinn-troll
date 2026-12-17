@@ -195,3 +195,16 @@ check('a red light and a collision are noticed',()=>{
   }
  })
 }
+{
+ const {stranded}=await import('./src/tow.js')
+ check('a tow truck brings a stranded trolley back under its wire',()=>{
+  const at=stops.length-4
+  for(const [off,turn] of [[9,.5],[-12,2.6],[22,3.1]]){
+   const g=new Shift({seed:4}),b=g.bus;for(let i=0;i<60;i++)g.step(1/30,autopilot(g))
+   const s=wire.runs.at(-1)[0]>0?Math.max(stops[at].s+60,wire.from+300):stops[4].s+60;b.place(s);g.i=stops.findIndex(t=>t.s>s);const [x,y]=main.at(s,off);b.h=main.heading(s)+turn;b.x=x;b.y=y;b.h2=b.h;b.locate();b.poles='down';b.lift=0;b.charge=0
+   assert(stranded(g));g.load=Array(12).fill(g.last);g.callHelp();g.callHelp();let n=0;while(g.tow?.stage!=='leave'&&n++<30*200)g.step(1/30,idle)
+   assert(n<30*150,'takes too long');assert.equal(g.aboard,0);assert.equal(g.faults.tow,1);assert(b.underWire&&Math.abs(b.reach)<1.9,'reach '+b.reach);g.togglePoles()
+   const from=b.s;for(let i=0;i<30*75&&g.phase==='drive';i++)g.step(1/30,autopilot(g));assert(b.live);assert(b.s>from+60,'drives on');assert.equal(g.faults.missed,0)
+  }
+ })
+}

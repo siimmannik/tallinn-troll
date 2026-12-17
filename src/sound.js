@@ -74,6 +74,7 @@ export class Sound{
   if(!this.ac)return
   if(e==='open'){this.clip('uks-lahti',.8,.1);this.tone('noise',2100,.8,.07,.15,.1)}
   if(e==='close'){this.clip('uksesignaal',.34);this.tone('noise',2100,.9,.06,.5,.1);this.clip('uks-kinni',.85,1.45)}
+  if(e==='tow-hook')for(const d of [0,.5,1.1,2.4]){this.tone('noise',700,.25,.4,d,.003);this.tone('triangle',95,.3,.35,d,.003)}
   if(e==='request')this.clip('nupp',.5)
   if(e==='raising'||e==='lowering')for(let i=0;i<9;i++)this.tone('square',70+i*3,.3,.03,i*.5,.05)
   if(e==='live'){this.tone('noise',3800,.18,.4,0,.003);this.tone('square',100,.5,.05,.05)}
@@ -118,7 +119,7 @@ export class Sound{
   const w=g.weather,falls=g.kind==='vihm'?1:g.kind==='lorts'?.55:0;set(this.rain.g.gain,falls*.05);set(this.hiss.g.gain,w.wet*(1-.9*w.snow)*Math.min(1,k)*.12)
   // Snow creaks under slow wheels in uneven grains; at speed it only muffles the street.
   this.crunch.g.gain.setTargetAtTime(w.snow*Math.min(1,b.v/1.5)*(.016+.05*Math.max(0,1-b.v/6))*(.3+.7*Math.abs(Math.sin(g.bus.odo*5.1)*Math.sin(g.bus.odo*8.7))),t,.02)
-  if(b.way<0&&on&&t-(this.beeped||0)>1){this.beeped=t;this.tone('square',1180,.42,.045,0,.01)}
+  if((b.way<0||g.tow?.stage==='come')&&on&&t-(this.beeped||0)>1){this.beeped=t;this.tone('square',1180,.42,.045,0,.01)}
   if(this.wipers)set(this.wipers.gain,g.wiper?.12+.12*g.wiper:0)
   set(this.scrape.g.gain,b.live?.018*Math.min(1,k*1.5):0)
  }

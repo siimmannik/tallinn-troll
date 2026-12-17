@@ -161,6 +161,14 @@ function houses(scene){
  b.finish(scene,{cast:[...Object.keys(mats).filter(k=>k.startsWith('maja_')),'roof','plain']})
 }
 // Masts, span wires and the two pairs of contact wires.
+// Whether a post beside the street is off every carriageway, side streets included.
+export const stands=(path,s,off)=>{const [x,y]=path.at(s,path.halfAt(s)+off);for(const [a,b] of [[0,0],[.45,0],[-.45,0],[0,.45],[0,-.45]])if(paved(x+a,y+b))return false;for(const p of [main,opp])if(p!==path){const q=p.project(x,y);if(q.s>0&&q.s<p.length&&Math.abs(q.off)<p.halfAt(q.s)+.3)return false}return true}
+const dry=(x,y)=>[[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3]].every(([a,b])=>!paved(x+a,y+b))
+// Where the signal at a stop line stands, as [chainage, offset].
+export function post(path,line,side){
+ for(const out of [.62,1.3,2.2,3.4,...(side>0?[5,6.5,8,10,12]:[])])for(const d of [1.6,.4,-1,-2.5,-4,-6,-8,3,4.5,-10,-13,-16,...(side>0?[8,12,16,20,25]:[])]){const s=line+d,o=side*(path.halfAt(s)+out);if(dry(...path.at(s,o)))return [s,o]}
+ return side>0?post(path,line,-1)||[line+1.6,path.halfAt(line)+.62]:null
+}
 export const oppWire=s=>opp.halfAt(s)-.55-1.275-.5
 const hang=([x,y],h)=>hanging.push([x,h,-y,hanging.length])
 function overhead(scene){
@@ -175,13 +183,14 @@ function overhead(scene){
   const arm2=[[0,8.3],[-.12,8.85],[-.5,9.22],[-1.1,9.38],[-1.9,9.42]].map(([r,h])=>{const p=at(0,r);return [p[0],h,p[1]]});for(let i=1;i<arm2.length;i++)b.beam(arm2[i-1],arm2[i],.042,'plain',0xa9adaf,5);b.box(at,-.15,.15,9.34,9.46,-2.5,-1.8,'plain',0x5b6164);hang(at(0,-2.15),9.34)
   for(const d of [-.3,.3]){const [p,q]=at(0,-arm+.25+d);b.beam([p,5.95,q],[p,wire.height,q],.012,'wire',0xffffff,3)}
  }
- const clear=(path,s)=>!path.cross[Math.round(s)]
- for(const [a,z] of wire.runs)for(let s=Math.max(8,a-4);s<z;s+=27){let q=s;while(q<s+14&&!clear(main,q))q+=2;if(stops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(main,q))mast(main,q,main.halfAt(q)+.75-wireOffset(q)+.25)}
- for(const [a,z] of oppWired)for(let s=Math.max(12,a-4);s<z;s+=27){let q=s;while(q<s+14&&!clear(opp,q))q+=2;if(oppStops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(opp,q))mast(opp,q,opp.halfAt(q)+.75-oppWire(q)+.25)}
+ const clear=(path,s,off=.75)=>!path.cross[Math.round(s)]&&stands(path,s,off)
+ for(const [a,z] of wire.runs)for(let s=Math.max(8,a-4);s<z;s+=27){let q=s;while(q<s+25&&!clear(main,q))q+=2;if(stops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(main,q))mast(main,q,main.halfAt(q)+.75-wireOffset(q)+.25)}
+ for(const [a,z] of oppWired)for(let s=Math.max(12,a-4);s<z;s+=27){let q=s;while(q<s+25&&!clear(opp,q))q+=2;if(oppStops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(opp,q))mast(opp,q,opp.halfAt(q)+.75-oppWire(q)+.25)}
  // Street lamps on the stretch without wires.
- for(const [path,a,z] of [[main,wire.runs],[opp,oppWired]].flatMap(([p,w])=>[...w,[p.length+10]].map(([a],i)=>[p,i?w[i-1][1]+15:10,a-20])))for(let s=a;s<z;s+=32){
-  if(!clear(path,s))continue
-  if(path===(outward?main:opp)&&/Paldiski/.test(path.nameAt(s))){
+ for(const [path,a,z] of [[main,wire.runs],[opp,oppWired]].flatMap(([p,w])=>[...w,[p.length+10]].map(([a],i)=>[p,i?w[i-1][1]+15:10,a-20])))for(let base=a;base<z;base+=32){
+  // A post that would stand in a junction moves along to the nearest pavement.
+  const rusty=path===(outward?main:opp)&&/Paldiski/.test(path.nameAt(base)),s=[0,3,-3,6,-6,9,-9,12,-12].map(d=>base+d).find(s=>s>4&&s<path.length-4&&clear(path,s,rusty?1.1:.8));if(s==null)continue
+  if(rusty){
    // The rusty lattice masts that Paldiski maantee kept from its old overhead line.
    const at=frame(path,s,path.halfAt(s)+1.1),rust=0x7a4a38,H=9.6,leg=(i,y)=>{const w=.30-.19*y/H,[u,v]=at([-1,1,1,-1][i%4]*w,[-1,-1,1,1][i%4]*w);return [u,y,v]}
    for(let i=0;i<4;i++){b.beam(leg(i,0),leg(i,H),.035,'metal',rust,4,.022);for(let y=.2,k=0;y<H-.7;y+=.74,k++)b.beam(leg(i+k%2,y),leg(i+1-k%2,y+.74),.013,'metal',rust,3)}
@@ -267,7 +276,9 @@ function lights(scene){
  const soft=canvas(64,64,c=>{const g=c.createRadialGradient(32,32,3,32,32,32);g.addColorStop(0,'rgba(255,255,255,.62)');g.addColorStop(.3,'rgba(255,255,255,.20)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,64,64)})
  const halo=Object.fromEntries(keys.map(k=>[k,basic({map:soft,color:glow[k],transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false})])),veil=new T.PlaneGeometry(.62,.62)
  for(const [path,list] of [[main,signals],[opp,oppSignals]])for(const l of list)for(const side of [1,-1]){
-  const o=side*(path.halfAt(l.s)+.62),at=frame(path,l.s+1.6,o),[x,y]=at(0,0);if(side<0&&paved(x,y))continue
+  // On the pavement nearest to the stop line; where there is none on the left, one is enough.
+  const spot=post(path,l.s,side);if(!spot)continue
+  const [s,o]=spot,at=frame(path,s,o),[x,y]=at(0,0)
   const turn=path.heading(l.s),ball=new T.Sphere(new T.Vector3(x,2,-y),3),add=(g,m,f,up)=>{const q=new T.Mesh(g,m),[u,v]=at(f,0);q.position.set(u,up,-v);q.userData.ball=ball;scene.add(q);return q}
   for(const [g,m] of [[H,mats.plain],[M,mats.metal]]){const q=add(g,m,0,0);q.rotation.y=turn;q.castShadow=q.receiveShadow=true}
   const set=keys.map((k,i)=>{const m=add(lens,dim[k],face,lampY[i]);m.rotation.y=turn-Math.PI/2;return [k,m]}),shine=add(veil,halo.red,face-.16,lampY[0]);shine.rotation.y=turn-Math.PI/2

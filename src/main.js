@@ -7,6 +7,8 @@ import {vehicle,doorway,doors,deck} from './vehicle.js'
 import {loadActors,vehicle as car,human} from './actors.js'
 import {dressCar,cityBus,ownCar} from './fleet.js'
 import {tramcars} from './rails.js'
+import {wrecker} from './wrecker.js'
+import {stranded} from './tow.js'
 import {cyclists} from './cyclists.js'
 import {announce,announcements,fitting,speaking,listen} from './intercom.js'
 import {within} from './trolley.js'
@@ -68,7 +70,7 @@ const today=dayKind(),plans=departures(today);let trip=following(plans,now())
 const light=()=>{when=hour==='kell'?lightAt(game?.trip?game.clock/60:trip?.at??720):hour}
 let part='koik';try{part=localStorage.getItem('troll-osa')||part}catch{}
 if(!parts[part])part='koik'
-let watched=false,strolling,cycling,railway,weather,game=new Shift({weather:sort,part,trip}),mode=2,state='menu',auto=false,lights,bus,sky,pan=0,last=performance.now(),tipped=false,messageUntil=0,frame=0
+let watched=false,towing,strolling,cycling,railway,weather,game=new Shift({weather:sort,part,trip}),mode=2,state='menu',auto=false,lights,bus,sky,pan=0,last=performance.now(),tipped=false,messageUntil=0,frame=0
 const cars=[],crowd=[],walkers=[],keys=new Set(),held=new Set(),input={gas:0,brake:0,turn:0,emergency:false}
 
 const passing='varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
@@ -124,7 +126,7 @@ async function load(){
   }
  })
  for(let j=0;j<13;j++){const p=human(j*7+2,(j*.41+.2)%1);p.visible=false;scene.add(p);if(j<12)walkers.push(p);else runner=p}
- strolling=footway(scene);cycling=cyclists(scene)
+ towing=wrecker(scene);strolling=footway(scene);cycling=cyclists(scene)
  weather=weatherSystem(scene,renderer,bus,sky,sun,hemi,game.traffic.cars.length)
  await around();$('start').disabled=$('demo').disabled=false
  // Straight on from the other terminus.
@@ -247,6 +249,8 @@ function advice(dt){
  if(game.doors==='open')return game.board>0?(game.board>2.5?'wait':null):game.runner?.state==='coming'?null:'close'
  if(game.doors!=='closed'||b.poles==='raising'||b.poles==='lowering')return null
  if(b.poles==='off')return 'off'
+ if(game.tow&&game.tow.stage!=='leave')return null
+ if(stranded(game))return 'tow'
  if(b.poles==='up'&&ends&&left<330)return b.v<.1?'lowerNow':'lower'
  if(game.atStop)return 'open'
  if(b.v<.1&&b.poles==='down'&&b.underWire&&(!ends||left>700))return 'raise'
@@ -276,9 +280,9 @@ const act={
  doors(){game.toggleDoors()},poles(){game.togglePoles()},gear(){if(!auto)game.toggleGear()},camera(){mode=(mode+1)%4;pan=0},horn(){sound.horn()},
  assist(){const b=game.bus;b.assist=!b.assist;b.aim=b.off-guide(b.s);message(b.assist?'assistOn':'assistOff')},
  wiper(){game.wiper=(game.wiper+1)%3;message('wiper'+game.wiper,'',1.6)},
- mute(){sound.mute=!sound.mute;document.querySelector('[data-tool=mute]').classList.toggle('off',sound.mute)},mic(){talk()},list(){tool.list()}
+ mute(){sound.mute=!sound.mute;document.querySelector('[data-tool=mute]').classList.toggle('off',sound.mute)},tow(){game.callHelp()},mic(){talk()},list(){tool.list()}
 }
-const bind={KeyE:'doors',KeyP:'poles',KeyT:'gear',KeyC:'camera',KeyH:'horn',KeyR:'assist',KeyM:'mute',KeyV:'wiper',KeyK:'mic',KeyL:'list'}
+const bind={KeyE:'doors',KeyP:'poles',KeyT:'gear',KeyC:'camera',KeyH:'horn',KeyR:'assist',KeyM:'mute',KeyV:'wiper',KeyK:'mic',KeyB:'tow',KeyL:'list'}
 addEventListener('keydown',e=>{
  if(state!=='run'||e.ctrlKey||e.metaKey)return
  if(/Arrow|Space/.test(e.code))e.preventDefault()
@@ -373,10 +377,13 @@ function chatter(){
  const [kind,n]=line,text=voices[kind].find(v=>v[0]===n);chat.busy=now+60
  sound.length(kind,n).then(s=>{const len=Math.max(2,s||text[1].length*.07);chat.busy=game.time+len+.25;if(game===g&&state==='run')speak(kind,text,len+.2)})
 }
-const bad=new Set(['early','yield','red','speed','curb','dewired','missed','pothole','skid','crash','left']),good=new Set(['live','ready','saved'])
+let backTo=null
+const bad=new Set(['early','yield','red','speed','curb','dewired','missed','pothole','skid','crash','left']),good=new Set(['tow-done','tow-charged','live','ready','saved'])
 function handle(){
  for(const e of game.events.splice(0)){
   if(state!=='run')continue
+  if(e.type==='tow-come'){if(mode===0){mode=1;backTo=0}}
+  if((e.type==='tow-done'||e.type==='tow-charged')&&backTo!=null){mode=backTo;backTo=null}
   if(e.type==='announce'){
    // The driver has the loudspeakers now: whoever was talking stops.
    const [,et,en]=voices.driver[e.id];sound.line?.stop();sound.line=null;chat.lines=[];chat.pa=null;chat.busy=Math.max(chat.busy,game.micUntil+3.5);captionUntil=0;sound.announce('driver',e.id)
@@ -402,7 +409,7 @@ function handle(){
  if(state==='run'&&!tipped&&wire.from<100&&game.time>9&&game.bus.underWire&&game.bus.poles==='down'){tipped=true;message('tip3','',6)}
  if(state==='run'&&!tipped&&wire.from>=100&&wire.runs.some(([a])=>game.bus.s>a-180&&game.bus.s<a+300)&&game.bus.poles==='down'){tipped=true;message('tip2','',7)}
 }
-const call=Object.fromEntries(['doors','poles','wiper','gear'].map(n=>[n,document.querySelector('[data-do='+n+']')]))
+const call=Object.fromEntries(['doors','poles','wiper','gear','tow'].map(n=>[n,document.querySelector('[data-do='+n+']')]))
 const ear=()=>{const i=listen(game);if(i!=null){captionUntil=0;speak('reply',voices.reply.find(v=>v[0]===i),3)}}
 const marker=id=>$(id).querySelector('i')
 function hud(dt){
@@ -416,6 +423,7 @@ function hud(dt){
   const leaves=game.leaves();$('leaves').textContent=leaves==null?'':hhmm(leaves)
   $('due').textContent=(d<0?'+':'−')+Math.floor(Math.abs(d)/60)+':'+String(Math.abs(d)%60).padStart(2,'0');$('due').className=d<-30?'late':''
  }
+ call.tow.hidden=!stranded(game);call.tow.classList.add('call')
  hint(dt);if(!$('list').hidden&&frame%20===0)stopList()
  ear();if(!$('mic').hidden){const now=fitting(game),busy=speaking(game);lines.forEach((b,i)=>{b.classList.toggle('fits',now[i]);b.disabled=busy});if(auto||game.phase!=='drive')talk(false)}
  const near=game.stop&&game.left<48&&game.left>-11;$('dock').className=near?'on':''
@@ -511,7 +519,7 @@ function loop(now,once){
  bus.update(game,dt,game.crash?2:mode,input,game.aboard);lights(game.time)
  const poses=game.traffic.cars.map(c=>game.traffic.pose(c))
  game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];m.visible=!c.away&&Math.hypot(at[0]-game.bus.x,at[1]-game.bus.y)<340;m.position.set(at[0],0,-at[1]);m.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h));if(m.visible)m.userData.update?.(c,game.time)})
- railway?.(game.traffic.trams,game.bus)
+ railway?.(game.traffic.trams,game.bus);towing(game,dt)
  if(frame%15===0)around()
  view(dt,mode);people(dt);strollers();if(state==='run'||state==='menu'){strolling(game,dt,cam);cycling(game,dt,cam,strolling.folk)};if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()
  bus.world(0,0,0,v);sun.target.position.set(v.x+Math.cos(b.h)*18,0,v.z-Math.sin(b.h)*18);sun.position.copy(sun.target.position).add(when==='hamar'?w.set(-150,44,-88):when==='oo'?w.set(88,78,112):w.set(70,105,82))
