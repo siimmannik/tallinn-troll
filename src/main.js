@@ -277,7 +277,9 @@ function advice(dt){
 let advised=null
 function hint(dt){
  const k=advice(dt);if(k===advised)return
- advised=k;const e=$('hint');e.className=k?'on':'';if(!k)return
+ advised=k;const e=$('hint');
+ // On a phone the button itself comes up when it is wanted.
+ e.className=k&&!(lite&&/^(open|close|raise|lowerNow|off|tow)$/.test(k))?'on':'';if(!k)return
  const [text,key]=t('hints')[k];e.textContent=text.replace('%',hhmm(game.leaves()??0));if(key)e.append(Object.assign(document.createElement('kbd'),{textContent:key}))
 }
 function home(){
@@ -287,8 +289,8 @@ function home(){
 }
 $('quit').onclick=()=>home()
 $('back').onclick=()=>{$('back').disabled=true;$('back').textContent=t('changing');take(line.no+(outward?'t':'v'),true)}
-const tool={pause:()=>pause(),leave:()=>pause(true),mute(){act.mute()},list(){$('list').hidden=!$('list').hidden;stopList()}}
-for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{if(state==='run')tool[b.dataset.tool]();b.blur()}
+const tool={pause:()=>pause(),leave:()=>pause(true),mute(){act.mute()},list(){$('list').hidden=!$('list').hidden;stopList()},view(){act.camera()},more(){$('hud').classList.toggle('more')}}
+for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{if(state==='run'){if(b.dataset.tool!=='more')$('hud').classList.remove('more');tool[b.dataset.tool]()}b.blur()}
 const olds=new Set(['live','raising','lowering','pole-nowire'])
 function message(k,kind='',seconds=3.4){
  const text=say(k==='tip1'?(old?'tipOld':k)+(lite?'Touch':''):old&&olds.has(k)?k+'Old':k);if(!text)return
@@ -311,7 +313,7 @@ addEventListener('keydown',e=>{
  if(e.code==='Escape'){if($('mic').hidden)pause();else talk(false)}
 })
 addEventListener('keyup',e=>keys.delete(e.code))
-for(const b of document.querySelectorAll('[data-do]'))b.onclick=()=>{if(state==='run')act[b.dataset.do]();b.blur()}
+for(const b of document.querySelectorAll('[data-do]'))b.onclick=()=>{if(state==='run')act[b.dataset.do]();$('hud').classList.remove('more');b.blur()}
 for(const b of document.querySelectorAll('[data-hold]')){
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held.add(b.dataset.hold);b.classList.add('on');auto=false}
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{held.delete(b.dataset.hold);b.classList.remove('on')}
@@ -438,7 +440,7 @@ const marker=id=>$(id).querySelector('i')
 function hud(dt){
  const b=game.bus,k=b.v*3.6,p=$('power');document.body.classList.toggle('cab',mode===0)
  $('kmh').textContent=(b.way<0?'R ':'')+Math.round(k);call.gear.classList.toggle('call',b.way<0);$('kmh').className=k>game.limit+2?'fast':'';$('limit').textContent=game.limit
- p.textContent=old?(b.live?'600 V':t('noPower')):(b.live?'600 V · ':t('battery')+' ')+Math.round(b.charge)+' %';p.className=b.live?'live':b.poles==='off'||old?'off':''
+ p.textContent=old?(b.live?'600 V':t('noPower')):(b.live?'600 V · ':t('battery')+' ')+Math.round(b.charge)+' %';p.className=b.live?'live':b.poles==='off'||old?'off':b.charge<10?'low':''
  $('aboard').textContent=game.aboard;$('points').textContent=Math.round(game.score)
  if(game.stop){
   const d=Math.round(game.due-game.time)
@@ -451,7 +453,7 @@ function hud(dt){
  ear();if(!$('mic').hidden){const now=fitting(game),busy=speaking(game);lines.forEach((b,i)=>{b.classList.toggle('fits',now[i]);b.disabled=busy});if(auto||game.phase!=='drive')talk(false)}
  const near=game.stop&&game.left<48&&game.left>-11;$('dock').className=near?'on':''
  if(near){const g=b.gap,i=marker('dock');i.style.left=clamp(96-g/1.2*90,2,99)+'%';i.className=g<0?'bad':g>.6?'warn':'';$('gap').textContent=Math.round(g*100)+' cm'}
- const w=b.live||b.underWire&&b.poles!=='down';$('wire').className=w?'on':''
+ const w=b.live||b.underWire&&b.poles!=='down';$('wire').className=w&&(!lite||Math.abs(b.reach)>1.7)?'on':''
  if(w){const i=marker('wire'),r=Math.abs(b.reach);i.style.left=clamp(50+b.reach/4.4*48,1,99)+'%';i.className=r>3.5?'bad':r>2.4?'warn':''}
  call.wiper.classList.toggle('call',game.kind!=='kuiv'&&!game.wiper);call.wiper.hidden=game.kind==='kuiv'
  call.doors.classList.toggle('call',game.doors==='closed'?game.atStop:game.doors==='open'&&game.board<=0)
