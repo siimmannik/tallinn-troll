@@ -54,10 +54,12 @@ function crisp(m){
  m.customProgramCacheKey=()=>'fassaad'
  return m
 }
+// `turn` tells this request from a later one for the same sheet: only the latest is put up.
 async function raise(scene,renderer,s){
+ const turn=s.turn=(s.turn||0)+1
  const n=s.n,[x0,y0,z0]=list.origin,q=list.step,view=new Uint16Array(raw.buffer.slice(raw.byteOffset+s.o,raw.byteOffset+s.o+n*10)),pos=new Float32Array(n*3)
  const map=await (PACKED?picture(load,folder+'p'+(s.i>>3),'a'+s.i,false,1024):load.loadAsync(folder+'a'+s.i+'.webp'));map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.anisotropy=8
- if(!s.wanted){map.dispose();return}
+ if(!s.wanted||s.turn!==turn){map.dispose();return}
  for(let k=0;k<n;k++){pos[k*3]=x0+view[k*3]*q;pos[k*3+1]=z0+view[k*3+2]*q;pos[k*3+2]=-(y0+view[k*3+1]*q)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(view.slice(n*3),2,true));g.computeVertexNormals()
  const m=new T.Mesh(g,crisp(new T.MeshLambertMaterial({name:'linnamaja',map,side:T.DoubleSide,color:new T.Color(1.28,1.25,1.2)})));weathered(m.material,'build')
@@ -74,7 +76,7 @@ export function stretch(scene,renderer,place,x=null,y=null){
  for(const s of sheets){
   const on=s.at-at,past=at-(s.at+span),ahead=outward?on:past,behind=outward?past:on,aside=Math.hypot(Math.max(s.box[0]-px,0,px-s.box[2]),Math.max(s.box[1]-py,0,py-s.box[3])),far=s.at>=OFF,want=far?aside<(lite?100:165):ahead<(lite?430:620)&&behind<(lite?190:330)||aside<(lite?80:110)
   if(s.mesh)s.mesh.layers.set((s.at>=OFF?aside>60:ahead>120||behind>190)?1:0)
-  if(want&&!s.wanted){s.wanted=true;s.ready=raise(scene,renderer,s).catch(e=>{console.error(e);s.wanted=false})}
+  if(want&&!s.wanted){s.wanted=true;s.ready=raise(scene,renderer,s).catch(e=>{console.error(e);if(!s.mesh)s.wanted=false})}
   else if(!want&&s.wanted&&(far||ahead>(lite?560:900)||behind>(lite?280:520))&&aside>(lite?130:240)){
    s.wanted=false;const m=s.mesh;s.mesh=null
    if(m){scene.remove(m);m.geometry.dispose();m.material.map.dispose();m.material.dispose();walls.splice(walls.indexOf(m),1)}

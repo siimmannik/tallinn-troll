@@ -5,7 +5,7 @@ import {main,opp,stops,oppStops,oppWired,outward,line,signals,oppSignals,wire,wi
 import {flaws,oppFlaws,slabs} from './surface.js'
 import {Batch,mats,rand,canvas} from './mesh.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {plate,squares,flatTone} from './materials.js'
+import {plate,squares} from './materials.js'
 import {trees} from './trees.js'
 import {picture,warm} from './assets.js'
 import {hanging,night} from './night.js'
@@ -21,7 +21,7 @@ function ground(scene){
  const b=new Batch()
  b.flat([[-9e3,-9e3,8e3,-9e3,8e3,7e3,-9e3,7e3]],-.08,'farland',6)
  for(const c of city.cells){
-  const id='#'+c.i+','+c.j;photos.push({c,photo:squares.make(c.i,c.j,city.cell,c.tone),state:0})
+  const id='#'+c.i+','+c.j;const photo=squares.make(c.i,c.j,city.cell,c.tone);photos.push({c,photo,flat:photo.value,state:0})
   for(const p of c.asphalt)b.flat(p,0,'asphalt'+id,5)
   for(const p of c.grass)b.flat(p,kerbH-.03,'grass'+id,6)
   for(const p of c.walk)b.flat(p,kerbH,'walk'+id,3.4)
@@ -348,8 +348,8 @@ export function surroundings(x,z){
  const wait=[]
  for(const p of photos){
   const S=city.cell,d=Math.hypot(Math.max(p.c.i*S-x,0,x-(p.c.i+1)*S),Math.max(p.c.j*S+z,0,-z-(p.c.j+1)*S))
-  if(d<(lite?260:420)&&!p.state){p.state=1;p.ready=(city.packs?.[p.c.i+'_'+p.c.j]?picture(loader,city.packs[p.c.i+'_'+p.c.j],p.c.i+'_'+p.c.j):loader.loadAsync('street/maa_'+p.c.i+'_'+p.c.j+'.webp')).then(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(p.state)p.photo.value=p.image=t;else t.dispose()}).catch(()=>{p.state=0})}
-  else if(d>(lite?420:760)&&p.state){p.state=0;if(p.image){p.photo.value=flatTone(p.c.tone);p.image.dispose();p.image=null}}
+  if(d<(lite?260:420)&&!p.state){p.state=1;const turn=p.turn=(p.turn||0)+1;p.ready=(city.packs?.[p.c.i+'_'+p.c.j]?picture(loader,city.packs[p.c.i+'_'+p.c.j],p.c.i+'_'+p.c.j):loader.loadAsync('street/maa_'+p.c.i+'_'+p.c.j+'.webp')).then(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(p.state&&p.turn===turn)p.photo.value=p.image=t;else t.dispose()}).catch(()=>{if(p.turn===turn)p.state=0})}
+  else if(d>(lite?420:760)&&p.state){p.state=0;if(p.image){p.photo.value=p.flat;p.image.dispose();p.image=null}}
   if(p.state&&d<250)wait.push(p.ready)
  }
  return Promise.all(wait)
