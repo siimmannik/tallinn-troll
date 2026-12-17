@@ -8,6 +8,7 @@ import {plate,squares,flatTone} from './materials.js'
 import {trees} from './trees.js'
 import {picture} from './assets.js'
 import {hanging,night} from './night.js'
+import {standing} from './merge.js'
 import {list as photographed,boards,crossingSigns} from './city.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}
@@ -275,7 +276,7 @@ function lights(scene){
  let was=0
  return time=>{
   if(was!==night.dark.value){was=night.dark.value;for(const k of keys)dim[k].color.setScalar(1-.78*was)}
-  for(const {l,set,shine} of posts){const a=aspect(l,time);if(set.shown===a)continue;set.shown=a;for(const [k,m] of set)m.material=a===k||a==='redamber'&&k!=='green'?on[k]:dim[k];const k=a==='redamber'?'red':a;shine.material=halo[k];shine.position.y=lampY[keys.indexOf(k)]}}
+  for(const {l,set,shine} of posts){const a=aspect(l,time);if(set.shown===a)continue;set.shown=a;for(const [k,m] of set)m.material=a===k||a==='redamber'&&k!=='green'?on[k]:dim[k];const k=a==='redamber'?'red':a;shine.material=halo[k];shine.position.y=lampY[keys.indexOf(k)];standing(shine)}}
 }
 // The railway crosses Paldiski maantee on low concrete bridges.
 function bridges(scene){
@@ -300,7 +301,9 @@ export function headroom(x,z){
 const still=[],loader=new T.TextureLoader(),spot=new T.Vector3()
 export function surroundings(x,z){
  spot.set(x,0,z)
- for(const o of still){const b=o.userData.ball??=(o.boundingSphere??o.geometry?.boundingSphere)?.clone()??new T.Sphere(o.position.clone(),2);o.visible=Math.hypot(b.center.x-x,b.center.z-z)-b.radius<(o.userData.reach||300)}
+ for(const o of still){const b=o.userData.ball??=(o.boundingSphere??o.geometry?.boundingSphere)?.clone()??new T.Sphere(o.position.clone(),2);const d=Math.hypot(b.center.x-x,b.center.z-z)-b.radius;o.visible=d<(o.userData.reach||300);
+  // The small pictures of the rear-view cameras leave out what is far away (layer 1).
+  if(!o.children.length)o.layers.set(d>230?1:0)}
  const wait=[]
  for(const p of photos){
   const S=city.cell,d=Math.hypot(Math.max(p.c.i*S-x,0,x-(p.c.i+1)*S),Math.max(p.c.j*S+z,0,-z-(p.c.j+1)*S))
@@ -312,7 +315,7 @@ export function surroundings(x,z){
 }
 export function street(scene){
  const before=new Set(scene.children),lamps=all(scene)
- for(const o of [...scene.children])if(!before.has(o)){if(o.isGroup&&!o.geometry)for(const c of o.children)still.push(c);else still.push(o)}
+ for(const o of [...scene.children])if(!before.has(o)){standing(o);if(o.isGroup&&!o.geometry)for(const c of o.children)still.push(c);else still.push(o)}
  return lamps
 }
 function all(scene){bridges(scene);ground(scene);worn(scene);markings(scene);houses(scene);boards(scene);crossingSigns(scene);trees(scene);overhead(scene);signs(scene);return lights(scene)}

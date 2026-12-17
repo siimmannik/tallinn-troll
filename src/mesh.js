@@ -7,9 +7,9 @@ export function canvas(w,h,draw){
 export const mats={}
 // Collects triangles by material, in east / up / north metres.
 export class Batch{
- constructor(){this.parts={}}
+ constructor(whole=false){this.parts={};this.whole=whole}
  // Everything is kept in 400 m squares, so that only the surroundings need drawing.
- part(mat,x=0,n=0){const key=mat.includes('#')?mat:mat+'@'+Math.floor(x/400)+','+Math.floor(n/400);return this.parts[key]??={mat,p:[],uv:[],c:[],i:[]}}
+ part(mat,x=0,n=0){const key=this.whole||mat.includes('#')?mat:mat+'@'+Math.floor(x/400)+','+Math.floor(n/400);return this.parts[key]??={mat,p:[],uv:[],c:[],i:[]}}
  quad(a,b,c,d,mat,uv=[0,0,1,1],col=0xffffff){
   const z=this.part(mat,a[0],a[2]),n=z.p.length/3,k=new T.Color(col)
   for(const q of [a,b,c,d]){z.p.push(q[0],q[1],-q[2]);z.c.push(k.r,k.g,k.b)}

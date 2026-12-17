@@ -299,7 +299,7 @@ export function weatherSystem(scene,renderer,bus,sky,sun,hemi,carCount){
  let kind=null,hour=null,frame=0
  function reflect(cam,inside){
   const e=cam.matrixWorld.elements;under.fov=cam.fov;under.aspect=cam.aspect;under.near=.3;under.far=1650;under.updateProjectionMatrix()
-  under.position.set(cam.position.x,-cam.position.y,cam.position.z);aim.set(-e[8],e[9],-e[10]).add(under.position);under.up.set(e[4],-e[5],e[6]);under.lookAt(aim);under.updateMatrixWorld();under.matrixWorldInverse.copy(under.matrixWorld).invert()
+  under.position.set(cam.position.x,-cam.position.y,cam.position.z);aim.set(-e[8],e[9],-e[10]).add(under.position);under.layers.enable(1);under.up.set(e[4],-e[5],e[6]);under.lookAt(aim);under.updateMatrixWorld();under.matrixWorldInverse.copy(under.matrixWorld).invert()
   air.project.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(under.projectionMatrix).multiply(under.matrixWorldInverse)
   const hidden=[...flat,fall.rain,fall.snow].filter(o=>o.visible);for(const o of hidden)o.visible=false
   const b=bus.body.visible,skyAt=sky.position.y;if(inside)bus.body.visible=false

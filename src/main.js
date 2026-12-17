@@ -36,7 +36,10 @@ choose(language())
 $('lang').onclick=()=>choose(language()==='et'?'en':'et')
 
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
-const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.08,1600)
+const scene=new T.Scene();
+// Only what moves and is in sight has its place worked out anew.
+scene.updateMatrixWorld=function(force){for(const c of this.children)if(c.visible&&!c.userData.still)c.updateMatrixWorld(force)}
+const cam=new T.PerspectiveCamera(60,1,.08,1600);cam.layers.enable(1)
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02
 $('world').append(renderer.domElement)

@@ -75,7 +75,7 @@ function card(b,mat,p,n,w,h,roll,col){
  const P=(i,j)=>[p[0]+X.x*i*w+Y.x*j*h,p[1]+X.y*i*w+Y.y*j*h,-(p[2]+X.z*i*w+Y.z*j*h)];b.quad(P(-1,-1),P(1,-1),P(1,1),P(-1,1),mat,[0,0,1,1],col)
 }
 function grow(kind,v,full){
- const K=kinds[kind],b=new Batch(),q=rand(v*17+kind.charCodeAt(0)+3),shade=(k,warm=0)=>new T.Color(K.col[0]*k*(1+warm),K.col[1]*k,K.col[2]*k);let core,body
+ const K=kinds[kind],b=new Batch(true),q=rand(v*17+kind.charCodeAt(0)+3),shade=(k,warm=0)=>new T.Color(K.col[0]*k*(1+warm),K.col[1]*k,K.col[2]*k);let core,body
  const limb=(a,e,r,r2,n)=>b.beam(a,e,r,K.bark,kind==='p'?(e[1]>4?0xd2aa8a:0xb3a08e):kind==='m'?0xa39c90:kind==='b'?0xffffff:0xb5aca0,full?n:4,r2,Math.max(.4,Math.hypot(e[0]-a[0],e[1]-a[1],e[2]-a[2])/2))
  if(kind==='k'){
   const H=11+v*1.6;limb([0,0,0],[0,H*.96,0],.2,.03,7);const tiers=full?13:7

@@ -11,12 +11,14 @@ import {Batch,canvas,rand} from './mesh.js'
 import {bytes,picture} from './assets.js'
 import {weathered} from './weather.js'
 import {Fronts} from './fronts.js'
+import {standing,join} from './merge.js'
 export const list={84:list84,83:list83,72:list72}[town]||list81
 const folder='majad'+town+'/'
 // Photographed buildings. Each sheet of pictures covers one stretch of the street,
 // so sheets behind the trolley are simply not drawn.
 // How far a camera can be from a point before a wall gets in between.
 const sight=new T.Raycaster()
+sight.layers.enable(1)
 export function clearView(from,to){
  const d=to.clone().sub(from),l=d.length();sight.set(from,d.divideScalar(l));sight.far=l+.6
  const hit=sight.intersectObjects(walls,false)[0];if(hit)to.copy(from).addScaledVector(d,Math.max(2,hit.distance-.7))
@@ -56,7 +58,7 @@ async function raise(scene,renderer,s){
  for(let k=0;k<n;k++){pos[k*3]=x0+view[k*3]*q;pos[k*3+1]=z0+view[k*3+2]*q;pos[k*3+2]=-(y0+view[k*3+1]*q)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(view.slice(n*3),2,true));g.computeVertexNormals()
  const m=new T.Mesh(g,crisp(new T.MeshLambertMaterial({name:'linnamaja',map,side:T.DoubleSide,color:new T.Color(1.28,1.25,1.2)})));weathered(m.material,'build')
- m.castShadow=m.receiveShadow=true;m.updateMatrixWorld();renderer.initTexture(map);scene.add(m);walls.push(m);s.mesh=m
+ m.castShadow=m.receiveShadow=true;m.updateMatrixWorld();renderer.initTexture(map);scene.add(standing(m));walls.push(m);s.mesh=m
 }
 // Resolves once everything beside the given place is standing.
 export function stretch(scene,renderer,place){
@@ -64,6 +66,7 @@ export function stretch(scene,renderer,place){
  const near=[],span=list.span
  for(const s of sheets){
   const on=s.at-at,past=at-(s.at+span),ahead=outward?on:past,behind=outward?past:on,aside=Math.hypot(Math.max(s.box[0]-px,0,px-s.box[2]),Math.max(s.box[1]-py,0,py-s.box[3])),want=ahead<620&&behind<330||aside<110
+  if(s.mesh)s.mesh.layers.set(ahead>250||behind>330?1:0)
   if(want&&!s.wanted){s.wanted=true;s.ready=raise(scene,renderer,s).catch(e=>{console.error(e);s.wanted=false})}
   else if(!want&&s.wanted&&(ahead>900||behind>520)&&aside>240){
    s.wanted=false;const m=s.mesh;s.mesh=null
@@ -85,13 +88,15 @@ function shopSigns(scene,bin){
  names??=city.signs.map((s,i)=>({s,i,at:refOf(s[1],s[2])}))
  // The photographed walls differ a little from the map, so each sign is moved onto
  // the wall it faces. A sign with no wall behind it is left out.
- const fronts=new Fronts(),ray=new T.Raycaster(),from=new T.Vector3(),dir=new T.Vector3(),n=new T.Vector3()
+ const put=[],fronts=new Fronts(),ray=new T.Raycaster(),from=new T.Vector3(),dir=new T.Vector3(),n=new T.Vector3()
+ ray.layers.enable(1)
  for(const {s:[name,x,y,a,w,top],i,at} of names){
   if(at<bin||at>=bin+list.span)continue
   sign(name,x,y,a,w,top,i)
  }
  doors()
- const all=fronts.finish(scene);if(all)hung.get(bin).push(all)
+ const all=fronts.finish(scene);if(all)hung.get(bin).push(standing(all))
+ board()
  function sign(name,x,y,a,w,top,i){
   dir.set(-Math.cos(a),0,Math.sin(a));from.set(x,3.3,-y).addScaledVector(dir,-7);ray.set(from,dir);ray.far=15
   const hit=ray.intersectObjects(walls,false)[0];if(!hit)return
@@ -99,9 +104,18 @@ function shopSigns(scene,bin){
   a=Math.atan2(-n.z,n.x);x=hit.point.x+n.x*.17;y=-hit.point.z-n.z*.17
   // Both ends need wall behind them too.
   for(const e of [-.5,-.25,.25,.5]){from.set(x+Math.sin(a)*w*e+n.x,3.3,-(y-Math.cos(a)*w*e)+n.z);ray.set(from,dir.copy(n).negate());ray.far=2;const b=ray.intersectObjects(walls,false)[0];if(!b||Math.abs(b.distance-1.17)>.3)return}
-  const h=Math.min(.95,w/6.4),g=new T.PlaneGeometry(w,h),tex=canvas(512,Math.round(512*h/w),(c,W,H)=>{const dark=i%3!==1;c.fillStyle=dark?ink[i%ink.length]:'#f4f1e8';c.fillRect(0,0,W,H);c.fillStyle=dark?'#fff':ink[i%ink.length];c.font='700 '+Math.round(H*.66)+'px Barlow, Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(name,W/2,H*.54,W*.92)}),face=new T.MeshLambertMaterial({userData:{glow:.75},map:tex,emissive:0x333333,emissiveMap:tex})
-  const up=Math.min(top-.6,3.55),s=new T.Mesh(g,face),b=new T.Mesh(new T.BoxGeometry(w+.06,h+.06,.14),edge);s.position.set(x,up,-y);s.rotation.y=a+Math.PI/2;b.position.copy(s.position);b.rotation.copy(s.rotation);b.translateZ(-.075);scene.add(b,s);hung.get(bin).push(b,s)
+  const h=Math.min(.95,w/6.4),g=new T.PlaneGeometry(w,h),draw=(c,W,H)=>{const dark=i%3!==1;c.fillStyle=dark?ink[i%ink.length]:'#f4f1e8';c.fillRect(0,0,W,H);c.fillStyle=dark?'#fff':ink[i%ink.length];c.font='700 '+Math.round(H*.66)+'px Barlow, Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(name,W/2,H*.54,W*.92)}
+  const up=Math.min(top-.6,3.55),s=new T.Object3D(),b=new T.Object3D(),box=new T.BoxGeometry(w+.06,h+.06,.14);s.position.set(x,up,-y);s.rotation.y=a+Math.PI/2;b.position.copy(s.position);b.rotation.copy(s.rotation);b.translateZ(-.075);s.updateMatrix();b.updateMatrix();put.push({g,box,s:s.matrix,b:b.matrix,draw,tall:Math.round(512*h/w)})
   const out=new T.Vector3(Math.cos(a),0,-Math.sin(a)),along=new T.Vector3(-out.z,0,out.x).negate(),o=new T.Vector3(x,0,-y).addScaledVector(out,-.15);if(flat(o,along,out,w/2,1.3))fronts.shop(o,along,out,w*.97,i)
+ }
+ // Two columns of names on one picture, and one mesh for all of them.
+ function board(){
+  if(!put.length)return
+  const high=[0,0];for(const p of put){const k=high[0]<=high[1]?0:1;p.k=k;p.y=high[k];high[k]+=p.tall+4}
+  const W=1032,H=Math.max(...high),map=canvas(W,H,c=>{for(const p of put){c.save();c.translate(p.k*520,p.y);c.beginPath();c.rect(0,0,512,p.tall);c.clip();p.draw(c,512,p.tall);c.restore()}})
+  for(const p of put){const uv=p.g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(p.k*520+uv.getX(i)*512)/W,1-(p.y+(1-uv.getY(i))*p.tall)/H)}
+  const names=new T.Mesh(join(put.map(p=>[p.g,p.s])),new T.MeshLambertMaterial({userData:{glow:.75},map,emissive:0x333333,emissiveMap:map})),backs=new T.Mesh(join(put.map(p=>[p.box,p.b])),edge)
+  standing(names,backs);scene.add(names,backs);hung.get(bin).push(names,backs)
  }
  // Whether the wall runs straight for `half` metres both ways at height `y`.
  function flat(o,along,out,half,y){
