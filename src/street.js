@@ -1,4 +1,5 @@
 // Everything that stands still along the section, from the OpenStreetMap extract.
+import {lite} from './lite.js'
 import * as T from 'three'
 import {main,opp,stops,oppStops,oppWired,outward,line,signals,oppSignals,wire,wireOffset,LANE,aspect,guide,paved,city} from './road.js'
 import {flaws,oppFlaws,slabs} from './surface.js'
@@ -318,8 +319,8 @@ export function surroundings(x,z){
  const wait=[]
  for(const p of photos){
   const S=city.cell,d=Math.hypot(Math.max(p.c.i*S-x,0,x-(p.c.i+1)*S),Math.max(p.c.j*S+z,0,-z-(p.c.j+1)*S))
-  if(d<420&&!p.state){p.state=1;p.ready=(city.packs?.[p.c.i+'_'+p.c.j]?picture(loader,city.packs[p.c.i+'_'+p.c.j],p.c.i+'_'+p.c.j):loader.loadAsync('street/maa_'+p.c.i+'_'+p.c.j+'.webp')).then(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(p.state)p.photo.value=p.image=t;else t.dispose()}).catch(()=>{p.state=0})}
-  else if(d>760&&p.state){p.state=0;if(p.image){p.photo.value=flatTone(p.c.tone);p.image.dispose();p.image=null}}
+  if(d<(lite?260:420)&&!p.state){p.state=1;p.ready=(city.packs?.[p.c.i+'_'+p.c.j]?picture(loader,city.packs[p.c.i+'_'+p.c.j],p.c.i+'_'+p.c.j):loader.loadAsync('street/maa_'+p.c.i+'_'+p.c.j+'.webp')).then(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(p.state)p.photo.value=p.image=t;else t.dispose()}).catch(()=>{p.state=0})}
+  else if(d>(lite?420:760)&&p.state){p.state=0;if(p.image){p.photo.value=flatTone(p.c.tone);p.image.dispose();p.image=null}}
   if(p.state&&d<250)wait.push(p.ready)
  }
  return Promise.all(wait)

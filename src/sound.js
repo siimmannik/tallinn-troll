@@ -1,3 +1,4 @@
+import {lite} from './lite.js'
 import {speech} from './assets.js'
 import {old} from './road.js'
 // The ride itself is a recording of a Škoda trolleybus, cut into loops at five steady
@@ -47,7 +48,12 @@ export class Sound{
   const b=this.clips[n];if(!b||this.mute)return
   const s=this.ac.createBufferSource(),g=this.ac.createGain(),p=this.ac.createStereoPanner();g.gain.value=gain;s.buffer=b;s.playbackRate.value=rate;p.pan.value=pan;s.connect(g);g.connect(p);p.connect(this.out);s.start(this.ac.currentTime+delay)
  }
- async fetch(key){return this.clips[key]??=await speech(key).then(b=>this.ac.decodeAudioData(b)).catch(()=>null)}
+ async fetch(key){
+  const c=this.clips[key]??=await speech(key).then(b=>this.ac.decodeAudioData(b)).catch(()=>null)
+  // A phone keeps only the last few spoken lines: unpacked they take a lot of room.
+  if(lite){const old=this.told=(this.told||[]).filter(k=>k!==key);old.push(key);while(old.length>8)delete this.clips[old.shift()]}
+  return c
+ }
  // Seconds a recorded line lasts, once it has been fetched.
  async length(kind,i){return this.ac&&(await this.fetch('et-'+kind+'-'+i))?.duration||0}
  // The recorded announcer: a two-note chime, then a small ceiling loudspeaker.

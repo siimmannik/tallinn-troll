@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {lite,stay} from './lite.js'
 import {helm} from './helm.js'
 import {materials} from './materials.js'
 import {clearing} from './trees.js'
@@ -57,7 +58,7 @@ addEventListener('resize',fit);fit()
 scene.fog=new T.FogExp2(0xc6d3dc,.0017)
 const hemi=new T.HemisphereLight(0xdbeaff,0x9c9a86,1.75);scene.add(hemi)
 const sun=new T.DirectionalLight(0xfff0d8,3.1)
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
+sun.castShadow=true;sun.shadow.mapSize.setScalar(lite?1024:2048)
 Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:5,far:320})
 sun.shadow.bias=-.0003;sun.shadow.normalBias=.04;scene.add(sun,sun.target)
 
@@ -160,7 +161,7 @@ async function begin(demo){
  sound.start();game=new Shift({assist:demo||$('assist').checked,seed:Date.now()%9973,weather:sort,part,trip});light()
  $('start').disabled=$('demo').disabled=true;$('start').textContent=t('loading');await around();$('start').disabled=$('demo').disabled=false;$('start').textContent=t('start')
 ;game.wiper=demo&&sort!=='kuiv'?2:0
- auto=watched=demo;state='run';mode=demo?1:0;tipped=false;keys.clear();held.clear();input.gas=input.brake=input.turn=0
+ keep();auto=watched=demo;state='run';mode=demo?1:0;tipped=false;keys.clear();held.clear();input.gas=input.brake=input.turn=0
  for(const p of walkers)p.userData.way=null
  Object.assign(chat,{used:new Set(),next:16,lines:[],busy:0,pa:null,called:-1})
  for(const p of crowd){p.userData.gone=0;p.userData.soak=0;dress(p,false)}
@@ -290,7 +291,7 @@ const tool={pause:()=>pause(),leave:()=>pause(true),mute(){act.mute()},list(){$(
 for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{if(state==='run')tool[b.dataset.tool]();b.blur()}
 const olds=new Set(['live','raising','lowering','pole-nowire'])
 function message(k,kind='',seconds=3.4){
- const text=say(k==='tip1'?(old?'tipOld':k)+(touch.matches?'Touch':''):old&&olds.has(k)?k+'Old':k);if(!text)return
+ const text=say(k==='tip1'?(old?'tipOld':k)+(lite?'Touch':''):old&&olds.has(k)?k+'Old':k);if(!text)return
  $('message').textContent=text;$('message').className='on '+kind;messageUntil=performance.now()+seconds*1000
 }
 const act={
@@ -349,11 +350,11 @@ function panel(title,text,button,action,marks=[]){
 function pause(leaving=false){
  if(state!=='run'||game.phase==='crash'&&leaving!==true)return
  state='paused';keys.clear();held.clear();wheel.reset();$('list').hidden=true;talk(false)
- panel(leaving===true?t('leave')+'?':t('paused'),leaving===true?t('quitText'):'',t('go'),()=>{state='run';$('end').hidden=true;$('again').blur();last=performance.now()})
+ panel(leaving===true?t('leave')+'?':t('paused'),leaving===true?t('quitText'):'',t('go'),()=>{keep();state='run';$('end').hidden=true;$('again').blur();last=performance.now()})
 }
 addEventListener('blur',()=>pause())
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
-const wheel=helm($('steer'),()=>{auto=false}),touch=matchMedia('(pointer:coarse)')
+const wheel=helm($('steer'),()=>{auto=false}),keep=stay([$('steer'),$('pedals'),renderer.domElement],()=>{if(state==='run')pause()})
 function controls(dt){
  wheel.step(dt,auto?game.bus.steer*280:0)
  if(auto||state==='menu'){Object.assign(input,{emergency:false},autopilot(game));return}

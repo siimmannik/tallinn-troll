@@ -1,3 +1,4 @@
+import {shrink} from './lite.js'
 import held from './telefonid.json'
 import {retryDownload} from './reconnect.js'
 import {bytes} from './assets.js'
@@ -38,6 +39,7 @@ async function load(name,dir='street/'){
    retryDownload(()=>new T.TextureLoader().loadAsync(path+'.webp'))
  ])
  map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.anisotropy=4
+ await shrink(map)
  if(name==='people')list.forEach((geo,i)=>skin(geo,i>>1))
  const material=new T.MeshStandardMaterial({map,roughness:name==='cars'?.34:.86,metalness:name==='cars'?.10:0})
  library[name]={list,material}

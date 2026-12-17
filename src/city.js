@@ -9,6 +9,7 @@ import list72 from '../public/majad72/majad.json' with {type:'json'}
 import {main,opp,paved,city,refAt,refOf,outward,town} from './road.js'
 import {Batch,canvas,rand} from './mesh.js'
 import {bytes,picture,warm} from './assets.js'
+import {lite} from './lite.js'
 import {weathered} from './weather.js'
 import {Fronts} from './fronts.js'
 import {standing,join} from './merge.js'
@@ -53,7 +54,7 @@ function crisp(m){
 }
 async function raise(scene,renderer,s){
  const n=s.n,[x0,y0,z0]=list.origin,q=list.step,view=new Uint16Array(raw.buffer.slice(raw.byteOffset+s.o,raw.byteOffset+s.o+n*10)),pos=new Float32Array(n*3)
- const map=await (PACKED?picture(load,folder+'p'+(s.i>>3),'a'+s.i,false):load.loadAsync(folder+'a'+s.i+'.webp'));map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.anisotropy=8
+ const map=await (PACKED?picture(load,folder+'p'+(s.i>>3),'a'+s.i,false,1024):load.loadAsync(folder+'a'+s.i+'.webp'));map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.anisotropy=8
  if(!s.wanted){map.dispose();return}
  for(let k=0;k<n;k++){pos[k*3]=x0+view[k*3]*q;pos[k*3+1]=z0+view[k*3+2]*q;pos[k*3+2]=-(y0+view[k*3+1]*q)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(view.slice(n*3),2,true));g.computeVertexNormals()
@@ -69,10 +70,10 @@ export function stretch(scene,renderer,place){
  const at=refAt(place),[px,py]=main.at(place)
  const near=[],span=list.span
  for(const s of sheets){
-  const on=s.at-at,past=at-(s.at+span),ahead=outward?on:past,behind=outward?past:on,aside=Math.hypot(Math.max(s.box[0]-px,0,px-s.box[2]),Math.max(s.box[1]-py,0,py-s.box[3])),want=ahead<620&&behind<330||aside<110
+  const on=s.at-at,past=at-(s.at+span),ahead=outward?on:past,behind=outward?past:on,aside=Math.hypot(Math.max(s.box[0]-px,0,px-s.box[2]),Math.max(s.box[1]-py,0,py-s.box[3])),want=ahead<(lite?430:620)&&behind<(lite?190:330)||aside<(lite?80:110)
   if(s.mesh)s.mesh.layers.set(ahead>120||behind>190?1:0)
   if(want&&!s.wanted){s.wanted=true;s.ready=raise(scene,renderer,s).catch(e=>{console.error(e);s.wanted=false})}
-  else if(!want&&s.wanted&&(ahead>900||behind>520)&&aside>240){
+  else if(!want&&s.wanted&&(ahead>(lite?560:900)||behind>(lite?280:520))&&aside>(lite?130:240)){
    s.wanted=false;const m=s.mesh;s.mesh=null
    if(m){scene.remove(m);m.geometry.dispose();m.material.map.dispose();m.material.dispose();walls.splice(walls.indexOf(m),1)}
    takeDown(scene,s.at)
