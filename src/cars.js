@@ -61,7 +61,7 @@ export class Traffic{
  // Round the corner, out of a side street or straight over.
  roam(c,dt,bus){
   const b=c.branch,f=this.weather;let room=1e3
-  const reach=Math.max(9,c.v*2.6+6),ahead=this.free(c,reach,q=>!(q.of.path===c.path&&q.of.s<c.s)&&(c.stuck<18||q.of===bus||q.of.tram));if(ahead!=null)room=ahead
+  const reach=Math.max(9,c.v*2.6+6),ahead=this.free(c,reach,q=>!(q.of.path===c.path&&q.of.s<c.s)&&(!(c.press>0)||q.of===bus||q.of.tram));if(ahead!=null)room=ahead
   for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.s>c.s)room=Math.min(room,Math.max(0,o.s-o.length-2-c.s))
   b.meets.forEach((m,i)=>{
    // Only a street that was found free is driven onto.
@@ -75,7 +75,8 @@ export class Traffic{
   const curve=Math.max(...[0,4,9].map(d=>Math.abs(Math.sin(c.path.heading(c.s+d+2)-c.path.heading(c.s+d-2)))/4)),want=Math.min(10.5*c.haste*f.pace,Math.sqrt(1.9*Math.min(1,f.grip/6)/Math.max(.012,curve)),Math.sqrt(2*Math.min(2.1,f.grip*.5)*room))
   const was=c.v;c.v=Math.max(0,c.v+clamp((want-c.v)*2,-Math.min(6,f.grip*.9),1.7)*dt);c.slowing=(c.slowing||0)+((was-c.v>dt*.7||c.v<.3?1:0)-(c.slowing||0))*Math.min(1,dt*9)
   c.rolled=(c.rolled||0)+c.v*dt;c.s+=c.v*dt;c.turning=b.kind==='over'?0:(b.kind==='on'?left<55:c.s<26)?b.side:0
-  c.stuck=c.v<.2?(c.stuck||0)+dt:0
+  // Whoever has been stuck long may squeeze past, and for long enough to get clear.
+  c.stuck=c.v<.2?(c.stuck||0)+dt:0;c.press=c.stuck>=18?5:Math.max(0,(c.press||0)-dt)
   if(c.s>=c.path.length-.5){
    if(b.kind==='on'){c.s=b.s+c.s-c.path.length;c.path=b.path;c.k=0;c.drift=0;c.branch=null;c.turn=null;return}
    if(far>60)this.leave(c)
@@ -101,7 +102,8 @@ export class Traffic{
  }
  step(dt,time,bus){
   const tail=bus.s-bus.length;this.round=(this.round||0)+1
-  this.time=time;this.bus=bus;this.seen={bus,cars:this.cars,time,boxes:(x,y,r)=>this.boxes(x,y,r)};this.boxed=null;this.trams.step(dt,this.seen)
+  this.waited=bus.v<.3&&!bus.hold?(this.waited||0)+dt:0
+  this.time=time;this.bus=bus;this.seen={bus,waited:this.waited,cars:this.cars,time,boxes:(x,y,r)=>this.boxes(x,y,r)};this.boxed=null;this.trams.step(dt,this.seen)
   const patient=this.cars.filter(o=>o.branch&&!o.away&&o.stuck>12),turned=this.cars.some(c=>c.branch&&!c.away)||this.trams.list.some(t=>!t.away&&t.claims.length),odd=turned?this.boxes(0,0,1e9).filter(q=>q.of.branch||q.of.tram):[]
   for(const c of this.cars){
    if(!c.home&&c.away){this.emerge(c,bus,dt);continue}
@@ -118,9 +120,11 @@ export class Traffic{
    if(c.turn){const d=c.turn.s-c.s;if(c.k!==c.turn.k||d<-3)c.turn=null;else if(d<=0){const b=c.turn;Object.assign(c,{branch:b,path:b.way,s:-d,k:0,drift:0,turn:null,stuck:0,go:b.meets[0]?.from<4?0:-1});this.roam(c,dt,bus);continue}}
    // A turn across the other half waits in its own lane.
    if(c.turn){const m=c.turn.meets[0],d=c.turn.s-c.s;if(m&&m.from<4&&d<25&&!clear(m,(m.to-m.from+c.length)/5.2+1.2,this.seen,c,c.jam>5))see(c.turn.s+.6,0)}
+   // Turning swings the tail out: not while the trolley goes past in the next lane.
+   if(c.turn&&c.path===main&&c.turn.s-c.s<9&&bus.v>1.5&&bus.s>c.s-c.length-bus.v*1.6&&tail<c.s+1&&Math.abs(bus.off-main.drive(c.s,c.k))<3.6)see(c.turn.s+.6,0)
    // Vehicles across the street, and a tram that is about to go over.
-   c.jam=c.v<.2?Math.min(40,(c.jam||0)+dt):Math.max(0,(c.jam||0)-dt*2)
-   if(turned){const way=this.free(c,38,q=>q.of.branch&&c.jam<20||q.of.tram&&(c.jam<30||q.of.v>.3),0,odd);if(way!=null)see(c.s+way+1.5,0)
+   c.jam=c.v<.2?Math.min(40,(c.jam||0)+dt):Math.max(0,(c.jam||0)-dt*2);c.push=c.jam>=20?5:Math.max(0,(c.push||0)-dt)
+   if(turned){const way=this.free(c,38,q=>q.of.branch&&!(c.push>0)||q.of.tram&&(c.jam<30||q.of.v>.3),0,odd);if(way!=null)see(c.s+way+1.5,0)
     // Somebody who has waited long to turn is let through.
     if(c.jam<24)for(const o of patient)if(o.branch)for(const m of o.branch.meets.slice(o.go+1))if(m.path===c.path){const d=m.lo-2-c.s;if(d>c.v*c.v/5&&d<60)see(c.s+d+2,0)}
     for(const t of this.trams.list)if(!t.away&&(c.jam<34||t.v>.3))for(const m of t.claims)if(m.path===c.path){const d=m.lo-2.5-c.s;if(d>-1.5&&d<60&&(d>c.v*c.v/6||t.s>m.from-2))see(c.s+Math.max(0,d)+2,0)}}
