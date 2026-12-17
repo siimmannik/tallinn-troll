@@ -1,0 +1,24 @@
+// Walls and trunks: whatever the trolley is driven into beside the road stops it.
+import {city,paved} from './road.js'
+const CELL=40,cell=(x,y)=>Math.floor(x/CELL)*1e5+Math.floor(y/CELL)
+let cells=null
+function build(){
+ cells=new Map();const put=(k,o)=>{if(!cells.has(k))cells.set(k,[]);cells.get(k).push(o)}
+ for(const p of [...(city.houses||[]).map(h=>h.p),...(city.distant||[]).map(h=>h.slice(0,-1))]){
+  let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<p.length;i+=2){a=Math.min(a,p[i]);c=Math.max(c,p[i]);b=Math.min(b,p[i+1]);d=Math.max(d,p[i+1])}
+  for(let x=Math.floor(a/CELL);x<=Math.floor(c/CELL);x++)for(let y=Math.floor(b/CELL);y<=Math.floor(d/CELL);y++)put(x*1e5+y,{p})
+ }
+ for(const [x,y] of city.trees||[])put(cell(x,y),{x,y})
+}
+const inside=(p,x,y)=>{let on=false;for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if(p[i+1]>y!==p[j+1]>y&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])on=!on;return on}
+// What a vehicle runs into: 'wall', 'tree' or nothing. `body` are its boxes. Houses that
+// reach over a street have a passage there, so on the asphalt nothing is in the way.
+export function bump(body,wide){
+ if(!city.at)return null;if(!cells)build()
+ for(const b of body){
+  const c=Math.cos(b.h),s=Math.sin(b.h)
+  for(const f of [-1,-.75,-.5,-.25,0,.25,.5,.75,1])for(const r of [-1,0,1]){if(!r&&Math.abs(f)<1)continue;const x=b.at[0]+c*f*b.half+s*r*wide,y=b.at[1]+s*f*b.half-c*r*wide;for(const o of cells.get(cell(x,y))||[])if(o.p&&inside(o.p,x,y)&&!paved(x,y))return 'wall'}
+  for(const u of [-1,0,1])for(const v of [-1,0,1])for(const o of cells.get(cell(b.at[0]+u*CELL/2,b.at[1]+v*CELL/2))||[])if(!o.p){const dx=o.x-b.at[0],dy=o.y-b.at[1];if(Math.abs(dx*c+dy*s)<b.half+.15&&Math.abs(dx*s-dy*c)<wide+.1)return 'tree'}
+ }
+ return null
+}

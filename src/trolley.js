@@ -1,6 +1,7 @@
 // The trolleybus itself: a single-track model driven from the rear axle, with the
 // current collectors, the battery and the driver's steering aid.
 import {main,guide,wireAt,wireOffset,shared,clamp,long,old} from './road.js'
+import {bump} from './solid.js'
 export const size=old?{length:11.34,width:2.5,height:3.4,base:5.42,front:2.64,rear:3.28}:{length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3}
 // Where on the roof the poles stand, metres back from the nose.
 export const mount=old?5.75:7.4
@@ -162,8 +163,14 @@ export class Trolley{
    const bend=this.bend,out=hitch.at-size.front-size.base;this.h2=wrap(this.h2+(moved*Math.sin(bend)-out*turn*dt*Math.cos(bend))/hitch.base)
    const most=.95,over=wrap(this.h+turn*dt-this.h2);if(Math.abs(over)>most)this.h2=wrap(this.h+turn*dt-Math.sign(over)*most)
   }
+  const was=[this.x,this.y,this.h,this.h2]
   this.x+=Math.cos(this.h)*moved;this.y+=Math.sin(this.h)*moved;this.h=wrap(this.h+turn*dt)
   this.locate()
+  // Houses and trees beside the road are solid.
+  if(moved){
+   const hit=bump(this.boxes,size.width/2)
+   if(hit){[this.x,this.y,this.h,this.h2]=was;this.locate();if(this.v>.6)events.push(hit);this.v=0;this.a=Math.min(0,this.a)}
+  }
   // Over the kerb, outside junctions where there is none.
   const open=main.cross[clamp(Math.round(this.s-3),0,main.length)]
   const over=!open&&(this.gap<-.06||this.off-size.width/2<-main.halfAt(this.s)-(shared(this.s)?1.6:.06))

@@ -416,7 +416,7 @@ function chatter(){
  sound.length(kind,n).then(s=>{const len=Math.max(2,s||text[1].length*.07);chat.busy=game.time+len+.25;if(game===g&&state==='run')speak(kind,text,len+.2)})
 }
 let backTo=null
-const bad=new Set(['early','yield','red','speed','curb','dewired','missed','pothole','skid','crash','left','police','police-run','police-forced']),good=new Set(['tow-done','tow-charged','live','ready','saved'])
+const bad=new Set(['early','yield','red','speed','curb','dewired','missed','pothole','skid','crash','left','police','police-run','police-forced','wall','tree']),good=new Set(['tow-done','tow-charged','live','ready','saved'])
 function handle(){
  for(const e of game.events.splice(0)){
   if(state!=='run')continue
