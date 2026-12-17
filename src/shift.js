@@ -36,7 +36,7 @@ export class Shift{
   const at=Math.max(78,stops[from].s-78);this.bus=new Trolley(at);this.bus.charge=from||!outward?46:27;this.bus.heat=this.weather.heat;this.bus.assist=assist;this.bus.grip=this.weather.grip
   this.traffic=new Traffic(seed,30,this.weather);this.traffic.spread(this.bus)
   this.time=0;this.i=this.first=from;this.door=0;this.doors='closed';this.phase='drive';this.log=[];this.score=100;this.board=0
-  this.faults={red:0,speed:0,curb:0,dewired:0,rough:0,crash:0,missed:0,yield:0,wall:0,tree:0,oneway:0};this.marks=[];this.events=[];this.ride={y:0,v:0,pitch:0,pv:0};this.sway=0;this.calm=0;this.mood=100;this.over=0
+  this.faults={red:0,speed:0,curb:0,dewired:0,rough:0,crash:0,missed:0,yield:0,wall:0,tree:0,oneway:0,post:0,person:0,scare:0};this.marks=[];this.events=[];this.ride={y:0,v:0,pitch:0,pv:0};this.sway=0;this.calm=0;this.mood=100;this.over=0
   // Everyone on board knows where they are going: a list of stop numbers.
   let z=seed*7919+from*31+11;this.random=()=>{z=z+0x6D2B79F5|0;let t=Math.imul(z^z>>>15,1|z);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}
   this.walkers=new Walkers(this.random);this.traffic.walkers=this.walkers
@@ -113,6 +113,12 @@ export class Shift{
   this.flow=new Flow(before,out,0,1);this.board=this.flow.end;this.doors='opening';this.say('open');if(this.bus.way<0)this.bus.toggleWay()
   this.say('flow',{stop:-1,out,into:0});this.say(this.stop&&this.left<zone.before&&this.left>-zone.after?'fargap':'elsewhere')
  }
+ // People on the pavement had to jump out of the way, or only just got away.
+ scare(hit){
+  const b=this.bus;if(this.phase!=='drive'||this.time<(this.calmed??-1))return
+  this.calmed=this.time+(hit?3:6);this.mood=Math.max(0,this.mood-(hit?25:8));this.foot=true;this.strikes=hit?4:(this.strikes||0)+1.2;if(hit){b.v=0;b.a=0}
+  this.lose(hit?'person':'scare',hit?20:5)
+ }
  // Off the line the timetable waits. One-way streets and the end of the mapped ones are pointed out.
  stray(dt){
   this.due+=dt;const a=this.astray??={i:this.i,lost:0,wrong:0,told:null},q=this.bus.free,moving=this.bus.v>1.2&&this.bus.way>0
@@ -143,10 +149,10 @@ export class Shift{
  }
  // After a collision the trolley is replaced on the road a little further back.
  recover(){
-  const b=this.bus,s=clamp(b.s-25,40,main.length-40)
+  const b=this.bus,s=clamp(b.s-25,40,main.length-40),astray=this.away
   for(const c of this.traffic.cars)if(c.path===main&&Math.abs(c.s-s)<45){c.s=s+50+c.id*9;c.v=0}else if(c===this.crash?.car)this.traffic.leave(c)
   if(this.crash?.car.tram)Object.assign(this.crash.car,{away:true,rest:30})
-  drop(this);this.tow=null;b.place(s);if(!old){b.poles='down';b.lift=0}this.phase='drive';this.crash=null
+  drop(this);this.tow=null;b.place(s);if(!old){b.poles='down';b.lift=0}this.phase='drive';this.crash=null;if(astray)this.rejoin()
  }
  step(dt,input){
   if(this.phase==='over')return
@@ -163,7 +169,7 @@ export class Shift{
   for(const e of b.step(dt,use)){
    if(e==='curb')this.lose('curb',this.away?1:3)
    else if(e==='dewired')this.lose('dewired',8)
-   else if(e==='wall'||e==='tree'){this.mood=Math.max(0,this.mood-8);this.lose(e,e==='wall'?8:5)}
+   else if(e==='wall'||e==='tree'||e==='post'){this.mood=Math.max(0,this.mood-8);this.lose(e,e==='wall'?8:5)}
    else if(e==='away'){this.astray={i:this.i,lost:0,wrong:0,told:null};this.say('away')}
    else if(e==='back')this.rejoin()
    else this.say(e)

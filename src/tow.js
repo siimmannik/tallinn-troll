@@ -8,7 +8,7 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 // Metres from the truck's rear axle back to its hook, and over the whole truck ahead and behind.
 export const truck={hook:3.15,front:5.55,rear:3.35},price=10
 // Poles that have come off may still point at the sky: they are taken down on the way.
-export const stranded=g=>{const b=g.bus;return g.phase==='drive'&&!g.tow&&b.v<.1&&(old||b.charge<=0)&&(b.poles==='down'||b.poles==='off')&&(!b.underWire||Math.abs(b.reach)>2)}
+export const stranded=g=>{const b=g.bus;return g.phase==='drive'&&!g.tow&&b.v<.1&&(b.poles==='down'||b.poles==='off')&&(b.jammed||(old||b.charge<=0)&&(!b.underWire||Math.abs(b.reach)>2))}
 export function call(g){
  if(!stranded(g))return g.say(g.bus.poles==='off'?'tow-lower':'tow-no')
  if(g.bus.poles==='off')g.bus.poles='lowering'

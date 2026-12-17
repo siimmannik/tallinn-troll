@@ -30,7 +30,7 @@ export class Trolley{
  }
  place(s){
   const h=main.heading(s-size.front-size.base),[x,y]=main.at(s-size.front-size.base,guide(s))
-  this.free=null;this.wish=0;this.length=LENGTH;this.h2=long?main.heading(Math.max(3,s-hitch.at-hitch.base)):h
+  this.free=null;this.jam=null;this.wish=0;this.length=LENGTH;this.h2=long?main.heading(Math.max(3,s-hitch.at-hitch.base)):h
   Object.assign(this,{x,y,h,v:0,way:1,a:0,steer:0,lateral:0,aim:0,curb:false,s,off:guide(s),odo:this.odo||0})
   if(old){this.poles='up';this.lift=1;this.loose=false;this.charge=100}
   this.locate()
@@ -88,6 +88,9 @@ export class Trolley{
   if(this.v>.05)return 'moving'
   this.way=-this.way;const at=this.axle();this.aim=this.way<0?at.off-guide(at.s):this.off-guide(this.s);this.held=false
  }
+ // Held fast: it has run into something both ways without getting anywhere in between.
+ wedged(dt){const j=this.jam&&Math.hypot(this.jam.x-this.x,this.jam.y-this.y)<3.5?this.jam:this.jam={x:this.x,y:this.y,on:0,back:0};j[this.way>0?'on':'back']+=dt}
+ get jammed(){const j=this.jam;return !!j&&this.v<.1&&Math.hypot(j.x-this.x,j.y-this.y)<3.5&&(j.on>.4&&j.back>.4||j.on+j.back>9)}
  // Whether a wheel is off the asphalt.
  strays(){return [size.front,size.front+size.base].some(d=>[-1.1,1.1].some(r=>!paved(...this.point(d,r))))}
  axle(){return main.project(this.x,this.y,this.s-size.front-size.base)}
@@ -207,7 +210,13 @@ export class Trolley{
   this.x+=Math.cos(this.h)*moved;this.y+=Math.sin(this.h)*moved;this.h=wrap(this.h+turn*dt)
   // Houses and trees beside the road are solid.
   if(moved){
-   const hit=bump(this.boxes,size.width/2);if(hit){[this.x,this.y,this.h,this.h2]=was;if(this.v>.6)events.push(hit);this.v=0;this.a=Math.min(0,this.a)}
+   const off=this.strays(),hit=bump(this.boxes,size.width/2,off);if(hit){
+    // Scraping along, it may still go straight on where it can't turn.
+    const hard=this.v>.6;[,,this.h,this.h2]=was
+    if(bump(this.boxes,size.width/2,off)){[this.x,this.y]=was;this.v=0;this.a=Math.min(0,this.a);this.wedged(dt)}else this.v*=1-Math.min(1,dt*3)
+    if(hard&&!(this.hurt>0)){events.push(hit);this.hurt=1.5}
+   }
+   this.hurt=Math.max(0,(this.hurt||0)-dt)
   }
   this.locate();this.wander(events)
   // Over the kerb, outside junctions where there is none.

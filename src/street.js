@@ -11,6 +11,7 @@ import {picture,warm} from './assets.js'
 import {hanging,night} from './night.js'
 import {standing} from './merge.js'
 import {lanes as byways} from './byways.js'
+import {post as fixed} from './solid.js'
 import {list as photographed,boards,crossingSigns} from './city.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}
@@ -178,7 +179,7 @@ function overhead(scene){
  const run=(path,from,to,off)=>{for(let s=from;s<to;s+=6)for(const d of [-wire.gap/2,wire.gap/2]){const e=Math.min(to,s+6),[x,y]=path.at(s,off(s)+d),[u,v]=path.at(e,off(e)+d);b.beam([x,wire.height,y],[u,wire.height,v],r,'wire',0xffffff,3)}}
  for(const [a,z] of wire.runs)run(main,a,z,wireOffset);for(const [a,z] of oppWired)run(opp,Math.max(4,a),z,oppWire)
  const mast=(path,s,arm)=>{
-  const at=frame(path,s,path.halfAt(s)+.75),[x,y]=at(0,0),[u,v]=at(0,-arm)
+  const at=frame(path,s,path.halfAt(s)+.75),[x,y]=at(0,0),[u,v]=at(0,-arm);fixed(x,y)
   b.post(x,y,[[0,.152],[8.4,.095]],'plain',0xb4b5b1);b.post(x,y,[[8.4,.095],[8.43,.07],[8.45,.0]],'plain',0x7d8182);b.post(x,y,[[0,.235],[.10,.232],[.16,.19],[.17,.165]],'plain',0x9b9b96);b.post(x,y,[[1.5,.153],[1.5,.158],[1.56,.158],[1.56,.152]],'plain',0x84898b);b.box(at,-.163,-.135,.55,.95,-.055,.055,'plain',0x9da09d)
   for(const h of [5.92,6.06,7.06])b.post(x,y,[[h,.10],[h,.135],[h+.07,.135],[h+.07,.10]],'plain',0x5f676b)
   b.beam([x,7.1,y],[u,6.15,v],.016,'wire',0xffffff,3);b.beam([x,6.1,y],[u,5.95,v],.034,'metal',0x6a7074,5)
@@ -195,11 +196,11 @@ function overhead(scene){
   if(rusty){
    // The rusty lattice masts that Paldiski maantee kept from its old overhead line.
    const at=frame(path,s,path.halfAt(s)+1.1),rust=0x7a4a38,H=9.6,leg=(i,y)=>{const w=.30-.19*y/H,[u,v]=at([-1,1,1,-1][i%4]*w,[-1,-1,1,1][i%4]*w);return [u,y,v]}
-   for(let i=0;i<4;i++){b.beam(leg(i,0),leg(i,H),.035,'metal',rust,4,.022);for(let y=.2,k=0;y<H-.7;y+=.74,k++)b.beam(leg(i+k%2,y),leg(i+1-k%2,y+.74),.013,'metal',rust,3)}
+   fixed(...at(0,0));for(let i=0;i<4;i++){b.beam(leg(i,0),leg(i,H),.035,'metal',rust,4,.022);for(let y=.2,k=0;y<H-.7;y+=.74,k++)b.beam(leg(i+k%2,y),leg(i+1-k%2,y+.74),.013,'metal',rust,3)}
    b.box(at,-.4,.4,0,.32,-.4,.4,'plain',0x8f8d87);for(const d of [-1.5,1.5]){const l=at(0,d);b.beam([...at(0,0).slice(0,1),H,at(0,0)[1]],[l[0],H+.28,l[1]],.026,'metal',0x565b5e,5);b.box(at,-.13,.13,H+.2,H+.32,d*1.1-.3,d*1.1+.3,'plain',0x3f4447);hang(at(0,d*1.3),H+.2)}
    continue
   }
-  const at=frame(path,s,path.halfAt(s)+.8),[x,y]=at(0,0),l=at(0,-1.9);b.post(x,y,[[0,.088],[1.15,.088],[1.22,.072],[8.4,.052]],'metal',0x8d9498);b.post(x,y,[[0,.15],[.03,.15],[.035,.09]],'metal',0x767d80);b.box(at,-.094,-.06,.5,.9,-.04,.04,'plain',0x7b8387);b.beam([x,8.3,y],[l[0],8.8,l[1]],.035,'metal',0x8d9498,5);b.box(at,-.15,.15,8.72,8.84,-2.5,-1.75,'plain',0xd7dadb);hang(at(0,-2.12),8.72)
+  const at=frame(path,s,path.halfAt(s)+.8),[x,y]=at(0,0),l=at(0,-1.9);fixed(x,y);b.post(x,y,[[0,.088],[1.15,.088],[1.22,.072],[8.4,.052]],'metal',0x8d9498);b.post(x,y,[[0,.15],[.03,.15],[.035,.09]],'metal',0x767d80);b.box(at,-.094,-.06,.5,.9,-.04,.04,'plain',0x7b8387);b.beam([x,8.3,y],[l[0],8.8,l[1]],.035,'metal',0x8d9498,5);b.box(at,-.15,.15,8.72,8.84,-2.5,-1.75,'plain',0xd7dadb);hang(at(0,-2.12),8.72)
  }
  b.finish(scene,{cast:['metal']})
 }
@@ -218,7 +219,7 @@ function sidestreets(scene){
   const n=Math.max(l.lanes,l.one?1:2),w=l.wide/n;if(l.wide>6.1)for(let k=1;k<n;k++){const middle=!l.one&&k*2===n;for(let s=8;s<l.length-9;s+=middle&&l.lanes>2?3:9)dash(s,Math.min(l.length-8,s+3),l.wide/2-w*k)}
   for(let s=14;s<l.length-5;s+=31){
    const side=[1,-1].find(d=>{const [x,y]=l.at(s,d*(l.wide/2+.9));return dry(x,y)&&!built(x,y)&&apart([x,y],15)&&!made.some(q=>Math.hypot(q[0]-x,q[1]-y)<17)});if(!side)continue
-   const at=r=>l.at(s,side*(l.wide/2+.9-r)),[x,y]=at(0),h=at(1.5);made.push([x,y])
+   const at=r=>l.at(s,side*(l.wide/2+.9-r)),[x,y]=at(0),h=at(1.5);made.push([x,y]);fixed(x,y)
    b.post(x,y,[[0,.075],[1.1,.075],[1.16,.06],[7.2,.045]],'metal',0x8d9498);b.beam([x,7.1,y],[h[0],7.5,h[1]],.03,'metal',0x8d9498,5)
    b.beam([h[0],7.5,h[1]],[...at(2.1).slice(0,1),7.5,at(2.1)[1]],.085,'plain',0xd7dadb,4);hang(at(1.8),7.45)
   }
@@ -230,7 +231,7 @@ function signs(scene){
  const b=new Batch()
  const ad=(h)=>plate(256,384,(c,w,q)=>{c.fillStyle='hsl('+h+' 60% 42%)';c.fillRect(0,0,w,q);c.fillStyle='hsl('+(h+45)+' 80% 70%)';c.beginPath();c.arc(w*.55,q*.4,w*.3,0,7);c.fill();c.fillStyle='#fff';c.fillRect(0,q*.78,w,q*.22)})
  const shelter=(path,s,n,ink)=>{
-  const at=frame(path,s,path.halfAt(s)+2.5),w=2.1
+  const at=frame(path,s,path.halfAt(s)+2.5),w=2.1;for(let x=-w;x<=w+.01;x+=w/3)fixed(...at(x,.72));for(const r of [-.4,.1])fixed(...at(-w,r))
   for(const x of [-w,-w/3,w/3,w])b.beam([at(x,.72)[0],0,at(x,.72)[1]],[at(x,.72)[0],2.42,at(x,.72)[1]],.03,'metal',ink,6)
   b.box(at,-w-.2,w+.2,2.42,2.52,-.75,.9,'plain',ink);b.box(at,-w,w,.3,2.35,.71,.73,'pane');b.box(at,w-.01,w+.01,.3,2.35,-.45,.7,'pane')
   b.box(at,-w-.09,-w+.09,.2,2.3,-.62,.68,'plain',ink)
@@ -245,7 +246,7 @@ function signs(scene){
   // Where a house comes close to the pavement it stands a little further along, or not at all.
   const spot=[9,11,13,15,7].find(d=>![-2.6,-1.3,0,1.3,2.6].some(a=>[1.6,2.6,3.7,4.5].some(o=>built(...path.at(st.s-d+a,path.halfAt(st.s-d+a)+o))))),ink=0x24292c
   if(spot)shelter(path,st.s-spot,n,ink)
-  const pole=frame(path,st.s+.4,path.halfAt(st.s)+.75);b.box(pole,-.07,.07,.1,3.0,-.21,.21,'plain',ink)
+  const pole=frame(path,st.s+.4,path.halfAt(st.s)+.75);fixed(...pole(0,0));b.box(pole,-.07,.07,.1,3.0,-.21,.21,'plain',ink)
   const art=plate(128,912,c=>{c.fillStyle='#22282b';c.fillRect(0,0,128,912);c.fillStyle='#fff';c.beginPath();c.arc(64,70,50,0,7);c.fill();c.fillStyle='#1b7fce';c.beginPath();c.arc(64,70,42,0,7);c.fill();c.fillStyle='#fff';c.fillRect(42,48,44,38);c.fillStyle='#1b7fce';c.fillRect(47,54,34,14);c.fillStyle='#fff';for(const x of [48,74])c.fillRect(x,86,7,7);c.textAlign='center';c.font='bold 58px Arial';c.fillText(line.no,64,196);c.save();c.translate(64,470);c.rotate(-Math.PI/2);c.font='bold 50px Arial';c.textBaseline='middle';c.fillText(st.name,0,0,400);c.restore();c.fillStyle='#e9eef0';c.fillRect(16,700,96,140)})
   for(const d of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(.4,2.85),lit(art,.42)),[u,v]=pole(-.078*d,0);m.position.set(u,1.56,-v);m.rotation.y=path.heading(st.s)-d*Math.PI/2;scene.add(m)}
   // Only Hipodroom has its kerb painted.

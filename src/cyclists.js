@@ -1,7 +1,6 @@
 // People on bicycles along the pavements. In snow hardly anyone rides.
 import * as T from 'three'
 import {main,opp,stops,paved} from './road.js'
-import {within} from './trolley.js'
 import {human} from './actors.js'
 import {mats,rand} from './mesh.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -36,7 +35,7 @@ export function cyclists(scene){
   return {root,lean,p,f,a,c,path:null,wait:i*1.5,turn:0,v:3.8+r()*1.9,now:0}
  })
  const free=(path,s,o)=>!paved(...path.at(s,o)),busy=(path,s)=>path===main&&stops.some(t=>s>t.s-19&&s<t.s+5)
- return (g,dt,cam,walking)=>{
+ const ride=(g,dt,cam,walking)=>{
   const b=g.bus,count=g.weather.snow>.5?1:g.weather.wet>.5?3:list.length
   list.forEach((f,i)=>{
    if(!f.path){
@@ -59,10 +58,11 @@ export function cyclists(scene){
    f.now+=Math.max(-3,Math.min(1.1,(pace-f.now)*2))*dt;f.s+=f.dir*f.now*dt;f.turn+=f.now*dt
    f.level=(f.level??.14)+((down?.01:.14)-(f.level??.14))*Math.min(1,dt*9)
    const h=f.path.heading(f.s),bend=f.path.curvature(f.s)*f.dir
-   f.root.visible=!within(b,x,y);f.root.position.set(x,f.level,-y);f.root.rotation.y=Math.atan2(f.dir*Math.cos(h),-f.dir*Math.sin(h))
+   f.root.visible=true;f.root.position.set(x,f.level,-y);f.root.rotation.y=Math.atan2(f.dir*Math.cos(h),-f.dir*Math.sin(h))
    f.lean.rotation.z=Math.max(-.2,Math.min(.2,bend*f.now*f.now/9.8))+.018*Math.sin(g.time*2.3+i*2)
    f.f.rotation.x=f.a.rotation.x=f.turn/R;const q=f.turn/R*.42;f.c.rotation.x=q
    f.p.userData.ride(q,cam.position.distanceTo(f.root.position),g.time,{seat:SEAT,crank:CRANK,arm:ARM})
   })
  }
+ ride.folk=list.map(f=>f.root);return ride
 }

@@ -1,7 +1,6 @@
 // People walking along the pavements, and those at the crossings (walkers.js decides when
 // they go). They keep to the surroundings of the trolley.
 import {main,opp,stops,paved} from './road.js'
-import {within} from './trolley.js'
 import {human} from './actors.js'
 import {rand} from './mesh.js'
 export function footway(scene){
@@ -21,12 +20,12 @@ export function footway(scene){
    const half=f.path.halfAt(f.s);if(!free(f.path,ahead,f.path.halfAt(ahead)+f.side)||f.path===main&&stops.some(t=>ahead>t.s-17&&ahead<t.s+3&&!(f.s>t.s-17&&f.s<t.s+3))){f.dir=-f.dir;f.turn++;if(f.turn>3){f.path=null;f.p.visible=false}continue}
    f.s+=f.dir*f.v*dt;f.phase+=f.v*dt*f.p.userData.rate
    const [x,y]=f.path.at(f.s,half+f.side),h=f.path.heading(f.s),d=Math.hypot(x-bx,y-by);if(d>135){f.path=null;f.p.visible=false;continue}
-   f.p.visible=!within(b,x,y);f.p.position.set(x,.14,-y);f.p.rotation.y=Math.atan2(f.dir*Math.cos(h),-f.dir*Math.sin(h));f.p.userData.pose(g.time,f.phase,1,cam.position.distanceTo(f.p.position))
+   f.p.visible=true;f.p.position.set(x,.14,-y);f.p.rotation.y=Math.atan2(f.dir*Math.cos(h),-f.dir*Math.sin(h));f.p.userData.pose(g.time,f.phase,1,cam.position.distanceTo(f.p.position))
   }
   const people=g.walkers?.people||[]
   pool.forEach((p,i)=>{
    const w=people.find(w=>w.slot===i);p.visible=!!w;if(!w)return
-   const [x,y]=main.at(w.s,w.off),h=main.heading(w.s),go=w.state!=='waiting',on=paved(x,y);if(within(b,x,y))p.visible=false;p.position.set(x,on?.01:.14,-y)
+   const [x,y]=main.at(w.s,w.off),h=main.heading(w.s),go=w.state!=='waiting',on=paved(x,y);p.position.set(x,on?.01:.14,-y)
    const way=w.dir<0?1:-1;p.rotation.y=Math.atan2(-way*Math.sin(h),-way*Math.cos(h));if(go)w.phase=(w.phase||0)+dt*w.speed*p.userData.rate
    // Someone waiting looks towards the traffic.
    p.userData.pose(g.time,w.phase||0,go?1:0,cam.position.distanceTo(p.position),go?0:way*-.9)

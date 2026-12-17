@@ -2,6 +2,10 @@
 import {city,paved} from './road.js'
 const CELL=40,cell=(x,y)=>Math.floor(x/CELL)*1e5+Math.floor(y/CELL)
 let cells=null
+// Masts, lamp posts and shelters, told by street.js as it puts them up. They stand so near
+// the kerb that they only count for a trolley with a wheel on the pavement.
+const posts=new Map()
+export function post(x,y){const k=cell(x,y);if(!posts.has(k))posts.set(k,[]);posts.get(k).push({x,y})}
 function build(){
  cells=new Map();const put=(k,o)=>{if(!cells.has(k))cells.set(k,[]);cells.get(k).push(o)}
  for(const p of [...(city.houses||[]).map(h=>h.p),...(city.distant||[]).map(h=>h.slice(0,-1))]){
@@ -13,12 +17,13 @@ function build(){
 const inside=(p,x,y)=>{let on=false;for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if(p[i+1]>y!==p[j+1]>y&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])on=!on;return on}
 // What a vehicle runs into: 'wall', 'tree' or nothing. `body` are its boxes. Houses that
 // reach over a street have a passage there, so on the asphalt nothing is in the way.
-export function bump(body,wide){
+export function bump(body,wide,off=false){
  if(!city.at)return null;if(!cells)build()
  for(const b of body){
   const c=Math.cos(b.h),s=Math.sin(b.h)
   for(const f of [-1,-.75,-.5,-.25,0,.25,.5,.75,1])for(const r of [-1,0,1]){if(!r&&Math.abs(f)<1)continue;const x=b.at[0]+c*f*b.half+s*r*wide,y=b.at[1]+s*f*b.half-c*r*wide;for(const o of cells.get(cell(x,y))||[])if(o.p&&inside(o.p,x,y)&&!paved(x,y))return 'wall'}
   for(const u of [-1,0,1])for(const v of [-1,0,1])for(const o of cells.get(cell(b.at[0]+u*CELL/2,b.at[1]+v*CELL/2))||[])if(!o.p){const dx=o.x-b.at[0],dy=o.y-b.at[1];if(Math.abs(dx*c+dy*s)<b.half+.15&&Math.abs(dx*s-dy*c)<wide+.1)return 'tree'}
+  if(off)for(const u of [-1,0,1])for(const v of [-1,0,1])for(const o of posts.get(cell(b.at[0]+u*CELL/2,b.at[1]+v*CELL/2))||[]){const dx=o.x-b.at[0],dy=o.y-b.at[1];if(Math.abs(dx*c+dy*s)<b.half+.08&&Math.abs(dx*s-dy*c)<wide+.06)return 'post'}
  }
  return null
 }

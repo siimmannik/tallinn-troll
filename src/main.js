@@ -9,6 +9,7 @@ import {vehicle,doorway,doors,deck} from './vehicle.js'
 import {loadActors,vehicle as car,human} from './actors.js'
 import {dressCar,cityBus,ownCar} from './fleet.js'
 import {patrolCar,constableOf,beat} from './patrol.js'
+import {dodging} from './dodge.js'
 import {tramcars} from './rails.js'
 import {wrecker} from './wrecker.js'
 import {stranded} from './tow.js'
@@ -277,7 +278,7 @@ function advice(dt){
  if(game.doors==='open')return game.board>0?(game.board>2.5?'wait':null):game.runner?.state==='coming'?null:'close'
  if(game.doors!=='closed'||b.poles==='raising'||b.poles==='lowering')return null
  if(game.tow&&game.tow.stage!=='leave')return null
- if(stranded(game))return 'tow'
+ if(stranded(game))return b.jammed?'stuck':'tow'
  if(b.poles==='off')return 'off'
  if(b.poles==='up'&&ends&&left<330)return b.v<.1?'lowerNow':'lower'
  if(game.atStop)return 'open'
@@ -416,7 +417,7 @@ function chatter(){
  sound.length(kind,n).then(s=>{const len=Math.max(2,s||text[1].length*.07);chat.busy=game.time+len+.25;if(game===g&&state==='run')speak(kind,text,len+.2)})
 }
 let backTo=null
-const bad=new Set(['early','yield','red','speed','curb','dewired','missed','pothole','skid','crash','left','police','police-run','police-forced','wall','tree','oneway']),good=new Set(['tow-done','tow-charged','live','ready','saved'])
+const bad=new Set(['early','yield','red','speed','curb','dewired','missed','pothole','skid','crash','left','police','police-run','police-forced','wall','tree','post','oneway','person','scare']),good=new Set(['tow-done','tow-charged','live','ready','saved'])
 function handle(){
  for(const e of game.events.splice(0)){
   if(state!=='run')continue
@@ -510,7 +511,7 @@ function strollers(){
   const s=w.s+dir*far,o=main.halfAt(s)+1.25+(w.j%4)*.12,[x,y]=main.at(s,o);v.set(x,.14,-y);const g=clamp(q/1.1,0,1)
   if(paved(x,y)){p.userData.way=null;continue}
   const h=main.heading(s);p.rotation.y=g<1?Math.atan2(v.x-w.a.x,v.z-w.a.z):Math.atan2(dir*Math.cos(h),-dir*Math.sin(h))
-  p.position.copy(w.a).lerp(v,g);p.visible=g<1||!within(b,x,y);p.userData.pose(game.time,q*1.25*p.userData.rate,1,cam.position.distanceTo(p.position))
+  p.position.copy(w.a).lerp(v,g);p.visible=true;p.userData.calm=g<1;p.userData.pose(game.time,q*1.25*p.userData.rate,1,cam.position.distanceTo(p.position))
  }
  const r=game.runner;runner.visible=false
  if(!r||!game.flow&&r.state!=='left'||r.state==='in')return
@@ -530,7 +531,7 @@ function people(dt){
   const since=u.soak?game.time-u.soak:-1;if(since>.05&&!u.damp){u.damp=true;dress(p,true)}if(!u.soak)u.damp=false
   // A quick step back from the kerb, and a slower one forward again.
   const back=since>0?.75*T.MathUtils.smoothstep(since,0,.28)*(1-.5*T.MathUtils.smoothstep(since,2.5,4)):0
-  const g=clamp(u.gone||0,0,1),[x,y]=main.at(s,o+back),h=main.heading(s);if(!g&&within(b,x,y,.1))p.visible=false
+  const g=clamp(u.gone||0,0,1),[x,y]=main.at(s,o+back),h=main.heading(s);u.calm=g>0
   p.position.set(x,.14+(since>0&&since<.3?Math.sin(since/.3*Math.PI)*.13:0),-y);let face
   if(g>0){bus.world(doorway.reduce((a,d)=>Math.abs(d-b.s+s)<Math.abs(a-b.s+s)?d:a),.5,deck,v);face=Math.atan2(v.x-x,v.z+y);p.position.lerp(v,g)}
   else face=Math.atan2(Math.cos(h+2.2+k*.5),-Math.sin(h+2.2+k*.5))
@@ -574,7 +575,7 @@ function loop(now,once){
  game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];m.visible=!c.away&&Math.hypot(at[0]-game.bus.x,at[1]-game.bus.y)<340;m.position.set(at[0],0,-at[1]);m.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h));if(m.visible)m.userData.update?.(c,game.time)})
  railway?.(game.traffic.trams,game.bus);towing(game,dt)
  if(frame%15===0)around()
- view(dt,mode);people(dt);beat(constable,game,bus,cam);strollers();if(state==='run'||state==='menu'){strolling(game,dt,cam);cycling(game,dt,cam,strolling.folk)};if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()
+ view(dt,mode);people(dt);beat(constable,game,bus,cam);strollers();if(state==='run'||state==='menu'){strolling(game,dt,cam);cycling(game,dt,cam,strolling.folk);const hit=dodging(game,dt,[...crowd,...walkers,...strolling.folk,...cycling.folk]);if(hit&&state==='run'&&!auto)game.scare(hit>1)};if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()
  bus.world(0,0,0,v);sun.target.position.set(v.x+Math.cos(b.h)*18,0,v.z-Math.sin(b.h)*18);sun.position.copy(sun.target.position).add(when==='hamar'?w.set(-150,44,-88):when==='oo'?w.set(88,78,112):w.set(70,105,82))
  sound.drive(game,input,state==='run',mode===1||mode===2);if(state!=='menu')hud(dt)
  weather.step(game,state==='paused'||state==='done'?0:dt,cam,game.crash?2:mode,poses,frame%3,when)

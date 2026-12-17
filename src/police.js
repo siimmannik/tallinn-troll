@@ -37,11 +37,11 @@ export function step(g,dt){
   // Driving on regardless only makes it dearer, and in the end the power is cut.
   if(p.t>30+p.told*20&&!p.forced&&p.still===0){p.told++;if(p.told>3){p.forced=true;g.say('police-forced')}else{g.score=Math.max(0,g.score-5);g.say('police-run',{points:5})}}
  }else if(p.stage==='talk'){
-  if(!p.why&&p.t>talk.why){p.why=true;g.say('police-why',{...g.fastest})}
+  if(!p.why&&p.t>talk.why){p.why=true;g.foot||!g.fastest?g.say('police-foot'):g.say('police-why',{...g.fastest})}
   if(!p.fined&&p.t>talk.fine){
-   p.fined=true;const sum=fine(g.fastest?.over||10)+p.told*50;g.fine=(g.fine||0)+sum;g.faults.police=(g.faults.police||0)+1;g.score=Math.max(0,g.score-10);g.mood=Math.max(0,g.mood-8);g.say('police-fine',{sum,points:10})
+   p.fined=true;const sum=(g.foot?400:fine(g.fastest?.over||10))+p.told*50;g.fine=(g.fine||0)+sum;g.faults.police=(g.faults.police||0)+1;g.score=Math.max(0,g.score-10);g.mood=Math.max(0,g.mood-8);g.say('police-fine',{sum,points:10})
   }
-  if(p.t>talk.end){p.stage='after';p.t=0;c.lights=false;g.strikes=0;g.fastest=null;g.say('police-go')}
+  if(p.t>talk.end){p.stage='after';p.t=0;c.lights=false;g.strikes=0;g.fastest=null;g.foot=false;g.say('police-go')}
  }else if(p.t>12&&Math.abs(b.s-c.s)>190||c.away){if(!c.away)g.traffic.leave(c);g.police=null}
 }
 // Whether the trolley has to stand, or is being stopped.
