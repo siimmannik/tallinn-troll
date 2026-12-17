@@ -19,7 +19,7 @@ export class Trams{
     let s=t.way.length>900?LONG+this.rnd()*(t.way.length-LONG-40):LONG+1
     const d=this.far(t.way,s,b),back=this.far(t.way,s-LONG,b),most=t.way.length>900?420:380
     if(d>most||!t.first&&Math.min(d,back)<(t.way.length>900?170:55)||t.meets.some(m=>s>m.from-6&&s<m.to+LONG+4)||this.list.some(o=>o!==t&&!o.away&&o.way===t.way&&Math.abs(o.s-s)<90)){t.rest=1+this.rnd()*2;continue}
-    Object.assign(t,{s,v:7,away:false,wait:0,sure:null,claims:[],going:[],first:false});continue
+    Object.assign(t,{s,v:7,away:false,wait:0,sure:null,zone:[],claims:[],going:[],first:false});continue
    }
    let room=1e3;t.claims=[]
    // Halves of the street that lie closer together than a tram is long are crossed in one go.
@@ -30,7 +30,9 @@ export class Trams{
     if(d<25)t.claims.push(...all)
     if(t.sure===all[0])continue
     // Decided while there is still room to stop; after that it goes through.
-    if(all.every(m=>clear(m,(m.to-all[0].from+LONG+8+Math.max(0,d))/6.5,g,null,t.wait>5))){if(d<3+t.v*t.v/2.6)t.sure=all[0]}
+    // Nor does it set out when the trolley stands where the rails lead after the crossing.
+    let free=true;for(let e=all[0].from-2;free&&e<all.at(-1).to+12;e+=2){const [x,y]=t.way.at(e);if(b.boxes.some(q=>inside({...q,wide:1.28},x,y,1.5)))free=false}
+    if(free&&all.every(m=>clear(m,(m.to-all[0].from+LONG+8+Math.max(0,d))/6.5,g,null,t.wait>5))){if(d<3+t.v*t.v/2.6){t.sure=all[0];t.zone=all}}
     else room=Math.min(room,Math.max(0,d-1))
    }
    for(const o of this.list)if(o!==t&&!o.away&&o.way===t.way&&o.s>t.s)room=Math.min(room,Math.max(0,o.s-LONG-12-t.s))
@@ -38,7 +40,7 @@ export class Trams{
    for(let d=1;d<26;d+=2){const [x,y]=t.way.at(t.s+d);if(g.boxes(x,y,45).some(q=>q.of!==t&&(t.wait<25||q.of===b)&&inside(q,x,y,1.1))){room=Math.min(room,Math.max(0,d-3));break}}
    const curve=Math.abs(Math.sin(t.way.heading(t.s+9)-t.way.heading(t.s-5))),want=Math.min(curve>.12?4.6:10.5,Math.sqrt(2*1.1*room))
    const was=t.v;t.v=Math.max(0,t.v+Math.max(-2.2,Math.min(.9,(want-t.v)*1.5))*dt);t.slowing+=((was-t.v>dt*.4||t.v<.2?1:0)-t.slowing)*Math.min(1,dt*6)
-   t.s+=t.v*dt;t.wait=t.v<.2?t.wait+dt:0;t.going=t.sure?t.claims.filter(m=>t.s<m.to+LONG):[]
+   t.s+=t.v*dt;t.wait=t.v<.2?t.wait+dt:0;t.going=t.sure?t.zone.filter(m=>t.s<m.to+LONG):[]
    const d=Math.min(this.far(t.way,t.s,b),this.far(t.way,t.s-LONG,b))
    if(t.s>t.way.length+(t.way.length>900?0:6)||d>(t.way.length>900?470:420)){t.away=true;t.rest=12+this.rnd()*38}
   }

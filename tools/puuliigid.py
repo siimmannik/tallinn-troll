@@ -5,7 +5,7 @@ NO=sys.argv[1] if len(sys.argv)>1 else '81';LAST='' if NO=='81' else NO # python
 from scipy.spatial import cKDTree
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));F=os.path.join(ROOT,'public','linn%s.json'%LAST);C=json.load(open(F,encoding='utf8'));rng=random.Random(81)
 at=[];kind=[]
-for f in(('osm.json','osm2.json','osm85b.json') if NO=='81' else ('osm%sb.json'%NO,)):
+for f in(('osm.json','osm2.json','osm85b.json','osm_kesk.json') if NO=='81' else ('osm%sb.json'%NO,)):
     for e in json.load(open(os.path.join(ROOT,'andmed',f),encoding='utf8'))['elements']:
         t=e.get('tags',{})
         if t.get('natural')!='tree':continue

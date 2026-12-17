@@ -221,3 +221,15 @@ check('a tow truck brings a stranded trolley back under its wire',()=>{
   }
  })
 }
+const byways=await import('./src/byways.js')
+// From here on the surroundings are known, and with them walls and side streets.
+const {setCity,town}=await import('./src/road.js');setCity(JSON.parse(readFileSync('public/linn'+town+'.json','utf8')))
+check('an ordinary ride never leaves the line or meets a wall',()=>{
+ for(const seed of [5,17]){const g=new Shift({seed}),odd=[];while(g.phase!=='over'&&g.phase!=='crash'&&g.time<2600){g.step(1/30,autopilot(g));for(const e of g.events.splice(0))if(/^(away|back|wall|tree|edge|oneway)$/.test(e.type))odd.push(e.type+'@'+Math.round(g.bus.s))}assert.equal(g.phase,'over');assert.equal(odd.length,0,odd.join())}
+})
+if(!old)check('off the line the timetable waits, and the ride goes on once back',()=>{
+ const {lanes}=byways,g=new Shift({seed:3}),b=g.bus,l=lanes.filter(l=>l.name&&l.length>60).sort((a,c)=>c.length-a.length).find(l=>{const q=main.project(...l.at(30));return Math.abs(q.off)>40&&q.s>200&&q.s<main.length-200})
+ const [x,y]=l.at(20,l.keep);Object.assign(b,{x,y,h:l.heading(20),v:0,free:{lane:l}});b.h2=b.h;b.locate();const left=g.due-g.time,i=g.i;for(let k=0;k<240;k++)g.step(dt,{gas:b.v<4?.5:0,brake:0,turn:0,pull:0})
+ assert(g.away&&b.v>2);assert(Math.abs(g.due-g.time-left)<.1);assert.equal(g.i,i)
+ const s=1000;b.place(s);b.free={lane:l};b.v=3;g.events.length=0;for(let k=0;k<30;k++)g.step(dt,idle);assert(!g.away);assert(g.events.some(e=>e.type==='back'));assert(g.left>-5)
+})

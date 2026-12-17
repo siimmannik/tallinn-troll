@@ -9,6 +9,8 @@ from shapely.ops import nearest_points
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));T=os.path.join(ROOT,'andmed','foto');os.makedirs(T,exist_ok=True)
 K=json.load(open(os.path.join(ROOT,'public','kaart%s.json'%LAST),encoding='utf8'));C=json.load(open(os.path.join(ROOT,'public','linn%s.json'%LAST),encoding='utf8'));axes=[LineString(list(zip(p['x'],p['y']))).simplify(.3) for p in K['paths'].values()];both=MultiLineString(axes)
 to=Transformer.from_crs(4326,3301,always_xy=True)
+sys.path.insert(0,os.path.join(ROOT,'tools'));from kesk import kesk
+KESK=kesk(NO)
 def lest(x,y):return to.transform(24.72+np.asarray(x)/56750,59.433+np.asarray(y)/111400)
 Z=13;R=4000/2**Z;S=C['cell'];N=800
 def tile(c):
@@ -43,7 +45,7 @@ for c in C['cells']:
     q=10;g=out.astype('f4');L=g.mean(2);bx=lambda a:a.reshape(N//q,q,N//q,q).mean((1,3));mean=bx(L);var=np.sqrt(np.maximum(0,bx(L*L)-mean**2));green=bx(g[...,1]-g[...,2]);cand=np.argwhere((var>19)&(green>12)&(mean<150));rng.shuffle(cand);n=0
     for j,i in cand:
         x=X0+(i+.5)*q/N*S+rng.uniform(-1,1);y=Y1-(j+.5)*q/N*S+rng.uniform(-1,1);p=Point(x,y);d=both.distance(p)
-        if d<11 or d>270 or not free(x,y,5.8) or blocked(p):continue
+        if d<11 or d>270 or KESK.contains(p) and d>60 or not free(x,y,5.8) or blocked(p):continue
         grid.setdefault((int(x//6),int(y//6)),[]).append((x,y));add.append([round(x,1),round(y,1)]);n+=1
         if n>=110:break
 C['trees']=real+add;print('puid',len(real),'+',len(add),'maapind MB',size/1e6)

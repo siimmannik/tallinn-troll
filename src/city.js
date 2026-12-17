@@ -15,6 +15,8 @@ import {Fronts} from './fronts.js'
 import {standing,join} from './merge.js'
 export const list={84:list84,83:list83,72:list72}[town]||list81
 const folder='majad'+town+'/'
+// Sheets numbered from here on hold houses away from the line; they come with the trolley's place.
+const OFF=1e6
 // Photographed buildings. Each sheet of pictures covers one stretch of the street,
 // so sheets behind the trolley are simply not drawn.
 // How far a camera can be from a point before a wall gets in between.
@@ -66,22 +68,22 @@ export function foresee(place){
  const at=refAt(place);for(const i of new Set(sheets.filter(s=>{const on=outward?s.at-at:at-s.at-list.span,off=outward?at-s.at-list.span:s.at-at;return on<160&&off<40}).map(s=>s.i>>3)))warm(folder+'p'+i)
 }
 // Resolves once everything beside the given place is standing.
-export function stretch(scene,renderer,place){
- const at=refAt(place),[px,py]=main.at(place)
+export function stretch(scene,renderer,place,x=null,y=null){
+ const at=refAt(place),[px,py]=x==null?main.at(place):[x,y]
  const near=[],span=list.span
  for(const s of sheets){
-  const on=s.at-at,past=at-(s.at+span),ahead=outward?on:past,behind=outward?past:on,aside=Math.hypot(Math.max(s.box[0]-px,0,px-s.box[2]),Math.max(s.box[1]-py,0,py-s.box[3])),want=ahead<(lite?430:620)&&behind<(lite?190:330)||aside<(lite?80:110)
-  if(s.mesh)s.mesh.layers.set(ahead>120||behind>190?1:0)
+  const on=s.at-at,past=at-(s.at+span),ahead=outward?on:past,behind=outward?past:on,aside=Math.hypot(Math.max(s.box[0]-px,0,px-s.box[2]),Math.max(s.box[1]-py,0,py-s.box[3])),far=s.at>=OFF,want=far?aside<(lite?100:165):ahead<(lite?430:620)&&behind<(lite?190:330)||aside<(lite?80:110)
+  if(s.mesh)s.mesh.layers.set((s.at>=OFF?aside>60:ahead>120||behind>190)?1:0)
   if(want&&!s.wanted){s.wanted=true;s.ready=raise(scene,renderer,s).catch(e=>{console.error(e);s.wanted=false})}
-  else if(!want&&s.wanted&&(ahead>(lite?560:900)||behind>(lite?280:520))&&aside>(lite?130:240)){
+  else if(!want&&s.wanted&&(far||ahead>(lite?560:900)||behind>(lite?280:520))&&aside>(lite?130:240)){
    s.wanted=false;const m=s.mesh;s.mesh=null
    if(m){scene.remove(m);m.geometry.dispose();m.material.map.dispose();m.material.dispose();walls.splice(walls.indexOf(m),1)}
    takeDown(scene,s.at)
   }
-  if(s.wanted&&ahead<160&&behind<40)near.push(s.ready)
+  if(s.wanted&&!far&&ahead<160&&behind<40)near.push(s.ready)
  }
  // Shop signs go up when the whole stretch of wall behind them is there.
- for(const bin of new Set(sheets.filter(s=>s.wanted).map(s=>s.at)))if(!hung.has(bin)&&sheets.every(s=>Math.abs(s.at-bin)>span||!s.wanted||s.mesh)){hung.set(bin,[]);shopSigns(scene,bin)}
+ for(const bin of new Set(sheets.filter(s=>s.wanted&&s.at<OFF).map(s=>s.at)))if(!hung.has(bin)&&sheets.every(s=>Math.abs(s.at-bin)>span||!s.wanted||s.mesh)){hung.set(bin,[]);shopSigns(scene,bin)}
  return Promise.all(near)
 }
 const hung=new Map()

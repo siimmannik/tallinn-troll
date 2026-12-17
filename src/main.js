@@ -166,7 +166,7 @@ async function load(){
  }
 }
 // Brings up the street around the trolley and waits for what is closest.
-function around(){const b=game.bus;surroundings(b.x,-b.y);return Promise.all([surroundings(b.x,-b.y),stretch(scene,renderer,b.s)])}
+function around(){const b=game.bus;surroundings(b.x,-b.y);return Promise.all([surroundings(b.x,-b.y),stretch(scene,renderer,b.s,b.x,b.y)])}
 async function begin(demo){
  sound.start();game=new Shift({assist:demo||$('assist').checked,seed:Date.now()%9973,weather:sort,part,trip});light()
  $('start').disabled=$('demo').disabled=true;$('start').textContent=t('loading');await around();$('start').disabled=$('demo').disabled=false;$('start').textContent=t('start')
@@ -404,11 +404,11 @@ function speak(kind,[i,et,en],seconds=3.2){
 const chat={used:new Set(),next:16,lines:[],busy:0,pa:null,called:-1}
 function chatter(){
  const g=game,now=g.time;if(g.phase!=='drive')return
- if(g.stop&&g.doors==='closed'&&g.left<85&&g.left>4&&chat.called!==g.i&&g.bus.v>1){chat.called=g.i;chat.pa={kind:'stop',i:g.i,at:now}}
+ if(g.stop&&!g.away&&g.doors==='closed'&&g.left<85&&g.left>4&&chat.called!==g.i&&g.bus.v>1){chat.called=g.i;chat.pa={kind:'stop',i:g.i,at:now}}
  if(chat.pa&&now>=chat.pa.at&&now>chat.busy&&performance.now()>captionUntil-600){const {kind,i}=chat.pa;chat.pa=null;const final=i===stops.length-1,[as,n]=recording(stops[i].name,final);sound.announce(kind==='next'?'next':as,n);chat.busy=now+(kind==='next'?3.6:final?6.1:1.7)}
  if(now<chat.busy||chat.pa||performance.now()<captionUntil)return
  if(!chat.lines.length){
-  if(now<chat.next||g.doors!=='closed'||g.bus.v<3||g.left<110||g.aboard<4)return
+  if(now<chat.next||g.away||g.doors!=='closed'||g.bus.v<3||g.left<110||g.aboard<4)return
   chat.lines=[...topic(g,chat.used,Math.random,times)||[]];chat.next=now+30+Math.random()*25
  }
  const line=chat.lines.shift();if(!line)return
@@ -416,7 +416,7 @@ function chatter(){
  sound.length(kind,n).then(s=>{const len=Math.max(2,s||text[1].length*.07);chat.busy=game.time+len+.25;if(game===g&&state==='run')speak(kind,text,len+.2)})
 }
 let backTo=null
-const bad=new Set(['early','yield','red','speed','curb','dewired','missed','pothole','skid','crash','left','police','police-run','police-forced','wall','tree']),good=new Set(['tow-done','tow-charged','live','ready','saved'])
+const bad=new Set(['early','yield','red','speed','curb','dewired','missed','pothole','skid','crash','left','police','police-run','police-forced','wall','tree','oneway']),good=new Set(['tow-done','tow-charged','live','ready','saved'])
 function handle(){
  for(const e of game.events.splice(0)){
   if(state!=='run')continue
@@ -441,6 +441,7 @@ function handle(){
    continue
   }
   if(e.type==='police-why'||e.type==='police-fine'){message(e.type,'bad',4.6,e.sum??e.v,e.limit);continue}
+  if(e.type==='back'){message(e.skipped?'back-skipped':'back','good',5);continue}
   if(e.type==='hole-ahead'){if(!auto)message(e.side<0?'hole-left':'hole-right','',3.6);continue}
   if(e.type==='flow'){leave(e);if(e.stop>=0&&e.stop!==game.last&&e.out&&game.mood>80&&Math.random()<.4){chat.lines=[['talk',22+Math.round(Math.random())]];chat.busy=Math.max(chat.busy,game.time+2.4)}continue}
   if(e.type==='depart'){chat.pa={kind:'next',i:e.to,at:game.time+1.6};continue}
@@ -449,11 +450,15 @@ function handle(){
   if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points')+' · '+clock(game.time)+' · '+game.carried+' '+t('carried')+(game.fine?' · '+say('fined').replace('%',game.fine):''),t('again'),()=>begin(false),game.marks);$('back').hidden=part!=='koik';if(!watched)$('record').textContent=record({run,part,sky:sort,when,long,score:Math.round(game.score),time:Math.round(game.time),carried:game.carried,at:Date.now()})?t('newBest'):''}
   if(e.type==='crash')setTimeout(()=>{if(state==='run'&&game.phase==='crash')panel(t('crashed'),t('crashText'),t('replace'),()=>{game.recover();$('end').hidden=true;$('again').blur();around()})},1500)
  }
+ // Told once on each device: the battery also takes one off the line.
+ if(state==='run'&&!old&&!auto&&game.time>45&&game.bus.v>3&&game.bus.poles==='down'&&!game.police&&performance.now()>messageUntil&&!freely){freely=true;try{localStorage.setItem('troll-vabalt','1')}catch{}message('tip-free','',7)}
  if(state==='run'&&!tipped&&wire.from<100&&game.time>9&&game.bus.underWire&&game.bus.poles==='down'){tipped=true;message('tip3','',6)}
  if(state==='run'&&!tipped&&wire.from>=100&&wire.runs.some(([a])=>game.bus.s>a-180&&game.bus.s<a+300)&&game.bus.poles==='down'){tipped=true;message('tip2','',7)}
 }
 const call=Object.fromEntries(['doors','poles','wiper','gear','tow'].map(n=>[n,document.querySelector('[data-do='+n+']')]))
 const ear=()=>{const i=listen(game);if(i!=null){captionUntil=0;speak('reply',voices.reply.find(v=>v[0]===i),3)}}
+let astray=false,freely=(()=>{try{return localStorage.getItem('troll-vabalt')==='1'}catch{return true}})()
+const wrapped=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const marker=id=>$(id).querySelector('i')
 function hud(dt){
  const b=game.bus,k=b.v*3.6,p=$('power');document.body.classList.toggle('cab',mode===0)
@@ -462,14 +467,18 @@ function hud(dt){
  $('aboard').textContent=game.aboard;$('points').textContent=Math.round(game.score)
  if(game.stop){
   const d=Math.round(game.due-game.time)
-  $('stop').textContent=game.stop.name;$('far').textContent=Math.max(0,Math.round(game.left))+' m'
+  if(game.away){
+   // Beside the line the sign tells the street, and how far off and which way the line is.
+   const q=b.free,[x,y]=main.at(b.s,0),a=wrapped(Math.atan2(y-b.y,x-b.x)-b.h);$('stop').textContent=q.lane?.name||t('lane');$('far').textContent='↑↗→↘↓↙←↖'[(Math.round(-a/(Math.PI/4))+8)%8]+' '+Math.round(Math.hypot(x-b.x,y-b.y)/10)*10+' m'
+  }else{$('stop').textContent=game.stop.name;$('far').textContent=Math.max(0,Math.round(game.left))+' m'}
+  if(astray!==game.away){astray=game.away;document.querySelector('#next small').textContent=t(astray?'offline':'next')}
   const leaves=game.leaves();$('leaves').textContent=leaves==null?'':hhmm(leaves)
   $('due').textContent=(d<0?'+':'−')+Math.floor(Math.abs(d)/60)+':'+String(Math.abs(d)%60).padStart(2,'0');$('due').className=d<-30?'late':''
  }
  call.tow.hidden=!stranded(game);call.tow.classList.add('call')
  hint(dt);if(!$('list').hidden&&frame%20===0)stopList()
  ear();if(!$('mic').hidden){const now=fitting(game),busy=speaking(game);lines.forEach((b,i)=>{b.classList.toggle('fits',now[i]);b.disabled=busy});if(auto||game.phase!=='drive')talk(false)}
- const near=game.stop&&game.left<48&&game.left>-11;$('dock').className=near?'on':''
+ const near=game.stop&&!game.away&&game.left<48&&game.left>-11;$('dock').className=near?'on':''
  if(near){const g=b.gap,i=marker('dock');i.style.left=clamp(96-g/1.2*90,2,99)+'%';i.className=g<0?'bad':g>.6?'warn':'';$('gap').textContent=Math.round(g*100)+' cm'}
  const w=b.live||b.underWire&&b.poles!=='down';$('wire').className=w&&(!lite||Math.abs(b.reach)>1.7)?'on':''
  if(w){const i=marker('wire'),r=Math.abs(b.reach);i.style.left=clamp(50+b.reach/4.4*48,1,99)+'%';i.className=r>3.5?'bad':r>2.4?'warn':''}
@@ -559,7 +568,7 @@ function loop(now,once){
   controls(dt);for(let i=0;i<2;i++)game.step(dt/2,input);handle()
  }
  const b=game.bus
- game.blink=game.doors!=='closed'||game.stop&&game.left<45&&game.left>1&&b.v>.3?1:0
+ game.blink=game.doors!=='closed'||game.stop&&!game.away&&game.left<45&&game.left>1&&b.v>.3?1:0
  bus.update(game,dt,game.crash?2:mode,input,game.aboard);lights(game.time)
  const poses=game.traffic.cars.map(c=>game.traffic.pose(c))
  game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];m.visible=!c.away&&Math.hypot(at[0]-game.bus.x,at[1]-game.bus.y)<340;m.position.set(at[0],0,-at[1]);m.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h));if(m.visible)m.userData.update?.(c,game.time)})

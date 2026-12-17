@@ -36,7 +36,7 @@ export class Shift{
   const at=Math.max(78,stops[from].s-78);this.bus=new Trolley(at);this.bus.charge=from||!outward?46:27;this.bus.heat=this.weather.heat;this.bus.assist=assist;this.bus.grip=this.weather.grip
   this.traffic=new Traffic(seed,30,this.weather);this.traffic.spread(this.bus)
   this.time=0;this.i=this.first=from;this.door=0;this.doors='closed';this.phase='drive';this.log=[];this.score=100;this.board=0
-  this.faults={red:0,speed:0,curb:0,dewired:0,rough:0,crash:0,missed:0,yield:0,wall:0,tree:0};this.marks=[];this.events=[];this.ride={y:0,v:0,pitch:0,pv:0};this.sway=0;this.calm=0;this.mood=100;this.over=0
+  this.faults={red:0,speed:0,curb:0,dewired:0,rough:0,crash:0,missed:0,yield:0,wall:0,tree:0,oneway:0};this.marks=[];this.events=[];this.ride={y:0,v:0,pitch:0,pv:0};this.sway=0;this.calm=0;this.mood=100;this.over=0
   // Everyone on board knows where they are going: a list of stop numbers.
   let z=seed*7919+from*31+11;this.random=()=>{z=z+0x6D2B79F5|0;let t=Math.imul(z^z>>>15,1|z);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}
   this.walkers=new Walkers(this.random);this.traffic.walkers=this.walkers
@@ -55,10 +55,12 @@ export class Shift{
  say(type,data={}){this.events.push({type,...data})}
  lose(kind,n){this.faults[kind]++;this.score=Math.max(0,this.score-n);this.say(kind,{points:n})}
  get stop(){return this.i<=this.last?stops[this.i]:undefined}
- get limit(){return main.limitAt(this.bus.s)}
+ get limit(){return this.bus.free?this.bus.free.lane?.limit||30:main.limitAt(this.bus.s)}
+ // Turned off the line, on the battery.
+ get away(){return !!this.bus.free}
  get left(){return this.stop?this.stop.s-this.bus.s:Infinity}
  get stops(){return stops}
- get atStop(){return !!this.stop&&this.left<zone.before&&this.left>-zone.after&&this.bus.v<.05&&this.bus.gap<reachable}
+ get atStop(){return !!this.stop&&!this.away&&this.left<zone.before&&this.left>-zone.after&&this.bus.v<.05&&this.bus.gap<reachable}
  // Time of day in seconds, and when the trolley is to leave a stop, in minutes of the day.
  get clock(){return this.clock0+this.time}
  leaves(i=this.i){return this.trip&&i<=this.last?this.trip.at+this.trip.stops[i]:null}
@@ -111,6 +113,20 @@ export class Shift{
   this.flow=new Flow(before,out,0,1);this.board=this.flow.end;this.doors='opening';this.say('open');if(this.bus.way<0)this.bus.toggleWay()
   this.say('flow',{stop:-1,out,into:0});this.say(this.stop&&this.left<zone.before&&this.left>-zone.after?'fargap':'elsewhere')
  }
+ // Off the line the timetable waits. One-way streets and the end of the mapped ones are pointed out.
+ stray(dt){
+  this.due+=dt;const a=this.astray??={i:this.i,lost:0,wrong:0,told:null},q=this.bus.free,moving=this.bus.v>1.2&&this.bus.way>0
+  a.lost=q.lost?a.lost+dt:0;if(a.lost>1&&!(this.time<a.quiet)){a.quiet=this.time+14;this.say('edge')}
+  a.wrong=q.wrong&&moving&&Math.abs(q.off)<q.lane.wide/2?a.wrong+dt:0;if(a.wrong>1.6&&a.told!==q.lane.name){a.told=q.lane.name;this.lose('oneway',3)}
+  if(!q.wrong&&a.wrong===0&&moving&&q.lane&&q.lane.name!==a.told)a.told=null
+ }
+ // Back on the line: the plan goes on from the next stop that still lies ahead.
+ rejoin(){
+  const was=this.i;while(this.i<this.last&&this.left<-4)this.i++
+  const n=this.i-was;if(n){this.mood=Math.max(0,this.mood-4*n);if(this.trip){const late=Math.max(0,this.behind);this.plan(this.i);this.excuse=(this.excuse||0)+Math.max(0,this.behind-late)}else this.plan(this.i);this.asked=-1}
+  else if(!this.trip)this.due=Math.max(this.due,this.time+Math.max(0,this.left)/7)
+  this.astray=null;this.say('back',{skipped:n})
+ }
  // Help for a trolley that can't go on: see tow.js.
  callHelp(){if(this.phase==='drive'&&!this.tow)callTow(this)}
  // Everybody gets off, wherever the trolley stands.
@@ -142,27 +158,30 @@ export class Shift{
    if(this.tow?.stage==='out'&&this.doors==='open'&&this.board<=0&&this.flow.t>this.flow.end+.6){this.doors='closing';this.say('close')}
   }
   const locked=!!this.tow&&this.tow.stage!=='leave'||this.doors!=='closed'||b.poles==='raising'||b.poles==='lowering'
-  b.hold=!!this.stop&&this.left<zone.before&&this.left>-zone.after
+  b.hold=!!this.stop&&!this.away&&this.left<zone.before&&this.left>-zone.after
   const start=b.s,stopped=held(this),use=locked||stopped===1?{...input,gas:0,brake:Math.max(input.brake,b.v>.01?1:0)}:stopped?{...input,gas:0,brake:Math.max(input.brake,stopped)}:input
   for(const e of b.step(dt,use)){
-   if(e==='curb')this.lose('curb',3)
+   if(e==='curb')this.lose('curb',this.away?1:3)
    else if(e==='dewired')this.lose('dewired',8)
-   else if(e==='wall'||e==='tree'){this.mood=Math.max(0,this.mood-10);this.lose(e,10)}
+   else if(e==='wall'||e==='tree'){this.mood=Math.max(0,this.mood-8);this.lose(e,e==='wall'?8:5)}
+   else if(e==='away'){this.astray={i:this.i,lost:0,wrong:0,told:null};this.say('away')}
+   else if(e==='back')this.rejoin()
    else this.say(e)
   }
+  if(this.away)this.stray(dt)
   // Joints, puddles and stop lines only matter on the way forward.
   const before=b.way<0?b.s:start
   // The springs answer each wheel that meets a joint, a cover or a hole.
   const R=this.ride
   for(const [back,sign] of [[axles[0],-1],[axles[1],1]]){
-   const {hit,kind}=blows(before-back,b.s-back,b.off)
+   const {hit,kind}=this.away?{}:blows(before-back,b.s-back,b.off)
    if(hit&&b.v>.6){
     const force=hit*Math.min(1,b.v/11);R.v-=force*.3;R.pv+=sign*force*.045;this.say('bump',{force})
     if(kind==='hole'&&sign<0&&b.v>7){this.mood=Math.max(0,this.mood-5);this.say('pothole')}
    }
   }
   // A pothole is pointed out early enough to steer around it without a jerk.
-  if(b.way>0&&b.v>6){
+  if(b.way>0&&b.v>6&&!this.away){
    const h=hazard(b.s+8,b.s+clamp(b.v*6.5,50,110),s=>guide(s)+b.off-guide(b.s))
    if(h&&!(h.s<=this.warnedAt)){this.warnedAt=h.s;this.say('hole-ahead',{side:h.side})}
   }
@@ -201,11 +220,11 @@ export class Shift{
     }
    }
   }
-  if(this.stop&&this.left<-32&&!this.tow){this.lose('missed',6);this.i++;if(!this.stop){this.phase='over';this.say('over');return}this.plan(this.i)}
+  if(this.stop&&this.left<-32&&!this.tow&&!this.away){this.lose('missed',6);this.i++;if(!this.stop){this.phase='over';this.say('over');return}this.plan(this.i)}
   // Rules of the road.
-  this.walkers.step(dt,this);if(this.walkers.passed(before,b.s,b.off))this.lose('yield',5)
-  for(const l of signals)if(before<=l.s&&b.s>l.s&&aspect(l,this.time)==='red'&&aspect(l,this.time-.7)==='red')this.lose('red',15)
-  if(b.v*3.6>Math.max(this.limit,main.limitAt(b.s-25))+5){this.over+=dt;if(this.over>2){this.over=-6;caught(this,b.v*3.6-this.limit);this.lose('speed',3)}}else this.over=Math.max(0,this.over-dt)
+  this.walkers.step(dt,this);if(!this.away&&this.walkers.passed(before,b.s,b.off))this.lose('yield',5)
+  if(!this.away)for(const l of signals)if(before<=l.s&&b.s>l.s&&aspect(l,this.time)==='red'&&aspect(l,this.time-.7)==='red')this.lose('red',15)
+  if(b.v*3.6>(this.away?this.limit:Math.max(this.limit,main.limitAt(b.s-25)))+5){this.over+=dt;if(this.over>2){this.over=-6;caught(this,b.v*3.6-this.limit);this.lose('speed',3)}}else this.over=Math.max(0,this.over-dt)
   // What the passengers feel. Everyone can brace for a steady push below about 2.1 m/s², or 2.6 when braking;
   // above it, and on a sudden change, they are thrown about.
   this.still=b.v<.3&&this.doors==='closed'?(this.still||0)+dt:0

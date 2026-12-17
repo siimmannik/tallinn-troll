@@ -10,9 +10,9 @@ from shapely.geometry import LineString,Polygon,Point,box,MultiPolygon,MultiLine
 from shapely.ops import unary_union,polygonize
 from shapely.strtree import STRtree
 from shapely.prepared import prep
-ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,os.path.join(ROOT,'tools'));from kesk import kesk
 NO=sys.argv[1] if len(sys.argv)>1 else '81';LAST='' if NO=='81' else NO
-BASE=('osm85b.json','osm85a.json','osm2.json','osm.json') if NO=='81' else ('osm%sb.json'%NO,'osm%sa.json'%NO)
+BASE=('osm_kesk.json','osm85b.json','osm85a.json','osm2.json','osm.json') if NO=='81' else ('osm%sb.json'%NO,'osm%sa.json'%NO)
 load=lambda n:json.load(open(os.path.join(ROOT,'andmed',n),encoding='utf8'))['elements']
 els={(e['type'],e['id']):e for f in BASE for e in load(f)}
 W={i:e for (t,i),e in els.items() if t=='way' and e.get('geometry')};N={i:e for (t,i),e in els.items() if t=='node'};R={i:e for (t,i),e in els.items() if t=='relation'}
@@ -142,12 +142,14 @@ for no in sorted({k[:2] for k in P}):
 A={k:LineString(np.stack([r['x'],r['y']],1)) for k,r in P.items()}
 ALUS=next(iter(REL));main,axis=P[ALUS],A[ALUS];both=MultiLineString([a.simplify(.3) for a in A.values()])
 # Peaaegu kattuvad jooned puhverdatakse ükshaaval, muidu võtab see igaviku.
+# Kesklinn, kus saab liinilt kõrvale keerata: Kaubamaja tagant Liivalaiani ja Tõnismäelt Tornimäeni.
+KESK=kesk(NO)
 around=lambda d:unary_union([a.simplify(1).buffer(d) for a in A.values()])
 for k,r in P.items():print(k,'pikkus',len(r['x']),'järsim kurv',round(float(max(abs(np.gradient(np.unwrap(np.arctan2(np.gradient(r['y']),np.gradient(r['x'])))))) ),3))
 def strip(r):
     # Lühikeste tükkidena, et kitsas kurvis ei lõikuks hulknurk iseendaga
     a=offset(r,r['half']);b=offset(r,-r['half']);return unary_union([Polygon([*a[i:i+9],*b[i:i+9][::-1]]).buffer(.02) for i in range(0,len(a)-1,8)])
-carriage=[strip(r) for r in P.values()];corridor=around(125)
+carriage=[strip(r) for r in P.values()];corridor=around(125).union(KESK)
 width=dict(motorway=7,primary=7,secondary=7,tertiary=7,residential=6.2,unclassified=6.5,living_street=5,service=4.6,secondary_link=4.5,tertiary_link=4.5,primary_link=4.5,busway=3.6)
 beds=[c.buffer(1) for c in carriage];used={w['id'] for m in M.values() for w,_,_ in m};roads=[];paths=[];side=[];PC=prep(corridor);rails=[]
 for i,w in W.items():
@@ -177,11 +179,11 @@ for key,rel in REL.items():
             stopsAt[key].append([N[m['ref']]['tags']['name'],round(float(ax.project(p)),1)])
     asphalt=asphalt.difference(unary_union(zone).difference(unary_union(carriage)));paths+=zone
 # Siseõuega ja mitmest joonest koosnevad majad (nt Estonia teater) on kaardil relatsioonid.
-for e in (load('osm4.json')+load('osm85d.json') if NO=='81' else load('osm%sd.json'%NO)):
+for e in (load('osm4.json')+load('osm85d.json')+load('osm_keskd.json') if NO=='81' else load('osm%sd.json'%NO)):
     if 'building' not in e.get('tags',{}):continue
     lines=[LineString([(p['lon'],p['lat']) for p in m['geometry']]) for m in e['members'] if m['type']=='way' and m.get('role')!='inner' and len(m.get('geometry',[]))>1]
     for k,p in enumerate(polygonize(unary_union(lines))):W.setdefault(('r',e['id'],k),None);W[('r',e['id'],k)]=dict(tags=e['tags'],geometry=[dict(lon=a,lat=b) for a,b in p.exterior.coords])
-houses=[];distant=[];PW=prep(around(420))
+houses=[];distant=[];PW=prep(around(420).union(KESK.buffer(260)))
 for i,w in W.items():
     t=w['tags']
     if 'building' not in t or len(w['geometry'])<4 or t['building'] in('roof','no') or t.get('location')=='underground' or num(t.get('layer'))<0:continue
@@ -194,6 +196,8 @@ for i,w in W.items():
     elif p.area>70 and PW.intersects(p):p=p.simplify(1.2);distant.append([round(v,1) for q in list(p.exterior.coords)[:-1] for v in q]+[round(h,1)])
 solid=unary_union([Polygon(np.array(h['p']).reshape(-1,2)) for h in houses])
 ribbon=unary_union([strip(dict(r,half=r['half']+3.4)) for r in P.values()])
+# Kesklinnas on ka kõrvaltänavate ääres kõnnitee, kuigi kaardil seda eraldi joonena alati ei ole.
+if not KESK.is_empty:paths.append(unary_union(side).buffer(2.4).intersection(KESK))
 walk=unary_union(paths+[ribbon]).intersection(corridor.buffer(40)).difference(asphalt.buffer(.02)).difference(solid)
 # Ristmik on ka seal, kust teine liin ära pöörab.
 def crossing(no):
@@ -235,7 +239,7 @@ def rings(g,tol=.1):
         if p.is_empty or p.geom_type!='Polygon':continue
         out.append([[round(v,2) for q in list(ring.coords)[:-1] for v in q] for ring in [p.exterior,*[h for h in p.interiors if Polygon(h).area>.3]]])
     return out
-asphalt=asphalt.simplify(.1).buffer(0);walk=walk.simplify(.15).buffer(0).difference(asphalt);land=around(330);cells=[]
+asphalt=asphalt.simplify(.1).buffer(0);walk=walk.simplify(.15).buffer(0).difference(asphalt);land=around(330).union(KESK.buffer(200));cells=[]
 x0,y0,x1,y1=land.bounds
 for i in range(math.floor(x0/CELL),math.ceil(x1/CELL)):
     for j in range(math.floor(y0/CELL),math.ceil(y1/CELL)):
@@ -243,7 +247,7 @@ for i in range(math.floor(x0/CELL),math.ceil(x1/CELL)):
         if not land.intersects(b):continue
         a=asphalt.intersection(b);w=water.intersection(b).difference(asphalt)
         cells.append(dict(i=i,j=j,asphalt=rings(a,.0),walk=rings(walk.intersection(b),.0),grass=rings(b.difference(asphalt).difference(w),.0),water=rings(w,.3)))
-C=dict(cell=CELL,cells=cells,kerbs=rings(asphalt,.0),houses=houses,distant=distant,trees=trees,omad=len(trees))
+C=dict(**({} if KESK.is_empty else dict(centre=[KESK.bounds[0],KESK.bounds[1]])),cell=CELL,cells=cells,kerbs=rings(asphalt,.0),houses=houses,distant=distant,trees=trees,omad=len(trees))
 C['rails']=[[k,[round(v,2) for p in g.intersection(corridor.buffer(60)).simplify(.05).coords for v in p]] for k,g,br in rails if not br and g.intersection(corridor.buffer(60)).geom_type=='LineString' and not g.intersection(corridor.buffer(60)).is_empty]
 C['bridges']=[[round(v,2) for p in g.coords for v in p] for k,g,br in rails if br]
 json.dump(K,open(os.path.join(ROOT,'public','kaart%s.json'%LAST),'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'));json.dump(C,open(os.path.join(ROOT,'public','linn%s.json'%LAST),'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))

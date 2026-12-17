@@ -56,7 +56,7 @@ export function step(g,dt){
  if(t.stage==='ask'){if(t.t>3.6){next('out');g.empty()}return false}
  if(t.stage==='out'){
   if(g.doors!=='closed'||g.bus.poles!=='down'||t.t<1)return false
-  const plan=route(g);if(!plan){g.recover();b.charge=Math.max(b.charge,25);return true}
+  const plan=g.away?null:route(g);if(!plan){g.recover();b.charge=Math.max(b.charge,25);return true}
   Object.assign(t,plan);t.off=Math.min(t.stop+80,t.pts.length/2-2);g.traffic.close(t);g.say('tow-come');next('come');return true
  }
  if(t.stage==='leave'){t.v=Math.min(9,(t.v||0)+dt*1.3);t.off+=t.v*dt;if(t.off>t.pts.length/2-4||t.t>16)g.tow=null;return false}

@@ -1,6 +1,7 @@
 // Ways off and onto the trolley's street, and the tram lines that cross it. A branch is a
 // path of its own: from our lane round the corner, out of a side street, or straight over.
 import {main,opp,run,back,town,signals,oppSignals,aspect,clamp} from './road.js'
+import {lanes} from './byways.js'
 import near81 from '../public/liiklus.json' with {type:'json'}
 import near84 from '../public/liiklus84.json' with {type:'json'}
 import near83 from '../public/liiklus83.json' with {type:'json'}
@@ -89,6 +90,19 @@ for(const [path,list] of [[main,map.side[run]],[opp,map.side[back]]]){
   }
  }
 }
+// A drive of some hundred metres along the side streets that begins out of sight of the trolley.
+export function outing(bus,rnd){
+ const fit=lanes.filter(l=>{if(!l.name||l.length<25)return false;const d=Math.hypot(l.x[0]-bus.x,l.y[0]-bus.y);return d>85&&d<230});if(!fit.length)return null
+ let l=fit[Math.floor(rnd()*fit.length)];const pts=[],used=new Set()
+ for(let sum=0;l&&sum<420&&!used.has(l);){
+  used.add(l);for(let s=pts.length?Math.min(5,l.length/3):0;s<l.length-Math.min(5,l.length/3);s+=2)pts.push(l.at(s,l.keep))
+  sum+=l.length;const h=l.heading(l.length),go=l.next.filter(n=>n.name&&Math.abs(turn(h,n.heading(0)))<2);l=go.length?go[Math.floor(rnd()*go.length)]:null
+ }
+ if(pts.length<30)return null
+ // Corners become curves.
+ const own=new Way(pts);for(let k=0;k<5;k++){const x=own.x.slice(),y=own.y.slice();for(let i=1;i<x.length-1;i++){own.x[i]=(x[i-1]+2*x[i]+x[i+1])/4;own.y[i]=(y[i-1]+2*y[i]+y[i+1])/4}}
+ return {kind:'outing',path:main,s:0,k:0,way:own,side:0,meets:meets(own),id:-1,at:bus.s}
+}
 // Never across our street more than once, nor along it for long.
 for(let i=branches.length;i--;){const b=branches[i];if(b.meets.some(m=>m.to-m.from>(b.kind==='over'?34:30))||b.meets.length>2||b.way.length<40)branches.splice(i,1)}
 branches.forEach((b,i)=>{b.id=i;b.at=main.project(...b.path.at(b.s)).s})
@@ -102,7 +116,7 @@ function held(path,from,to,time){
 }
 // Whether the street is free where a way crosses it, for as long as crossing takes.
 export function clear(m,secs,g,self=null,patient=false){
- if(m.path===main){
+ if(m.path===main&&!g.bus.free){
   // Someone who has waited long may go in front of a trolley that stands, unless it has
   // waited for others long enough itself.
   const b=g.bus,d=m.lo-b.s,T=secs+1,reach=8+Math.min(13*T,b.v*T+.5*T*T)

@@ -23,10 +23,12 @@ export function step(g,dt){
  const b=g.bus,c=g.traffic.patrol,p=g.police
  g.strikes=Math.max(0,(g.strikes||0)-dt/forget)
  if(!p){
-  if(g.strikes>=enough&&!g.tow&&g.doors==='closed'&&b.v>4&&b.way>0&&b.s<main.length-420)start(g)
+  if(g.strikes>=enough&&!g.tow&&!g.away&&g.doors==='closed'&&b.v>4&&b.way>0&&b.s<main.length-420)start(g)
   return
  }
  if(g.tow)return drop(g)
+ // Off the line it loses sight of the trolley, but forgets nothing.
+ if(g.away&&p.stage==='chase'){const f=g.fastest;drop(g);g.strikes=enough;g.fastest=f;return}
  p.t+=dt;const behind=b.s-b.length-c.s
  if(p.stage==='chase'){
   p.still=b.v<.1?p.still+dt:0

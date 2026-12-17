@@ -42,15 +42,15 @@ for(const no of towns){
 }
 const where={};for(let k=0;k<later.length;k+=EACH){const o={};for(const c of later.slice(k,k+EACH)){o[c]=b64('street/maa_'+c+'.webp');where[c]='street/m'+k/EACH;rmSync(packed+'street/maa_'+c+'.webp')}writeFileSync(packed+'street/m'+k/EACH+'.json',JSON.stringify(o))}
 for(const no of towns){const f='linn'+no+'.json',o=public_(f);o.packs=Object.fromEntries(o.cells.map(c=>c.i+'_'+c.j).filter(c=>where[c]).map(c=>[c,where[c]]));writeFileSync(packed+f,JSON.stringify({gz:gz(JSON.stringify(o))}))}
-for(const f of readdirSync(packed))if(/^(kaart|liiklus|soiduplaan)/.test(f))rmSync(packed+f)
+for(const f of readdirSync(packed))if(/^(kaart|liiklus|soiduplaan|tanavad)/.test(f))rmSync(packed+f)
 // Voices by the dozen: what the loudspeaker says, then the passengers kind by kind.
 const VOICES={},first=/^et-(next|stop|end|here|driver|reply)-/,spoken=readdirSync('public/haaled').sort((a,b)=>first.test(b)-first.test(a)||(a<b?-1:1));let pack={},weight=0,count=0
 const shut=()=>{if(weight)writeFileSync(packed+'haaled'+count+++'.json',JSON.stringify(pack));pack={};weight=0}
 for(const f of spoken){const n=f.replace('.mp3',''),b=readFileSync('public/haaled/'+f).toString('base64');if(weight+b.length>1.2e6)shut();pack[n]=b;weight+=b.length;VOICES[n]=count}shut();rmSync(packed+'haaled',{recursive:true})
 // One program for each city, with its own streets inside and only outlines of the others.
 const outline=d=>({lane:d.lane,stops:d.stops,wire:d.wire,paths:Object.fromEntries(Object.entries(d.paths).map(([k,p])=>[k,{lite:true,x:p.x.filter((_,i)=>i%12===0).map(Math.round),y:p.y.filter((_,i)=>i%12===0).map(Math.round)}]))})
-const only=no=>({name:'only',setup(b){b.onLoad({filter:/public[\\/](kaart|liiklus|majad)\d*(\.json|[\\/]majad\.json)$/},({path})=>{
- const [,kind,of]=/(kaart|liiklus|majad)(\d*)(?:\.json|[\\/]majad\.json)$/.exec(path);let d=JSON.parse(readFileSync(path,'utf8'))
+const only=no=>({name:'only',setup(b){b.onLoad({filter:/public[\\/](kaart|liiklus|majad|tanavad)\d*(\.json|[\\/]majad\.json)$/},({path})=>{
+ const [,kind,of]=/(kaart|liiklus|majad|tanavad)(\d*)(?:\.json|[\\/]majad\.json)$/.exec(path);let d=JSON.parse(readFileSync(path,'utf8'))
  if(of!==no)d=kind==='kaart'?outline(d):{}
  return {contents:'import {open} from '+JSON.stringify(resolve('src/open.js'))+';export default open("'+gz(JSON.stringify(d))+'")',loader:'js',resolveDir:'.'}
 })}})

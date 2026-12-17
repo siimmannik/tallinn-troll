@@ -10,6 +10,7 @@ import {trees} from './trees.js'
 import {picture,warm} from './assets.js'
 import {hanging,night} from './night.js'
 import {standing} from './merge.js'
+import {lanes as byways} from './byways.js'
 import {list as photographed,boards,crossingSigns} from './city.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}
@@ -206,6 +207,24 @@ function overhead(scene){
 function built(x,y){
  return city.houses.some(({p})=>{let inside=false;if(Math.abs(p[0]-x)>250||Math.abs(p[1]-y)>250)return false;for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if(p[i+1]>y!==p[j+1]>y&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])inside=!inside;return inside})
 }
+// Lamps and lines on the streets beside the line, where one can turn off: as far out as the
+// city centre is mapped whole, and no nearer than the line's own lamps reach.
+function sidestreets(scene){
+ const b=new Batch(),Y=.0125,made=[],apart=([x,y],d)=>[main,opp].every(p=>{const q=p.project(x,y);return Math.hypot(q.off)>d||q.s<-4||q.s>p.length+4})
+ for(const l of byways){
+  if(!l.name||l.back&&l.back.id<l.id||l.length<9)continue
+  const mid=l.at(l.length/2);if(![0,.5,1].some(k=>{const p=l.at(l.length*k);return city.centre&&p[0]>city.centre[0]&&p[1]>city.centre[1]})||!apart(mid,9))continue
+  const col=0xffffff,dash=(s,e,o,w=.06)=>{const P=(s,o)=>{const [x,y]=l.at(s,o);return [x,Y,y]};b.quad(P(s,o-w),P(s,o+w),P(e,o+w),P(e,o-w),'paint',[0,0,.3,(e-s)/4],col)}
+  const n=Math.max(l.lanes,l.one?1:2),w=l.wide/n;if(l.wide>6.1)for(let k=1;k<n;k++){const middle=!l.one&&k*2===n;for(let s=8;s<l.length-9;s+=middle&&l.lanes>2?3:9)dash(s,Math.min(l.length-8,s+3),l.wide/2-w*k)}
+  for(let s=14;s<l.length-5;s+=31){
+   const side=[1,-1].find(d=>{const [x,y]=l.at(s,d*(l.wide/2+.9));return dry(x,y)&&!built(x,y)&&apart([x,y],15)&&!made.some(q=>Math.hypot(q[0]-x,q[1]-y)<17)});if(!side)continue
+   const at=r=>l.at(s,side*(l.wide/2+.9-r)),[x,y]=at(0),h=at(1.5);made.push([x,y])
+   b.post(x,y,[[0,.075],[1.1,.075],[1.16,.06],[7.2,.045]],'metal',0x8d9498);b.beam([x,7.1,y],[h[0],7.5,h[1]],.03,'metal',0x8d9498,5)
+   b.beam([h[0],7.5,h[1]],[...at(2.1).slice(0,1),7.5,at(2.1)[1]],.085,'plain',0xd7dadb,4);hang(at(1.8),7.45)
+  }
+ }
+ b.finish(scene,{cast:['metal']})
+}
 const lit=(m,k)=>(m.userData.glow=k,m)
 function signs(scene){
  const b=new Batch()
@@ -341,4 +360,4 @@ export function street(scene){
  for(const o of [...scene.children])if(!before.has(o)){standing(o);if(o.isGroup&&!o.geometry)for(const c of o.children)still.push(c);else still.push(o)}
  return lamps
 }
-function all(scene){bridges(scene);ground(scene);worn(scene);markings(scene);houses(scene);boards(scene);crossingSigns(scene);trees(scene);overhead(scene);signs(scene);return lights(scene)}
+function all(scene){bridges(scene);ground(scene);worn(scene);markings(scene);houses(scene);boards(scene);crossingSigns(scene);trees(scene);overhead(scene);sidestreets(scene);signs(scene);return lights(scene)}

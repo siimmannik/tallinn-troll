@@ -50,3 +50,8 @@ Iga linn saab oma programmi (`game.js`, `game84.js` …), esimese peatuse pildid
 istuvad reisijad ja teised bussid tulevad pärast starti. Avapilt on `public/avaleht.webp`.
 
 Vana 14Tr sarvi liigutab juht väljas nööridest (`src/ropes.js`). Rataste kõrgus kõnniteel ja murul tuleb failist `src/ride.js`.
+
+Liinilt kõrvale: akuga trolliga saab ristmikul ära keerata ja hiljem tagasi tulla. Tänavavõrk on failis `public/tanavad*.json`
+(`python tools/tanavad.py`), tänava leidmine failis `src/byways.js`, lahkumine ja naasmine failis `src/trolley.js` (`wander`, `roam`),
+sõiduplaani ootamine failis `src/shift.js` (`stray`, `rejoin`). Kesklinna ala piir on failis `tools/kesk.py`, andmed `andmed/osm_kesk*.json`.
+Majad ja puud, mille vastu troll peatub: `src/solid.js`.

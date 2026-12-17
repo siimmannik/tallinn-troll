@@ -1,0 +1,20 @@
+[out:json][timeout:180][bbox:59.4245,24.7395,59.4385,24.7705];
+(
+way["building"];
+way["highway"];
+way["railway"="tram"];
+way["amenity"="parking"];
+way["landuse"];
+way["leisure"];
+way["natural"="water"];
+node["natural"="tree"];
+node["highway"~"traffic_signals|crossing"];
+);
+out tags geom;
+relation["building"];
+out geom;
+(
+nwr["shop"];
+nwr["amenity"~"fuel|restaurant|cafe|fast_food|pharmacy|bank|bar|school|kindergarten|theatre|cinema|library"];
+);
+out tags center;

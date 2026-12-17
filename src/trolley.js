@@ -1,6 +1,7 @@
 // The trolleybus itself: a single-track model driven from the rear axle, with the
 // current collectors, the battery and the driver's steering aid.
-import {main,guide,wireAt,wireOffset,shared,clamp,long,old} from './road.js'
+import {main,guide,wireAt,wireOffset,shared,clamp,long,old,paved,city} from './road.js'
+import {locate as street,ahead} from './byways.js'
 import {bump} from './solid.js'
 export const size=old?{length:11.34,width:2.5,height:3.4,base:5.42,front:2.64,rear:3.28}:{length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3}
 // Where on the roof the poles stand, metres back from the nose.
@@ -29,7 +30,7 @@ export class Trolley{
  }
  place(s){
   const h=main.heading(s-size.front-size.base),[x,y]=main.at(s-size.front-size.base,guide(s))
-  this.length=LENGTH;this.h2=long?main.heading(Math.max(3,s-hitch.at-hitch.base)):h
+  this.free=null;this.wish=0;this.length=LENGTH;this.h2=long?main.heading(Math.max(3,s-hitch.at-hitch.base)):h
   Object.assign(this,{x,y,h,v:0,way:1,a:0,steer:0,lateral:0,aim:0,curb:false,s,off:guide(s),odo:this.odo||0})
   if(old){this.poles='up';this.lift=1;this.loose=false;this.charge=100}
   this.locate()
@@ -48,12 +49,36 @@ export class Trolley{
  // How far the joint is bent, left positive.
  get bend(){return wrap(this.h-this.h2)}
  locate(){
+  if(this.free)return this.roam()
   const f=main.project(...this.point(0),this.s),r=main.project(...this.point(LENGTH),this.s-LENGTH)
   this.s=f.s;this.off=f.off;this.tail=r
   this.gap=main.halfAt(f.s)-f.off-size.width/2
   this.tailGap=main.halfAt(r.s)-r.off-size.width/2
   const p=main.project(...this.point(mount),this.s-mount)
   this.poleAt=p.s;this.reach=p.off-wireOffset(p.s)
+ }
+ // Away from the line: which street this is, and where the line would be.
+ roam(){
+  const [x,y]=this.point(size.front),q=street(x,y,this.h,this.free.lane);this.free=q||{lane:null,lost:true}
+  // Looking for the nearest place on the whole line is slow, so that is done now and then.
+  const global=(this.looked=(this.looked||0)+1)%20===1,f=main.project(...this.point(0),global?null:this.s);this.s=f.s;this.off=f.off
+  this.tail=main.project(...this.point(LENGTH),this.s);this.gap=this.tailGap=99
+  const p=main.project(...this.point(mount),this.s);this.poleAt=p.s;this.reach=p.off-wireOffset(p.s)
+ }
+ // Whether the trolley has turned off the line, or is back on it.
+ wander(events){
+  if(old||!city.at)return
+  const lean=wrap(this.h-main.heading(this.s-size.front))
+  if(!this.free){
+   if(this.way<0||this.v<.2)return
+   const half=main.halfAt(this.s),out=this.off>half+.4||this.off<-half-(shared(this.s)?1.6:.4)
+   if(!(out&&Math.abs(lean)>.38||Math.abs(lean)>.75))return
+   const [x,y]=this.point(size.front),q=street(x,y,this.h);if(!q||!paved(...this.point(0)))return
+   this.free=q;this.curb=false;this.looked=0;events.push('away')
+  }else{
+   const f=this.s,half=main.halfAt(f),r=main.project(...this.point(LENGTH-1),f-LENGTH)
+   if(this.way>0&&Math.abs(lean)<.30&&this.off<half-.6&&this.off>-half+.9&&Math.abs(r.off)<main.halfAt(r.s)+.8&&r.s<f&&f>20&&f<main.length-12){this.free=null;this.held=true;this.wish=0;this.locate();this.aim=this.off-guide(this.s);events.push('back')}
+  }
  }
  get underWire(){return !!wireAt(this.poleAt)}
  // Forward speed, negative when backing up.
@@ -63,6 +88,8 @@ export class Trolley{
   if(this.v>.05)return 'moving'
   this.way=-this.way;const at=this.axle();this.aim=this.way<0?at.off-guide(at.s):this.off-guide(this.s);this.held=false
  }
+ // Whether a wheel is off the asphalt.
+ strays(){return [size.front,size.front+size.base].some(d=>[-1.1,1.1].some(r=>!paved(...this.point(d,r))))}
  axle(){return main.project(this.x,this.y,this.s-size.front-size.base)}
  get live(){return this.poles==='up'}
  // Returns why the poles can't move, or nothing when they have started to.
@@ -84,7 +111,7 @@ export class Trolley{
   // people backwards. The pedals are progressive, so the first half is gentle.
   let pull=Math.min(launch*gas**1.5,punch/Math.max(3,this.v)*gas)*(this.live||this.charge>5?1:.45)
   // Backing up is gentle and no faster than a brisk walk.
-  if(this.way<0)pull=this.v>2.1||this.s<32?0:pull*.4
+  if(this.way<0)pull=this.v>2.1||!this.free&&this.s<32?0:pull*.4
   let stop=input.emergency?6:brakes*input.brake**1.4
   // Only the rear axle pulls, so it spins first. Spinning or sliding wheels do less
   // than wheels kept just inside their grip.
@@ -98,7 +125,7 @@ export class Trolley{
   if(this.v+this.a*dt<=0&&a<=0){this.v=0;this.a=Math.max(0,this.a)}
   else this.v=Math.max(0,this.v+this.a*dt)
   if(this.v>18.2)this.v=18.2
-  if(this.way<0&&this.s<30)this.v=0
+  if(this.way<0&&!this.free&&this.s<30)this.v=0
   const moved=this.v*dt*this.way;this.odo+=moved
   // Percent of the battery. A full one lasts some 25 km, as on the real vehicle.
   const used=(pull*(long?21e3:15e3)*this.v/.86*dt/3.6e6+(3.2+this.heat)*dt/3600)-(Math.min(1.1,stop)*15e3*this.v*.55*dt/3.6e6)
@@ -112,8 +139,21 @@ export class Trolley{
   // A driver's hands are unhurried: the faster it goes, the less and the slower they turn
   // the wheel, so that the push sideways builds up gently.
   const calm=k=>Math.min(lock,Math.atan(k*size.base/Math.max(1,this.v*this.v))),hands=k=>clamp(k*size.base/Math.max(1,this.v*this.v),.03,.7)
+  // Held over at a crossing, at low speed, the wheel goes further: that is how one turns off.
+  const keen=Math.abs(input.turn)>.55&&this.way>0&&this.v<7.5&&!old&&!this.free&&[0,6,12].some(d=>main.cross[clamp(Math.round(this.s+d),0,main.length)]||main.cross[clamp(Math.round(this.s-d),0,main.length)])
+  this.wish=clamp((this.wish||0)+(keen?dt:-dt*2),0,1.3);const sharp=clamp((this.wish-.45)/.7,0,1)
   let want
-  if(this.way<0){
+  if(this.free){
+   if(Math.abs(input.turn)>.02||!this.assist||this.way<0){want=input.turn*(this.assist&&this.way>0?Math.min(calm(3.4),.80):Math.min(limit,lock));this.aim=null}
+   else{
+    // Let go, it comes round to the way the street runs and stays to the right on it.
+    const q=this.free;want=0
+    if(q.lane){
+     const l=q.lane,to=ahead(l,q.s,2+this.v*.55),way=to.lane.heading(to.s),lean=wrap(way-this.h)
+     if(Math.abs(lean)<1.25){const room=Math.max(.2,l.wide/2-1.45);this.aim=clamp(this.aim??q.off,-room,room);this.aim+=clamp((q.wrong?-1:1)*l.keep-this.aim,-dt*.5,dt*.5);want=-lean+Math.atan(1.1*(this.aim-q.off)/(2.2+this.v))}
+    }
+   }
+  }else if(this.way<0){
    // Going backwards the rear axle leads. The aid keeps it at the same distance from
    // the lane; turning the wheel right takes the tail to the right.
    if(long){
@@ -143,10 +183,10 @@ export class Trolley{
    const f=main.project(...this.point(size.front),this.s-size.front),e=guide(f.s)+this.aim-f.off,look=f.s+this.v*.22
    const way=main.heading(look)-Math.atan((guide(look+1.5)-guide(look-1.5))/3)
    want=-wrap(way-this.h)+Math.atan(1.25*e/(1.6+this.v))
-   if(Math.abs(input.turn)>.02)want=want*(1-Math.abs(input.turn)*.7)+input.turn*Math.min(calm(3.2),.34)
+   if(Math.abs(input.turn)>.02)want=want*(1-Math.abs(input.turn)*(.7+.3*sharp))+input.turn*Math.min(calm(3.2),.34+.44*sharp)
   }else{want=input.turn*calm(2.7);this.aim=this.off-guide(this.s)}
   want=clamp(want,-limit,limit)
-  const rate=(!this.assist?hands(input.turn?2.2:3.2):Math.abs(input.turn)>.02?Math.max(.25,hands(5)):1.5)*dt
+  const rate=(this.free||sharp?Math.max(.3,hands(Math.abs(input.turn)>.02?5:4)):!this.assist?hands(input.turn?2.2:3.2):Math.abs(input.turn)>.02?Math.max(.25,hands(5)):1.5)*dt
   this.steer+=clamp(want-this.steer,-rate,rate)
   let turn=-this.v*this.way*Math.tan(this.steer)/size.base
   // Grip left over from braking or pulling is what can turn the trolley.
@@ -165,17 +205,16 @@ export class Trolley{
   }
   const was=[this.x,this.y,this.h,this.h2]
   this.x+=Math.cos(this.h)*moved;this.y+=Math.sin(this.h)*moved;this.h=wrap(this.h+turn*dt)
-  this.locate()
   // Houses and trees beside the road are solid.
   if(moved){
-   const hit=bump(this.boxes,size.width/2)
-   if(hit){[this.x,this.y,this.h,this.h2]=was;this.locate();if(this.v>.6)events.push(hit);this.v=0;this.a=Math.min(0,this.a)}
+   const hit=bump(this.boxes,size.width/2);if(hit){[this.x,this.y,this.h,this.h2]=was;if(this.v>.6)events.push(hit);this.v=0;this.a=Math.min(0,this.a)}
   }
+  this.locate();this.wander(events)
   // Over the kerb, outside junctions where there is none.
   const open=main.cross[clamp(Math.round(this.s-3),0,main.length)]
-  const over=!open&&(this.gap<-.06||this.off-size.width/2<-main.halfAt(this.s)-(shared(this.s)?1.6:.06))
-  const back=this.way<0&&!main.cross[clamp(Math.round(this.s-LENGTH+2),0,main.length)]&&this.tailGap<-.06
-  if((over||back)&&!this.curb&&this.v>.5){events.push('curb');this.v*=.82}
+  const over=this.free?this.strays():!open&&(this.gap<-.06||this.off-size.width/2<-main.halfAt(this.s)-(shared(this.s)?1.6:.06))
+  const back=!this.free&&this.way<0&&!main.cross[clamp(Math.round(this.s-LENGTH+2),0,main.length)]&&this.tailGap<-.06
+  if((over||back)&&!this.curb&&this.v>.5){events.push('curb');this.v*=this.free?.93:.82}
   this.curb=over||back
   // Current collectors.
   if(this.poles==='raising'){this.lift=Math.min(1,this.lift+dt/poleTime);if(this.lift===1){this.poles='up';this.loose=false;events.push('live')}}

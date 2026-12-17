@@ -17,6 +17,8 @@ K.update(json.load(open(os.path.join(ROOT,'public','linn%s.json'%LAST),encoding=
 # Pildid jagatakse lehtedeks liini 81 telje järgi; teised liinid leiavad lehed samuti selle kaudu.
 axes={k:LineString(list(zip(p['x'],p['y']))) for k,p in K['paths'].items()};axis=axes[NO+'v'];both=MultiLineString([a.simplify(.3) for a in axes.values()])
 road=unary_union([LineString(list(zip(p['x'],p['y']))[::4]).buffer(sum(p['half'])/len(p['half'])) for p in K['paths'].values()])
+sys.path.insert(0,os.path.join(ROOT,'tools'));from kesk import kesk
+KESK=kesk(NO).buffer(60);AWAY=1e6
 back=Transformer.from_crs(3301,4326,always_xy=True)
 leaves=json.load(open(os.path.join(SRC,'lehed2%s.json'%(LAST and '_'+LAST))))
 feats=[]
@@ -37,7 +39,7 @@ for n in leaves:
         p=P[a*3:b*3+3]
         if len(p)<3:continue
         c=p[:,:2].mean(0);d=both.distance(Point(c))
-        if d>400:continue
+        if d>400 and not KESK.contains(Point(c)):continue
         feats.append(dict(p=p,uv=uv[a*3:b*3+3],reg=reg[a*3:b*3+3],tex=tex,d=d,c=c,lo=p[:,2].min(),hi=p[:,2].max()))
 print('hooneid',len(feats))
 for f in feats:f['hull']=MultiPoint(f['p'][:,:2]).convex_hull
@@ -53,7 +55,17 @@ for f in feats:
     # Pärast pildistamist lammutatud majad: värskel kaardil neid enam ei ole.
     if f['hull'].area>40 and sum(osm[j].intersection(f['hull']).area for j in ot.query(f['hull']))<.12*f['hull'].area:gone+=1;continue
     keep.append(f)
-feats=keep;print('lammutatud',gone,'alles',len(feats),'kõrgused',np.percentile(L,[2,50,98]))
+feats=keep;# Tänava kohal olev galerii või ühendus on mudelis maani: jalakäijate ja sõidutee kohalt tõstetakse see üles.
+if not KESK.is_empty:
+    from shapely.prepared import prep
+    net=json.load(open(os.path.join(ROOT,'public','tanavad%s.json'%LAST),encoding='utf8'));lane=prep(unary_union([LineString(np.array(w[5]).reshape(-1,2)).buffer(max(1.2,w[4]/2-.9)) for w in net['ways'] if net['names'][w[0]]]));up=0
+    for f in feats:
+        if not KESK.contains(Point(f['c'])):continue
+        P=f['p'];low=P[:,2]<f['base']+5.2
+        for i in np.nonzero(low)[0]:
+            if lane.contains(Point(P[i,:2])):P[i,2]=f['base']+5.2;up+=1
+    print('tänava kohalt tõstetud tippe',up)
+print('lammutatud',gone,'alles',len(feats),'kõrgused',np.percentile(L,[2,50,98]))
 # Kaardid: sama hoone, sama pildiala ja sama suunaga pinnad.
 def islands(ix,U):
     # Jaga grupp tükkideks, mille pildialad kokku ei puutu.
@@ -74,6 +86,9 @@ for f in feats:
     key=np.concatenate([np.round(R*4096),np.round(n*3)],1).astype(int);groups={}
     for i in np.nonzero(ok)[0]:groups.setdefault(tuple(key[i]),[]).append(i)
     s=axis.project(Point(f['c']))
+    # Liinist kõrvale jäävad kesklinna majad lähevad omaette lehtedele ruutude kaupa ja laaditakse siis, kui troll lähedal on.
+    f['away']=f['near']>95 and KESK.contains(Point(f['c']))
+    if f['away']:s=AWAY+(int(f['c'][0]//230)*40+int(f['c'][1]//230)+20)*1000
     for k,ix in [(k,part) for k,g in groups.items() for part in islands(g,U)]:
         t=T[ix].copy();t[...,2]-=f['base'];u=U[ix].copy();r=R[ix[0]];u-=np.floor(u.reshape(-1,2).min(0)+1e-4);up=abs(n[ix[0]][2])
         if t[...,2].max()<-.5:continue
@@ -83,6 +98,7 @@ for f in feats:
         if hi[0]-lo[0]<1e-5 or hi[1]-lo[1]<1e-5:hi=np.maximum(hi,lo+1e-3)
         area=A[ix].sum()/2;d=f['near']
         dens=(18 if d<50 else 10 if d<110 else 4.5 if d<220 else 2.5) if up<.6 else (4 if d<60 else 2)
+        if f['away']:dens=6.5 if up<.6 else 1.3
         # piksleid meetri kohta mõlemas suunas
         E1=t[:,1]-t[:,0];a1=u[:,1]-u[:,0];E2=t[:,2]-t[:,0];a2=u[:,2]-u[:,0];j=int(np.argmax(A[ix]))
         J=np.stack([a1[j],a2[j]],1)
@@ -131,7 +147,7 @@ for b in sorted(bins):
     done=pack(bins[b]);sheets+=done;where+=[round(b*span)]*len(done)
 buf=bytearray();meta=[];X0,Y0=(-4200.,-4200.) if NO=='81' else tuple(min(c['t'][...,i].min() for c in charts)-5 for i in(0,1));Q=.11 if NO=='81' else max(.11,math.ceil(max(c['t'][...,i].max()-o for c in charts for i,o in((0,X0),(1,Y0)))/65500*1000)/1000)
 for i,pg in enumerate(sheets):
-    h=min(S,2**math.ceil(math.log2(max(64,pg['y']))));pg['im'].crop((0,0,S,h)).save(os.path.join(OUT,'a%d.webp'%i),quality=74,method=6)
+    h=min(S,2**math.ceil(math.log2(max(64,pg['y']))));pg['im'].crop((0,0,S,h)).save(os.path.join(OUT,'a%d.webp'%i),quality=70 if pg['charts'][0]['s']<AWAY else 56,method=6)
     P=[];U=[]
     for c in pg['charts']:
         x,y,w,hh=c['at'];k=(np.clip(c['u'],c['lo'],c['hi'])-c['lo'])/(c['hi']-c['lo']);q=np.stack([(x+.5+k[...,0]*(w-1))/S,(y+.5+k[...,1]*(hh-1))/h],-1)
