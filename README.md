@@ -1,6 +1,6 @@
 # Tallinna troll
 
-**Mängi: https://siimmannik.github.io/tallinn-troll/**
+**Mängi: https://tallinn.cofoundergame.com/**
 
 ![Tallinna troll](public/avaleht.webp)
 
