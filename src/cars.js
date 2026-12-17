@@ -68,12 +68,13 @@ export class Traffic{
  }
  // Round the corner, out of a side street or straight over.
  roam(c,dt,bus){
-  const b=c.branch,f=this.weather;let room=1e3
+  const b=c.branch,f=this.weather;let room=1e3,back=0
   const reach=Math.max(9,c.v*2.6+6),ahead=this.free(c,reach,q=>!(q.of.path===c.path&&q.of.s<c.s)&&(!(c.press>0)||q.of===bus||q.of.tram));if(ahead!=null)room=ahead
   for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.s>c.s)room=Math.min(room,Math.max(0,o.s-o.length-2-c.s))
   b.meets.forEach((m,i)=>{
    // Only a street that was found free is driven onto.
    const d=m.from-2-c.s;if(c.go>=i||d>45||c.s>m.to)return
+   if(d<-.4)back=Math.max(back,m.from-2)
    // No stopping between two halves that lie close together: both have to be free.
    const next=b.meets[i+1],both=next&&next.from-m.to<c.length+2?next:null,secs=((both||m).to-m.from+c.length)/5.2+1
    const slow=c.stuck>5;if(!clear(m,secs,this.seen,c,slow)||both&&!clear(both,secs+1,this.seen,c,slow))room=Math.min(room,Math.max(0,d-1));else if(d<1.2+c.v*c.v/8)c.go=both?i+1:i
@@ -81,6 +82,8 @@ export class Traffic{
   const left=c.path.length-c.s,[x,y]=c.path.at(c.s),far=Math.hypot(x-bus.x,y-bus.y)
   if(b.kind!=='on'&&left<60&&far<90)room=Math.min(room,Math.max(0,left-1))
   const curve=Math.max(...[0,4,9].map(d=>Math.abs(Math.sin(c.path.heading(c.s+d+2)-c.path.heading(c.s+d-2)))/4)),want=Math.min(10.5*c.haste*f.pace,Math.sqrt(1.9*Math.min(1,f.grip/6)/Math.max(.012,curve)),Math.sqrt(2*Math.min(2.1,f.grip*.5)*room))
+  // Slid over the line and now stands in somebody's way: reverse to it, if there is room behind.
+  if(back&&c.stuck>6&&!this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&o.s<c.s&&o.s>back-c.length-1.5)){c.s=Math.max(back,c.s-.8*dt);c.rolled=(c.rolled||0)-.8*dt}
   const was=c.v;c.v=Math.max(0,c.v+clamp((want-c.v)*2,-Math.min(6,f.grip*.9),1.7)*dt);c.slowing=(c.slowing||0)+((was-c.v>dt*.7||c.v<.3?1:0)-(c.slowing||0))*Math.min(1,dt*9)
   c.rolled=(c.rolled||0)+c.v*dt;c.s+=c.v*dt;c.turning=b.kind==='over'?0:(b.kind==='on'?left<55:c.s<26)?b.side:0
   // Whoever has been stuck long may squeeze past, and for long enough to get clear.

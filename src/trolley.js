@@ -108,6 +108,9 @@ export class Trolley{
   else this.charge=clamp(this.charge-used*2.1,0,100)
   // Steering.
   const limit=Math.min(lock,Math.atan(4.6*size.base/Math.max(1,this.v*this.v)))
+  // A driver's hands are unhurried: the faster it goes, the less and the slower they turn
+  // the wheel, so that the push sideways builds up gently.
+  const calm=k=>Math.min(lock,Math.atan(k*size.base/Math.max(1,this.v*this.v))),hands=k=>clamp(k*size.base/Math.max(1,this.v*this.v),.03,.7)
   let want
   if(this.way<0){
    // Going backwards the rear axle leads. The aid keeps it at the same distance from
@@ -139,10 +142,10 @@ export class Trolley{
    const f=main.project(...this.point(size.front),this.s-size.front),e=guide(f.s)+this.aim-f.off,look=f.s+this.v*.22
    const way=main.heading(look)-Math.atan((guide(look+1.5)-guide(look-1.5))/3)
    want=-wrap(way-this.h)+Math.atan(1.25*e/(1.6+this.v))
-   if(Math.abs(input.turn)>.02)want=want*(1-Math.abs(input.turn)*.7)+input.turn*Math.min(limit,.34)
-  }else{want=input.turn*limit;this.aim=this.off-guide(this.s)}
+   if(Math.abs(input.turn)>.02)want=want*(1-Math.abs(input.turn)*.7)+input.turn*Math.min(calm(3.2),.34)
+  }else{want=input.turn*calm(2.7);this.aim=this.off-guide(this.s)}
   want=clamp(want,-limit,limit)
-  const rate=(this.assist?1.5:input.turn?.95:1.2)*dt
+  const rate=(!this.assist?hands(input.turn?2.2:3.2):Math.abs(input.turn)>.02?Math.max(.25,hands(5)):1.5)*dt
   this.steer+=clamp(want-this.steer,-rate,rate)
   let turn=-this.v*this.way*Math.tan(this.steer)/size.base
   // Grip left over from braking or pulling is what can turn the trolley.
