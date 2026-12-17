@@ -24,7 +24,7 @@
   <button data-do="tow" hidden><kbd>B</kbd><span data-t="tow"></span></button><button data-do="wiper" hidden><kbd>V</kbd><span data-t="wiper"></span></button><button data-do="gear"><kbd>T</kbd><span data-t="gear"></span></button><button data-do="camera"><kbd>C</kbd><span data-t="camera"></span></button><button data-do="mic"><kbd>K</kbd><span data-t="mic"></span></button><button data-do="horn"><kbd>H</kbd><span data-t="horn"></span></button>
  </div>
  <div id="mic" hidden role="group"><b data-t="micTitle"></b><div></div></div>
- <div id="steer"><button data-hold="left" aria-label="◄">◄</button><button data-hold="right" aria-label="►">►</button></div>
+ <div id="steer" role="slider" aria-label="Rool" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="83" fill="#0d1a2266"/><g fill="none" stroke-linecap="round"><path d="M-80 4Q-40 -6 -22 4M80 4Q40 -6 22 4M0 24V80" stroke="#1d2b34" stroke-width="20"/><circle r="84" stroke="#0b151c" stroke-width="27"/><circle r="84" stroke="#33444f" stroke-width="19"/><path d="M-18 -82A84 84 0 0 1 18 -82" stroke="#4db3f2" stroke-width="19" stroke-linecap="butt"/></g><circle r="30" fill="#1d2b34"/><circle r="30" fill="none" stroke="#43565f" stroke-width="3"/><path d="M-9 -11V11M9 -11V11" stroke="#1b7fce" stroke-width="7" stroke-linecap="round"/></svg></div>
  <div id="pedals"><button data-hold="brake" data-t="brake"></button><button data-hold="gas" data-t="gas"></button></div>
 </section>
 <section id="title" class="panel">

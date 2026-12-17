@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {helm} from './helm.js'
 import {materials} from './materials.js'
 import {clearing} from './trees.js'
 import {street,surroundings,headroom,nearby} from './street.js'
@@ -289,7 +290,7 @@ const tool={pause:()=>pause(),leave:()=>pause(true),mute(){act.mute()},list(){$(
 for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{if(state==='run')tool[b.dataset.tool]();b.blur()}
 const olds=new Set(['live','raising','lowering','pole-nowire'])
 function message(k,kind='',seconds=3.4){
- const text=say(old&&k==='tip1'?'tipOld':old&&olds.has(k)?k+'Old':k);if(!text)return
+ const text=say(k==='tip1'?(old?'tipOld':k)+(touch.matches?'Touch':''):old&&olds.has(k)?k+'Old':k);if(!text)return
  $('message').textContent=text;$('message').className='on '+kind;messageUntil=performance.now()+seconds*1000
 }
 const act={
@@ -331,10 +332,10 @@ function pressed(e){
  let o=finger.intersectObjects(bus.buttons,true)[0]?.object;while(o&&!o.name.startsWith('Vajuta_'))o=o.parent
  return o?{uks:'doors',sarv:'poles',koja:'wiper',kaik:'gear',signaal:'horn',mikrofon:'mic'}[o.name.slice(7).split('_')[0]]:null
 }
-renderer.domElement.addEventListener('pointerdown',e=>{const k=pressed(e);if(k){act[k]();return}drag={x:e.clientX,p:pan}})
+renderer.domElement.addEventListener('pointerdown',e=>{const k=pressed(e);if(k){act[k]();return}drag={x:e.clientX,p:pan,id:e.pointerId}})
 renderer.domElement.addEventListener('pointermove',e=>{renderer.domElement.style.cursor=pressed(e)?'pointer':''})
-addEventListener('pointermove',e=>{if(drag){const p=drag.p-(e.clientX-drag.x)*.005;pan=mode===1||mode===2?p:clamp(p,-2.4,2.4)}})
-for(const n of ['pointerup','pointercancel'])addEventListener(n,()=>{drag=null})
+addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){const p=drag.p-(e.clientX-drag.x)*.005;pan=mode===1||mode===2?p:clamp(p,-2.4,2.4)}})
+for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(drag&&e.pointerId===drag.id)drag=null})
 function panel(title,text,button,action,marks=[]){
  $('endTitle').textContent=title;$('endText').textContent=text;$('again').textContent=button;$('again').onclick=action
  $('marks').replaceChildren(...marks.map(m=>{
@@ -347,20 +348,22 @@ function panel(title,text,button,action,marks=[]){
 }
 function pause(leaving=false){
  if(state!=='run'||game.phase==='crash'&&leaving!==true)return
- state='paused';keys.clear();held.clear();$('list').hidden=true;talk(false)
+ state='paused';keys.clear();held.clear();wheel.reset();$('list').hidden=true;talk(false)
  panel(leaving===true?t('leave')+'?':t('paused'),leaving===true?t('quitText'):'',t('go'),()=>{state='run';$('end').hidden=true;$('again').blur();last=performance.now()})
 }
 addEventListener('blur',()=>pause())
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+const wheel=helm($('steer'),()=>{auto=false}),touch=matchMedia('(pointer:coarse)')
 function controls(dt){
+ wheel.step(dt,auto?game.bus.steer*280:0)
  if(auto||state==='menu'){Object.assign(input,{emergency:false},autopilot(game));return}
  const on=(...k)=>k.some(c=>keys.has(c)),gas=on('KeyW','ArrowUp')||held.has('gas'),brake=on('KeyS','ArrowDown')||held.has('brake')
  // Pedals travel instead of switching, so a short press gives a gentle response.
  // They also come back at a human pace, so tapping a key holds a pedal part of the way.
  input.gas=clamp(input.gas+(gas?dt*(brake?0:.8):brake?-dt*6:-dt*1.7),0,1);input.brake=clamp(input.brake+(brake?dt*.95:gas?-dt*6:-dt*1.9),0,1)
  input.emergency=on('Space')
- const want=(on('KeyD','ArrowRight')||held.has('right')?1:0)-(on('KeyA','ArrowLeft')||held.has('left')?1:0)
- input.turn+=clamp(want-input.turn,-dt*4,dt*4)
+ const want=wheel.held?wheel.turn:(on('KeyD','ArrowRight')?1:0)-(on('KeyA','ArrowLeft')?1:0),quick=wheel.held?8:4
+ input.turn+=clamp(want-input.turn,-dt*quick,dt*quick)
 }
 // Passengers answer in turn, and never over one another.
 const reply={red:'red',speed:'speed',crash:'crash',pothole:'hole',late:'late',left:'door',saved:'saved'}
