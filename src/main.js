@@ -1,8 +1,8 @@
 import * as T from 'three'
 import {materials} from './materials.js'
 import {clearing} from './trees.js'
-import {street,surroundings,headroom} from './street.js'
-import {buildings,stretch,clearView} from './city.js'
+import {street,surroundings,headroom,nearby} from './street.js'
+import {buildings,stretch,clearView,foresee} from './city.js'
 import {vehicle,doorway,doors,deck} from './vehicle.js'
 import {loadActors,vehicle as car,human} from './actors.js'
 import {dressCar,cityBus,ownCar} from './fleet.js'
@@ -12,7 +12,7 @@ import {stranded} from './tow.js'
 import {cyclists} from './cyclists.js'
 import {announce,announcements,fitting,speaking,listen} from './intercom.js'
 import {within} from './trolley.js'
-import {model as modelFile} from './assets.js'
+import {model as modelFile,data} from './assets.js'
 import {footway} from './footway.js'
 import {pick as topic} from './talk.js'
 import {Shift,autopilot,parts,waiting,wireLeft} from './shift.js'
@@ -74,8 +74,18 @@ let watched=false,towing,strolling,cycling,railway,weather,game=new Shift({weath
 const cars=[],crowd=[],walkers=[],keys=new Set(),held=new Set(),input={gas:0,brake:0,turn:0,emergency:false}
 
 const passing='varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
+const LOAD=globalThis.LOAD;let ready=false
+// Everything is drawn once behind the still picture, small, so that no shader has to be put
+// together before the driver's eyes: the street, and the pictures of the rear-view cameras.
+function draw0(){
+ bus.update(game,0,0,input,game.aboard);view(0,0);cam.updateMatrixWorld();sun.position.copy(sun.target.position).add(w.set(70,105,82));for(const p of [...walkers,...cars])p.visible=true
+ renderer.render(scene,cam);for(const m of [bus.mirrors[0],bus.saloon])if(m){bus.world(.3,-1.4,2.6,m.cam.position);bus.world(12,-2.5,.6,v);m.cam.lookAt(v);renderer.setRenderTarget(m.t);renderer.render(scene,m.cam)}
+ renderer.setRenderTarget(null);view(0,mode);for(const p of walkers)p.visible=false
+}
+// What arrives later is made ready on the side and only then shown.
+const ready1=o=>Promise.resolve(renderer.compileAsync?.(o,cam,scene)).catch(()=>{})
 async function load(){
- const [tex]=await Promise.all([materials(renderer),loadActors(),fetch('linn'+town+'.json').then(r=>r.json()).then(setCity),buildings(),document.fonts?.load('800 40px Barlow')])
+ const [tex]=await Promise.all([materials(renderer),loadActors(),data('linn'+town+'.json').then(setCity).then(()=>nearby(game.bus.x,-game.bus.y)),buildings().then(()=>foresee(game.bus.s)),document.fonts?.load('800 40px Barlow')])
  sky=new T.Mesh(new T.SphereGeometry(1400,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{map:{value:tex.clouds},grey:{value:0},hour:{value:new T.Vector2()}},vertexShader:passing,fragmentShader:`
   uniform sampler2D map;uniform float grey;uniform vec2 hour;varying vec3 d;
   void main(){
@@ -112,9 +122,9 @@ async function load(){
  scene.environment=new T.PMREMGenerator(renderer).fromScene(env,.03).texture;scene.environmentIntensity=.55
  const autos=await modelFile('street/autod.glb?v=2')
  if(game.traffic.trams.list.length)railway=tramcars(scene,(await modelFile('street/tramm.glb?v=1')).scene,game.traffic.trams.list)
- lights=street(scene);bus=await vehicle(scene)
+ lights=street(scene);bus=await vehicle(scene);const later=[]
  for(const c of game.traffic.cars){
-  if(c.shade===6){const e=cityBus(bus.bare,c.line);scene.add(e.root);e.root.userData.update=e.update;cars.push(e.root);continue}
+  if(c.shade===6){const root=new T.Group();scene.add(root);cars.push(root);later.push(async bare=>{const e=cityBus(bare,c.line);await ready1(e.root);root.add(e.root);root.userData.update=e.update});continue}
   if(c.shade>6){const e=ownCar(autos.scene,c);scene.add(e.root);e.root.userData.update=e.update;cars.push(e.root);continue}
   const m=car(c.shade);m.traverse(o=>{if(o.isMesh&&o.geometry.type!=='PlaneGeometry')o.castShadow=true});m.userData.update=dressCar(m,c)
   scene.add(m);cars.push(m)
@@ -128,10 +138,15 @@ async function load(){
  for(let j=0;j<13;j++){const p=human(j*7+2,(j*.41+.2)%1);p.visible=false;scene.add(p);if(j<12)walkers.push(p);else runner=p}
  towing=wrecker(scene);strolling=footway(scene);cycling=cyclists(scene)
  weather=weatherSystem(scene,renderer,bus,sky,sun,hemi,game.traffic.cars.length)
- await around();$('start').disabled=$('demo').disabled=false
+ // The shaders are put together while the last pictures are still on their way.
+ const warm=[ready1(scene)];if(sort!=='kuiv'){renderer.setRenderTarget(weather.target);warm.push(ready1(scene));renderer.setRenderTarget(null)}
+ await Promise.all([around(),...warm]);draw0();for(const id of ['start','demo'])$(id).classList.remove('loading','wanted')
+ document.body.classList.add('ready');ready=true;if(LOAD)LOAD.ready=true
+ // The rest comes while the menu is looked at or the first metres are driven.
+ setTimeout(()=>bus.others().then(async b=>{for(const f of later)await f(b)}).then(()=>bus.board(ready1)).catch(e=>console.error(e)),400)
  // Straight on from the other terminus.
  try{const on=JSON.parse(sessionStorage.getItem('troll-edasi'));sessionStorage.removeItem('troll-edasi');if(on?.run===run){await begin(false);game.bus.charge=Math.max(20,+on.charge||20)}}catch{}
- requestAnimationFrame(loop)
+ requestAnimationFrame(loop);if(LOAD?.want&&state==='menu')begin(LOAD.want==='demo')
  if(location.hostname==='localhost')window.__game={
   get g(){return game},get bus(){return bus},scene,cam,renderer,input,air,sound,
   view:m=>{mode=m},turn:p=>{pan=p},draw:()=>loop(performance.now(),true),tick:(n,f)=>{for(let i=0;i<n&&!f?.();i++)loop(last+1000/60,true)},
@@ -176,8 +191,7 @@ $('tripDay').dataset.t=dayNames[today];$('tripDay').textContent=t(dayNames[today
 if(plans.length){$('trip').replaceChildren(...plans.map(d=>new Option(hhmm(d.at),d.at)));$('trip').onchange=()=>pickTrip(plans.find(d=>d.at==$('trip').value));pickTrip(trip)}else $('trip').parentNode.hidden=true
 // Another vehicle means another model: the page loads again.
 for(const b of document.querySelectorAll('[data-size]')){const on=b.dataset.size===machine;b.setAttribute('aria-pressed',on);b.onclick=()=>{if(on)return;try{localStorage.setItem('troll-masin',b.dataset.size)}catch{return}location.reload()}}
-$('start').onclick=()=>begin(false)
-$('demo').onclick=()=>begin(true)
+for(const [id,demo] of [['start',false],['demo',true]])$(id).onclick=()=>{if(ready)return begin(demo);if(LOAD){LOAD.want=id;for(const k of ['start','demo'])$(k).classList.toggle('wanted',k===id);LOAD.show()}}
 // ---- Which line to drive. The street is built for one run, so another one loads the page anew.
 const first=k=>map.stops[k][0][0]
 $('route').textContent=first(run)+' → '+line.to;document.querySelector('#next .line').textContent=line.no
@@ -190,6 +204,7 @@ function take(k,go=false){
  try{location.hash=k}catch{}
  setTimeout(()=>location.reload(),30)
 }
+$('lines').replaceChildren()
 for(const no of numbers){
  const b=document.createElement('button'),way=run[2];b.innerHTML='<b></b><span></span>';b.firstChild.textContent=no;b.lastChild.textContent=runs[no+'t'].to+' – '+runs[no+'v'].to
  b.setAttribute('aria-pressed',no===line.no);b.onclick=()=>take(no+way);$('lines').append(b)
@@ -206,7 +221,7 @@ $('openDiary').onclick=diary;$('diary').querySelector('button').onclick=()=>{$('
 showBest()
 $('turn').onclick=()=>take(line.no+(outward?'t':'v'))
 // The map beside the menu: both lines, the chosen run with its stops.
-const tone={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c'},shape=k=>{const p=map.paths[k],o=[];for(let i=0;i<p.x.length;i+=12)o.push([p.x[i],p.y[i]]);return o}
+const tone={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c'},shape=k=>{const p=map.paths[k],o=[];for(let i=0;i<p.x.length;i+=p.lite?1:12)o.push([p.x[i],p.y[i]]);return o}
 let drawn=[]
 function plan(){
  const c=$('plan'),w=c.clientWidth,h=c.clientHeight;if(!w||state!=='menu')return
@@ -509,7 +524,7 @@ function loop(now,once){
  if(once!==true)requestAnimationFrame(loop)
  if(hour==='kell'&&frame%600===0&&state==='run')light()
  const took=now-last,dt=clamp(took/1000,0,.05);last=now;frame++
- if(state==='run'&&once!==true&&took<120){slow+=(took-slow)*.02;if(frame%120===0&&slow>23&&sharp>.6){sharp*=.85;slow=16;fit()}}
+ if(state==='run'&&once!==true&&took<120){slow+=(took-slow)*.02;if(frame%120===0&&slow>20&&sharp>.6){sharp*=.85;slow=16;fit()}}
  if(state==='menu'||state==='run'){
   if(state==='menu'&&game.phase!=='drive')game=new Shift({weather:sort,part,trip})
   controls(dt);for(let i=0;i<2;i++)game.step(dt/2,input);handle()

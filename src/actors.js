@@ -42,7 +42,9 @@ async function load(name,dir='street/'){
  const material=new T.MeshStandardMaterial({map,roughness:name==='cars'?.34:.86,metalness:name==='cars'?.10:0})
  library[name]={list,material}
 }
-export const loadActors=()=>Promise.all([load('people'),load('cars'),load('istujad','cast/').then(()=>{const m=library.istujad.material;m.alphaTest=.45;m.side=T.DoubleSide})])
+export const loadActors=()=>Promise.all([load('people'),load('cars')])
+// Those who sit come later, when the rest is there.
+export const loadSeated=()=>load('istujad','cast/').then(()=>{const m=library.istujad.material;m.alphaTest=.45;m.side=T.DoubleSide})
 // Passengers as one light mesh each. Those who sit come in three poses, two of them with a
 // phone; those who stand have one. telefonid.json tells where the phone is in each.
 export const passengers=()=>(library.istujad?.list||[]).map((g,i)=>{

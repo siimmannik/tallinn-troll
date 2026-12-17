@@ -5,7 +5,7 @@ import * as T from 'three'
 import {canvas} from './mesh.js'
 import {old} from './road.js'
 export const hours=['kell','paev','hamar','oo']
-const N=512,reach=230,sheet=canvas(N,N,()=>{}),c=sheet.image.getContext('2d')
+const N=512,reach=230,sheet=canvas(N,N,()=>{},true),c=sheet.image.getContext('2d')
 sheet.flipY=false;sheet.wrapS=sheet.wrapT=T.ClampToEdgeWrapping;sheet.generateMipmaps=false;sheet.minFilter=T.LinearFilter
 export const night={dark:{value:0},sheet:{value:sheet},area:{value:new T.Vector3(0,0,reach)},cabin:{value:new T.Matrix4().makeTranslation(0,1e6,0)},trailer:{value:new T.Matrix4().makeTranslation(0,1e6,0)}}
 // Where street lamps hang: east, height, minus north. Filled in as the street is built.

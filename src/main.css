@@ -190,3 +190,10 @@ button:disabled{opacity:.45;cursor:wait}
 .skies select{font:inherit;font-weight:700;font-variant-numeric:tabular-nums;color:#0d1a22;background:#e9f1f5;border:0;border-radius:8px;padding:9px 12px;min-height:42px}
 .skies .soft{min-width:0;margin:0 4px 0 2px;font-weight:500;font-variant-numeric:tabular-nums;color:#b5c8d3}
 .skies small{color:#b5c8d3}
+
+/* Until the street stands there is a still picture of it behind the menu. */
+.menu #world{background:#9fb4c2 url(avaleht.webp) center/cover}
+.menu #world canvas{opacity:0}
+.menu.ready #world canvas{opacity:1;transition:opacity .5s}
+#start.loading,#demo.loading.wanted{background-image:linear-gradient(#ffffff3d,#ffffff3d);background-size:var(--done,0%) 100%;background-repeat:no-repeat;transition:background-size .3s}
+.wanted{outline:2px solid #fff}

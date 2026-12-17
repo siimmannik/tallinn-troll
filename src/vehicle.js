@@ -8,17 +8,21 @@ import {long,old,wire,main,wireOffset,line,run} from './road.js'
 import {destination} from './fleet.js'
 import {roughness} from './shift.js'
 import {actor,seated,settle} from './cast.js'
-import {human,passengers} from './actors.js'
+import {human,passengers,loadSeated} from './actors.js'
 import {grip} from './grip.js'
 import {hhmm} from './timetable.js'
 import {fuse} from './merge.js'
 import {coat,indoors} from './paint.js'
+// The pictures of the small cameras are drawn just like the one on the screen, tones and all,
+// so that both share their shaders; here they are shown as they are.
+const small=(w,h)=>{const t=new T.WebGLRenderTarget(w,h);t.isXRRenderTarget=true;t.texture.colorSpace=T.SRGBColorSpace;t.texture.wrapS=t.texture.wrapT=T.RepeatWrapping;return t}
+const pictured=t=>{const m=new T.MeshBasicMaterial({map:t.texture,toneMapped:false});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=sRGBTransferEOTF(vec4(diffuseColor.rgb,1.)).rgb;')};m.customProgramCacheKey=()=>'peegel';return m}
 // The monitor beside the driver. With the doors open it shows all three doorways, in
 // reverse gear the road behind, and otherwise the kerb side.
 function screenOf(mesh){
- const W=720,H=360,t=new T.WebGLRenderTarget(W,H),o=canvas(W,H,()=>{}),c=o.image.getContext('2d'),cam=new T.PerspectiveCamera(60,2,.08,900)
- t.texture.colorSpace=T.SRGBColorSpace;t.texture.wrapS=t.texture.wrapT=T.RepeatWrapping;t.scissorTest=true;o.flipY=false
- if(mesh){mesh.material=new T.MeshBasicMaterial({map:t.texture});const over=new T.Mesh(mesh.geometry,new T.MeshBasicMaterial({map:o,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));over.renderOrder=1;mesh.add(over)}
+ const W=720,H=360,t=small(W,H),o=canvas(W,H,()=>{},true),c=o.image.getContext('2d'),cam=new T.PerspectiveCamera(60,2,.08,900)
+ t.scissorTest=true;o.flipY=false
+ if(mesh){mesh.material=pictured(t);const over=new T.Mesh(mesh.geometry,new T.MeshBasicMaterial({map:o,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));over.renderOrder=1;mesh.add(over)}
  let turn=0,kind='',said=''
  const v=new T.Vector3(),eye=new T.Vector3()
  return {t,cam,
@@ -66,12 +70,12 @@ export async function vehicle(scene){
   slice(rear,hitch.from-hitch.shift,false);slice(model,hitch.cut,true);rear.position.x=-(size.base+size.front);tail.add(rear);scene.add(tail);body.add(folds.root)
   for(const [m,keep] of [[model,x=>x<hitch.cut-.3],[rear,x=>x>hitch.from-hitch.shift+.35]]){const gone=[];m.traverse(o=>{if(/^Koht_/.test(o.name)&&!keep(o.position.x))gone.push(o)});for(const o of gone)o.removeFromParent()}
  }
- const screen=(name,w,h)=>{const t=canvas(w,h,()=>{});t.flipY=false;const m=mat[name];if(m){m.map=t;m.color.set(0);m.emissive.set(0xffffff);m.emissiveMap=t;m.emissiveIntensity=.9;m.needsUpdate=true}return {t,c:t.image.getContext('2d'),w,h}}
+ const screen=(name,w,h)=>{const t=canvas(w,h,()=>{},true);t.flipY=false;const m=mat[name];if(m){m.map=t;m.color.set(0);m.emissive.set(0xffffff);m.emissiveMap=t;m.emissiveIntensity=.9;m.needsUpdate=true}return {t,c:t.image.getContext('2d'),w,h}}
  const dash=screen('Ekraan_spido',896,400),info=screen('Ekraan_info',640,404)
  // Rear-view cameras in place of mirrors, drawn in turn.
- const mirrors=['V','P'].map((n,i)=>{const t=new T.WebGLRenderTarget(old?196:220,362),m=new T.MeshBasicMaterial({map:t.texture}),o=get('Ekr_peegel_'+n);t.texture.colorSpace=T.SRGBColorSpace;t.texture.wrapS=t.texture.wrapT=T.RepeatWrapping;t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=m;const cam=new T.PerspectiveCamera(38,(old?196:220)/362,.1,1600);return {t,cam,side:i?1:-1}})
+ const mirrors=['V','P'].map((n,i)=>{const t=small(old?196:220,362),m=pictured(t),o=get('Ekr_peegel_'+n);t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=m;const cam=new T.PerspectiveCamera(38,(old?196:220)/362,.1,1600);return {t,cam,side:i?1:-1}})
  // The mirror above the windscreen looks down the saloon.
- const saloon=(()=>{const t=new T.WebGLRenderTarget(512,192),o=get('Ekr_salongipeegel'),cam=new T.PerspectiveCamera(30,512/192,.05,160);t.texture.colorSpace=T.SRGBColorSpace;t.texture.wrapS=t.texture.wrapT=T.RepeatWrapping;t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=new T.MeshBasicMaterial({map:t.texture});return {t,cam}})()
+ const saloon=(()=>{const t=small(512,192),o=get('Ekr_salongipeegel'),cam=new T.PerspectiveCamera(30,512/192,.05,160);t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=pictured(t);return {t,cam}})()
  const monitor=old?null:screenOf(get('Ekr_uksed')),R=old?.49:.478
  // The old dials have needles.
  const needles=old?Object.fromEntries(['kiirus','vool','pinge','rohk'].map(k=>{const o=get('Osuti_'+k);return [k,{o,rest:o.quaternion.clone(),at:null}]})):null
@@ -85,25 +89,29 @@ export async function vehicle(scene){
  const booms=[['Varras_V',-1],['Varras_P',1]].map(([n,s])=>[get(n),s])
  const pilot=actor('driver');model.add(pilot.root);let hands;pilot.root.position.set(...(old?[1.52,.50,.60]:[1.47,.25,.62]));pilot.root.rotation.y=-Math.PI/2
  // Seated passengers.
- const all=passengers()
  const seats=[],homes=new Map();for(const m of long?[model,rear]:[model])m.traverse(o=>{if(/^Koht_/.test(o.name)){homes.set(o,m);seats.push(o)}});const riders=[],r=rand(31)
- Promise.all(['granny','sing','argue','film'].map(k=>seated(k))).then(list=>{
+ // Asked for once the driver can already drive.
+ const board=async(ready=async()=>{})=>{
+  await loadSeated();const all=passengers();let list=await Promise.all(['granny','sing','argue','film'].map(k=>seated(k)))
+  // Every other one of those who stand holds a phone.
+  all.filter(e=>e.stands).forEach((e,n)=>{const i=n*2,was=standing[i];if(!was)return;const p=e.p,g=p.children[0].geometry;g.computeVertexNormals();g.computeBoundingSphere();e.give();Object.assign(p.userData,{face:was.userData.face,shift:was.userData.shift,pose:()=>{}});p.position.copy(was.position);p.rotation.order='YXZ';p.visible=false;was.parent.add(p);was.removeFromParent();standing[i]=p})
   // Neighbours should not be twins: everyone is used once before anyone comes again.
   // Most of them look at a phone.
   const folk=all.filter(e=>!e.stands);for(const e of folk){settle([e.p.children[0].geometry]);e.give();e.p.userData.phone=e.phone}
   const who=[...new Set(folk.map(e=>e.who))].map((w,i,l)=>l[i*5%l.length]),take=(w,k)=>folk.find(e=>e.who===w&&e.pose===k).p,twice=[...who.map((w,i)=>take(w,i%4===3?0:1+i%2)),...who.map((w,i)=>take(w,i%4===3?1:2-i%2))]
+  for(const p of list)if(p)await ready(p);if(all[0])await ready(all[0].p)
   list=list.filter(Boolean);list=[...twice.slice(0,14),...list,...twice.slice(14)];if(!list.length)return
   seats.forEach((seat,i)=>{const p=list[i%list.length].clone();p.position.copy(seat.position);p.position.x+=.02;p.position.z-=Math.sign(p.position.z)*Math.max(0,Math.abs(p.position.z)-.97);p.userData.turn=seat.rotation.y;p.rotation.order='YXZ';p.rotation.y=-Math.PI/2+seat.rotation.y;p.visible=false;homes.get(seat).add(p);p.userData.shift=long&&homes.get(seat)===rear?hitch.shift:0;riders.push(p)})
- })
+ }
  const taken=new Set()
  // Whoever sits down or leaves, at least half of those on the seats are busy with a phone.
  const pickSeat=(from,phone)=>{const l=from.filter(i=>!!riders[i].userData.phone===phone),m=l.length?l:from;return m[Math.floor(r()*m.length)]},few=()=>[...taken].filter(i=>riders[i].userData.phone).length<taken.size*.55+.5
  // When the seats are full, people stand in the aisle.
- const standing=(old?[[5.2,.40],[4.3,.12],[7.15,.04],[6.15,-.02],[3.05,.10],[8.05,.02],[9.3,.26],[9.9,.06]]:long?[[5.35,.72],[11.95,.62],[7.15,.05],[6.15,-.1],[13.8,.04],[8.05,.02],[16.2,.62],[17.05,.5],[3.05,.12],[12.8,-.12],[14.9,.05]]:[[5.35,.72],[4.95,.1],[7.15,.05],[6.15,-.1],[3.05,.12],[8.05,.02],[9.55,.62],[10.4,.5]]).map(([at,y],i)=>{const shift=long&&at>hitch.at?hitch.shift:0,x=at-shift;const e=i%2?null:all.filter(e=>e.stands)[i/2],p=e?e.p:human(i*4+1,(i*.31+.12)%1);if(e){e.p.children[0].geometry.computeVertexNormals();e.p.children[0].geometry.computeBoundingSphere();e.give();p.userData.pose=()=>{}}p.position.set(x,stand,-y);p.userData.face=i*2.3+.4;p.rotation.order='YXZ';p.visible=false;p.userData.shift=shift;(shift?rear:model).add(p);return p})
+ const standing=(old?[[5.2,.40],[4.3,.12],[7.15,.04],[6.15,-.02],[3.05,.10],[8.05,.02],[9.3,.26],[9.9,.06]]:long?[[5.35,.72],[11.95,.62],[7.15,.05],[6.15,-.1],[13.8,.04],[8.05,.02],[16.2,.62],[17.05,.5],[3.05,.12],[12.8,-.12],[14.9,.05]]:[[5.35,.72],[4.95,.1],[7.15,.05],[6.15,-.1],[3.05,.12],[8.05,.02],[9.55,.62],[10.4,.5]]).map(([at,y],i)=>{const shift=long&&at>hitch.at?hitch.shift:0,x=at-shift;const p=human(i*4+1,(i*.31+.12)%1);p.position.set(x,stand,-y);p.userData.face=i*2.3+.4;p.rotation.order='YXZ';p.visible=false;p.userData.shift=shift;(shift?rear:model).add(p);return p})
  const v=new T.Vector3(),q=new T.Vector3()
  function world(back,right,up,out=new T.Vector3()){if(long&&back>hitch.at)return out.set(-(size.base+size.front)+back-hitch.shift,up,-right).applyMatrix4(tail.matrixWorld);return out.set(-(size.base+size.front)+back,up,-right).applyMatrix4(body.matrixWorld)}
  model.position.x=-(size.base+size.front)
- let throwX=0,throwY=0,lean=0,dip=0,shown=-1,flail=0
+ let turnOf=false,throwX=0,throwY=0,lean=0,dip=0,shown=-1,flail=0
  // Somebody always prefers to stand, also when there are free seats.
  const upright=n=>riders.length?Math.min(standing.length,Math.max(n-riders.length,n>1?1+Math.floor(n*.16):0)):0
  // A third of those standing lose their footing: whoever has a clear piece of aisle to fall into.
@@ -120,13 +128,12 @@ export async function vehicle(scene){
  // Passengers are left out of the driver's own view, but the cameras and the mirror see them.
  const show=(on,n)=>{riders.forEach((p,i)=>{p.visible=on&&taken.has(i)});standing.forEach((p,i)=>{p.visible=on&&i<upright(n)})}
  // The other buses in the street are modern ones all the same.
- const bare=old?(await loadModel('troll/troll.glb?v=22')).scene:whole||gltf.scene.clone(true)
- if(old)bare.traverse(o=>{if(o.isMesh){coat(o.material);if(/Klaas/.test(o.material.name)){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true}}})
+ const modern=m=>{m.traverse(o=>{if(o.isMesh){coat(o.material);if(/Klaas/.test(o.material.name)){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true}}});return m},bare=old?null:whole||gltf.scene.clone(true),others=()=>old?loadModel('troll/troll.glb?v=22').then(g=>modern(g.scene)):Promise.resolve(bare)
  if(run!=='81v'||old)for(const m of long?[model,rear]:[model])m.traverse(o=>{if(o.isMesh&&o.material.name==='Silt')o.material=destination(o.material,line.no+'   '+line.to.toUpperCase())})
  // Small things in the cab throw no shadow that anybody could see.
  const tiny=/^(Klahv|Nupp|Lamp_|Ekraan|Omblus|Valgusriba|Laevalgus|Suund|Tagatuli|Pidurituli|Tagurdustuli|Esituli|Paevatuli|Silt|Aktsent|Paber|Tass|Sinine|Vosa|Rulookardin|Kuuse_niit|Vahtkate)/
  for(const m of long?[model,rear]:[model]){m.traverse(o=>{if(o.isMesh&&tiny.test(o.material.name))o.castShadow=false});fuse(m,/^(Uks_|Ratas_|Varras_|Rool$|Vajuta_|Ekr_|Lohnakuusk|Koht_|Kojamehed|Osuti_)/,b=>b.max.x<3.4?'cab':b.min.x>2.4?'back':'all')}
- return {bare,body,tail,model,world,show,saloon,buttons,mirrors,monitor,mat,pilot,
+ return {others,board,body,tail,model,world,show,saloon,buttons,mirrors,monitor,mat,pilot,
   update(g,dt,mode,input,people){
    indoors.value=mode===0||mode===3?1:0
    const b=g.bus
@@ -180,10 +187,11 @@ export async function vehicle(scene){
    const pulse=.5+.5*Math.sin(g.time*6),glow=(n,v)=>{if(mat[n])mat[n].emissiveIntensity=v}
    glow('Lamp_mikrofon',g.time<(g.micUntil??-1)?3.2:.12)
    glow('Lamp_uks',g.doors==='closed'?g.atStop?.5+2.5*pulse:.25:g.board<=0?.5+2.5*pulse:2.4);glow('Lamp_sarv',b.live?2.4:b.v<.1&&(b.poles==='off'||b.poles==='down'&&b.underWire)?.5+2.5*pulse:.2);glow('Lamp_koja',g.wiper?1.2+g.wiper*.7:g.weather.wet+g.weather.snow>.3?.4+2*pulse:.2);glow('Lamp_kaik',b.way<0?1+1.6*pulse:.15);glow('Klahvid',g.weather.wet>.2||g.weather.snow?.75:.42)
-   if(mode===0&&g.time-shown>.1||g.time<shown){shown=g.time;paint(g)}
+   if(mode===0&&g.time-shown>.05||g.time<shown){shown=g.time;paint(g,turnOf=!turnOf)}
   }}
- function paint(g){
-  if(!old)gauges(g)
+ // The dials and the timetable are drawn in turn.
+ function paint(g,first){
+  if(first){if(!old)gauges(g);return}
   const i=info.c;i.fillStyle='#08131a';station(g,i)
  }
  function gauges(g){

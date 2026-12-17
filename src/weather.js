@@ -209,7 +209,7 @@ function lamps(scene,count){
 }
 // Drops and slush on the windscreen, wiped by two blades that really pass over them.
 function windscreen(bus,renderer){
- const W=768,H=480,pane=canvas(W,H,()=>{}),c=pane.image.getContext('2d'),mat=new T.MeshBasicMaterial({map:pane,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false}),y0=old?-1.13:-1.14,y1=-y0,z0=old?1.50:1.16,z1=old?2.46:2.52,foot=old?1.50:1.17
+ const W=768,H=480,pane=canvas(W,H,()=>{},true),c=pane.image.getContext('2d'),mat=new T.MeshBasicMaterial({map:pane,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false}),y0=old?-1.13:-1.14,y1=-y0,z0=old?1.50:1.16,z1=old?2.46:2.52,foot=old?1.50:1.17
  const g=new T.BufferGeometry(),v=[],uv=[],idx=[],N=16,deep=old?(y,z)=>.035+.125*(z-1.36)+.10*(Math.abs(y)/1.2)**9:(y,z)=>.10+.30*(Math.abs(y)/1.2)**3.4+.115*(z-1.16)
  for(let i=0;i<=N;i++)for(const [z,t] of [[z0,0],[z1,1]]){const y=y0+(y1-y0)*i/N;v.push(deep(y,z),z,-y);uv.push(i/N,t)}
  for(let i=0;i<N;i++)idx.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)
@@ -217,7 +217,7 @@ function windscreen(bus,renderer){
  const glass=new T.Mesh(g,mat);glass.renderOrder=31;bus.model.add(glass)
  // Unwiped water bends the light: what is behind it is read back from the picture
  // drawn so far and shown out of focus. `veil` says how thick the film is where.
- const vw=256,vh=160,film=canvas(vw,vh,()=>{}),f=film.image.getContext('2d'),buffer=new T.Vector2()
+ const vw=256,vh=160,film=canvas(vw,vh,()=>{},true),f=film.image.getContext('2d'),buffer=new T.Vector2()
  const blur=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,uniforms:{seen:{value:null},film:{value:film},cloudy:air.cloudy,clock:air.clock,snow:air.snow,slush:air.slush,dark:night.dark,size:{value:buffer}},
   vertexShader:'varying vec2 vPane;void main(){vPane=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`uniform sampler2D seen,film,cloudy;uniform float clock,snow,slush,dark;uniform vec2 size;varying vec2 vPane;
@@ -299,7 +299,7 @@ export function weatherSystem(scene,renderer,bus,sky,sun,hemi,carCount){
  let kind=null,hour=null,frame=0
  function reflect(cam,inside){
   const e=cam.matrixWorld.elements;under.fov=cam.fov;under.aspect=cam.aspect;under.near=.3;under.far=1650;under.updateProjectionMatrix()
-  under.position.set(cam.position.x,-cam.position.y,cam.position.z);aim.set(-e[8],e[9],-e[10]).add(under.position);under.layers.enable(1);under.up.set(e[4],-e[5],e[6]);under.lookAt(aim);under.updateMatrixWorld();under.matrixWorldInverse.copy(under.matrixWorld).invert()
+  under.position.set(cam.position.x,-cam.position.y,cam.position.z);aim.set(-e[8],e[9],-e[10]).add(under.position);if(night.dark.value>.5)under.layers.disable(1);else under.layers.enable(1);under.up.set(e[4],-e[5],e[6]);under.lookAt(aim);under.updateMatrixWorld();under.matrixWorldInverse.copy(under.matrixWorld).invert()
   air.project.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(under.projectionMatrix).multiply(under.matrixWorldInverse)
   const hidden=[...flat,fall.rain,fall.snow].filter(o=>o.visible);for(const o of hidden)o.visible=false
   const b=bus.body.visible,skyAt=sky.position.y;if(inside)bus.body.visible=false
@@ -308,7 +308,7 @@ export function weatherSystem(scene,renderer,bus,sky,sun,hemi,carCount){
  }
  const v=new T.Vector3()
  return {
-  veil:pane.veil,
+  target,veil:pane.veil,
   splash(side,force,g){
    const n=26+force*80|0,b=bus.body
    for(let i=0;i<n;i++){bus.world(2.75+(Math.random()-.5)*.9,side*1.15,.08,v);const a=b.rotation.y,out=side*(1.4+Math.random()*4.6*force),f=g.v*.55+Math.random()*2,up=1.4+Math.random()*3.8*force

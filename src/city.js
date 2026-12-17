@@ -8,7 +8,7 @@ import list83 from '../public/majad83/majad.json' with {type:'json'}
 import list72 from '../public/majad72/majad.json' with {type:'json'}
 import {main,opp,paved,city,refAt,refOf,outward,town} from './road.js'
 import {Batch,canvas,rand} from './mesh.js'
-import {bytes,picture} from './assets.js'
+import {bytes,picture,warm} from './assets.js'
 import {weathered} from './weather.js'
 import {Fronts} from './fronts.js'
 import {standing,join} from './merge.js'
@@ -53,12 +53,16 @@ function crisp(m){
 }
 async function raise(scene,renderer,s){
  const n=s.n,[x0,y0,z0]=list.origin,q=list.step,view=new Uint16Array(raw.buffer.slice(raw.byteOffset+s.o,raw.byteOffset+s.o+n*10)),pos=new Float32Array(n*3)
- const map=await (PACKED?picture(load,folder+'p'+(s.i>>3),'a'+s.i):load.loadAsync(folder+'a'+s.i+'.webp'));map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.anisotropy=8
+ const map=await (PACKED?picture(load,folder+'p'+(s.i>>3),'a'+s.i,false):load.loadAsync(folder+'a'+s.i+'.webp'));map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.anisotropy=8
  if(!s.wanted){map.dispose();return}
  for(let k=0;k<n;k++){pos[k*3]=x0+view[k*3]*q;pos[k*3+1]=z0+view[k*3+2]*q;pos[k*3+2]=-(y0+view[k*3+1]*q)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(view.slice(n*3),2,true));g.computeVertexNormals()
  const m=new T.Mesh(g,crisp(new T.MeshLambertMaterial({name:'linnamaja',map,side:T.DoubleSide,color:new T.Color(1.28,1.25,1.2)})));weathered(m.material,'build')
  m.castShadow=m.receiveShadow=true;m.updateMatrixWorld();renderer.initTexture(map);scene.add(standing(m));walls.push(m);s.mesh=m
+}
+// Asks for the pictures the start will wait for, while everything else is still on its way.
+export function foresee(place){
+ const at=refAt(place);for(const i of new Set(sheets.filter(s=>{const on=outward?s.at-at:at-s.at-list.span,off=outward?at-s.at-list.span:s.at-at;return on<160&&off<40}).map(s=>s.i>>3)))warm(folder+'p'+i)
 }
 // Resolves once everything beside the given place is standing.
 export function stretch(scene,renderer,place){
@@ -66,14 +70,14 @@ export function stretch(scene,renderer,place){
  const near=[],span=list.span
  for(const s of sheets){
   const on=s.at-at,past=at-(s.at+span),ahead=outward?on:past,behind=outward?past:on,aside=Math.hypot(Math.max(s.box[0]-px,0,px-s.box[2]),Math.max(s.box[1]-py,0,py-s.box[3])),want=ahead<620&&behind<330||aside<110
-  if(s.mesh)s.mesh.layers.set(ahead>250||behind>330?1:0)
+  if(s.mesh)s.mesh.layers.set(ahead>120||behind>190?1:0)
   if(want&&!s.wanted){s.wanted=true;s.ready=raise(scene,renderer,s).catch(e=>{console.error(e);s.wanted=false})}
   else if(!want&&s.wanted&&(ahead>900||behind>520)&&aside>240){
    s.wanted=false;const m=s.mesh;s.mesh=null
    if(m){scene.remove(m);m.geometry.dispose();m.material.map.dispose();m.material.dispose();walls.splice(walls.indexOf(m),1)}
    takeDown(scene,s.at)
   }
-  if(s.wanted&&ahead<260&&behind<60)near.push(s.ready)
+  if(s.wanted&&ahead<160&&behind<40)near.push(s.ready)
  }
  // Shop signs go up when the whole stretch of wall behind them is there.
  for(const bin of new Set(sheets.filter(s=>s.wanted).map(s=>s.at)))if(!hung.has(bin)&&sheets.every(s=>Math.abs(s.at-bin)>span||!s.wanted||s.mesh)){hung.set(bin,[]);shopSigns(scene,bin)}

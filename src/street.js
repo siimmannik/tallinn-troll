@@ -6,7 +6,7 @@ import {Batch,mats,rand,canvas} from './mesh.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {plate,squares,flatTone} from './materials.js'
 import {trees} from './trees.js'
-import {picture} from './assets.js'
+import {picture,warm} from './assets.js'
 import {hanging,night} from './night.js'
 import {standing} from './merge.js'
 import {list as photographed,boards,crossingSigns} from './city.js'
@@ -110,7 +110,7 @@ function worn(scene){
   }
  }
  for(const p of slabs)for(let s=p.from;s<p.to;s+=5.5)ribbon(main,s,Math.min(p.to,s+5.5),t=>main.halfAt(t)-LANE+.1,t=>main.halfAt(t),'slab',.0062,'fit',0xf4f4f2)
- const g=b.finish(new T.Group());for(const m of g.children)m.renderOrder=m.material.userData.order;scene.add(g)
+ const g=b.finish(new T.Group());for(const m of g.children){m.renderOrder=m.material.userData.order;m.userData.fine=true}scene.add(g)
 }
 const tints={laud:[0xe9d9a8,0xb9cdb2,0xd6b39a,0xc7d3dc,0xe4e0d4,0xd9a27d,0xa9bfae],krohv:[0xf0dfb8,0xe7d3c2,0xd8dccb,0xe9e6dc,0xf2d4a4],paneel:[0xffffff,0xf1e9da,0xe6ebee],tellis:[0xffffff,0xf3ead9],punatellis:[0xffffff,0xf0dcd0],plekk:[0xffffff,0xd9e3ea,0xb8c4cc,0xe8e2d6],klaas:[0xffffff],kontor:[0xffffff,0xece4d8]}
 function houses(scene){
@@ -314,7 +314,7 @@ export function surroundings(x,z){
  spot.set(x,0,z)
  for(const o of still){const b=o.userData.ball??=(o.boundingSphere??o.geometry?.boundingSphere)?.clone()??new T.Sphere(o.position.clone(),2);const d=Math.hypot(b.center.x-x,b.center.z-z)-b.radius;o.visible=d<(o.userData.reach||300);
   // The small pictures of the rear-view cameras leave out what is far away (layer 1).
-  if(!o.children.length)o.layers.set(d>230?1:0)}
+  if(!o.children.length)o.layers.set(d>(o.userData.fine?30:/^(lehed|okkad|tyvi|kasetoht)/.test(o.material?.name)?75:150)?1:0)}
  const wait=[]
  for(const p of photos){
   const S=city.cell,d=Math.hypot(Math.max(p.c.i*S-x,0,x-(p.c.i+1)*S),Math.max(p.c.j*S+z,0,-z-(p.c.j+1)*S))
@@ -324,6 +324,8 @@ export function surroundings(x,z){
  }
  return Promise.all(wait)
 }
+// The ground photographs the start will wait for, asked for early.
+export function nearby(x,z){const S=city.cell;for(const c of city.cells)if(city.packs&&Math.hypot(Math.max(c.i*S-x,0,x-(c.i+1)*S),Math.max(c.j*S+z,0,-z-(c.j+1)*S))<250){const f=city.packs[c.i+'_'+c.j];if(f)warm(f)}}
 export function street(scene){
  const before=new Set(scene.children),lamps=all(scene)
  for(const o of [...scene.children])if(!before.has(o)){standing(o);if(o.isGroup&&!o.geometry)for(const c of o.children)still.push(c);else still.push(o)}

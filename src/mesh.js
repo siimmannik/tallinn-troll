@@ -1,7 +1,9 @@
 import * as T from 'three'
 export function rand(seed){let v=(seed*49295+1994841)|0;return ()=>{v=Math.imul(v^v>>>16,0x45d9f3b)+14822|0;return (v>>>0)/4294967296}}
-export function canvas(w,h,draw){
- const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h)
+// `live` is for pictures that are drawn again and again: they stay in ordinary memory, since
+// fetching them back from the graphics card each time stalls the whole frame.
+export function canvas(w,h,draw,live=false){
+ const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d',{willReadFrequently:live}),w,h)
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t
 }
 export const mats={}
