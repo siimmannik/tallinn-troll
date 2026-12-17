@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {main,opp,stops,map,lines,signals,wire,guide,wireOffset,aspect} from './src/road.js'
+import {main,opp,stops,map,lines,signals,wire,guide,wireOffset,aspect,old} from './src/road.js'
 import {Trolley,size,within} from './src/trolley.js'
 import {Shift,autopilot,waiting,parts} from './src/shift.js'
 import {pick} from './src/talk.js'
@@ -13,7 +13,7 @@ const O=3094
 const dt=1/60,idle={gas:0,brake:0,turn:0}
 const check=(name,fn)=>{fn();console.log('ok  '+name)}
 check('map',()=>{
- assert.equal(stops.length,19);assert(main.length>8300&&opp.length>7700);assert(wire.from>3800&&wire.from<4000)
+ assert.equal(stops.length,19);assert(main.length>8300&&opp.length>7700);assert(old||wire.from>3800&&wire.from<4000)
  for(const p of [main,opp])for(let s=1;s<p.length-1;s+=3){const k=Math.abs(p.curvature(s));assert(k<.115,'bend at '+s+' '+k.toFixed(3))}
  for(const st of stops)assert(main.project(...main.at(st.s,2)).off-2<.1)
  for(let s=1;s<main.length;s++)assert(Math.abs(guide(s)-guide(s-1))<.3,'lane jumps at '+s)
@@ -47,7 +47,11 @@ check('the aid holds the lane',()=>{
 check('steering by hand turns both ways',()=>{
  for(const turn of [-1,1]){const b=new Trolley(O+1000);b.assist=false;const h=b.h;for(let i=0;i<240;i++)b.step(dt,{gas:.5,brake:0,turn});const d=Math.atan2(Math.sin(b.h-h),Math.cos(b.h-h));assert(d*turn<-.1,'turn '+turn+' '+d)}
 })
-check('poles: only standing, under the wire, and off when too far away',()=>{
+if(old)check('the old trolley runs only under the wire, and the poles can be put back',()=>{
+ const b=new Trolley(O+400);assert(b.live);b.poles='down';b.lift=0;for(let i=0;i<300;i++)b.step(dt,{...idle,gas:1});assert.equal(b.v,0)
+ assert.equal(b.togglePoles(),undefined);for(let i=0;i<60*6;i++)b.step(dt,idle);assert(b.live);for(let i=0;i<300;i++)b.step(dt,{...idle,gas:1});assert(b.v>4)
+})
+else check('poles: only standing, under the wire, and off when too far away',()=>{
  const b=new Trolley(O+400);assert.equal(b.togglePoles(),'nowire')
  b.place(O+1100);b.v=3;assert.equal(b.togglePoles(),'moving');b.v=0;assert.equal(b.togglePoles(),undefined)
  for(let i=0;i<60*6;i++)b.step(dt,idle);assert(b.live);const c=b.charge
@@ -56,7 +60,7 @@ check('poles: only standing, under the wire, and off when too far away',()=>{
  const reach=Math.abs(b.reach);console.log('    reach '+reach.toFixed(1)+' m',off?'dewired':'kept')
 })
 check('every stretch of wire lies on the line',()=>{for(const k in lines)for(const [a,b] of map.wire[k]){assert(a>=0&&b<=map.paths[k].x.length&&b-a>180,k+' '+a+' '+b)}})
-check('battery runs down without the wire',()=>{const b=new Trolley(O+60),c=b.charge;while(b.s<O+800)b.step(dt,{...idle,gas:b.v<12?.8:0});assert(b.charge<c&&b.charge>c-12,'used '+(c-b.charge))})
+if(!old)check('battery runs down without the wire',()=>{const b=new Trolley(O+60),c=b.charge;while(b.s<O+800)b.step(dt,{...idle,gas:b.v<12?.8:0});assert(b.charge<c&&b.charge>c-12,'used '+(c-b.charge))})
 for(const seed of [7,21,99])check('the whole section, traffic '+seed,()=>{
  const g=new Shift({seed});const seen=[]
  while(g.phase!=='over'&&g.time<2600){g.step(dt,autopilot(g));for(const e of g.events.splice(0))if(e.points)seen.push(e.type+'@'+Math.round(g.bus.s)+(e.type==='mark'?' gap '+e.gap.toFixed(2)+' off '+e.off.toFixed(1)+' late '+Math.round(e.late):''));if(g.phase==='crash')break}
@@ -172,3 +176,22 @@ check('a red light and a collision are noticed',()=>{
  const h=new Shift();const c=h.traffic.cars.find(c=>c.path===main);h.traffic.cars=[c];h.bus.place(O+1000);h.bus.v=12;c.s=O+1025;c.k=0;c.v=0;c.slow=.01;c.away=false;h.traffic.recycle=()=>{}
  for(let i=0;i<400&&h.phase!=='crash';i++)h.step(dt,idle);assert.equal(h.phase,'crash');h.recover();assert.equal(h.phase,'drive')
 })
+
+// ---- The real timetable.
+{
+ const {departures,dayKind,hhmm,lightAt,next}=await import('./src/timetable.js')
+ check('every run has its real departures, one time for each stop, never going back',()=>{
+  const all=JSON.parse(readFileSync('public/soiduplaan.json','utf8'))
+  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);assert(l.length>50,k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<45)}}
+  assert.equal(dayKind(new Date(2026,11,17)),'T');assert.equal(dayKind(new Date(2026,11,19)),'L');assert.equal(dayKind(new Date(2026,11,24)),'P')
+  assert.equal(next(departures('T'),0).at,departures('T')[0].at);assert.equal(next(departures('T'),1e4).at,departures('T')[0].at)
+  const w=new Date(2026,11,17),s=new Date(2026,5,21);assert.equal(lightAt(720,w),'paev');assert.equal(lightAt(1200,w),'oo');assert.equal(lightAt(1260,s),'paev')
+ })
+ check('a run by the real timetable keeps its times and never leaves early',()=>{
+  for(const trip of [next(departures('T'),480),next(departures('P'),1200)]){
+   const g=new Shift({seed:11,trip}),gone=[];while(g.phase!=='over'&&g.phase!=='crash'&&g.time<3600){const i=g.i;g.step(1/30,autopilot(g));for(const e of g.events.splice(0))if(e.type==='close'&&!g.elsewhere)gone.push(g.clock/60-(trip.at+trip.stops[i]))}
+   assert.equal(g.phase,'over');assert(!g.faults.early);console.log('    '+hhmm(trip.at)+' '+trip.stops.at(-1)+' min, leaves '+gone.slice(0,-1).map(v=>v.toFixed(1)).join(' ')+', '+g.score+' points')
+   assert(Math.min(...gone.slice(0,-1))>-.6);assert(Math.max(...gone)<9)
+  }
+ })
+}

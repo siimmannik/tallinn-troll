@@ -16,12 +16,15 @@ Juht ja istuvad reisijad: Microsoft Rocketbox (MIT), vt cast/LICENSE-Rocketbox.m
 Pinnad ja pilved: Poly Haven, CC0 1.0  https://polyhaven.com/license
 
 Trolli mudel on tehtud selle mängu jaoks Škoda 32Tr avalike fotode järgi
-(Tallinna Linnatransport, ERR). Tänava kulumise ja peatuste eeskujuks vaadati
+(Tallinna Linnatransport, ERR) ning vana 14Tr Wikimedia Commonsi fotode järgi. Tänava kulumise ja peatuste eeskujuks vaadati
 Google Street View'd. Neid fotosid mängus ei ole.
 Osa tehnikast pärineb mängust Tallinn Tram (krattus).
 
-See on sõltumatu simulatsioon. Poesildid (nimed OpenStreetMapist), reklaamid, liiklus, sõiduplaan ja
+See on sõltumatu simulatsioon. Poesildid (nimed OpenStreetMapist), reklaamid, liiklus ja
 foorirütmid on väljamõeldud.
+
+Väljumised ja peatuste ajad: Tallinna ühistranspordi avaandmed (GTFS), seis 8. detsember 2026
+https://transport.tallinn.ee/data/gtfs.zip   Liin 72 sõidab praegu Mustamäele, mängus veel Keskusesse.
 
 Trolli sõiduheli, uksed ja uksesignaal: be_a_hero_not_a_patriot, „trolleybus, int, Skoda-Solaris, Ostrava“
 (CC0 1.0)  https://freesound.org/s/474141/  https://freesound.org/s/474142/

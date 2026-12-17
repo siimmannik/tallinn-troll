@@ -26,8 +26,10 @@ class Flow{
  get aboard(){let n=this.base;for(let j=0;j<this.out;j++)if(this.t>=this.outAt(j))n--;for(let k=0;k<this.into;k++)if(this.t>=this.inAt(k)+this.walk)n++;return n}
 }
 export class Shift{
- constructor({assist=true,seed=7,weather='kuiv',part='koik'}={}){
+ constructor({assist=true,seed=7,weather='kuiv',part='koik',trip=null}={}){
   const [from,to]=parts[part];this.last=to
+  // A real departure: the run begins a minute before it is due to leave its first stop.
+  this.trip=trip;this.from=from;this.clock0=trip?(trip.at+trip.stops[from]-1)*60:12*3600
   this.kind=weather;this.weather=conditions[weather];this.wiper=0
   const at=Math.max(78,stops[from].s-78);this.bus=new Trolley(at);this.bus.charge=from||!outward?46:27;this.bus.heat=this.weather.heat;this.bus.assist=assist;this.bus.grip=this.weather.grip
   this.traffic=new Traffic(seed,30,this.weather);this.traffic.spread(this.bus)
@@ -41,6 +43,7 @@ export class Shift{
  }
  plan(i){
   const st=stops[i];if(!st)return
+  if(this.trip){this.due=(this.trip.at+this.trip.stops[i])*60-this.clock0;return}
   // Street limits, bends and an average wait at the lights make up the timetable.
   let t=0;for(let s=this.bus.s;s<st.s;s+=10)t+=10/Math.min(main.limitAt(s)/3.6*.80,main.ease[Math.round(s)]);t+=signals.filter(l=>l.s>this.bus.s&&l.s<st.s).length*11;t+=crossings.filter(c=>c.s>this.bus.s&&c.s<st.s).length*4.5
   this.due=this.time+(t+(i===this.first?14:22))/this.weather.pace
@@ -53,12 +56,21 @@ export class Shift{
  get limit(){return main.limitAt(this.bus.s)}
  get left(){return this.stop?this.stop.s-this.bus.s:Infinity}
  get atStop(){return !!this.stop&&this.left<zone.before&&this.left>-zone.after&&this.bus.v<.05&&this.bus.gap<reachable}
+ // Time of day in seconds, and when the trolley is to leave a stop, in minutes of the day.
+ get clock(){return this.clock0+this.time}
+ leaves(i=this.i){return this.trip&&i<=this.last?this.trip.at+this.trip.stops[i]:null}
+ // Seconds behind the timetable that count: bad weather is an excuse.
+ get behind(){return this.time-this.due-(this.trip?30+this.time*(1/this.weather.pace-1):0)}
+ // Seconds too early to leave the stop the trolley stands at.
+ get ahead(){return this.trip&&this.i<this.last?this.due-this.time:0}
  get light(){return signals.find(l=>l.s>this.bus.s-.5)}
  toggleDoors(){
   if(this.phase==='over'||this.phase==='crash')return
   if(this.doors==='open'){
    if(this.board>0)return this.say('boarding')
    this.doors='closing';this.say('close')
+   // Nobody may leave well before the time on the board at the stop.
+   if(!this.elsewhere&&this.ahead>60){this.score=Math.max(0,this.score-1);this.faults.early=(this.faults.early||0)+1;this.say('early',{points:1})}
    if(this.runner?.state==='coming'){this.runner.state='left';this.score=Math.max(0,this.score-1);this.mood=Math.max(0,this.mood-5);this.say('left')}
    return
   }
@@ -66,7 +78,7 @@ export class Shift{
   if(this.bus.v>.05)return this.say('rolling')
   if(!this.atStop)return this.openElsewhere()
   this.doors='opening';this.say('open');if(this.bus.way<0)this.bus.toggleWay()
-  const gap=Math.max(this.bus.gap,this.bus.tailGap),late=this.time-this.due
+  const gap=Math.max(this.bus.gap,this.bus.tailGap),late=this.behind
   const mark={name:this.stop.name,gap,off:this.left,late,points:0}
   if(gap>.6)mark.points+=Math.min(4,Math.round((gap-.6)*3)+1)
   if(this.left>9||this.left<-6)mark.points+=1
@@ -192,7 +204,7 @@ export class Shift{
 // Drives the section by itself: used by the tests and by the demonstration mode.
 export function autopilot(g){
  const b=g.bus,out={gas:0,brake:0,turn:0}
- if(g.doors==='open'&&g.board<=0){if(g.runner?.state!=='coming')g.toggleDoors();return out}
+ if(g.doors==='open'&&g.board<=0){if(!g.elsewhere&&g.ahead>25)return out;if(g.runner?.state!=='coming')g.toggleDoors();return out}
  if(g.doors!=='closed')return {...out,brake:1}
  const pending=g.stop&&g.atStop
  if(pending&&Math.abs(g.left)<1.5){

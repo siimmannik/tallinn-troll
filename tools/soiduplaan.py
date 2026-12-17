@@ -1,0 +1,42 @@
+# Päris väljumised Tallinna avaandmetest (GTFS): python tools/soiduplaan.py gtfs.zip
+# Andmed: https://transport.tallinn.ee/data/gtfs.zip. Tulemus on public/soiduplaan.json:
+# iga suuna kohta päevaliik -> [väljumine minutites, profiili number]; profiil = minutid igas peatuses.
+import zipfile,csv,io,collections,json,sys,re
+sys.stdout.reconfigure(encoding='utf8')
+z=zipfile.ZipFile(sys.argv[1]);rd=lambda n:csv.DictReader(io.TextIOWrapper(z.open(n),'utf-8-sig'))
+stops={s['stop_id']:s['stop_name'] for s in rd('stops.txt')};tr={t['trip_id']:t for t in rd('trips.txt') if t['route_id'].startswith('tallinna-lin_trol_')}
+cal={c['service_id']:c for c in rd('calendar.txt')};ex=collections.defaultdict(dict)
+for c in rd('calendar_dates.txt'):ex[c['service_id']][c['date']]=c['exception_type']
+st=collections.defaultdict(list)
+for s in rd('stop_times.txt'):
+    if s['trip_id'] in tr:h,m,x=map(int,s['departure_time'].split(':'));st[s['trip_id']].append((int(s['stop_sequence']),stops[s['stop_id']],h*60+m+x/60))
+game={}
+for f in('kaart','kaart84','kaart83','kaart72'):game.update(json.load(open('public/'+f+'.json',encoding='utf8'))['stops'])
+norm=lambda n:re.sub(r'[\s.]','',n).lower()
+def kind(c):return 'T' if c['monday']=='1' else 'L' if c['saturday']=='1' else 'P'
+out={'since':max(c['start_date'] for c in(cal[t['service_id']] for t in tr.values())),'runs':{},'days':{}}
+for sid in {t['service_id'] for t in tr.values()}:
+    for d,e in ex[sid].items():
+        if e=='1':out['days'][d]=kind(cal[sid])
+for run,l in game.items():
+    no,way=run[:2],'1' if run[2]=='v' else '0';prof=[];days=collections.defaultdict(list);odd=set()
+    for t,q in st.items():
+        T=tr[t]
+        if T['route_id'][-2:]!=no or T['direction_id']!=way:continue
+        q.sort();k=0;at=[]
+        for i,(name,_) in enumerate(l):
+            j=next((j for j in range(k,len(q)) if norm(q[j][1])==norm(name)),None)
+            if j is None:at.append(None);odd.add(name);continue
+            if i==len(l)-1:j=max(x for x in range(len(q)) if norm(q[x][1])==norm(name))
+            at.append(q[j][2]);k=j+1
+        # Kus liin on muutunud: alguses ja lõpus päris sõidu otsad, vahepeal keskmine.
+        if at[0] is None:m=next(i for i,v in enumerate(at) if v is not None);nx=next(j for j,v in enumerate(q) if norm(v[1])==norm(l[m][0]));at[0]=q[max(0,nx-1)][2]
+        if at[-1] is None:at[-1]=q[-1][2]
+        for i,v in enumerate(at):
+            if v is None:b=next(j for j in range(i,len(at)) if at[j] is not None);a=i-1;at[i]=at[a]+(at[b]-at[a])*(l[i][1]-l[a][1])/(l[b][1]-l[a][1])
+        p=[round(v-at[0],2) for v in at]
+        if p not in prof:prof.append(p)
+        days[kind(cal[T['service_id']])].append([round(at[0]),prof.index(p)])
+    for d in days.values():d.sort()
+    out['runs'][run]={'p':prof,**days};print(run,len(prof),'profiili',{k:len(v) for k,v in days.items()},'kestus',min(p[-1] for p in prof),max(p[-1] for p in prof),'kaardil muu:',odd or '-')
+json.dump(out,open('public/soiduplaan.json','w',encoding='utf8'),separators=(',',':'));print(out['days'],out['since'])

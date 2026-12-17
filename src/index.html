@@ -3,7 +3,7 @@
 <body class="menu">
 <div id="world"></div>
 <section id="hud">
- <div id="next"><b class="line">81</b><div><small data-t="next"></small><strong id="stop"></strong></div><div class="far"><span id="far"></span><span id="due"></span></div><span id="limit"></span></div>
+ <div id="next"><b class="line">81</b><div><small data-t="next"></small><strong id="stop"></strong></div><div class="far"><span id="far"></span><span><b id="leaves"></b> <i id="due"></i></span></div><span id="limit"></span></div>
  <div id="tools" role="toolbar"><button data-tool="pause" data-title="paused">❚❚</button><button data-tool="list" data-title="stopList">☰</button><button data-tool="mute" data-title="sound">♪</button><button data-tool="leave" class="leave"><span data-t="leave"></span> ✕</button></div>
  <div id="hint" role="status"></div>
  <div id="list" hidden><b></b><ol></ol></div>
@@ -29,7 +29,8 @@
  <div class="skies" id="parts" role="group"><span data-t="which"></span></div>
  <div class="skies" role="group"><span data-t="weather"></span><button data-sky="kuiv" data-t="kuiv"></button><button data-sky="vihm" data-t="vihm"></button><button data-sky="lumi" data-t="lumi"></button><button data-sky="lorts" data-t="lorts"></button></div>
  <div class="skies" role="group"><span data-t="size"></span><button data-size="12" data-t="short"></button><button data-size="18" data-t="longer"></button><button data-size="14" data-t="retro"></button></div>
- <div class="skies" role="group"><span data-t="hour"></span><button data-hour="paev" data-t="paev"></button><button data-hour="hamar" data-t="hamar"></button><button data-hour="oo" data-t="oo"></button></div>
+ <div class="skies"><label for="trip" data-t="leavesAt"></label><select id="trip"></select><span id="tripEnds" class="soft"></span><small id="tripDay"></small></div>
+ <div class="skies" role="group"><span data-t="hour"></span><button data-hour="kell" data-t="byClock"></button><button data-hour="paev" data-t="paev"></button><button data-hour="hamar" data-t="hamar"></button><button data-hour="oo" data-t="oo"></button></div>
  <label class="switch"><input type="checkbox" id="assist" checked><span><b data-t="assist"></b><small data-t="assistHint"></small></span></label>
  <p class="keys" data-t="keys"></p>
  <p id="best"></p>

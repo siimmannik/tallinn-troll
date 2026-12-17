@@ -14,6 +14,10 @@ mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustam
   vitriinid ja uksed failis `src/fronts.js`.
 - `python tools/varvid.py` ja `blender --background --python tools/troll3d.py -- troll3d`
   teevad trolli mudeli (juhikabiin on failis `tools/kabiin.py`); kopeeri `troll3d/troll.glb` kausta `public/troll`.
+- `python tools/varvid14.py` ja `blender --background --python tools/troll14.py -- troll3d` teevad vana Škoda 14Tr mudeli
+  (`tools/kabiin14.py` on selle kabiin); kopeeri `troll3d/troll14.glb` kausta `public/troll`. Kerepinna läige ja mustus: `src/paint.js`.
+- `python tools/soiduplaan.py gtfs.zip` teeb Tallinna avaandmetest (https://transport.tallinn.ee/data/gtfs.zip)
+  faili `public/soiduplaan.json`; kui sõiduplaan muutub, käivita see uuesti.
 - `blender --background --python tools/autod.py -- public/street/autod.glb` teeb kaubabussi, universaali ja luukpära.
 - `tools/inimesed/istujad.py` ja `pakkimine.py` teevad Rocketboxi inimestest istuvad reisijad (`public/cast/istujad.*`).
 - `tools/heli/` lõikab sõiduhelid vabadest salvestistest (allikad failis `public/credits.txt`).

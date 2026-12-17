@@ -10,6 +10,7 @@ import {roughness} from './shift.js'
 import {actor,seated,settle} from './cast.js'
 import {human,passengers} from './actors.js'
 import {grip} from './grip.js'
+import {hhmm} from './timetable.js'
 import {fuse} from './merge.js'
 import {coat,indoors} from './paint.js'
 // The monitor beside the driver. With the doors open it shows all three doorways, in
@@ -37,7 +38,7 @@ function screenOf(mesh){
   label(g){
    const key=kind+g.doors+Math.floor(g.time)+Math.floor(g.door*4);if(key===said)return;said=key
    c.clearRect(0,0,W,H);c.textBaseline='middle';c.fillStyle='#0a1218cc';c.fillRect(0,0,W,38);c.font='700 23px Arial';c.fillStyle='#e8f2f7'
-   const clock='12:'+String(Math.floor(g.time/60)%60).padStart(2,'0')+':'+String(Math.floor(g.time)%60).padStart(2,'0');c.textAlign='right';c.fillText(clock,W-14,20);c.textAlign='left'
+   const clock=hhmm(g.clock/60)+':'+String(Math.floor(g.clock)%60).padStart(2,'0');c.textAlign='right';c.fillText(clock,W-14,20);c.textAlign='left'
    if(kind==='doors'){
     c.fillText('UKSED',14,20);for(let i=0;i<doors;i++){const x=i*W/doors;if(i){c.fillStyle='#05090c';c.fillRect(x-3,38,6,H)}c.fillStyle=g.door>=1?'#2fd07c':'#ffb13d';c.beginPath();c.roundRect(x+12,H-50,40,38,7);c.fill();c.fillStyle='#06131a';c.font='700 26px Arial';c.textAlign='center';c.fillText(i+1,x+32,H-30);c.textAlign='left'}
    }else if(kind==='back'){
@@ -204,13 +205,13 @@ export async function vehicle(scene){
   const flow=Math.max(-1,Math.min(1,b.a/1.9)),bw=118;c.fillStyle='#16232b';c.fillRect(x-bw,200,bw*2,16);c.fillStyle=flow<0?'#38d98a':'#2f9be8';c.fillRect(flow<0?x+flow*bw:x,200,Math.abs(flow)*bw,16);c.fillStyle=ink;c.fillRect(x-1.5,195,3,26);c.font='600 17px Arial';c.fillStyle=faint;c.textAlign='left';c.fillText('LAEB',x-bw,232);c.textAlign='right';c.fillText('VEAB',x+bw,232)
   c.textAlign='center';const chip=(cx,cy,wd,text,tone,lit)=>{c.fillStyle=lit?tone:'#14202700';c.strokeStyle=lit?tone:'#2b3b45';c.lineWidth=3;c.beginPath();c.roundRect(cx-wd/2,cy-17,wd,34,7);c.fill();c.stroke();c.fillStyle=lit?'#06131a':'#54707f';c.font='700 18px Arial';c.fillText(text,cx,cy+1)}
   chip(x-62,272,112,g.doors==='closed'?'UKSED':'UKS LAHTI','#ffb13d',g.doors!=='closed');chip(x+62,272,112,'LIBE',' #ff5b3d'.trim(),b.slipping>.3);chip(x-62,316,112,'KOJAMEHED','#4fb4ff',!!g.wiper);chip(x+62,316,112,'ROOLIABI','#42e38b',b.assist)
-  const now=new Date(2026,11,16,12,0,g.time);c.fillStyle=ink;c.font='600 24px Arial';c.fillText(String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+'   '+(g.kind==='lumi'?'−4':g.kind==='lorts'?'+1':g.kind==='vihm'?'+9':'+17')+' °C',x,366)
+  c.fillStyle=ink;c.font='600 24px Arial';c.fillText(hhmm(g.clock/60)+'   '+(g.kind==='lumi'?'−4':g.kind==='lorts'?'+1':g.kind==='vihm'?'+9':'+17')+' °C',x,366)
   if(g.blink&&g.time%.8<.4){c.fillStyle='#39f08d';c.font='700 46px Arial';c.fillText(g.blink<0?'◄':'►',x+(g.blink<0?-150:150),40)}
   t.needsUpdate=true
  }
  function station(g,i){
   i.fillRect(0,0,640,404);i.fillStyle='#1b6fb4';i.fillRect(0,0,640,74);i.fillStyle='#fff';i.font='700 46px Arial';i.textAlign='left';i.textBaseline='middle';i.fillText(line.no+'  '+line.to,22,39);if(g.asked===g.i&&g.doors==='closed'){i.fillStyle='#e2291c';i.beginPath();i.roundRect(478,10,146,54,10);i.fill();i.fillStyle='#fff';i.font='700 38px Arial';i.textAlign='center';i.fillText('STOPP',551,39);i.textAlign='left'}
-  if(g.stop){i.font='700 62px Arial';i.fillText(g.stop.name,22,150,600);i.font='40px Arial';i.fillStyle='#9fc3d8';i.fillText(Math.max(0,Math.round(g.left))+' m',22,222);const d=Math.round(g.due-g.time);i.fillStyle=d<0?'#ff8a5c':'#58dd98';i.font='700 64px Arial';i.fillText((d<0?'+':'−')+Math.floor(Math.abs(d)/60)+':'+String(Math.abs(d)%60).padStart(2,'0'),22,320)}
+  if(g.stop){i.font='700 62px Arial';i.fillText(g.stop.name,22,150,600);i.font='40px Arial';i.fillStyle='#9fc3d8';i.fillText(Math.max(0,Math.round(g.left))+' m',22,222);i.textAlign='right';i.fillStyle='#fff';i.fillText(hhmm(g.clock/60),618,222);if(g.trip){i.fillStyle='#9fc3d8';i.font='700 40px Arial';i.fillText('väljub '+hhmm(g.leaves()),618,322)}i.textAlign='left';const d=Math.round(g.due-g.time);i.fillStyle=d<0?'#ff8a5c':'#58dd98';i.font='700 64px Arial';i.fillText((d<0?'+':'−')+Math.floor(Math.abs(d)/60)+':'+String(Math.abs(d)%60).padStart(2,'0'),22,320)}
   info.t.needsUpdate=true
  }
 }

@@ -84,7 +84,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;
 #turn{margin-left:auto;background:#ffffff1f;border-radius:8px;padding:8px 13px;font-size:14px;white-space:nowrap}
 #turn:hover{background:#ffffff33}
 #plan{display:none}
-@media(min-width:1000px) and (min-height:560px){.menu #plan{display:block;position:absolute;right:clamp(20px,4vw,70px);top:50%;transform:translateY(-50%);width:min(46vw,640px);height:min(76vh,600px);background:#0d1a22ed;border-radius:16px;cursor:pointer}}
+@media(min-width:1000px) and (min-height:560px){.menu #plan{display:block;position:absolute;right:clamp(20px,4vw,70px);top:50%;transform:translateY(-50%);width:min(46vw,640px,calc(90vw - 550px));height:min(76vh,600px);background:#0d1a22ed;border-radius:16px;cursor:pointer}}
 #mic{left:50%;top:22%;transform:translateX(-50%);z-index:3;width:min(540px,92vw);padding:14px 16px;background:#0d1a22ed;border-radius:12px}
 #mic>b{display:block;font-size:15px;margin-bottom:10px}
 #mic div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -182,3 +182,11 @@ button:disabled{opacity:.45;cursor:wait}
  #dock,#wire{left:34%;--up:0px}
  #actions{flex-direction:row}
 }
+
+#leaves{font-weight:700}
+#due{font-style:normal;color:#b5c8d3}
+#list li small{display:inline-block;width:46px;color:#b5c8d3;font-variant-numeric:tabular-nums;font-size:13px}
+.skies label{min-width:52px;margin-right:6px;font-weight:650}
+.skies select{font:inherit;font-weight:700;font-variant-numeric:tabular-nums;color:#0d1a22;background:#e9f1f5;border:0;border-radius:8px;padding:9px 12px;min-height:42px}
+.skies .soft{min-width:0;margin:0 4px 0 2px;font-weight:500;font-variant-numeric:tabular-nums;color:#b5c8d3}
+.skies small{color:#b5c8d3}

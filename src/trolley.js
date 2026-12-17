@@ -16,7 +16,7 @@ export function within(b,x,y,room=.3){
 const lock=.82,reach=4.4
 export const poleTime=5.5
 // Strongest pull and service braking, m/s².
-export const launch=old?1.75:2.35,brakes=old?3.9:4.2
+export const launch=old?2.25:2.35,brakes=old?3.9:4.2
 // Power over weight, W/kg. The 14Tr has a 100 kW motor, which can give more for a while.
 const punch=old?118e3/12.5e3:165e3/15e3
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
