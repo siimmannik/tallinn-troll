@@ -72,7 +72,7 @@ export function foresee(place){
 // Resolves once everything beside the given place is standing.
 export function stretch(scene,renderer,place,x=null,y=null){
  const at=refAt(place),[px,py]=x==null?main.at(place):[x,y]
- const near=[],span=list.span
+ const near=[],span=list.span,close=new Set()
  for(const s of sheets){
   const on=s.at-at,past=at-(s.at+span),ahead=outward?on:past,behind=outward?past:on,aside=Math.hypot(Math.max(s.box[0]-px,0,px-s.box[2]),Math.max(s.box[1]-py,0,py-s.box[3])),far=s.at>=OFF,want=far?aside<(lite?100:165):ahead<(lite?430:620)&&behind<(lite?190:330)||aside<(lite?80:110)
   if(s.mesh)s.mesh.layers.set((s.at>=OFF?aside>60:ahead>120||behind>190)?1:0)
@@ -82,17 +82,29 @@ export function stretch(scene,renderer,place,x=null,y=null){
    if(m){scene.remove(m);m.geometry.dispose();m.material.map.dispose();m.material.dispose();walls.splice(walls.indexOf(m),1)}
    takeDown(scene,s.at)
   }
-  if(s.wanted&&!far&&ahead<160&&behind<40)near.push(s.ready)
+  if(s.wanted&&!far&&ahead<160&&behind<40){near.push(s.ready);close.add(s.at)}
  }
  // Shop signs go up when the whole stretch of wall behind them is there.
- for(const bin of new Set(sheets.filter(s=>s.wanted&&s.at<OFF).map(s=>s.at)))if(!hung.has(bin)&&sheets.every(s=>Math.abs(s.at-bin)>span||!s.wanted||s.mesh)){hung.set(bin,[]);shopSigns(scene,bin)}
+ for(const bin of new Set(sheets.filter(s=>s.wanted&&s.at<OFF).map(s=>s.at)))if(!hung.has(bin)&&sheets.every(s=>Math.abs(s.at-bin)>span||!s.wanted||s.mesh)){const put=[];hung.set(bin,put);jobs.push({bin,put,soon:close.has(bin),work:shopSigns(scene,bin)});wake()}
  return Promise.all(near)
 }
 const hung=new Map()
+// Finding the wall behind every sign and door of a stretch takes a fifth of a second, so it
+// is done a little in each frame. A stretch taken down meanwhile is given up.
+const jobs=[];let waiting=false
+const wake=()=>{if(waiting)return;waiting=true;let once=()=>{once=()=>{};waiting=false;little()};globalThis.requestAnimationFrame?.(()=>once());setTimeout(()=>once(),120)}
+function little(){
+ const from=performance.now()
+ while(jobs.length){
+  const j=jobs[0];if(hung.get(j.bin)!==j.put||j.work.next().done){jobs.shift();continue}
+  if(performance.now()-from>(j.soon?10:2.5))break
+ }
+ if(jobs.length)wake()
+}
 function takeDown(scene,bin){for(const o of hung.get(bin)||[]){scene.remove(o);o.geometry.dispose();if(o.material!==edge&&!o.userData.shared){o.material.map.dispose();o.material.dispose()}}hung.delete(bin)}
 const ink=['#b3261e','#1f5f3a','#17457c','#2b2f33','#7a3b12','#0f6b78','#5b2a6e','#274018']
 // Names stand on a plain band of their own: the companies' real logos are not copied.
-function shopSigns(scene,bin){
+function* shopSigns(scene,bin){
  const W=1024,H=64
  names??=city.signs.map((s,i)=>({s,i,at:refOf(s[1],s[2])}))
  // The photographed walls differ a little from the map, so each sign is moved onto
@@ -101,9 +113,9 @@ function shopSigns(scene,bin){
  ray.layers.enable(1)
  for(const {s:[name,x,y,a,w,top],i,at} of names){
   if(at<bin||at>=bin+list.span)continue
-  sign(name,x,y,a,w,top,i)
+  sign(name,x,y,a,w,top,i);yield
  }
- doors()
+ yield* doors()
  const all=fronts.finish(scene);if(all)hung.get(bin).push(standing(all))
  board()
  function sign(name,x,y,a,w,top,i){
@@ -132,10 +144,11 @@ function shopSigns(scene,bin){
   return true
  }
  // A front door every so often in the walls that face the street.
- function doors(){
+ function* doors(){
   const r=rand(bin+7)
   for(let s=8+r()*9;s<main.length-8;s+=15+r()*9)for(const side of [1,-1]){
    const here=refAt(s);if(here<bin||here>=bin+list.span)continue
+   yield
    const [x,y]=main.at(s,side*(main.halfAt(s)+1)),h=main.heading(s);dir.set(Math.sin(h)*side,0,Math.cos(h)*side);from.set(x,4.6,-y);ray.set(from,dir);ray.far=side>0?26:38
    const hit=ray.intersectObjects(walls,false)[0];if(!hit)continue
    n.copy(hit.face.normal);if(n.dot(dir)>0)n.negate();if(Math.abs(n.y)>.2||n.dot(dir)>-.6)continue
