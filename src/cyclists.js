@@ -24,6 +24,8 @@ function frame(c){
  return mergeGeometries(l)
 }
 const crank=()=>mergeGeometries([paint(new T.CylinderGeometry(.085,.085,.008,24).rotateZ(Math.PI/2).translate(.05,0,0),0x7d8286),tube([.07,0,0],[.07,-ARM,0],.010,0x8a8f93),tube([-.07,0,0],[-.07,ARM,0],.010,0x8a8f93),paint(new T.BoxGeometry(.09,.018,.07).translate(.12,-ARM,0),0x1a1a1a),paint(new T.BoxGeometry(.09,.018,.07).translate(-.12,ARM,0),0x1a1a1a)])
+// A bicycle left standing: frame, wheels and cranks as one shape, front wheel towards +Z.
+export const parked=c=>mergeGeometries([frame(c),wheel().translate(0,R,FRONT),wheel().translate(0,R,REAR),crank().translate(0,...CRANK)])
 export function cyclists(scene){
  const r=rand(311),metal=new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.3}),round=wheel(),arms=crank(),lampF=new T.MeshBasicMaterial({color:0xfff3d8,toneMapped:false}),lampR=new T.MeshBasicMaterial({color:0xff2a18,toneMapped:false}),dot=new T.SphereGeometry(.028,10,8)
  const who=[1,6,10,11,14,5,1],colours=[0x2a5d8f,0x9b2b25,0x20262a,0x3d6b4b,0xc9c4b8,0xb9862e,0x5a3d6e]

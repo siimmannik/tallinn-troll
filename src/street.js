@@ -12,6 +12,7 @@ import {hanging,night} from './night.js'
 import {standing} from './merge.js'
 import {lanes as byways} from './byways.js'
 import {post as fixed} from './solid.js'
+import {parked} from './cyclists.js'
 import {list as photographed,boards,crossingSigns} from './city.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}
@@ -252,6 +253,18 @@ function signs(scene){
   // Only Hipodroom has its kerb painted.
   if(st.name==='Hipodroom')for(let s=st.s-16;s<st.s+3;s+=2){const P=(t,o,y)=>{const [x,n]=path.at(t,path.halfAt(t)+o);return [x,y,n]};b.quad(P(s,-.004,0),P(s+2,-.004,0),P(s+2,-.004,kerbH+.02),P(s,-.004,kerbH+.02),'plain',[0,0,1,1],0xc99a35);b.quad(P(s,0,kerbH+.02),P(s,.17,kerbH+.02),P(s+2,.17,kerbH+.02),P(s+2,0,kerbH+.02),'plain',[0,0,1,1],0xc99a35)}
  })
+ // One place to leave a bicycle, behind the pavement past the first stop that has room for it.
+ const OUT=4.7,rack=s=>{
+  const at=frame(main,s,main.halfAt(s)+OUT),Y=.13,steel=0x9aa1a5,P=(f,r,y)=>{const [x,z]=at(f,r);return [x,y,z]}
+  for(let f=-1.6;f<1.61;f+=.8){b.beam(P(f,-.36,Y),P(f,-.36,Y+.78),.024,'metal',steel,6);b.beam(P(f,.36,Y),P(f,.36,Y+.78),.024,'metal',steel,6);b.beam(P(f,-.36,Y+.78),P(f,.36,Y+.78),.024,'metal',steel,6)}
+  const bikes=[[-1.47,0x9b2b25,.09,1],[-.66,0x2a5d8f,-.08,-1],[.94,0x3d6b4b,.1,1]].map(([f,c,lean,way])=>{const [x,z]=at(f,-.02*way),[u,w]=at(f,way),o=new T.Object3D();o.position.set(x,Y-.02,-z);o.rotation.set(0,Math.atan2(u-x,-(w-z)),lean,'YXZ');o.updateMatrix();return parked(c).applyMatrix4(o.matrix)})
+  const m=new T.Mesh(mergeGeometries(bikes),new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.3}));m.geometry.computeBoundingSphere();m.castShadow=true;scene.add(m)
+  const mark=plate(128,128,c=>{c.fillStyle='#1b64b0';c.fillRect(0,0,128,128);c.strokeStyle=c.fillStyle='#fff';c.lineWidth=7;c.lineJoin='round';for(const x of [34,94]){c.beginPath();c.arc(x,84,21,0,7);c.stroke()}c.beginPath();c.moveTo(34,84);c.lineTo(52,50);c.lineTo(84,50);c.lineTo(94,84);c.moveTo(52,50);c.lineTo(66,84);c.lineTo(84,50);c.moveTo(46,40);c.lineTo(58,40);c.moveTo(80,36);c.lineTo(92,36);c.lineTo(84,50);c.stroke()}),pole=P(-2.15,0,Y)
+  b.beam(pole,[pole[0],2.5,pole[2]],.03,'metal',steel,6)
+  for(const d of [1,-1]){const g=new T.Mesh(new T.PlaneGeometry(.5,.5),lit(mark,.35)),[x,z]=at(-2.15-.035*d,0);g.position.set(x,2.2,-z);g.rotation.y=main.heading(s)+d*Math.PI/2+Math.PI;scene.add(g)}
+ }
+ const room=stops.find(st=>[-2.6,-1.3,0,1.3,2.6].every(a=>[3.6,4.7,5.8].every(o=>{const [x,y]=main.at(st.s+8+a,main.halfAt(st.s+8+a)+o);return !built(x,y)&&dry(x,y)})))
+ if(room)rack(room.s+8)
  b.finish(scene,{cast:['plain','metal']})
 }
 // ---- Traffic lights. One head and one mast are modelled once and shared by all.
