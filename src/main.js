@@ -95,6 +95,13 @@ function draw0(){
 }
 // What arrives later is made ready on the side and only then shown.
 const ready1=o=>Promise.resolve(renderer.compileAsync?.(o,cam,scene)).catch(()=>{})
+// Its pictures are sent to the graphics card too, one in a frame: left to the moment it is
+// first seen, a person's three or four pictures would all go in that one frame.
+const nextFrame=()=>new Promise(r=>{let once=()=>{once=()=>{};r()};requestAnimationFrame(()=>once());setTimeout(()=>once(),120)})
+const ready2=async o=>{
+ await ready1(o);const seen=new Set();o.traverse(m=>{for(const a of [m.material].flat())if(a)for(const k in a)if(a[k]?.isTexture&&a[k].image&&!a[k].isRenderTargetTexture)seen.add(a[k])})
+ for(const t of seen)try{if(!renderer.properties.get(t).__webglTexture){await nextFrame();renderer.initTexture(t)}}catch{}
+}
 async function load(){
  const [tex]=await Promise.all([materials(renderer),loadActors(),data('linn'+town+'.json').then(setCity).then(()=>nearby(game.bus.x,-game.bus.y)),buildings().then(()=>foresee(game.bus.s)),document.fonts?.load('800 40px Barlow')])
  sky=new T.Mesh(new T.SphereGeometry(1400,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{map:{value:tex.clouds},grey:{value:0},hour:{value:new T.Vector2()}},vertexShader:passing,fragmentShader:`
@@ -135,8 +142,8 @@ async function load(){
  if(game.traffic.trams.list.length)railway=tramcars(scene,(await modelFile('street/tramm.glb?v=2')).scene,game.traffic.trams.list)
  lights=street(scene);bus=await vehicle(scene);const later=[]
  for(const c of game.traffic.cars){
-  if(c.shade===6){const root=new T.Group();scene.add(root);cars.push(root);later.push(async bare=>{const e=cityBus(bare,c.line);await ready1(e.root);root.add(e.root);root.userData.update=e.update});continue}
-  if(c.patrol){const root=new T.Group();scene.add(root);cars.push(root);later.push(async()=>{const e=ownCar((await modelFile('street/politsei.glb')).scene,c);patrolCar(e);await ready1(e.root);root.add(e.root);root.userData.update=e.update});continue}
+  if(c.shade===6){const root=new T.Group();scene.add(root);cars.push(root);later.push(async bare=>{const e=cityBus(bare,c.line);await ready2(e.root);root.add(e.root);root.userData.update=e.update});continue}
+  if(c.patrol){const root=new T.Group();scene.add(root);cars.push(root);later.push(async()=>{const e=ownCar((await modelFile('street/politsei.glb')).scene,c);patrolCar(e);await ready2(e.root);root.add(e.root);root.userData.update=e.update});continue}
   if(c.shade>6){const e=ownCar(autos.scene,c);scene.add(e.root);e.root.userData.update=e.update;cars.push(e.root);continue}
   const m=car(c.shade);m.traverse(o=>{if(o.isMesh&&o.geometry.type!=='PlaneGeometry')o.castShadow=true});m.userData.update=dressCar(m,c)
   scene.add(m);cars.push(m)
@@ -156,7 +163,7 @@ async function load(){
  await Promise.all([around(),...warm]);draw0();for(const id of ['start','demo'])$(id).classList.remove('loading','wanted')
  document.body.classList.add('ready');ready=true;if(LOAD)LOAD.ready=true
  // The rest comes while the menu is looked at or the first metres are driven.
- setTimeout(()=>bus.others().then(async b=>{for(const f of later)await f(b)}).then(()=>bus.board(ready1)).catch(e=>console.error(e)),400)
+ setTimeout(()=>bus.others().then(async b=>{for(const f of later)await f(b)}).then(()=>bus.board(ready2)).catch(e=>console.error(e)),400)
  // Straight on from the other terminus.
  try{const on=JSON.parse(sessionStorage.getItem('troll-edasi'));sessionStorage.removeItem('troll-edasi');if(on?.run===run){await begin(false);game.bus.charge=Math.max(20,+on.charge||20)}}catch{}
  requestAnimationFrame(loop);if(LOAD?.want&&state==='menu')begin(LOAD.want==='demo')
