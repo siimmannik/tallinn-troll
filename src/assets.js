@@ -39,7 +39,7 @@ const near=PACKED&&load?.start?file(load.start).then(b=>JSON.parse(new TextDecod
 export const warm=name=>{if(PACKED&&!load?.start)pack(name).catch(()=>{})}
 // The browser unpacks the picture on another thread; `flip` turns it the way textures
 // usually are.
-const unpack=globalThis.createImageBitmap?.bind(globalThis)
+export const unpack=globalThis.createImageBitmap?.bind(globalThis)
 export async function picture(load,from,name,flip=true,wide=0){
  const early=await near,key=from.replace(/[^/]+$/,'')+name,first=early[key];if(lite)delete early[key];const blob=new Blob([raw(first||(await pack(from))[name])],{type:'image/webp'})
  if(unpack)try{const b=await unpack(blob,{imageOrientation:flip?'flipY':'none',premultiplyAlpha:'none',colorSpaceConversion:'none',...(lite&&wide?{resizeWidth:wide,resizeQuality:'high'}:{})}),t=release(new T.Texture(b));t.flipY=false;t.needsUpdate=true;t.addEventListener('dispose',()=>b.close());return t}catch{}

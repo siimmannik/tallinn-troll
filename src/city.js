@@ -8,7 +8,7 @@ import list83 from '../public/majad83/majad.json' with {type:'json'}
 import list72 from '../public/majad72/majad.json' with {type:'json'}
 import {main,opp,paved,city,refAt,refOf,outward,town} from './road.js'
 import {Batch,canvas,rand} from './mesh.js'
-import {bytes,picture,warm} from './assets.js'
+import {bytes,picture,warm,unpack} from './assets.js'
 import {lite} from './lite.js'
 import {weathered} from './weather.js'
 import {Fronts} from './fronts.js'
@@ -54,16 +54,48 @@ function crisp(m){
  m.customProgramCacheKey=()=>'fassaad'
  return m
 }
+// A sheet is big enough to hold the graphics card up for two frames when sent whole, and a
+// stretch brings several at once. So they go one after another, a strip in each frame, and
+// into the picture of a stretch that was let go when there is one: a new one costs a pause
+// of its own. `rush` counts the sheets the start is waiting for; then nothing is held back.
+const frame=()=>new Promise(r=>{let once=()=>{once=()=>{};r()};globalThis.requestAnimationFrame?.(()=>once());setTimeout(()=>once(),120)})
+const spare=[],plain={imageOrientation:'none',premultiplyAlpha:'none',colorSpaceConversion:'none'};let line=Promise.resolve(),rush=0
+function send(renderer,map){
+ const job=line.then(async()=>{
+  const b=map.image,gl=renderer.getContext(),w=b.width,h=b.height
+  if(lite||!unpack||!gl.texStorage2D||!globalThis.ImageBitmap||!(b instanceof ImageBitmap)){if(!rush)await frame();renderer.initTexture(map);return map}
+  const at=spare.findIndex(t=>t.w===w&&t.h===h),old=at>=0?spare.splice(at,1)[0].tex:null,tex=old||gl.createTexture()
+  const bind=()=>{renderer.state.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE)}
+  try{
+   if(!old){
+    bind();gl.texStorage2D(gl.TEXTURE_2D,Math.floor(Math.log2(Math.max(w,h)))+1,gl.SRGB8_ALPHA8,w,h)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+    const fine=renderer.extensions.get('EXT_texture_filter_anisotropic');if(fine)gl.texParameterf(gl.TEXTURE_2D,fine.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,renderer.capabilities.getMaxAnisotropy()))
+   }
+   for(let y=0;y<h;y+=256){
+    const part=await unpack(b,0,y,w,Math.min(256,h-y),plain);if(!rush)await frame()
+    bind();gl.texSubImage2D(gl.TEXTURE_2D,0,0,y,gl.RGBA,gl.UNSIGNED_BYTE,part);part.close()
+   }
+   if(!rush)await frame();bind();gl.generateMipmap(gl.TEXTURE_2D)
+  }catch(e){gl.deleteTexture(tex);renderer.initTexture(map);return map}
+  b.close();const t=new T.ExternalTexture(tex);t.addEventListener('dispose',()=>{if(spare.length<4)spare.push({tex,w,h});else gl.deleteTexture(tex)});return t
+ });line=job.catch(()=>{});return job
+}
 // `turn` tells this request from a later one for the same sheet: only the latest is put up.
 async function raise(scene,renderer,s){
- const turn=s.turn=(s.turn||0)+1
+ const turn=s.turn=(s.turn||0)+1;s.rising=true
+ try{await rise(scene,renderer,s,turn)}finally{if(s.turn===turn){s.rising=false;if(s.soon){s.soon=false;rush--}}}
+}
+async function rise(scene,renderer,s,turn){
  const n=s.n,[x0,y0,z0]=list.origin,q=list.step,view=new Uint16Array(raw.buffer.slice(raw.byteOffset+s.o,raw.byteOffset+s.o+n*10)),pos=new Float32Array(n*3)
- const map=await (PACKED?picture(load,folder+'p'+(s.i>>3),'a'+s.i,false,1024):load.loadAsync(folder+'a'+s.i+'.webp'));map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.anisotropy=8
+ const seen=await (PACKED?picture(load,folder+'p'+(s.i>>3),'a'+s.i,false,1024):load.loadAsync(folder+'a'+s.i+'.webp'));seen.colorSpace=T.SRGBColorSpace;seen.flipY=false;seen.anisotropy=8
+ if(!s.wanted||s.turn!==turn){seen.dispose();return}
+ const map=await send(renderer,seen);map.colorSpace=T.SRGBColorSpace;map.flipY=false
  if(!s.wanted||s.turn!==turn){map.dispose();return}
  for(let k=0;k<n;k++){pos[k*3]=x0+view[k*3]*q;pos[k*3+1]=z0+view[k*3+2]*q;pos[k*3+2]=-(y0+view[k*3+1]*q)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(view.slice(n*3),2,true));g.computeVertexNormals()
  const m=new T.Mesh(g,crisp(new T.MeshLambertMaterial({name:'linnamaja',map,side:T.DoubleSide,color:new T.Color(1.28,1.25,1.2)})));weathered(m.material,'build')
- m.castShadow=m.receiveShadow=true;m.updateMatrixWorld();renderer.initTexture(map);scene.add(standing(m));walls.push(m);s.mesh=m
+ m.castShadow=m.receiveShadow=true;m.updateMatrixWorld();scene.add(standing(m));walls.push(m);s.mesh=m
 }
 // Asks for the pictures the start will wait for, while everything else is still on its way.
 export function foresee(place){
@@ -82,7 +114,7 @@ export function stretch(scene,renderer,place,x=null,y=null){
    if(m){scene.remove(m);m.geometry.dispose();m.material.map.dispose();m.material.dispose();walls.splice(walls.indexOf(m),1)}
    takeDown(scene,s.at)
   }
-  if(s.wanted&&!far&&ahead<160&&behind<40){near.push(s.ready);close.add(s.at)}
+  if(s.wanted&&!far&&ahead<160&&behind<40){near.push(s.ready);close.add(s.at);if(s.rising&&!s.soon){s.soon=true;rush++}}
  }
  // Shop signs go up when the whole stretch of wall behind them is there.
  for(const bin of new Set(sheets.filter(s=>s.wanted&&s.at<OFF).map(s=>s.at)))if(!hung.has(bin)&&sheets.every(s=>Math.abs(s.at-bin)>span||!s.wanted||s.mesh)){const put=[];hung.set(bin,put);jobs.push({bin,put,soon:close.has(bin),work:shopSigns(scene,bin)});wake()}
