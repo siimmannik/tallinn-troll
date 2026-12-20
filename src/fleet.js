@@ -35,7 +35,7 @@ function wheels(shade,w){
 }
 const rolling=p=>v=>'uniform float roll;attribute vec2 hub;\n'+v.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n float rc=cos(roll),rs=sin(roll);objectNormal.'+p+'=vec2(objectNormal.'+p[0]+'*rc-objectNormal.'+p[1]+'*rs,objectNormal.'+p[0]+'*rs+objectNormal.'+p[1]+'*rc);').replace('#include <begin_vertex>','#include <begin_vertex>\n {vec2 arm=position.'+p+'-hub;transformed.'+p+'=hub+vec2(arm.x*rc-arm.y*rs,arm.x*rs+arm.y*rc);}')
 export function dressCar(lod,info){
- const u={roll:{value:0},brake:{value:0},turn:{value:new T.Vector2()},paint:{value:new T.Color(info.paint||'#fff')},repaint:{value:info.paint?1:0},coat:{value:new T.Vector3(...coat[info.shade])},axles:{value:new T.Vector3(...axle[info.shade])},size:{value:new T.Vector3()}}
+ const u={roll:{value:0},whole:{value:0},brake:{value:0},turn:{value:new T.Vector2()},paint:{value:new T.Color(info.paint||'#fff')},repaint:{value:info.paint?1:0},coat:{value:new T.Vector3(...coat[info.shade])},axles:{value:new T.Vector3(...axle[info.shade])},size:{value:new T.Vector3()}}
  let skin
  lod.traverse(o=>{
   if(!o.isMesh||o.geometry.type==='PlaneGeometry')return
@@ -44,9 +44,10 @@ export function dressCar(lod,info){
    skin=o.material.clone();skin.onBeforeCompile=s=>{
     Object.assign(s.uniforms,u)
     s.vertexShader='varying vec3 vCar;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vCar=position;')
-    s.fragmentShader='uniform vec3 paint,coat,size;uniform float repaint,brake;uniform vec2 turn;uniform vec3 axles;varying vec3 vCar;vec3 lampGlow;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
- // The wheels of the model are cut out: proper ones take their place.
- {vec2 arm=vec2(vCar.y-axles.z,vCar.z-(vCar.z>0.?axles.x:axles.y));if(abs(vCar.x)>size.x*.5-.36&&dot(arm,arm)<axles.z*axles.z*1.03)discard;}
+    s.fragmentShader='uniform vec3 paint,coat,size;uniform float repaint,brake,whole;uniform vec2 turn;uniform vec3 axles;varying vec3 vCar;vec3 lampGlow;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ // The wheels of the model are cut out: proper ones take their place. From far off the
+ // model's own are good enough.
+ {vec2 arm=vec2(vCar.y-axles.z,vCar.z-(vCar.z>0.?axles.x:axles.y));if(whole<.5&&abs(vCar.x)>size.x*.5-.36&&dot(arm,arm)<axles.z*axles.z*1.03)discard;}
  {vec3 c=diffuseColor.rgb,base=coat*coat;float l=dot(c,vec3(.3,.59,.11)),b=dot(base,vec3(.3,.59,.11));
   // Paint is whatever has the hue of the old coat and sits on the body, not on a wheel.
   vec3 hue=c/(l+.02),old=base/(b+.02);float like=1.-smoothstep(.16,.52,distance(hue,old)),lit=smoothstep(b*.16,b*.42,l),body=smoothstep(.24,.34,vCar.y);
@@ -69,7 +70,7 @@ export function dressCar(lod,info){
   let top=0;lod.traverse(o=>{if(o.isMesh&&o.geometry.boundingBox&&o.geometry.type!=='PlaneGeometry')top=Math.max(top,o.geometry.boundingBox.max.y)})
   const box=new T.Mesh(new T.BoxGeometry(.62,.15,.17),[side,side,side,side,lit,lit]);box.position.set(0,top+.055,-.1);box.userData.keep=true;lod.add(box)
  }
- return (c,time)=>{u.roll.value=(c.rolled||0)/u.axles.value.z;u.brake.value=c.slowing||0;const on=time%.8<.4?1:0;u.turn.value.set(c.turning<0?on:0,c.turning>0?on:0)}
+ return (c,time,away=0)=>{const far=away>70;round.visible=!far;u.whole.value=far?1:0;u.roll.value=(c.rolled||0)/u.axles.value.z;u.brake.value=c.slowing||0;const on=time%.8<.4?1:0;u.turn.value.set(c.turning<0?on:0,c.turning>0?on:0)}
 }
 // ---- The vehicles modelled for this game (tools/autod.py), each turned into one mesh.
 const kinds=['Varv','Aken','Plast','Laternad','Tagatuled','Suund_V','Suund_P','Rehv','Velg2','Numbrimark','Liist2','Pohi'],look={Varv:[1,1,1],Aken:[.018,.024,.028],Plast:[.024,.025,.027],Laternad:[.80,.83,.88],Tagatuled:[.50,.012,.012],Suund_V:[.75,.26,.02],Suund_P:[.75,.26,.02],Rehv:[.013,.013,.014],Velg2:[.46,.47,.49],Numbrimark:[.9,.9,.9],Liist2:[.5,.52,.54],Pohi:[.008,.008,.008]}

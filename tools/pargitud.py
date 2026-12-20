@@ -1,5 +1,5 @@
 # Seisvate autode kerged mudelid: samad kolm sõidukit, mis failis public/street/autod.glb, igaüks üheks
-# võrguks liidetuna ja kümnendikuni lihtsustatuna.
+# võrguks liidetuna ja kümnendikuni lihtsustatuna (P_...), ning kaugelt vaatamiseks veel neli korda lihtsam (K_...).
 # blender --background --python tools/pargitud.py -- public/street/autod.glb public/street/pargitud.glb
 import bpy,sys
 src,out=sys.argv[sys.argv.index('--')+1:][:2]
@@ -14,6 +14,8 @@ for name,aim in(('Kaubabuss',1000),('Universaal',900),('Luukpara',800)):
     o.matrix_world=root.matrix_world.inverted()@o.matrix_world;bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
     n=sum(len(p.vertices)-2 for p in o.data.polygons);m=o.modifiers.new('lihtsam','DECIMATE');m.ratio=min(1,aim/n);bpy.ops.object.modifier_apply(modifier=m.name)
     o.name=o.data.name='P_'+name;keep.append(o);print(name,n,'->',sum(len(p.vertices)-2 for p in o.data.polygons))
+    bpy.ops.object.select_all(action='DESELECT');o.select_set(True);bpy.context.view_layer.objects.active=o;bpy.ops.object.duplicate();k=bpy.context.view_layer.objects.active
+    m=k.modifiers.new('kaugelt','DECIMATE');m.ratio=.26;bpy.ops.object.modifier_apply(modifier=m.name);k.name=k.data.name='K_'+name;keep.append(k)
 for o in list(bpy.data.objects):
     if o not in keep:bpy.data.objects.remove(o,do_unlink=True)
 bpy.ops.object.select_all(action='SELECT')

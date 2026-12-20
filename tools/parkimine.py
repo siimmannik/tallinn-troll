@@ -78,10 +78,11 @@ for NO in sys.argv[1:] or ('81','84','83','72'):
         B=car(x,y,h,l)
         # Ainult see, mis liinilt või sõidetavalt kõrvaltänavalt näha on.
         if route.query((x,y))[0]>reach and not any(side[i][0].distance(B)<45 for i in sides.query(B.buffer(45))):return False
-        # Liini enda sõidutee jääb vabaks koos varuga, sest selle ääres sõidab troll.
+        # Liini enda sõidutee jääb vabaks, ja selle ääres ka kõnnitee: seal on mängus peatused,
+        # ootekojad ja jalakäijad.
         for q in B.exterior.coords[:4]+[(x,y)]:
             d,i=route.query(q)
-            if d<ph[i]+.35:return False
+            if d<ph[i]+3.8:return False
         for i in sides.query(B.buffer(8)):
             l,w=side[i]
             if l.distance(B)<max(1.75,w/2-2.2):return False

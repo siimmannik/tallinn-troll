@@ -378,7 +378,7 @@ export function headroom(x,z){
 const still=[],loader=new T.TextureLoader(),spot=new T.Vector3()
 export function surroundings(x,z){
  spot.set(x,0,z)
- for(const o of still){const b=o.userData.ball??=(o.boundingSphere??o.geometry?.boundingSphere)?.clone()??new T.Sphere(o.position.clone(),2);const d=Math.hypot(b.center.x-x,b.center.z-z)-b.radius;o.visible=d<(o.userData.reach||300);
+ for(const o of still){const b=o.userData.ball??=(o.boundingSphere??o.geometry?.boundingSphere)?.clone()??new T.Sphere(o.position.clone(),2);const d=Math.hypot(b.center.x-x,b.center.z-z)-b.radius;o.visible=d<(o.userData.reach||300)&&!(d<o.userData.from);if(o.userData.shade)o.castShadow=d<o.userData.shade;
   // The small pictures of the rear-view cameras leave out what is far away (layer 1).
   if(!o.children.length)o.layers.set(d>(o.userData.fine?30:/^(lehed|okkad|tyvi|kasetoht)/.test(o.material?.name)?75:150)?1:0)}
  const wait=[]

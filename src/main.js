@@ -4,7 +4,7 @@ import {helm} from './helm.js'
 import {materials} from './materials.js'
 import {clearing} from './trees.js'
 import {street,surroundings,headroom,nearby,settled} from './street.js'
-import {parked} from './parked.js'
+import {parked,distant} from './parked.js'
 import {leave as kerbCars} from './solid.js'
 import {buildings,stretch,clearView,foresee} from './city.js'
 import {vehicle,doorway,doors,deck} from './vehicle.js'
@@ -147,11 +147,14 @@ async function load(){
  const autos=await modelFile('street/autod.glb?v=2'),resting=city.parked?.length?modelFile('street/pargitud.glb').catch(e=>(console.error(e),null)):null
  if(game.traffic.trams.list.length)railway=tramcars(scene,(await modelFile('street/tramm.glb?v=2')).scene,game.traffic.trams.list)
  lights=street(scene);bus=await vehicle(scene);const later=[]
- if(resting)resting.then(async m=>{if(!m)return;const l=parked(m.scene);if(l[0])await ready1(l[0]);for(const o of l){o.userData.far=o.userData.reach;settled(scene,o);left.push(o)}kerb()}).catch(e=>console.error(e))
+ if(resting)resting.then(async m=>{if(!m)return;
+  // Cars in traffic change to the light model once they are far off.
+  for(const r of cars){const c=r.userData.own;if(!c||c.shade>9)continue;const far=distant(m.scene,{8:0,9:1,7:2}[c.shade],c.paint||'#e9e9e6');far.visible=false;r.userData.fine=r.children[0];r.userData.far=far;r.add(far)}
+  const l=parked(m.scene);if(l[0])await ready1(l[0]);for(const o of l){o.userData.far=o.userData.reach;settled(scene,o);left.push(o)}kerb()}).catch(e=>console.error(e))
  for(const c of game.traffic.cars){
   if(c.shade===6){const root=new T.Group();scene.add(root);cars.push(root);later.push(async bare=>{const e=cityBus(bare,c.line);await ready2(e.root);root.add(e.root);root.userData.update=e.update});continue}
   if(c.patrol){const root=new T.Group();scene.add(root);cars.push(root);later.push(async()=>{const e=ownCar((await modelFile('street/politsei.glb')).scene,c);patrolCar(e);await ready2(e.root);root.add(e.root);root.userData.update=e.update});continue}
-  if(c.shade>6){const e=ownCar(autos.scene,c);scene.add(e.root);e.root.userData.update=e.update;cars.push(e.root);continue}
+  if(c.shade>6){const e=ownCar(autos.scene,c);scene.add(e.root);e.root.userData.update=e.update;e.root.userData.own=c;cars.push(e.root);continue}
   const m=car(c.shade);m.traverse(o=>{if(o.isMesh&&o.geometry.type!=='PlaneGeometry')o.castShadow=true});m.userData.update=dressCar(m,c)
   scene.add(m);cars.push(m)
  }
@@ -586,7 +589,7 @@ function loop(now,once){
  game.blink=game.doors!=='closed'||game.stop&&!game.away&&game.left<45&&game.left>1&&b.v>.3?1:0
  bus.update(game,dt,game.crash?2:mode,input,game.aboard);lights(game.time)
  const poses=game.traffic.cars.map(c=>game.traffic.pose(c))
- game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];m.visible=!c.away&&Math.hypot(at[0]-game.bus.x,at[1]-game.bus.y)<340;m.position.set(at[0],0,-at[1]);m.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h));if(m.visible)m.userData.update?.(c,game.time)})
+ game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];const away=Math.hypot(at[0]-game.bus.x,at[1]-game.bus.y);m.visible=!c.away&&away<340;if(m.userData.far){const far=away>55;m.userData.far.visible=far;m.userData.fine.visible=!far}m.position.set(at[0],0,-at[1]);m.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h));if(m.visible)m.userData.update?.(c,game.time,away)})
  railway?.(game.traffic.trams,game.bus);towing(game,dt)
  if(frame%15===0)around()
  view(dt,mode);people(dt);beat(constable,game,bus,cam);strollers();if(state==='run'||state==='menu'){strolling(game,dt,cam);cycling(game,dt,cam,strolling.folk);const hit=dodging(game,dt,[...crowd,...walkers,...strolling.folk,...cycling.folk]);if(hit&&state==='run'&&!auto)game.scare(hit>1)};if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()

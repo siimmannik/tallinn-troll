@@ -23,17 +23,28 @@ function shape(model,name){
  // The same turn as a car in traffic gets: length along the way it faces, middle at its place.
  g.translate(-len/2,0,0);g.rotateY(Math.PI/2);return g
 }
+let shapes,coarse,skin
+function ready(model){
+ if(shapes)return
+ shapes=names.map(n=>shape(model,n));coarse=names.map(n=>shape(model,n.replace('P_','K_')));skin=new T.MeshStandardMaterial({name:'pargitud',vertexColors:true,roughness:.38,metalness:.1,side:T.DoubleSide})
+ skin.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <color_vertex>','vColor=vec3(1.);\n#ifdef USE_INSTANCING_COLOR\n vColor=color.g>.99?instanceColor.rgb:color;\n#else\n vColor=color;\n#endif')};skin.customProgramCacheKey=()=>'pargitud'
+}
+// The same light model for a car in traffic once it is too far away for the difference to
+// show: `kind` as in `lengths`, at the car's own place.
+export function distant(model,kind,paint){
+ ready(model);const m=new T.InstancedMesh(shapes[kind],skin,1);m.setMatrixAt(0,new T.Matrix4());m.setColorAt(0,new T.Color(paint));m.castShadow=m.receiveShadow=true;m.frustumCulled=false;return m
+}
 export function parked(model){
  const list=city.parked||[],by=new Map(),out=[]
  for(let i=0;i<list.length;i+=4){const x=list[i]/10,y=list[i+1]/10,k=Math.floor(x/SQUARE)+','+Math.floor(y/SQUARE)+','+(list[i+3]&3);if(!by.has(k))by.set(k,[]);by.get(k).push([x,y,list[i+2]/100,list[i+3]>>2])}
  if(!by.size)return out
- const shapes=names.map(n=>shape(model,n)),skin=new T.MeshStandardMaterial({name:'pargitud',vertexColors:true,roughness:.38,metalness:.1,side:T.DoubleSide})
- skin.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <color_vertex>','vColor=vec3(1.);\n#ifdef USE_INSTANCING_COLOR\n vColor=color.g>.99?instanceColor.rgb:color;\n#else\n vColor=color;\n#endif')};skin.customProgramCacheKey=()=>'pargitud'
- const o=new T.Object3D(),c=new T.Color()
+ ready(model);const o=new T.Object3D(),c=new T.Color()
  for(const [k,cars] of by){
-  const kind=+k.split(',')[2],m=new T.InstancedMesh(shapes[kind],skin,cars.length)
+  // Each square twice: as it is from close by, and four times lighter from further off.
+  const kind=+k.split(',')[2],m=new T.InstancedMesh(shapes[kind],skin,cars.length),far=new T.InstancedMesh(coarse[kind],skin,cars.length)
   cars.forEach(([x,y,h,paint],i)=>{o.position.set(x,0,-y);o.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h));o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c.set(kind===2?vans[paint%vans.length]:paints[paint%paints.length]))})
-  m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.computeBoundingSphere();m.castShadow=!lite;m.receiveShadow=true;m.userData.reach=lite?110:170;out.push(m)
+  far.instanceMatrix=m.instanceMatrix;far.instanceColor=m.instanceColor;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.computeBoundingSphere();far.boundingSphere=m.boundingSphere.clone()
+  m.castShadow=!lite;m.receiveShadow=far.receiveShadow=true;m.userData.reach=55;if(!lite)m.userData.shade=45;far.userData.from=55;far.userData.reach=lite?110:170;out.push(m,far)
  }
  return out
 }
