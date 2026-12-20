@@ -367,6 +367,8 @@ export function surroundings(x,z){
  }
  return Promise.all(wait)
 }
+// For what is put on the street after it has been built.
+export function settled(scene,o){scene.add(standing(o));still.push(o)}
 // The ground photographs the start will wait for, asked for early.
 export function nearby(x,z){const S=city.cell;for(const c of city.cells)if(city.packs&&Math.hypot(Math.max(c.i*S-x,0,x-(c.i+1)*S),Math.max(c.j*S+z,0,-z-(c.j+1)*S))<250){const f=city.packs[c.i+'_'+c.j];if(f)warm(f)}}
 export function street(scene){

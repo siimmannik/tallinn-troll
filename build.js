@@ -55,7 +55,7 @@ const only=no=>({name:'only',setup(b){b.onLoad({filter:/public[\\/](kaart|liiklu
  return {contents:'import {open} from '+JSON.stringify(resolve('src/open.js'))+';export default open("'+gz(JSON.stringify(d))+'")',loader:'js',resolveDir:'.'}
 })}})
 for(const no of towns)await build({entryPoints:['src/main.js'],outfile:packed+'game'+no+'.js',bundle:true,minify:true,format:'iife',target:'es2021',plugins:[only(no),quicker],define:{PACKED:'true',VOICES:JSON.stringify(VOICES)}})
-const NEEDS={all:['street/people.bin.json','street/cars.bin.json','street/autod.glb.json','cast/juht.glb.json','street/tramm.glb.json'],pictures:['tarmac','grass','people','cars','clouds','bark','grime'].map(n=>'street/'+n+'.webp')},TOWNS={}
+const NEEDS={all:['street/people.bin.json','street/cars.bin.json','street/autod.glb.json','street/pargitud.glb.json','cast/juht.glb.json','street/tramm.glb.json'],pictures:['tarmac','grass','people','cars','clouds','bark','grime'].map(n=>'street/'+n+'.webp')},TOWNS={}
 for(const f of [...NEEDS.all,'troll/troll.glb.json','troll/troll14.glb.json',...readdirSync(packed+'algus').map(f=>'algus/'+f),...towns.flatMap(n=>['game'+n+'.js','linn'+n+'.json','majad'+n+'/majad.bin.json'])])TOWNS[f]=statSync(packed+f).size
 for(const n of towns)TOWNS['v:game'+n+'.js']=createHash('sha1').update(readFileSync(packed+'game'+n+'.js')).digest('hex').slice(0,10)
 await build({entryPoints:['src/boot.js'],outfile:packed+'boot.js',bundle:true,minify:true,format:'iife',target:'es2021',define:{TOWNS:JSON.stringify(TOWNS),NEEDS:JSON.stringify(NEEDS)}})

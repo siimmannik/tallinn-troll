@@ -3,7 +3,9 @@ import {lite,stay} from './lite.js'
 import {helm} from './helm.js'
 import {materials} from './materials.js'
 import {clearing} from './trees.js'
-import {street,surroundings,headroom,nearby} from './street.js'
+import {street,surroundings,headroom,nearby,settled} from './street.js'
+import {parked} from './parked.js'
+import {leave as kerbCars} from './solid.js'
 import {buildings,stretch,clearView,foresee} from './city.js'
 import {vehicle,doorway,doors,deck} from './vehicle.js'
 import {loadActors,vehicle as car,human} from './actors.js'
@@ -20,7 +22,7 @@ import {model as modelFile,data} from './assets.js'
 import {footway} from './footway.js'
 import {pick as topic} from './talk.js'
 import {Shift,autopilot,parts,waiting,wireLeft} from './shift.js'
-import {main,stops,wire,wireAt,endsEarly,clamp,guide,paved,setCity,map,lines as runs,numbers,town,run,line,outward,long,old,machine} from './road.js'
+import {main,stops,wire,wireAt,endsEarly,clamp,guide,paved,setCity,city,map,lines as runs,numbers,town,run,line,outward,long,old,machine} from './road.js'
 import {heard as recording} from './calls.js'
 import {record,history,best} from './log.js'
 import {Sound} from './sound.js'
@@ -93,6 +95,10 @@ function draw0(){
  renderer.render(scene,cam);for(const m of [bus.mirrors[0],bus.saloon])if(m){bus.world(.3,-1.4,2.6,m.cam.position);bus.world(12,-2.5,.6,v);m.cam.lookAt(v);renderer.setRenderTarget(m.t);renderer.render(scene,m.cam)}
  renderer.setRenderTarget(null);view(0,mode);for(const p of walkers)p.visible=false
 }
+// Cars left by the kerb can be switched off on the first page.
+const left=[],kerb=()=>{const on=$('parking').checked;kerbCars(on);for(const o of left){o.userData.reach=on?o.userData.far:-1;if(!on)o.visible=false}}
+try{$('parking').checked=localStorage.getItem('troll-parkla')!=='0'}catch{}
+$('parking').onchange=()=>{try{localStorage.setItem('troll-parkla',$('parking').checked?'1':'0')}catch{}kerb()};kerb()
 // What arrives later is made ready on the side and only then shown.
 const ready1=o=>Promise.resolve(renderer.compileAsync?.(o,cam,scene)).catch(()=>{})
 // Its pictures are sent to the graphics card too, one in a frame: left to the moment it is
@@ -138,9 +144,10 @@ async function load(){
  const env=new T.Scene()
  env.add(new T.Mesh(new T.SphereGeometry(50,24,16),new T.ShaderMaterial({side:T.BackSide,vertexShader:passing,fragmentShader:'varying vec3 d;void main(){float h=normalize(d).y;float a=atan(d.z,d.x)*5.,top=.10+.16*(.5+.5*sin(a*1.7+sin(a*3.1)))*step(.0,sin(a*2.3)+.75);vec3 c=h>0.?mix(vec3(.86,.91,.96),vec3(.25,.45,.75),h):mix(vec3(.36,.36,.35),vec3(.13),-h);c=mix(c,mix(vec3(.30,.28,.25),vec3(.52,.49,.44),.5+.5*sin(a*4.7)),step(0.,h)*(1.-smoothstep(top-.02,top+.02,h)));c+=vec3(5.,4.6,4.)*smoothstep(.985,.998,dot(normalize(d),normalize(vec3(70.,105.,82.))));gl_FragColor=vec4(c,1.);}'})))
  scene.environment=new T.PMREMGenerator(renderer).fromScene(env,.03).texture;scene.environmentIntensity=.55
- const autos=await modelFile('street/autod.glb?v=2')
+ const autos=await modelFile('street/autod.glb?v=2'),resting=city.parked?.length?modelFile('street/pargitud.glb').catch(e=>(console.error(e),null)):null
  if(game.traffic.trams.list.length)railway=tramcars(scene,(await modelFile('street/tramm.glb?v=2')).scene,game.traffic.trams.list)
  lights=street(scene);bus=await vehicle(scene);const later=[]
+ if(resting)resting.then(async m=>{if(!m)return;const l=parked(m.scene);if(l[0])await ready1(l[0]);for(const o of l){o.userData.far=o.userData.reach;settled(scene,o);left.push(o)}kerb()}).catch(e=>console.error(e))
  for(const c of game.traffic.cars){
   if(c.shade===6){const root=new T.Group();scene.add(root);cars.push(root);later.push(async bare=>{const e=cityBus(bare,c.line);await ready2(e.root);root.add(e.root);root.userData.update=e.update});continue}
   if(c.patrol){const root=new T.Group();scene.add(root);cars.push(root);later.push(async()=>{const e=ownCar((await modelFile('street/politsei.glb')).scene,c);patrolCar(e);await ready2(e.root);root.add(e.root);root.userData.update=e.update});continue}
@@ -424,7 +431,7 @@ function chatter(){
  sound.length(kind,n).then(s=>{const len=Math.max(2,s||text[1].length*.07);chat.busy=game.time+len+.25;if(game===g&&state==='run')speak(kind,text,len+.2)})
 }
 let backTo=null
-const bad=new Set(['early','yield','red','speed','curb','dewired','missed','pothole','skid','crash','left','police','police-run','police-forced','wall','tree','post','oneway','person','scare']),good=new Set(['tow-done','tow-charged','live','ready','saved'])
+const bad=new Set(['early','yield','red','speed','curb','dewired','missed','pothole','skid','crash','left','police','police-run','police-forced','wall','tree','post','parked','oneway','person','scare']),good=new Set(['tow-done','tow-charged','live','ready','saved'])
 function handle(){
  for(const e of game.events.splice(0)){
   if(state!=='run')continue

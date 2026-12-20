@@ -86,7 +86,7 @@ export class Sound{
   if(e==='live'){this.tone('noise',3800,.18,.4,0,.003);this.tone('square',100,.5,.05,.05)}
   if(e==='dewired')for(const d of [0,.16,.4,.72]){this.tone('noise',900,.35,.55,d,.003);this.tone('triangle',140,.3,.35,d,.003)}
   if(e==='curb'){this.tone('triangle',58,.35,.8,0,.004);this.tone('noise',500,.3,.4)}
-  if(e==='crash'||e==='wall'||e==='tree'||e==='post'){this.tone('noise',1400,1.1,.9,0,.003);this.tone('triangle',52,.8,.8,0,.003);this.tone('noise',4200,.8,.3,.1)}
+  if(e==='crash'||e==='wall'||e==='tree'||e==='post'||e==='parked'){this.tone('noise',1400,1.1,.9,0,.003);this.tone('triangle',52,.8,.8,0,.003);this.tone('noise',4200,.8,.3,.1)}
   if(e==='jolt')for(const d of [0,.09,.21]){this.tone('noise',260+d*900,.22,.5,d,.004);this.tone('triangle',75,.16,.3,d,.004)}
   if(e==='skid'){this.tone('noise',1900,.7,.3,0,.05);this.tone('sawtooth',620,.45,.035,0,.05)}
   if(['red','speed','missed'].includes(e)){this.tone('sine',520,.18,.15);this.tone('sine',390,.3,.15,.17)}
