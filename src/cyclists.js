@@ -1,6 +1,6 @@
 // People on bicycles along the pavements. In snow hardly anyone rides.
 import * as T from 'three'
-import {main,opp,stops,paved} from './road.js'
+import {main,opp,stops,paved,city} from './road.js'
 import {human} from './actors.js'
 import {mats,rand} from './mesh.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -36,20 +36,25 @@ export function cyclists(scene){
   lean.add(p,b,f,a,c,l,q);root.add(lean);root.visible=false;scene.add(root)
   return {root,lean,p,f,a,c,path:null,wait:i*1.5,turn:0,v:3.8+r()*1.9,now:0}
  })
+ // Where a cycle track runs beside the street, that is where they ride: how far beyond
+ // the kerb it lies, for each metre of the way.
+ const tracks=new Map([main,opp].map(p=>[p,new Float32Array(p.length+1)]))
+ for(const [,...l] of city.cycle||[])for(let i=0;i+3<l.length;i+=2){const d=Math.hypot(l[i+2]-l[i],l[i+3]-l[i+1]);for(let t=0;t<=d;t+=1.5){const x=l[i]+(l[i+2]-l[i])*t/(d||1),y=l[i+1]+(l[i+3]-l[i+1])*t/(d||1);for(const [p,a] of tracks){const q=p.project(x,y),o=q.off-p.halfAt(q.s),k=Math.round(q.s);if(o>1.2&&o<24&&k>0&&k<a.length-1)for(const j of [k-1,k,k+1])if(!a[j]||o<a[j])a[j]=o}}}
+ const track=(path,s)=>tracks.get(path)[Math.max(0,Math.min(path.length,Math.round(s)))]
  const free=(path,s,o)=>!paved(...path.at(s,o)),busy=(path,s)=>path===main&&stops.some(t=>s>t.s-19&&s<t.s+5)
  const ride=(g,dt,cam,walking)=>{
   const b=g.bus,count=g.weather.snow>.5?1:g.weather.wet>.5?3:list.length
   list.forEach((f,i)=>{
    if(!f.path){
     f.root.visible=false;if(i>=count||(f.wait-=dt)>0)return;f.wait=1+r()*3
-    const path=r()<.6?main:opp,at=path===main?b.s:opp.project(...main.at(b.s,0)).s,s=at+(r()<.8?1:-1)*(80+r()*60),o=2.2+r()*.9
+    const path=r()<.6?main:opp,at=path===main?b.s:opp.project(...main.at(b.s,0)).s,s=at+(r()<.8?1:-1)*(80+r()*60),o=s>0&&s<path.length&&track(path,s)||2.2+r()*.9
     if(s<15||s>path.length-15||busy(path,s)||!free(path,s,path.halfAt(s)+o))return
     Object.assign(f,{path,s,side:o,aim:o,dir:r()<.5?1:-1,now:3});return
    }
    const [x,y]=f.path.at(f.s,f.path.halfAt(f.s)+f.side),far=Math.hypot(x-b.x,y-b.y)
    // Slower behind people on foot, and round them.
    let pace=f.v*(g.weather.wet?.85:1),near=null;for(const w of walking){const dx=w.position.x-x,dy=-w.position.z-y;if(!w.visible||dx*dx+dy*dy>49)continue;const h=f.path.heading(f.s)+(f.dir<0?Math.PI:0),ahead=dx*Math.cos(h)+dy*Math.sin(h),off=(dx*Math.sin(h)-dy*Math.cos(h))*f.dir;if(ahead>-.6&&Math.abs(off)<1.1&&(!near||ahead<near.ahead))near={ahead,off}}
-   if(near){pace=Math.min(pace,near.ahead<1.6?1.5:2.6);f.aim=Math.max(1.0,Math.min(4.2,f.side+(near.off>0?-1:1)*.9))}else f.aim+=(2.6-f.aim)*dt*.3
+   const lane=track(f.path,f.s);if(near){pace=Math.min(pace,near.ahead<1.6?1.5:2.6);f.aim=Math.max(1.0,Math.min(lane?lane+1:4.2,f.side+(near.off>0?-1:1)*.9))}else f.aim+=((lane||2.6)-f.aim)*dt*(lane?1.5:.3)
    f.side+=Math.max(-.9,Math.min(.9,(f.aim-f.side)*2))*dt
    const on=f.s+f.dir*5;let stop=on<10||on>f.path.length-10||far>160
    // Across side streets they ride on the level of the road, a little slower.

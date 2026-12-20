@@ -32,6 +32,8 @@ function overlays(r){
  add('wheel',1,canvas(64,4,c=>{const g=c.createLinearGradient(0,0,64,0);for(const [t,a] of [[0,0],[.3,.13],[.5,.18],[.7,.13],[1,0]])g.addColorStop(t,'rgba(16,16,17,'+a+')');c.fillStyle=g;c.fillRect(0,0,64,4)}))
  add('gutter',1,canvas(64,256,c=>{const g=c.createLinearGradient(0,0,64,0);g.addColorStop(0,'rgba(38,34,28,0)');g.addColorStop(1,'rgba(38,34,28,.72)');c.fillStyle=g;c.fillRect(0,0,64,256);for(let i=0;i<240;i++){c.fillStyle=r()<.6?'#2a251c66':'#8d806466';c.fillRect(34+r()*30,r()*256,1+r()*3,1+r()*3)}}))
  add('patchDark',2,patch('rgba(52,52,55,.42)','rgba(18,18,19,.7)'));add('patchPale',2,patch('rgba(152,149,143,.42)','rgba(30,30,30,.62)'))
+ // The white bicycle painted on a cycle track.
+ add('bike',4,canvas(128,128,c=>{c.strokeStyle='#f2f2ee';c.lineWidth=7;c.lineCap=c.lineJoin='round';for(const x of [34,94]){c.beginPath();c.arc(x,82,21,0,7);c.stroke()}c.beginPath();c.moveTo(34,82);c.lineTo(52,46);c.lineTo(84,46);c.lineTo(94,82);c.moveTo(52,46);c.lineTo(66,82);c.lineTo(84,46);c.moveTo(66,82);c.lineTo(34,82);c.moveTo(46,38);c.lineTo(58,38);c.moveTo(84,46);c.lineTo(80,32);c.lineTo(90,30);c.stroke()}))
  add('seam',3,canvas(16,512,c=>{let x=8;for(let y=0;y<512;y+=2){x+=(r()-.5)*1.5+(8-x)*.12;if(r()<.9){c.fillStyle='rgba(18,18,19,'+(.5+r()*.42)+')';c.fillRect(x-1.4,y,2+r()*2.4,2.5)}}}))
  for(let k=0;k<4;k++)add('crack'+k,3,canvas(512,512,c=>{
   // Branching lines; the last kind is the net of a tired surface.

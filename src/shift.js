@@ -6,7 +6,7 @@ import {caught,step as police,held,drop} from './police.js'
 import {blows,unevenness,splash,hazard} from './surface.js'
 import {Trolley} from './trolley.js'
 import {inside} from './trams.js'
-import {Traffic} from './cars.js'
+import {Traffic,busyAt} from './cars.js'
 import {Walkers,crossings} from './walkers.js'
 import {step as towing,call as callTow} from './tow.js'
 export const roughness=unevenness
@@ -34,7 +34,7 @@ export class Shift{
   this.trip=trip;this.from=from;this.clock0=trip?(trip.at+trip.stops[from]-1)*60:12*3600
   this.kind=weather;this.weather=conditions[weather];this.wiper=0
   const at=Math.max(78,stops[from].s-78);this.bus=new Trolley(at);this.bus.charge=from||!outward?46:27;this.bus.heat=this.weather.heat;this.bus.assist=assist;this.bus.grip=this.weather.grip
-  this.traffic=new Traffic(seed,30,this.weather);this.traffic.spread(this.bus)
+  this.traffic=new Traffic(seed,30,this.weather,trip?busyAt(this.clock0/3600,trip.day):1);this.traffic.spread(this.bus)
   this.time=0;this.i=this.first=from;this.door=0;this.doors='closed';this.phase='drive';this.log=[];this.score=100;this.board=0
   this.faults={red:0,speed:0,curb:0,dewired:0,rough:0,crash:0,missed:0,yield:0,wall:0,tree:0,oneway:0,post:0,parked:0,person:0,scare:0};this.marks=[];this.events=[];this.ride={y:0,v:0,pitch:0,pv:0};this.sway=0;this.calm=0;this.mood=100;this.over=0
   // Everyone on board knows where they are going: a list of stop numbers.

@@ -20,17 +20,24 @@ function looks(i){
  const shade=[8,0,9,1,7,8,3,9,4,8,2,7,9,0,8][i%15],van=shade===7,paint=van?['#eceeee','#eceeee','#d9dcdd','#e7e9e8','#3b4a5c'][i%5]:paints[1+i*5%(paints.length-1)]
  return {shade,length:{7:5.9,8:4.7,9:4.05}[shade]||4.5,paint:shade===2?null:paint,taxi:i%11===3&&!van&&shade<7}
 }
+// How busy the streets are by the clock, against an ordinary midday. TomTom's figures for
+// Tallinn in 2025 put the evening peak well above the morning one; weekends have neither.
+const week=[[0,.3],[5,.35],[6.5,.8],[7.5,1.25],[8.75,1.25],[10,1],[15,1.05],[16.25,1.45],[18,1.45],[19.5,.9],[22,.5],[24,.3]],rest=[[0,.3],[8,.4],[11,.85],[17,.85],[21,.5],[24,.3]]
+export function busyAt(hour,day='T'){const l=day==='T'?week:rest;hour=(hour%24+24)%24;for(let i=1;i<l.length;i++)if(hour<=l[i][0]){const [a,u]=l[i-1],[b,v]=l[i];return u+(v-u)*(hour-a)/(b-a)}return 1}
+// The most cars there ever are on the two carriageways; fewer of them are out when it is quiet.
+const POOL=44
 export class Traffic{
- constructor(seed=7,count=30,weather={grip:7.8,pace:1}){
+ constructor(seed=7,count=30,weather={grip:7.8,pace:1},busy=1){
   this.weather=weather
   let v=seed
   this.rnd=()=>{v=(v*1664525+1013904223)>>>0;return v/4294967296}
   this.cars=[]
-  for(let i=0;i<count;i++){
+  this.out=Math.min(POOL,Math.max(8,Math.round(count*busy)))
+  for(let i=0;i<POOL;i++){
    const path=i%2?opp:main
-   this.cars.push({id:i,path,home:path,s:0,k:i%4<2?1:0,v:7,haste:.9+this.rnd()*.2,...looks(i),drift:0,way:0})
+   this.cars.push({spare:i>=this.out,away:i>=this.out,id:i,path,home:path,s:0,k:i%4<2?1:0,v:7,haste:.9+this.rnd()*.2,...looks(i),drift:0,way:0})
   }
-  for(let i=count;i<count+CROSSING;i++)this.cars.push({id:i,path:null,home:null,s:0,k:0,v:0,haste:.9+this.rnd()*.2,...looks(i+3),drift:0,way:0,away:true,rest:i-count})
+  for(let i=POOL;i<POOL+CROSSING;i++)this.cars.push({id:i,path:null,home:null,s:0,k:0,v:0,haste:.9+this.rnd()*.2,...looks(i-POOL+33),drift:0,way:0,away:true,rest:i-POOL})
   // The patrol car waits out of sight until police.js sends it after the trolley.
   this.patrol={id:this.cars.length,path:null,home:main,s:0,k:0,v:0,haste:1,shade:10,length:4.79,paint:'#f1f3f4',drift:0,way:0,away:true,patrol:true};this.cars.push(this.patrol)
   this.trams=new Trams(()=>this.rnd());this.time=0
@@ -38,7 +45,9 @@ export class Traffic{
  // Traffic keeps to the surroundings of the trolley, from well behind it to well ahead.
  spread(bus){
   const q=opp.project(...main.at(bus.s,0)).s;let a=0,b=0
-  for(const c of this.cars){c.branch=c.turn=null;if(c.patrol){c.away=true;continue}if(!c.home){c.away=true;c.path=null;c.rest=this.rnd()*4;continue}c.path=c.home;const n=c.path===main?a++:b++;c.s=c.path===main?bus.s-150+n*46+(bus.s-150+n*46>bus.s-30-bus.length+12?45:0):q-560+n*50;c.s+=this.rnd()*16;c.k=Math.min(c.k,c.path.laneCount(c.s)-1);c.away=c.s<4||c.s>endOf(c.path)-6;c.drift=0}
+  // Nobody starts inside the trolley or right on its tail: from there on they stand ahead of it.
+  const gap=15/(this.out/2)
+  for(const c of this.cars){c.branch=c.turn=null;if(c.patrol||c.spare){c.away=true;continue}if(!c.home){c.away=true;c.path=null;c.rest=this.rnd()*4;continue}c.path=c.home;const n=(c.path===main?a++:b++)*gap;c.s=c.path===main?bus.s-150+n*46+(n*46-150>-bus.length-28?bus.length+42:0):q-560+n*50;c.s+=this.rnd()*16;c.k=Math.min(c.k,c.path.laneCount(c.s)-1);c.away=c.s<4||c.s>endOf(c.path)-6;c.drift=0}
  }
  // While the trolley is towed its half of the street is closed, and the other one too
  // where the truck has to use it. Cars already past the barrier are gone by then.
@@ -54,10 +63,11 @@ export class Traffic{
   return this.all.filter(q=>Math.abs(q.at[0]-x)<reach&&Math.abs(q.at[1]-y)<reach)
  }
  // How far a car gets along its way before it meets anything that `counts`.
- free(c,reach,counts,off=0,list=null){
+ // A car turning off gives the trolley a wider `berth`: its corners swing out in the bend.
+ free(c,reach,counts,off=0,list=null,berth=.95){
   if(list&&!list.length)return null
   const [x0,y0]=c.path.at(c.s,0),r=reach+18,near=(list?list.filter(q=>Math.abs(q.at[0]-x0)<r&&Math.abs(q.at[1]-y0)<r):this.boxes(x0,y0,r)).filter(q=>q.of!==c&&counts(q));if(!near.length)return null
-  for(let d=.5;d<reach;d+=1.5){const [x,y]=c.path.at(c.s+d,off||c.path.drive(c.s+d,c.k+c.drift));if(near.some(q=>inside(q,x,y,.95)))return Math.max(0,d-2)}
+  for(let d=.5;d<reach;d+=1.5){const [x,y]=c.path.at(c.s+d,off||c.path.drive(c.s+d,c.k+c.drift));if(near.some(q=>inside(q,x,y,q.of===this.bus?berth:.95)))return Math.max(0,d-2)}
   return null
  }
  // A car out of a side street ahead of the trolley.
@@ -76,7 +86,7 @@ export class Traffic{
  // Round the corner, out of a side street or straight over.
  roam(c,dt,bus){
   const b=c.branch,f=this.weather;let room=1e3,back=0
-  const reach=Math.max(9,c.v*2.6+6),ahead=this.free(c,reach,q=>!(q.of.path===c.path&&q.of.s<c.s)&&(!(c.press>0)||q.of===bus||q.of.tram));if(ahead!=null)room=ahead
+  const reach=Math.max(9,c.v*2.6+6),ahead=this.free(c,reach,q=>!(q.of.path===c.path&&q.of.s<c.s)&&(!(c.press>0)||q.of===bus||q.of.tram),0,null,1.4);if(ahead!=null)room=ahead
   for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.s>c.s)room=Math.min(room,Math.max(0,o.s-o.length-2-c.s))
   b.meets.forEach((m,i)=>{
    // Only a street that was found free is driven onto.
@@ -126,7 +136,7 @@ export class Traffic{
   this.time=time;this.bus=bus;this.seen={bus,waited:this.waited,cars:this.cars,time,boxes:(x,y,r)=>this.boxes(x,y,r)};this.boxed=null;this.trams.step(dt,this.seen)
   const patient=this.cars.filter(o=>o.branch&&!o.away&&o.stuck>12),turned=this.cars.some(c=>c.branch&&!c.away)||this.trams.list.some(t=>!t.away&&t.claims.length),odd=turned?this.boxes(0,0,1e9).filter(q=>q.of.branch||q.of.tram):[]
   for(const c of this.cars){
-   if(c.patrol&&c.away)continue
+   if(c.patrol&&c.away||c.spare)continue
    if(!c.home&&c.away){this.emerge(c,bus,dt);continue}
    if(c.branch&&!c.away){this.roam(c,dt,bus);continue}
    if(!c.patrol)this.recycle(c,bus);if(c.away)continue

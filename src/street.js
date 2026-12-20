@@ -88,6 +88,29 @@ function markings(scene){
  b.finish(scene)
 }
 // Wear: joints between the paved strips, wheel tracks, repairs, covers and holes.
+// Cycle tracks beside the line (tools/rattateed.py): a smooth dark band over the pavement
+// with a broken white line down its middle and a bicycle painted on it now and then.
+function cycleways(scene){
+ const b=new Batch(),Y=kerbH+.02
+ for(const [w,...l] of city.cycle||[]){
+  let run=0,sign=18
+  for(let i=0;i+3<l.length;i+=2){
+   const ax=l[i],ay=l[i+1],d=Math.hypot(l[i+2]-ax,l[i+3]-ay);if(d<.05)continue
+   const ux=(l[i+2]-ax)/d,uy=(l[i+3]-ay)/d,nx=uy,ny=-ux,h=w/2,P=(t,o,y)=>[ax+ux*t+nx*o,y,ay+uy*t+ny*o]
+   for(let t=0;t<d;t+=2){
+    const e=Math.min(d,t+2),m=(t+e)/2
+    // Where it crosses a street there is only the street.
+    if(!paved(ax+ux*m,ay+uy*m)){
+     b.quad(P(t,-h,Y),P(t,h,Y),P(e,h,Y),P(e,-h,Y),'plain',[0,0,1,1],0x4d4f52)
+     if(w>2.1&&Math.floor(run/2)%3===0)b.quad(P(t,-.05,Y+.006),P(t,.05,Y+.006),P(e,.05,Y+.006),P(e,-.05,Y+.006),'paint')
+     if((sign-=e-t)<0&&e-t>1.9){sign=70;const o=w>2.1?w/4:0,k=Math.min(.55,w/4-.05)||.5;b.quad(P(t,o-k,Y+.008),P(t,o+k,Y+.008),P(t+2*k,o+k,Y+.008),P(t+2*k,o-k,Y+.008),'bike',[0,0,1,1])}
+    }
+    run+=e-t
+   }
+  }
+ }
+ b.finish(scene)
+}
 function worn(scene){
  const b=new Batch(),r=rand(88)
  const ribbon=(path,s0,s1,o0,o1,mat,y,v=1,col=0xffffff)=>{
@@ -376,4 +399,4 @@ export function street(scene){
  for(const o of [...scene.children])if(!before.has(o)){standing(o);if(o.isGroup&&!o.geometry)for(const c of o.children)still.push(c);else still.push(o)}
  return lamps
 }
-function all(scene){bridges(scene);ground(scene);worn(scene);markings(scene);houses(scene);boards(scene);crossingSigns(scene);trees(scene);overhead(scene);sidestreets(scene);signs(scene);return lights(scene)}
+function all(scene){bridges(scene);ground(scene);worn(scene);markings(scene);cycleways(scene);houses(scene);boards(scene);crossingSigns(scene);trees(scene);overhead(scene);sidestreets(scene);signs(scene);return lights(scene)}
