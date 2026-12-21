@@ -116,13 +116,13 @@ export async function vehicle(scene){
   const who=[...new Set(folk.map(e=>e.who))].map((w,i,l)=>l[i*5%l.length]),take=(w,k)=>folk.find(e=>e.who===w&&e.pose===k).p,twice=[...who.map((w,i)=>take(w,i%4===3?0:1+i%2)),...who.map((w,i)=>take(w,i%4===3?1:2-i%2))]
   for(const p of list)if(p)await ready(p);if(all[0])await ready(all[0].p)
   list=list.filter(Boolean);list=[...twice.slice(0,14),...list,...twice.slice(14)];if(!list.length)return
-  seats.forEach((seat,i)=>{const p=list[i%list.length].clone();p.position.copy(seat.position);p.position.x+=.02;p.position.z-=Math.sign(p.position.z)*Math.max(0,Math.abs(p.position.z)-.97);p.userData.turn=seat.rotation.y;p.rotation.order='YXZ';p.rotation.y=-Math.PI/2+seat.rotation.y;p.visible=false;homes.get(seat).add(p);p.userData.shift=long&&homes.get(seat)===rear?hitch.shift:0;riders.push(p)})
+  seats.forEach((seat,i)=>{const p=list[i%list.length].clone();p.position.copy(seat.position);p.position.x+=.02;p.position.z-=Math.sign(p.position.z)*Math.max(0,Math.abs(p.position.z)-.97);p.userData.turn=seat.rotation.y;p.rotation.order='YXZ';p.rotation.y=-Math.PI/2+seat.rotation.y;p.visible=false;p.traverse(o=>{o.castShadow=false});homes.get(seat).add(p);p.userData.shift=long&&homes.get(seat)===rear?hitch.shift:0;riders.push(p)})
  }
  const taken=new Set()
  // Whoever sits down or leaves, at least half of those on the seats are busy with a phone.
  const pickSeat=(from,phone)=>{const l=from.filter(i=>!!riders[i].userData.phone===phone),m=l.length?l:from;return m[Math.floor(r()*m.length)]},few=()=>[...taken].filter(i=>riders[i].userData.phone).length<taken.size*.55+.5
  // When the seats are full, people stand in the aisle.
- const spots=(old?[[5.2,.40],[4.3,.12],[7.15,.04],[6.15,-.02],[3.05,.10],[8.05,.02],[9.3,.26],[9.9,.06]]:long?[[5.35,.72],[11.95,.62],[7.15,.05],[6.15,-.1],[13.8,.04],[8.05,.02],[16.2,.62],[17.05,.5],[3.05,.12],[12.8,-.12],[14.9,.05]]:[[5.35,.72],[4.95,.1],[7.15,.05],[6.15,-.1],[3.05,.12],[8.05,.02],[9.55,.62],[10.4,.5]]),standing=(pair?[...spots,...spots.map(([a,y])=>[a+hitch.shift,y])]:spots).map(([at,y],i)=>{const shift=long&&at>hitch.at?hitch.shift:0,x=at-shift;const p=human(i*4+1,(i*.31+.12)%1);p.position.set(x,stand,-y);p.userData.face=i*2.3+.4;p.rotation.order='YXZ';p.visible=false;p.userData.shift=shift;(shift?rear:model).add(p);return p})
+ const spots=(old?[[5.2,.40],[4.3,.12],[7.15,.04],[6.15,-.02],[3.05,.10],[8.05,.02],[9.3,.26],[9.9,.06]]:long?[[5.35,.72],[11.95,.62],[7.15,.05],[6.15,-.1],[13.8,.04],[8.05,.02],[16.2,.62],[17.05,.5],[3.05,.12],[12.8,-.12],[14.9,.05]]:[[5.35,.72],[4.95,.1],[7.15,.05],[6.15,-.1],[3.05,.12],[8.05,.02],[9.55,.62],[10.4,.5]]),standing=(pair?[...spots,...spots.map(([a,y])=>[a+hitch.shift,y])]:spots).map(([at,y],i)=>{const shift=long&&at>hitch.at?hitch.shift:0,x=at-shift;const p=human(i*4+1,(i*.31+.12)%1);p.position.set(x,stand,-y);p.traverse(o=>{o.castShadow=false});p.userData.face=i*2.3+.4;p.rotation.order='YXZ';p.visible=false;p.userData.shift=shift;(shift?rear:model).add(p);return p})
  const v=new T.Vector3(),q=new T.Vector3()
  function world(back,right,up,out=new T.Vector3()){if(long&&back>hitch.at)return out.set(-(size.base+size.front)+back-hitch.shift,up,-right).applyMatrix4(tail.matrixWorld);return out.set(-(size.base+size.front)+back,up,-right).applyMatrix4(body.matrixWorld)}
  model.position.x=-(size.base+size.front)
@@ -148,6 +148,20 @@ export async function vehicle(scene){
  // Small things in the cab throw no shadow that anybody could see.
  const tiny=/^(Klahv|Nupp|Lamp_|Ekraan|Omblus|Valgusriba|Laevalgus|Suund|Tagatuli|Pidurituli|Tagurdustuli|Esituli|Paevatuli|Silt|Aktsent|Paber|Tass|Sinine|Vosa|Rulookardin|Kuuse_niit|Vahtkate)/
  for(const m of long?[model,rear]:[model]){m.traverse(o=>{if(o.isMesh&&tiny.test(o.material.name))o.castShadow=false});fuse(m,/^(Uks_|Ratas_|Varras_|Rool$|Vajuta_|Ekr_|Lohnakuusk|Koht_|Kojamehed|Osuti_)/,b=>b.max.x<3.4?'cab':b.min.x>2.4?'back':'all')}
+ // Only what reaches the skin of the body throws a shadow that anybody sees. Seats, rails and
+ // the rest of the inside are drawn once instead of twice.
+ {const box=new T.Box3(),part=/^(Uks_|Ratas_|Varras_)/,small=/^(Rool$|Vajuta_|Ekr_|Lohnakuusk|Kojamehed|Osuti_)/
+  for(const m of long?[model,rear]:[model]){m.updateMatrixWorld(true);const home=m.matrixWorld.clone().invert()
+   m.traverse(o=>{
+    if(!o.isMesh||!o.castShadow)return
+    let kept=null,tiny2=false;for(let q=o;q&&q!==m;q=q.parent){if(part.test(q.name))kept=q;if(small.test(q.name))tiny2=true}
+    if(tiny2){o.castShadow=false;return}
+    // Of a door or a wheel the two biggest pieces are shadow enough; seals, trims and bolts add nothing.
+    if(kept){o.geometry.computeBoundingBox();const d=o.geometry.boundingBox.getSize(new T.Vector3());(kept.userData.cast??=[]).push([d.x*d.y+d.y*d.z+d.x*d.z,o]);return}
+    o.geometry.computeBoundingBox();box.copy(o.geometry.boundingBox).applyMatrix4(home.clone().multiply(o.matrixWorld))
+    if(Math.max(Math.abs(box.min.z),Math.abs(box.max.z))<1.16&&box.max.y<2.86&&box.min.y>.5)o.castShadow=false
+   })
+   m.traverse(q=>{const l=q.userData.cast;if(!l)return;l.sort((a,b)=>b[0]-a[0]).forEach(([,o],i)=>{if(i>1)o.castShadow=false});delete q.userData.cast})}}
  return {others,board,body,tail,model,world,show,saloon,buttons,mirrors,monitor,mat,pilot,
   update(g,dt,mode,input,people){
    indoors.value=mode===0||mode===3?1:0
