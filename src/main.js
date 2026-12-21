@@ -37,6 +37,11 @@ import {t,say,setLanguage,language} from './text.js'
 // the model loader decodes its pictures with plain image elements instead.
 window.createImageBitmap=undefined
 const $=id=>document.getElementById(id),sound=new Sound()
+// How many come and how many drive. A free counter adds one to a number for the day; it gets
+// no cookie and no name, and only the public page counts.
+const tally=k=>{if(location.hostname!=='tallinn.cofoundergame.com')return;try{fetch('https://abacus.jasoncameron.dev/hit/tallinn-troll/'+k,{mode:'no-cors',keepalive:true}).catch(()=>{})}catch{}}
+const hourNow=()=>new Date().toLocaleString('sv',{timeZone:'Europe/Tallinn'}).slice(0,13).replace(' ','T')
+{const h=hourNow(),d=h.slice(0,10);tally('ava-'+d);tally('ava-'+h);try{if(localStorage.getItem('troll-loetud')!==d){localStorage.setItem('troll-loetud',d);tally('uus-'+d)}}catch{}}
 function choose(l){
  setLanguage(l);$('lang').textContent=l==='et'?'English':'Eesti keeles'
  for(const b of document.querySelectorAll('[data-title]')){b.title=t(b.dataset.title);b.setAttribute('aria-label',b.title)}
@@ -186,6 +191,7 @@ async function load(){
 // Brings up the street around the trolley and waits for what is closest.
 function around(){const b=game.bus;surroundings(b.x,-b.y);return Promise.all([surroundings(b.x,-b.y),stretch(scene,renderer,b.s,b.x,b.y)])}
 async function begin(demo){
+ {const h=hourNow();tally((demo?'vaatas-':'soitis-')+h.slice(0,10));if(!demo){tally('soitis-'+h);tally('troll-'+machine);tally('liin-'+run)}}
  sound.start();game=new Shift({assist:demo||$('assist').checked,seed:Date.now()%9973,weather:sort,part,trip});light()
  $('start').disabled=$('demo').disabled=true;$('start').textContent=t('loading');await around();$('start').disabled=$('demo').disabled=false;$('start').textContent=t('start')
 ;game.wiper=demo&&sort!=='kuiv'?2:0

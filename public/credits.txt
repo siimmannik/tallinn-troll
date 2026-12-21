@@ -35,3 +35,6 @@ https://freesound.org/s/828205/   Peatusenupp: Aleksanterisuuri (CC0 1.0)  https
 Helid on mängu jaoks lõigatud ja puhastatud.
 
 Reisijate hääled ja peatuste teadaanded on tehtud ElevenLabsi kõnesünteesiga ja osaliselt pärit trammimängust.
+
+Külastuste loendamine: leht liidab avamisel ja sõidu alustamisel ühe päeva arvule teenuses Abacus
+(abacus.jasoncameron.dev). Küpsiseid ega isikuandmeid ei kasutata.
