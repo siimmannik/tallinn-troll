@@ -61,7 +61,7 @@ export const deck=nine?.81:old?.86:.36
 const stand=deck+.012
 export const doorway=pair?[1.03,4.97,9.12,1.03+hitch.shift,4.97+hitch.shift,9.12+hitch.shift]:nine?[1.03,4.97,9.12]:old?[1.30,5.17,9.35]:long?[1.5,5.43,5.43+hitch.shift,10.35+hitch.shift]:[1.5,5.43,10.35],doors=doorway.length
 export async function vehicle(scene){
- const gltf=await loadModel(nine?'troll/troll9.glb?v=2':old?'troll/troll14.glb?v=1':'troll/troll.glb?v=22'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
+ const gltf=await loadModel(nine?'troll/troll9.glb?v=3':old?'troll/troll14.glb?v=1':'troll/troll.glb?v=22'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
  const body=new T.Group();body.add(model);scene.add(body)
  model.traverse(o=>{if(o.isMesh){o.receiveShadow=true;const g=/Klaas/.test(o.material.name);o.castShadow=!g;mat[o.material.name]=coat(o.material);if(g){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true;o.renderOrder=2}}})
  // The articulated one: the rear half of the same body follows as a trailer.
@@ -175,7 +175,10 @@ export async function vehicle(scene){
     if(i<2){const a=Math.max(-.6,Math.min(.6,b.steer)),z=w.userData.z??=w.position.z;w.rotation.y=-a;w.position.z=z-Math.sign(z)*.68*Math.max(0,.478*Math.sin(Math.abs(a))+.14*Math.cos(a)-.14)}
     w.position.y=(w.userData.y??=w.position.y)-bump-(w.position.x-size.base-size.front+mid)*nod+w.position.z*lean+seat.rest[i]
     w.rotation.z=b.odo/R})
-   if(needles&&dt>0&&mode===0){point('kiirus',b.v*3.6,0,90,dt);point('vool',b.amps||0,-400,400,dt);point('pinge',b.live?590+14*Math.sin(g.time*1.7)-Math.abs(b.amps||0)*.12:0,0,800,dt);point('rohk',7.1-(input.brake>.05?.5*input.brake:0)+.4*Math.sin(g.time*.05),0,10,dt)}
+   if(needles&&dt>0&&mode===0&&nine){
+    // The 9Tr's own dials: the speedometer runs from 0 at lower left over 50 at the top to 90, the ammeter has its zero at the top.
+    const k=b.v*3.6,left=k<20?120-k*1.5:(50-k)*3;point('kiirus',(135-left)/270,0,1,dt);point('vool',.5+(b.amps||0)/300*40/270,0,1,dt);point('pinge',5.2+(input.brake>.05?2.2*input.brake:0),0,10,dt);point('rohk',7.1-(input.brake>.05?.5*input.brake:0)+.4*Math.sin(g.time*.05),0,10,dt)
+   }else if(needles&&dt>0&&mode===0){point('kiirus',b.v*3.6,0,90,dt);point('vool',b.amps||0,-400,400,dt);point('pinge',b.live?590+14*Math.sin(g.time*1.7)-Math.abs(b.amps||0)*.12:0,0,800,dt);point('rohk',7.1-(input.brake>.05?.5*input.brake:0)+.4*Math.sin(g.time*.05),0,10,dt)}
    rool.quaternion.copy(tilt).multiply(spin.setFromAxisAngle(axis,-b.steer*8.5))
    const e=T.MathUtils.smoothstep(g.door,0,1);const own=old&&cord?ajar(b):0;leaves.forEach(([o,s],i)=>{if(o)o.rotation.y=s*Math.max(e,i<2?own:0)*(old?-1.5:1.42)})
    // In the train the second trolley takes the current; the poles of the first stay down.

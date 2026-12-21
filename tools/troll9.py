@@ -44,6 +44,12 @@ def mat(n,rgb,rough=.5,emit=0,alpha=1,tex=None):
     if emit:b.inputs['Emission Strength'].default_value=emit
     if alpha<1:b.inputs['Alpha'].default_value=alpha;m.surface_render_method='BLENDED'
     return m
+# ---- Tallinna värv: kreemika asemel valge, erkpunase asemel tumedam punane
+for i in bpy.data.images:
+    if i.size[0]==4096 and i.channels>=3:
+        px=np.empty(i.size[0]*i.size[1]*i.channels,np.float32);i.pixels.foreach_get(px);px=px.reshape(-1,i.channels)
+        red=(px[:,0]>.6)&(px[:,1]<.25);cream=(px[:,0]>.7)&(px[:,1]>.7)&(px[:,2]<.85)&(px[:,2]>.5)
+        px[red,:3]=(.66,.115,.10);px[cream,:3]=(.90,.90,.87);i.pixels.foreach_set(px.ravel());i.pack()
 # ---- materjalid nimedega, mille järgi mäng tulesid ja klaase tunneb
 esi=mat('Esituli',(1,.93,.78),.2,4);taga=mat('Tagatuli',(.72,.012,.012),.25,.8);pidur=mat('Pidurituli',(.72,.012,.012),.25,.8);sP=mat('Suund_parem',(1,.36,.01),.3,.2);sV=mat('Suund_vasak',(1,.36,.01),.3,.2);lae=mat('Laevalgus',(1,.94,.80),.3,1.3)
 def repaint(o,pick):
@@ -114,6 +120,17 @@ for l,c in zip(uv.data,((1,1),(0,1),(0,0),(1,0))+((0,0),)*20):l.uv=c
 me.materials.append(silt);me.materials.append(must)
 for f in me.polygons[1:]:f.material_index=1
 e=bpy.data.objects.new('Sihtsilt',me);sc.collection.objects.link(e);e.parent=root
+# ---- pardanumber ees ja taga (Tallinnas punane number valgel)
+num=bpy.data.materials.new('Number');num.use_nodes=True;nb=num.node_tree.nodes['Principled BSDF'];ni=num.node_tree.nodes.new('ShaderNodeTexImage');ni.image=bpy.data.images.load(os.path.join(TEX,'number9.png'),check_existing=True)
+num.node_tree.links.new(ni.outputs[0],nb.inputs['Base Color']);num.node_tree.links.new(ni.outputs[1],nb.inputs['Alpha']);nb.inputs['Roughness'].default_value=.5;num.surface_render_method='BLENDED'
+shell=[o for o in parts['body'] if 'base_colour' in o.name][0]
+def plate(name,y,z,front,w=.19,h=.095):
+    # Nina on kumer: plaadi kumbki serv pannakse eraldi kere pinnale.
+    X=lambda q,r:shell.ray_cast(Vector((-2 if front else 14,q,r)),Vector((1 if front else -1,0,0)))[1].x+(-.008 if front else .008);s=1 if front else -1
+    me=bpy.data.meshes.new(name);me.from_pydata([(X(y+s*w,z-h),y+s*w,z-h),(X(y-s*w,z-h),y-s*w,z-h),(X(y-s*w,z+h),y-s*w,z+h),(X(y+s*w,z+h),y+s*w,z+h)],[],[(0,1,2,3)]);uv=me.uv_layers.new()
+    for l,c in zip(uv.data,((0,0),(1,0),(1,1),(0,1))):l.uv=c
+    me.materials.append(num);e=bpy.data.objects.new(name,me);sc.collection.objects.link(e);e.parent=root
+plate('Number_ees',-.42,1.30,True);plate('Number_taga',.42,1.32,False)
 # ---- ülejäänu kolme suurema osana
 join(parts['left_whiper']+parts['right_whiper'],'Kojamehed')
 used={'front_wheel_right','front_wheel_left','rear_wheel_right_1','rear_wheel_right_2','rear_wheel_left_1','rear_wheel_left_2','right_trolley','left_trolley','steering_wheel','speedometer_arrow','amper-meter_arrow','barometer_arrow','barometer_arrow_2','left_whiper','right_whiper','frontdoor_1','frontdoor_2','frontdoor_3','frontdoor_4','middledoor_1','middledoor_2','middledoor_3','middledoor_4','reardoor_1','reardoor_2','reardoor_3','rear_door_4'}
