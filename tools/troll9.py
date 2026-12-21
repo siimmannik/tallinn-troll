@@ -50,6 +50,52 @@ for i in bpy.data.images:
         px=np.empty(i.size[0]*i.size[1]*i.channels,np.float32);i.pixels.foreach_get(px);px=px.reshape(-1,i.channels)
         red=(px[:,0]>.6)&(px[:,1]<.25);cream=(px[:,0]>.7)&(px[:,1]>.7)&(px[:,2]<.85)&(px[:,2]>.5)
         px[red,:3]=(.66,.115,.10);px[cream,:3]=(.90,.90,.87);i.pixels.foreach_set(px.ravel());i.pack()
+# ---- plekk: vuugid, needid, roostejooned ja mustus kere pildile. Iga pildipunkti koht kerel leitakse
+# kolmnurkade järgi, nii et jooned jooksevad seal, kus nad trollil päriselt oleksid.
+shell0=[o for o in parts['body'] if 'base_colour' in o.name][0];N=4096
+def places(o):
+    me=o.data;me.calc_loop_triangles();uv=me.uv_layers.active.data;P=np.zeros((N,N,3),np.float32);Q=np.zeros((N,N,3),np.float32);M=np.zeros((N,N),bool)
+    for t in me.loop_triangles:
+        a=[np.array(uv[l].uv)*N for l in t.loops];p=[np.array(me.vertices[v].co,np.float32) for v in t.vertices]
+        x0,x1=int(max(0,min(q[0] for q in a)-1)),int(min(N-1,max(q[0] for q in a)+1));y0,y1=int(max(0,min(q[1] for q in a)-1)),int(min(N-1,max(q[1] for q in a)+1))
+        d=(a[1][1]-a[2][1])*(a[0][0]-a[2][0])+(a[2][0]-a[1][0])*(a[0][1]-a[2][1])
+        if x1<=x0 or y1<=y0 or abs(d)<1e-9:continue
+        gx,gy=np.meshgrid(np.arange(x0,x1+1)+.5,np.arange(y0,y1+1)+.5)
+        w0=((a[1][1]-a[2][1])*(gx-a[2][0])+(a[2][0]-a[1][0])*(gy-a[2][1]))/d;w1=((a[2][1]-a[0][1])*(gx-a[2][0])+(a[0][0]-a[2][0])*(gy-a[2][1]))/d;w2=1-w0-w1
+        m=(w0>=-.03)&(w1>=-.03)&(w2>=-.03)
+        P[y0:y1+1,x0:x1+1][m]=(w0[...,None]*p[0]+w1[...,None]*p[1]+w2[...,None]*p[2])[m];Q[y0:y1+1,x0:x1+1][m]=np.array(t.normal,np.float32);M[y0:y1+1,x0:x1+1][m]=True
+    return P,Q,M
+for i in bpy.data.images:
+    if i.size[0]==N and i.channels>=3:
+        P_,Q_,M_=places(shell0);X,Y,Z=P_[...,0],P_[...,1],P_[...,2];side=np.abs(Q_[...,1])>.6;end=np.abs(Q_[...,0])>.6;roof=Q_[...,2]>.6
+        px=np.empty(N*N*i.channels,np.float32);i.pixels.foreach_get(px);px=px.reshape(N,N,i.channels);C=px[...,:3];H=np.zeros((N,N),np.float32)
+        wave=lambda u,v:.5+.25*np.sin(u*3.1+1.7*np.sin(v*2.3))+.25*np.sin(u*7.7+v*5.1+2.0*np.sin(u*1.3))
+        fine=lambda u:np.clip(np.sin(u*37.0)*np.sin(u*91.0+1.3)*np.sin(u*13.0+.7),0,1)
+        wall=(side|end)&M_
+        # kerge laigulisus, et ükski pind ei oleks ühtlane
+        C*=(1-.05*(wave(X*1.3+Y,Z*1.9)-.5)*M_)[...,None]
+        # vuugid: püstised iga paneeli vahel, rõhtsed akende all ja helme kohal
+        gap=np.zeros((N,N),bool)
+        for x0 in np.arange(.62,10.9,1.228):gap|=side&(np.abs(X-x0)<.0045)&(Z>.42)&(Z<1.52)
+        for z0 in(.985,1.50):gap|=wall&(np.abs(Z-z0)<.004)
+        for x0 in np.arange(1.2,10.5,1.84):gap|=roof&(np.abs(X-x0)<.005)
+        gap&=M_;C[gap]*=.62;H[gap]=-1
+        # needid vuukide kõrval ja akende all reas
+        riv=np.zeros((N,N),bool)
+        for x0 in np.arange(.62,10.9,1.228):
+            for dx in(-.028,.028):riv|=side&((X-x0-dx)**2+((Z%.09)-.045)**2<.0075**2)&(Z>.45)&(Z<1.48)
+        riv|=wall&(((X%.11)-.055)**2+(Z-1.455)**2<.007**2)|wall&(((Y%.11)-.055)**2+(Z-1.455)**2<.007**2)&end
+        riv&=M_;C[riv]*=.86;H[riv]=1
+        # roostejooned vuukide alt ja akende alt alla, mustus alläärel
+        run=fine(X*1.0+Y*.7)*np.clip((1.50-Z)/.55,0,1)*(Z>.45)*wall;C*=(1-.20*run)[...,None];C[...,1]*=1-.05*run;C[...,2]*=1-.09*run
+        low=np.clip((.98-Z)/.6,0,1)**1.4*wall*(.55+.45*wave(X*2.1+Y*2.1,Z*3));C[:]=C*(1-.42*low[...,None])+np.array((.30,.27,.23),np.float32)*(.42*low[...,None])
+        px[...,:3]=np.clip(C,0,1);i.pixels.foreach_set(px.ravel());i.pack()
+        # sama asi konarustena: vuuk on vagu, neet on muhk
+        gy,gx=np.gradient(H);n=np.dstack([-gx*1.6,-gy*1.6,np.ones_like(H)]);n/=np.linalg.norm(n,axis=2,keepdims=True);n=n[::2,::2]
+        bump=bpy.data.images.new('kere_n',N//2,N//2);bump.colorspace_settings.name='Non-Color';bump.pixels.foreach_set(np.dstack([n*.5+.5,np.ones((N//2,N//2,1))]).astype(np.float32).ravel());bump.pack()
+        for m in bpy.data.materials:
+            if m.use_nodes and any(nd.type=='TEX_IMAGE' and nd.image==i for nd in m.node_tree.nodes):
+                t=m.node_tree.nodes.new('ShaderNodeTexImage');t.image=bump;k=m.node_tree.nodes.new('ShaderNodeNormalMap');m.node_tree.links.new(t.outputs[0],k.inputs['Color']);m.node_tree.links.new(k.outputs[0],m.node_tree.nodes['Principled BSDF'].inputs['Normal'])
 # ---- materjalid nimedega, mille järgi mäng tulesid ja klaase tunneb
 esi=mat('Esituli',(1,.93,.78),.2,4);taga=mat('Tagatuli',(.72,.012,.012),.25,.8);pidur=mat('Pidurituli',(.72,.012,.012),.25,.8);sP=mat('Suund_parem',(1,.36,.01),.3,.2);sV=mat('Suund_vasak',(1,.36,.01),.3,.2);lae=mat('Laevalgus',(1,.94,.80),.3,1.3)
 def repaint(o,pick):
@@ -68,6 +114,14 @@ for o in parts['interior']:
 for old,new,alpha,rgb in(('glass.002','Klaas_kulg',.16,(.28,.33,.33)),('glass_2','Klaas_esi',.07,(.5,.6,.6)),('glass_3','Klaas_vahe',.16,(.28,.33,.33))):
     m=bpy.data.materials.get(old)
     if m:m.name=new;b=m.node_tree.nodes['Principled BSDF'];b.inputs['Alpha'].default_value=alpha;b.inputs['Base Color'].default_value=(*rgb,1);b.inputs['Roughness'].default_value=.05;m.surface_render_method='BLENDED'
+# ---- värvitud pinnad nimedega, mille järgi mäng neile läike, peegelduse ja mustuse annab; mudelil on kõik matt
+WHITE=(.787,.787,.730);RED=(.393,.0125,.010)
+for old,new,rough,metal,rgb in(('base_colour','Kulg_kere',.34,0,None),('Material.064','Uks_varv_punane',.36,0,RED),('Material.013','Uks_varv',.36,0,WHITE),('Material.015','Alus_valge',.40,0,WHITE),('Material.020','Alus_punane',.40,0,RED),
+        ('overhead_equipment','Alus_katus',.55,0,None),('dark_metal.001','Must_laik_metall',.50,.5,None),('metalll','Teras_liist',.38,.85,None),('metall','Teras_raam',.38,.85,None),('rubber_frame','Kumm_raam',.85,0,None),('Material.030','Kumm_rehv',.9,0,None),('Material.023_2','Kumm_muster',.9,0,None)):
+    m=bpy.data.materials.get(old)
+    if not m:print('PUUDUB',old);continue
+    m.name=new;p=m.node_tree.nodes['Principled BSDF'];p.inputs['Roughness'].default_value=rough;p.inputs['Metallic'].default_value=metal
+    if rgb:p.inputs['Base Color'].default_value=(*rgb,1)
 # ---- kergemaks: käsipuud, rattad ja muu peen metall
 for part,l in parts.items():
     for o in l:
