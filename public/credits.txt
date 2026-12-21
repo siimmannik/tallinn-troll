@@ -18,6 +18,8 @@ Pinnad ja pilved: Poly Haven, CC0 1.0  https://polyhaven.com/license
 Trolli mudel on tehtud selle mängu jaoks Škoda 32Tr avalike fotode järgi
 (Tallinna Linnatransport, ERR) ning vana 14Tr Wikimedia Commonsi fotode järgi. Tänava kulumise ja peatuste eeskujuks vaadati
 Google Street View'd. Neid fotosid mängus ei ole.
+Škoda 9Tr mudel: "Skoda 9tr", autor Randonavt, CC Attribution 4.0, mängu jaoks kohandatud
+https://sketchfab.com/3d-models/skoda-9tr-91832c52b6214966a5c8385b4514d720
 Osa tehnikast pärineb mängust Tallinn Tram (krattus).
 
 See on sõltumatu simulatsioon. Poesildid (nimed OpenStreetMapist), reklaamid, liiklus ja

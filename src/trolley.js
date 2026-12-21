@@ -1,11 +1,11 @@
 // The trolleybus itself: a single-track model driven from the rear axle, with the
 // current collectors, the battery and the driver's steering aid.
-import {main,guide,wireAt,wireOffset,shared,clamp,long,old,paved,city} from './road.js'
+import {main,guide,wireAt,wireOffset,shared,clamp,long,old,nine,paved,city} from './road.js'
 import {locate as street,ahead} from './byways.js'
 import {bump} from './solid.js'
-export const size=old?{length:11.34,width:2.5,height:3.4,base:5.42,front:2.64,rear:3.28}:{length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3}
+export const size=nine?{length:10.97,width:2.5,height:3.4,base:5.38,front:2.27,rear:3.32}:old?{length:11.34,width:2.5,height:3.4,base:5.42,front:2.64,rear:3.28}:{length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3}
 // Where on the roof the poles stand, metres back from the nose.
-export const mount=old?5.75:7.4
+export const mount=nine?4.98:old?5.75:7.4
 // The articulated trolley: where the front part ends, the joint is and the trailer begins,
 // all measured back from the nose. The trailer is the rear of the same body, `shift` further back.
 export const hitch={cut:9.65,at:10.25,from:10.85,shift:6.65,base:5.10}

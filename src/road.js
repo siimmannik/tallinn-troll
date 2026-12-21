@@ -16,10 +16,11 @@ function chosen(){
  return lines[k]?k:'81v'
 }
 // Twelve metres, eighteen with a joint in the middle, or the old Škoda 14Tr.
-export const machine=(()=>{const g=globalThis,k=g.process?.env?.MASIN||(()=>{try{return g.localStorage?.getItem('troll-masin')}catch{}})();return ['12','18','14'].includes(k)?k:'12'})()
-export const long=machine==='18',old=machine==='14'
+export const machine=(()=>{const g=globalThis,k=g.process?.env?.MASIN||(()=>{try{return g.localStorage?.getItem('troll-masin')}catch{}})();return ['12','18','14','9'].includes(k)?k:'12'})()
+// The two old ones are driven alike: no battery, and the poles are worked by hand from behind.
+export const long=machine==='18',nine=machine==='9',old=machine==='14'||nine
 // Metres from the nose to the front and the rear axle.
-export const axles=old?[2.64,8.06]:[2.75,8.70]
+export const axles=nine?[2.27,7.65]:old?[2.64,8.06]:[2.75,8.70]
 export const run=chosen(),line=lines[run],back=run.slice(0,2)+(run[2]==='v'?'t':'v'),outward=run[2]==='v'
 // Which city to load: '' for 81 and 85, otherwise the line number. `home` is its first path.
 export const town=line.no==='81'||line.no==='85'?'':line.no

@@ -6,7 +6,7 @@ import {model as loadModel} from './assets.js'
 import {canvas,rand} from './mesh.js'
 import {size,hitch,mount,LENGTH} from './trolley.js'
 import {slice,bellows} from './joint.js'
-import {long,old,wire,main,wireOffset,line,run,stops} from './road.js'
+import {long,old,nine,wire,main,wireOffset,line,run,stops} from './road.js'
 import {destination} from './fleet.js'
 import {roughness} from './shift.js'
 import {actor,seated,settle} from './cast.js'
@@ -57,11 +57,11 @@ function screenOf(mesh){
 }
 // Doorways, back from the nose.
 // Height of the saloon floor. Into the old trolley people climb three steps.
-export const deck=old?.86:.36
+export const deck=nine?.81:old?.86:.36
 const stand=deck+.012
-export const doorway=old?[1.30,5.17,9.35]:long?[1.5,5.43,5.43+hitch.shift,10.35+hitch.shift]:[1.5,5.43,10.35],doors=doorway.length
+export const doorway=nine?[1.03,4.97,9.12]:old?[1.30,5.17,9.35]:long?[1.5,5.43,5.43+hitch.shift,10.35+hitch.shift]:[1.5,5.43,10.35],doors=doorway.length
 export async function vehicle(scene){
- const gltf=await loadModel(old?'troll/troll14.glb?v=1':'troll/troll.glb?v=22'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
+ const gltf=await loadModel(nine?'troll/troll9.glb?v=1':old?'troll/troll14.glb?v=1':'troll/troll.glb?v=22'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
  const body=new T.Group();body.add(model);scene.add(body)
  model.traverse(o=>{if(o.isMesh){o.receiveShadow=true;const g=/Klaas/.test(o.material.name);o.castShadow=!g;mat[o.material.name]=coat(o.material);if(g){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true;o.renderOrder=2}}})
  // The articulated one: the rear half of the same body follows as a trailer.
@@ -85,7 +85,7 @@ export async function vehicle(scene){
  const mirrors=['V','P'].map((n,i)=>{const t=small(old?196:220,362),m=pictured(t),o=get('Ekr_peegel_'+n);t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=m;const cam=new T.PerspectiveCamera(38,(old?196:220)/362,.1,1600);return {t,cam,side:i?1:-1}})
  // The mirror above the windscreen looks down the saloon.
  const saloon=(()=>{const t=small(512,192),o=get('Ekr_salongipeegel'),cam=new T.PerspectiveCamera(30,512/192,.05,160);t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=pictured(t);return {t,cam}})()
- const monitor=old?null:screenOf(get('Ekr_uksed')),R=old?.49:.478
+ const monitor=old?null:screenOf(get('Ekr_uksed')),R=nine?.525:old?.49:.478
  // The old dials have needles.
  const needles=old?Object.fromEntries(['kiirus','vool','pinge','rohk'].map(k=>{const o=get('Osuti_'+k);return [k,{o,rest:o.quaternion.clone(),at:null}]})):null
  // Turns a needle to its place on a scale that runs from lower left over the top to lower right.
@@ -97,7 +97,7 @@ export async function vehicle(scene){
  const buttons=['uks','sarv','koja','signaal','kaik','mikrofon'].map(n=>get('Vajuta_'+n)).filter(Boolean),tree=get('Lohnakuusk')
  const swing={x:0,vx:0,y:0,vy:0}
  const booms=[['Varras_V',-1],['Varras_P',1]].map(([n,s])=>[get(n),s])
- const pilot=actor('driver');let cord=null;model.add(pilot.root);let hands;pilot.root.position.set(...(old?[1.52,.50,.60]:[1.47,.25,.62]));pilot.root.rotation.y=-Math.PI/2
+ const pilot=actor('driver');let cord=null;model.add(pilot.root);let hands;pilot.root.position.set(...(nine?[1.13,.80,.52]:old?[1.52,.50,.60]:[1.47,.25,.62]));pilot.root.rotation.y=-Math.PI/2
  // Seated passengers.
  const seats=[],homes=new Map();for(const m of long?[model,rear]:[model])m.traverse(o=>{if(/^Koht_/.test(o.name)){homes.set(o,m);seats.push(o)}});const riders=[],r=rand(31)
  // Asked for once the driver can already drive.
@@ -176,7 +176,7 @@ export async function vehicle(scene){
    for(const [o,s] of booms){
     if(!o)continue
     // Point each boom at its own wire; a lost one swings loose above the roof.
-    const L=old?6.22:6.05,H0=old?3.26:3.52;world(mount,s*.3,H0,v);let yaw=0,pitch=.012
+    const L=nine?6.4:old?6.22:6.05,H0=nine?3.05:old?3.26:3.52;world(mount,s*.3,H0,v);let yaw=0,pitch=.012
     if(b.lift>0){
      const at=b.poleAt-5.6,[x,y]=main.at(at,wireOffset(at)+s*wire.gap/2);q.set(x,wire.height-.1,-y);body.worldToLocal(q);q.x-=model.position.x+mount;q.z+=s*.3;q.y-=H0
      const up=Math.asin(Math.min(.95,(wire.height-.1-H0)/L))
@@ -187,7 +187,7 @@ export async function vehicle(scene){
    }
    if(old)cord??=ropes(scene,model,pilot,booms,world,deck)
    const away=cord?.(g,mode);if(!away)pilot.root.visible=mode!==0&&pilot.ready;if(!away&&pilot.root.visible)pilot.pose(g.time,{istu:1},0,.15*Math.sin(g.time*.4)+b.steer*-.5)
-   if(!away&&pilot.root.visible){hands??=grip(pilot.root,rool,tilt,old?.245:.222);hands?.(-b.steer*8.5)}
+   if(!away&&pilot.root.visible){hands??=grip(pilot.root,rool,tilt,nine?.28:old?.245:.222);hands?.(-b.steer*8.5)}
    // Seated people swing with the push, each a little differently.
    throwX+=(b.a-throwX)*Math.min(1,dt*5);throwY+=(b.lateral-throwY)*Math.min(1,dt*5)
    const up=upright(people);if(g.fall!==lastFall){lastFall=g.fall;if(g.fall)topple(g.fall,up)}const full=Math.min(people-up,riders.length);while(taken.size<full)taken.add(pickSeat([...riders.keys()].filter(i=>!taken.has(i)),few()||r()<.5));while(taken.size>full)taken.delete(pickSeat([...taken],!few()&&r()<.5))

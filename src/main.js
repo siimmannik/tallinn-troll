@@ -22,7 +22,7 @@ import {model as modelFile,data} from './assets.js'
 import {footway} from './footway.js'
 import {pick as topic} from './talk.js'
 import {Shift,autopilot,parts,waiting,wireLeft} from './shift.js'
-import {main,stops,wire,wireAt,endsEarly,clamp,guide,paved,setCity,city,map,lines as runs,numbers,town,run,line,outward,long,old,machine} from './road.js'
+import {main,stops,wire,wireAt,endsEarly,clamp,guide,paved,setCity,city,map,lines as runs,numbers,town,run,line,outward,long,old,nine,machine} from './road.js'
 import {heard as recording} from './calls.js'
 import {record,history,best} from './log.js'
 import {Sound} from './sound.js'
@@ -563,7 +563,7 @@ function view(dt,chosen){
  // A collision is shown from in front, with the car in the picture.
  const mode=game.crash?2:chosen
  if(mode===0){
-  bus.world((old?1.62:1.74)+lurch.x*.022,-.61-lurch.y*.018,old?2.17:1.86,cam.position);bus.world(-6,-.54,old?.30:-.04,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan-b.steer*.3);fov=portrait?84:66
+  bus.world((nine?1.22:old?1.62:1.74)+lurch.x*.022,(nine?-.52:-.61)-lurch.y*.018,nine?2.36:old?2.17:1.86,cam.position);bus.world(-6,nine?-.46:-.54,nine?.62:old?.30:-.04,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan-b.steer*.3);fov=portrait?84:66
  }else if(mode===1){
   if(long)bus.world(28.5,-4.2,6.3,goal);else bus.world(21,-3.4,5.4,goal);if(eye.distanceTo(goal)>30)eye.copy(goal);eye.lerp(goal,1-Math.exp(-dt*5))
   bus.world(long?8:3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));cam.lookAt(v);fov=portrait?74:52

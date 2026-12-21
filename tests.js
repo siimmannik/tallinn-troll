@@ -172,7 +172,7 @@ check('an announcement helps when it fits, and only then',()=>{
 })
 check('people inside the body are known, those beside it are not',()=>{
  const b=new Trolley(3800),at=(ahead,side)=>[b.x+Math.cos(b.h)*ahead+Math.sin(b.h)*side,b.y+Math.sin(b.h)*ahead-Math.cos(b.h)*side]
- for(const [a,s] of [[0,0],[8,1],[-3,-1],[4,1.2]])assert(within(b,...at(a,s)));for(const [a,s] of [[size.base+size.front+.8,0],[-size.rear-.7-(b.length-size.length),0],[3,1.9],[3,-1.9]])assert(!within(b,...at(a,s)))
+ for(const [a,s] of [[0,0],[size.base+size.front-.4,1],[-3,-1],[4,1.2]])assert(within(b,...at(a,s)));for(const [a,s] of [[size.base+size.front+.8,0],[-size.rear-.7-(b.length-size.length),0],[3,1.9],[3,-1.9]])assert(!within(b,...at(a,s)))
 })
 check('only a stamp on the pedals knocks people over',()=>{
  const ride=(v,input)=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(3800);g.bus.v=v;g.load=Array(20).fill(18);for(let i=0;i<150;i++)g.step(dt,{...idle,...input});return g.fall?.ahead}
