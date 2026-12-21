@@ -299,6 +299,13 @@ function tinted(g,hex){const c=new T.Color(hex),n=g.attributes.position.count,a=
 const rounded=(w,h,r)=>{const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.absarc(x+w-r,y+r,r,-Math.PI/2,0);s.lineTo(x+w,y+h-r);s.absarc(x+w-r,y+h-r,r,0,Math.PI/2);s.lineTo(x+r,y+h);s.absarc(x+r,y+h-r,r,Math.PI/2,Math.PI);s.lineTo(x,y+r);s.absarc(x+r,y+r,r,Math.PI,Math.PI*1.5);return s}
 // A flat shape pushed out between two depths along X.
 const pressed=(shape,x0,x1,y,bevel=0)=>{const g=new T.ExtrudeGeometry(shape,{depth:x1-x0-2*bevel,bevelEnabled:bevel>0,bevelSize:bevel,bevelThickness:bevel,bevelSegments:3,curveSegments:6});g.translate(0,0,x0+bevel);g.rotateY(Math.PI/2);g.translate(0,y,0);return g}
+// The hood over a lamp is longest at the top and open below.
+function hood(y,n=26){
+ const P=[],I=[]
+ for(let i=0;i<=n;i++){const a=-.62+i/n*(Math.PI+1.24),up=Math.max(0,Math.sin(a)),len=.055+.175*up**.7;for(const r of [.119,.1225])for(const [x,f] of [[-.318,1],[-.318-len,1.05]])P.push(x,y+Math.sin(a)*r*f-(x<-.4?.010:0),Math.cos(a)*r*f)}
+ for(let i=0;i<n;i++){const k=i*4;for(const [a,b,c,d] of [[0,1,5,4],[2,6,7,3],[1,3,7,5]])I.push(k+a,k+b,k+c,k+a,k+c,k+d)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(P.length/3*2),2));return g
+}
 function head(){
  const l=[],black=0x24292c,put=(g,c)=>l.push(tinted(g,c))
  // The board behind, with its white edge.
@@ -306,11 +313,7 @@ function head(){
  for(const y of lampY){
   put(pressed(rounded(.272,.284,.055),-.320,-.125,y,.012),black)
   put(new T.TorusGeometry(.112,.009,8,36).rotateY(Math.PI/2).translate(-.322,y,0),0x3a4044)
-  // The hood is longest at the top and open below.
-  const P=[],I=[],n=26
-  for(let i=0;i<=n;i++){const a=-.62+i/n*(Math.PI+1.24),up=Math.max(0,Math.sin(a)),len=.055+.175*up**.7;for(const r of [.119,.1225])for(const [x,f] of [[-.318,1],[-.318-len,1.05]])P.push(x,y+Math.sin(a)*r*f-(x<-.4?.010:0),Math.cos(a)*r*f)}
-  for(let i=0;i<n;i++){const k=i*4;for(const [a,b,c,d] of [[0,1,5,4],[2,6,7,3],[1,3,7,5]])I.push(k+a,k+b,k+c,k+a,k+c,k+d)}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(P.length/3*2),2));put(g,0x2b3034)
+  put(hood(y),0x2b3034)
  }
  // Brackets that hold it to the mast, and a button for people on foot.
  for(const y of [3.36,2.60]){put(new T.BoxGeometry(.13,.045,.055).translate(-.085,y,0),0x2a2f32);put(new T.CylinderGeometry(.074,.074,.05,20).translate(0,y,0),0x2a2f32);for(const z of [-.078,.078])put(new T.CylinderGeometry(.009,.009,.06,8).translate(.0,y,z),0x9aa0a3)}
@@ -340,12 +343,12 @@ function lensArt(hex,lit){
 // The whole signal as it is seen from further off: a board, a case and a mast.
 function plain(){
  const l=[],put=(g,c)=>l.push(tinted(g,c)),y=lampY[1]
- put(new T.BoxGeometry(.008,1.24,.60).translate(-.190,y,0),0xe9ebe8);put(new T.BoxGeometry(.012,1.19,.55).translate(-.200,y,0),0x090a0b);put(new T.BoxGeometry(.13,.93,.27).translate(-.262,y,0),0x24292c)
+ put(pressed(rounded(.60,1.24,.11),-.198,-.186,y),0xe9ebe8);put(pressed(rounded(.545,1.185,.085),-.206,-.196,y),0x090a0b);for(const q of lampY)put(hood(q,10),0x2b3034);put(new T.BoxGeometry(.07,.185,.10).translate(-.09,1.08,0),0xe3a90c);put(new T.BoxGeometry(.13,.93,.27).translate(-.262,y,0),0x24292c)
  put(new T.CylinderGeometry(.054,.062,3.42,8).translate(0,1.83,0),0x8f979b);put(new T.CylinderGeometry(.084,.084,.95,8).translate(0,.59,0),0x858d91);put(new T.BoxGeometry(.46,.14,.46).translate(0,.045,0),0x9b9992)
  for(const h of [3.36,2.60])put(new T.BoxGeometry(.13,.045,.055).translate(-.085,h,0),0x2a2f32)
  return mergeGeometries(l)
 }
-const APART=60
+const APART=120
 function lights(scene){
  const glow={red:0xff2a1c,amber:0xffa51e,green:0x1fe67a},keys=Object.keys(glow),posts=[],H=head(),M=mast()
  const basic=o=>new T.MeshBasicMaterial({toneMapped:false,...o}),dim=Object.fromEntries(keys.map(k=>[k,basic({map:lensArt(glow[k],false)})])),on=Object.fromEntries(keys.map(k=>[k,basic({map:lensArt(glow[k],true)})]))
