@@ -4,6 +4,7 @@ import * as T from 'three'
 import {main,city} from './road.js'
 import {Batch,canvas,mats,rand} from './mesh.js'
 import {air} from './weather.js'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 const SIZE=512
 // The picture keeps its green under the transparent parts, so that no dark rims appear
 // when it is drawn small.
@@ -103,8 +104,17 @@ function grow(kind,v,full){
  for(const m of parts)if(m.material!==mats[K.mat]){const g=m.geometry,p=g.attributes.position,n=g.attributes.normal,seen=new Map(),key=i=>[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(3)).join();for(let i=0;i<p.count;i++){const k=key(i),s=seen.get(k)||new T.Vector3();s.x+=n.getX(i);s.y+=n.getY(i);s.z+=n.getZ(i);seen.set(k,s)}for(let i=0;i<p.count;i++){const s=seen.get(key(i)).clone().normalize();n.setXYZ(i,s.x,s.y,s.z)}}
  // Every leaf is lit as part of the whole crown.
  for(const m of parts)if(m.material===mats[K.mat]){const p=m.geometry.attributes.position,n=m.geometry.attributes.normal,o=new T.Vector3();for(let i=0;i<p.count;i++){o.set((p.getX(i)-core[0])/body[0],(p.getY(i)-core[1])/body[1]+.35,(p.getZ(i)+core[2])/body[2]).normalize();n.setXYZ(i,o.x,o.y,o.z)}}
- return parts
+ if(full)return parts
+ // Far off, trunk and crown are one piece: the trunk takes its colour from a single opaque
+ // point of the leaves' picture, tinted to bark.
+ const leaf=parts.find(m=>m.material===mats[K.mat]),{data,width:W}=leaf.material.map.image,c=new T.Color();let at=0,best=1e9
+ for(let y=0;y<W;y+=2)for(let x=0;x<W;x+=2){const i=y*W+x,d=Math.abs(x-W/2)+Math.abs(y-W/2);if(d<best&&data[i*4+3]===255){best=d;at=i}}
+ c.setRGB(data[at*4]/255,data[at*4+1]/255,data[at*4+2]/255,T.SRGBColorSpace);const wood=kind==='b'?[.56,.54,.49]:kind==='p'?[.13,.085,.055]:[.088,.071,.050]
+ for(const m of parts)if(m!==leaf){const {uv,color}=m.geometry.attributes;for(let i=0;i<uv.count;i++){uv.setXY(i,(at%W+.5)/W,(Math.floor(at/W)+.5)/W);color.setXYZ(i,wood[0]/c.r,wood[1]/c.g,wood[2]/c.b)}}
+ return [new T.Mesh(mergeGeometries(parts.map(m=>m.geometry)),leaf.material)]
 }
+// From here on the trees beside the line are drawn lightly.
+const AWAY=240
 export function trees(scene){
  for(const K of Object.values(kinds))foliage(K.mat,K.tex())
  const wood=m=>{m.onBeforeCompile=s=>{s.uniforms.clearing=clearing;s.fragmentShader='uniform float clearing;\n'+s.fragmentShader.replace('#include <alphatest_fragment>','{'+dissolve('3.5',11)+'}\n#include <alphatest_fragment>')};m.customProgramCacheKey=()=>'tyvi'}
@@ -112,16 +122,22 @@ export function trees(scene){
  mats.kasetoht=new T.MeshLambertMaterial({name:'kasetoht',vertexColors:true,map:canvas(128,512,(c,w,h)=>{const r=rand(8);c.fillStyle='#d9d6cc';c.fillRect(0,0,w,h);for(let i=0;i<260;i++){const k=190+r()*50|0;c.fillStyle='rgba('+k+','+k+','+(k-8)+',.5)';c.fillRect(0,r()*h,w,1+r()*3)}for(let i=0;i<90;i++){c.fillStyle='rgba(38,34,32,'+(.45+.5*r())+')';c.beginPath();c.ellipse(r()*w,r()*h,4+r()*20,1+r()*3.5,0,0,7);c.fill()}})})
  wood(mats.tyvi);wood(mats.kasetoht)
  const made={},o=new T.Object3D(),tint=new T.Color(),groups=new Map(),hash=(x,y,a,b)=>((x*a+y*b)%1+1)%1
- city.trees.forEach(([x,y],i)=>{const p=main.project(x,y),k=city.liigid?.[i]||'l',key=[Math.floor(p.s/330),Math.abs(p.off)<75?1:0,Math.abs(p.off)<75&&(k==='l'||k==='b')?i%2:0,k].join();if(!groups.has(key))groups.set(key,[]);groups.get(key).push([x,y,i])})
+ city.trees.forEach(([x,y],i)=>{const p=main.project(x,y),k=city.liigid?.[i]||'l',by=Math.abs(p.off)<75,key=[by?Math.floor(p.s/330):Math.floor(x/420)+'/'+Math.floor(y/420),by?1:0,by&&(k==='l'||k==='b')?i%2:0,k].join();if(!groups.has(key))groups.set(key,[]);groups.get(key).push([x,y,i])})
  for(const [key,mine] of groups){
   const [,close,v,k]=key.split(','),near=close==='1'
+  // Beside the line each stretch is there twice: whole, and from further off as light as the
+  // trees behind the houses.
+  const far=near?made[k+v+0]??=grow(k,+v,false):null
   for(const m of made[k+v+close]??=grow(k,+v,near)){
    const leaves=m.material===mats[kinds[k].mat],inst=new T.InstancedMesh(m.geometry,m.material,mine.length);inst.castShadow=near;inst.receiveShadow=!leaves
    mine.forEach(([x,y,i],j)=>{
     const s=(i<city.omad?1.08:.8)+hash(x,y,7.3,3.1)*.5,w=.9+hash(x,y,3.7,9.1)*.26;o.position.set(x,0,-y);o.rotation.y=i*2.4;o.scale.set(s*w,s,s*w);o.updateMatrix();inst.setMatrixAt(j,o.matrix)
     if(leaves){const g=hash(x,y,5.1,1.7);inst.setColorAt(j,tint.setRGB(.86+.32*g,.9+.18*g,.84+.2*g))}
    })
-   inst.computeBoundingSphere();inst.userData.reach=near?760:640;scene.add(inst)
+   inst.computeBoundingSphere();inst.userData.reach=near?AWAY:900;scene.add(inst)
+   const light=far?.find(q=>q.material===m.material);if(!light)continue
+   const i2=new T.InstancedMesh(light.geometry,m.material,0);i2.count=mine.length;i2.instanceMatrix=inst.instanceMatrix;i2.instanceColor=inst.instanceColor;i2.boundingSphere=inst.boundingSphere.clone();i2.receiveShadow=!leaves
+   i2.userData.from=AWAY;i2.userData.reach=900;scene.add(i2)
   }
  }
 }

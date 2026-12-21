@@ -12,7 +12,7 @@ import {bytes,picture,warm,unpack} from './assets.js'
 import {lite} from './lite.js'
 import {weathered} from './weather.js'
 import {Fronts} from './fronts.js'
-import {standing,join} from './merge.js'
+import {standing,join,gather} from './merge.js'
 export const list={84:list84,83:list83,72:list72}[town]||list81
 const folder='majad'+town+'/'
 // Sheets numbered from here on hold houses away from the line; they come with the trolley's place.
@@ -196,11 +196,14 @@ const poster=(r,c,w,h)=>{
  c.fillText(['KONTSERT','TEATER','TALLINN','SUVI','MUUSEUM','JOOKS','KINO','LAAT'][r()*8|0],w/2,h*.86,w*.9)
 }
 export function boards(scene){
+ const all=[]
  const r=rand(41),steel=new T.MeshLambertMaterial({color:0x3d4448}),cap=new T.MeshLambertMaterial({color:0x2c3a36})
  const skins=Array.from({length:6},()=>new T.MeshLambertMaterial({userData:{glow:.8},map:canvas(256,384,(c,w,h)=>poster(r,c,w,h))}))
  const wide=Array.from({length:4},()=>new T.MeshLambertMaterial({userData:{glow:.8},map:canvas(512,256,(c,w,h)=>poster(r,c,w,h))}))
  for(const [kind,x,y] of city.boards){
   const p=main.project(x,y),a=main.heading(p.s),o=new T.Group();o.position.set(x,.12,-y)
+  // The map has some of them twice in the same place.
+  if(all.some(q=>Math.hypot(q.position.x-x,q.position.z+y)<2))continue
   // Nothing may stand on the carriageway.
   if(Math.abs(p.off)<main.halfAt(p.s)+1.2&&p.s>0&&p.s<main.length)continue
   const q=opp.project(x,y);if(Math.abs(q.off)<opp.halfAt(q.s)+1)continue
@@ -210,8 +213,9 @@ export function boards(scene){
   }else if(kind==='poster_box'){put(new T.BoxGeometry(1.35,2.1,.2),steel,0,1.55);for(const d of [1,-1]){const e=put(new T.PlaneGeometry(1.15,1.75),skins[r()*6|0],0,1.6,.105*d);if(d<0)e.rotation.y=Math.PI}put(new T.BoxGeometry(.3,.5,.14),steel,0,.25)}
   else if(kind==='totem'){put(new T.BoxGeometry(1.5,5.2,.34),steel,0,2.6);for(const d of [1,-1]){const e=put(new T.PlaneGeometry(1.36,2),skins[r()*6|0],0,4.05,.175*d);if(d<0)e.rotation.y=Math.PI}}
   else{for(const e of [-1.9,1.9])put(new T.CylinderGeometry(.09,.09,3,8),steel,e,1.5);put(new T.BoxGeometry(6.1,3.1,.22),steel,0,4.4);for(const d of [1,-1]){const e=put(new T.PlaneGeometry(5.9,2.9),wide[r()*4|0],0,4.4,.115*d);if(d<0)e.rotation.y=Math.PI}}
-  o.rotation.y=a-Math.PI/2+(kind==='column'?r()*6:0);scene.add(o)
+  o.rotation.y=a-Math.PI/2+(kind==='column'?r()*6:0);all.push(o)
  }
+ gather(scene,all,{reach:420,cell:200})
 }
 // Pedestrian crossing signs at both kerbs.
 export function crossingSigns(scene){
@@ -219,13 +223,15 @@ export function crossingSigns(scene){
   c.fillStyle='#fff';c.fillRect(0,0,128,128);c.fillStyle='#1659a8';c.fillRect(4,4,120,120);c.fillStyle='#fff';c.beginPath();c.moveTo(64,16);c.lineTo(114,106);c.lineTo(14,106);c.fill()
   c.fillStyle='#111';c.beginPath();c.arc(66,44,7,0,7);c.fill();c.lineWidth=8;c.strokeStyle='#111';c.lineCap='round';c.beginPath();c.moveTo(64,56);c.lineTo(61,74);c.lineTo(48,94);c.moveTo(61,74);c.lineTo(76,94);c.moveTo(64,60);c.lineTo(50,70);c.moveTo(64,60);c.lineTo(79,70);c.stroke();for(const x of [30,48,66,84])c.fillRect(x,98,11,5)
  })}),post=new T.MeshLambertMaterial({color:0x9aa1a5}),pole=new T.CylinderGeometry(.03,.03,2.9,7),plate=new T.PlaneGeometry(.66,.66),rear=new T.BoxGeometry(.68,.68,.02)
+ const all=[]
  for(const path of [main,opp])for(const s of path.crossings){
   if(s<8||s>path.length-8)continue
   const h=path.heading(s)
   for(const side of [1,-1]){
    const [x,y]=path.at(s-2.3,side*(path.halfAt(s)+.5));if(paved(x,y))continue
    const a=new T.Mesh(pole,post),b=new T.Mesh(plate,face),c=new T.Mesh(rear,post)
-   a.position.set(x,1.45,-y);b.position.set(x,2.55,-y);b.rotation.y=h-Math.PI/2;c.position.copy(b.position);c.rotation.copy(b.rotation);b.translateZ(.045);c.translateZ(.03);a.castShadow=true;scene.add(a,b,c)
+   a.position.set(x,1.45,-y);b.position.set(x,2.55,-y);b.rotation.y=h-Math.PI/2;c.position.copy(b.position);c.rotation.copy(b.rotation);b.translateZ(.045);c.translateZ(.03);a.castShadow=c.castShadow=true;all.push(a,b,c)
   }
  }
+ gather(scene,all)
 }

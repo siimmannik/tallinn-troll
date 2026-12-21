@@ -7,11 +7,13 @@ export function canvas(w,h,draw,live=false){
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t
 }
 export const mats={}
+// How far off a thing that is flat or thin can still be told, in metres from the edge of its square.
+const sight={paint:520,kerb:560,steel:480,seam:300,gutter:300,wheel:500,slab:420,bike:200,patchDark:300,patchPale:300,crack0:180,crack1:180,crack2:180,crack3:180,hole:200,cover:200,pane:420,wire:520}
 // Collects triangles by material, in east / up / north metres.
 export class Batch{
- constructor(whole=false){this.parts={};this.whole=whole}
+ constructor(whole=false,cell=400){this.parts={};this.whole=whole;this.cell=cell}
  // Everything is kept in 400 m squares, so that only the surroundings need drawing.
- part(mat,x=0,n=0){const key=this.whole||mat.includes('#')?mat:mat+'@'+Math.floor(x/400)+','+Math.floor(n/400);return this.parts[key]??={mat,p:[],uv:[],c:[],i:[]}}
+ part(mat,x=0,n=0){const key=this.whole||mat.includes('#')?mat:mat+'@'+Math.floor(x/this.cell)+','+Math.floor(n/this.cell);return this.parts[key]??={mat,p:[],uv:[],c:[],i:[]}}
  quad(a,b,c,d,mat,uv=[0,0,1,1],col=0xffffff){
   const z=this.part(mat,a[0],a[2]),n=z.p.length/3,k=new T.Color(col)
   for(const q of [a,b,c,d]){z.p.push(q[0],q[1],-q[2]);z.c.push(k.r,k.g,k.b)}
@@ -46,12 +48,12 @@ export class Batch{
   const A=P(x0,y0,z0),B=P(x1,y0,z0),C=P(x1,y0,z1),D=P(x0,y0,z1),E=P(x0,y1,z0),F=P(x1,y1,z0),G=P(x1,y1,z1),H=P(x0,y1,z1)
   for(const q of [[A,B,F,E],[B,C,G,F],[C,D,H,G],[D,A,E,H],[E,F,G,H],[D,C,B,A]])this.quad(...q,mat,[0,0,1,1],col)
  }
- finish(group,{cast=[],receive=true}={}){
+ finish(group,{cast=[],receive=true,reach=0}={}){
   for(const z of Object.values(this.parts)){
    const key=z.mat
    const g=new T.BufferGeometry();g.setIndex(z.i)
    g.setAttribute('position',new T.Float32BufferAttribute(z.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(z.uv,2));g.setAttribute('color',new T.Float32BufferAttribute(z.c,3));g.computeVertexNormals()
-   const m=new T.Mesh(g,mats[key]);m.castShadow=cast.includes(key);m.receiveShadow=receive;g.computeBoundingSphere();m.userData.reach=900;group.add(m)
+   const m=new T.Mesh(g,mats[key]);m.castShadow=cast.includes(key);m.receiveShadow=receive;g.computeBoundingSphere();m.userData.reach=reach||sight[key]||900;group.add(m)
   }
   this.parts={};return group
  }

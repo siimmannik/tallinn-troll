@@ -53,7 +53,7 @@ const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-perform
 const scene=new T.Scene();
 // Only what moves and is in sight has its place worked out anew.
 scene.updateMatrixWorld=function(force){for(const c of this.children)if(c.visible&&!c.userData.still)c.updateMatrixWorld(force)}
-const cam=new T.PerspectiveCamera(60,1,.08,1600);cam.layers.enable(1)
+const cam=new T.PerspectiveCamera(60,1,.08,1600);cam.layers.enable(1);cam.layers.enable(2)
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02
 $('world').append(renderer.domElement)
@@ -189,7 +189,7 @@ async function load(){
  }
 }
 // Brings up the street around the trolley and waits for what is closest.
-function around(){const b=game.bus;surroundings(b.x,-b.y);return Promise.all([surroundings(b.x,-b.y),stretch(scene,renderer,b.s,b.x,b.y)])}
+function around(){const b=game.bus;return Promise.all([surroundings(b.x,-b.y),stretch(scene,renderer,b.s,b.x,b.y)])}
 async function begin(demo){
  {const h=hourNow();tally((demo?'vaatas-':'soitis-')+h.slice(0,10));if(!demo){tally('soitis-'+h);tally('troll-'+machine);tally('liin-'+run)}}
  sound.start();game=new Shift({assist:demo||$('assist').checked,seed:Date.now()%9973,weather:sort,part,trip});light()
@@ -367,7 +367,7 @@ function tell(i){if(state==='run'&&!auto&&announce(game,i))talk(false)}
 // Drag to look around.
 let drag=null
 // The four large buttons in the cab can be pressed with a click or a tap.
-const finger=new T.Raycaster(),spot=new T.Vector2()
+const finger=new T.Raycaster(),spot=new T.Vector2();finger.layers.enableAll()
 function pressed(e){
  if(state!=='run'||mode!==0||!bus?.buttons.length)return null
  spot.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);finger.setFromCamera(spot,cam);finger.far=1.8
@@ -599,11 +599,13 @@ function loop(now,once){
  const poses=game.traffic.cars.map(c=>game.traffic.pose(c))
  game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];const away=Math.hypot(at[0]-game.bus.x,at[1]-game.bus.y);m.visible=!c.away&&away<340;if(m.userData.far){const far=away>55;m.userData.far.visible=far;m.userData.fine.visible=!far}m.position.set(at[0],0,-at[1]);m.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h));if(m.visible)m.userData.update?.(c,game.time,away)})
  railway?.(game.traffic.trams,game.bus);towing(game,dt)
- if(frame%15===0)around()
+ surroundings(game.bus.x,-game.bus.y,frame%15);if(frame%15===0)stretch(scene,renderer,game.bus.s,game.bus.x,game.bus.y)
  view(dt,mode);people(dt);beat(constable,game,bus,cam);strollers();if(state==='run'||state==='menu'){strolling(game,dt,cam);cycling(game,dt,cam,strolling.folk);const hit=dodging(game,dt,[...crowd,...walkers,...strolling.folk,...cycling.folk]);if(hit&&state==='run'&&!auto)game.scare(hit>1)};if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()
  bus.world(0,0,0,v);sun.target.position.set(v.x+Math.cos(b.h)*18,0,v.z-Math.sin(b.h)*18);sun.position.copy(sun.target.position).add(when==='hamar'?w.set(-150,44,-88):when==='oo'?w.set(88,78,112):w.set(70,105,82))
  sound.drive(game,input,state==='run',mode===1||mode===2);if(state!=='menu')hud(dt)
  weather.step(game,state==='paused'||state==='done'?0:dt,cam,game.crash?2:mode,poses,frame%3,when)
+ // Nothing moves any more in this frame: every place is worked out once, not once a picture.
+ scene.updateMatrixWorld();scene.matrixWorldAutoUpdate=false
  // The rear-view cameras take turns, so that at most one extra picture is drawn per frame.
  const seen=mode===0&&(frame%4===0?bus.mirrors[0]:game.doors!=='closed'?bus.monitor||bus.mirrors[1]:frame%4===2&&(game.bus.way<0||frame%8===2)?bus.monitor||bus.mirrors[1]:frame%4===1&&pan>.2?bus.mirrors[1]:frame%8===3?bus.saloon:null)
  if(seen){
@@ -614,6 +616,7 @@ function loop(now,once){
   renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(seen.t);if(inside)renderer.setClearColor(0xaab6be);renderer.render(scene,seen.cam);renderer.setRenderTarget(null);renderer.setClearColor(0);renderer.shadowMap.autoUpdate=true
   if(inside)bus.show(false)
  }
- renderer.render(scene,cam)
+ if(mode===0&&!game.crash)cam.layers.disable(2);else cam.layers.enable(2)
+ renderer.render(scene,cam);scene.matrixWorldAutoUpdate=true
 }
 load().catch(e=>{console.error(e);$('title').append(Object.assign(document.createElement('p'),{textContent:e.message}))})

@@ -38,5 +38,14 @@ export function fuse(root,keep,zone=()=>''){
  return root
 }
 const empty=new T.BufferGeometry()
+// Small things standing about the town, joined by what they are made of in squares of `cell` metres.
+export function gather(scene,roots,{reach=300,cell=120}={}){
+ const by=new Map()
+ for(const r of roots){r.updateMatrixWorld(true);r.traverse(o=>{
+  if(!o.isMesh)return
+  const e=o.matrixWorld.elements,key=[o.material.uuid,o.castShadow,Math.floor(e[12]/cell),Math.floor(e[14]/cell)].join();if(!by.has(key))by.set(key,[]);by.get(key).push(o)
+ })}
+ for(const l of by.values()){const m=new T.Mesh(join(l.map(o=>[o.geometry,o.matrixWorld])),l[0].material);m.castShadow=l[0].castShadow;m.receiveShadow=l[0].receiveShadow;m.userData.reach=reach;scene.add(m)}
+}
 // For things that have found their place: it is worked out now and never again.
 export function standing(...list){for(const o of list){o.updateMatrixWorld(true);o.userData.still=true}return list[0]}

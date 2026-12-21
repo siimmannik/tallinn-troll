@@ -180,12 +180,12 @@ export function human(id,variant=0){
  mesh.bind(new T.Skeleton(bones))
  const scale=.976+.048*(variant%1)
  body.scale.set(scale*(.96+.10*((variant*3.3)%1)),scale,scale)
- body.add(shadow(1.15,.87,.018))
+ const under=shadow(1.15,.87,.018);body.add(under)
  const swing=coats.has(id)?.88:1
  // How far the legs carry in a full cycle: the feet must not slide on the ground.
  body.userData.rate=Math.PI*2/(4*Math.sin(.42*swing)*.485*h*scale)
  body.userData.pose=(now,phase,walk,distance,heading=0,reaction=-1)=>{
-  mesh.geometry=list[id*2+(distance<24?1:0)]
+  mesh.geometry=list[id*2+(distance<17?1:0)];under.visible=distance<45
   const breath=Math.sin(now*1.91+variant*12),shift=Math.sin(now*.77+variant*17)
   const stride=Math.cos(phase)*walk
   // Lowest when the legs are apart, highest when one passes the other.
@@ -235,7 +235,7 @@ export function human(id,variant=0){
  }
  // On a bicycle: the hips rest on the saddle and the feet follow the pedals.
  body.userData.ride=(turn,distance,now,{seat,crank,arm})=>{
-  mesh.geometry=list[id*2+(distance<24?1:0)]
+  mesh.geometry=list[id*2+(distance<17?1:0)]
   const a=.216*h,b=.225*h,k=1/scale,hip=[(seat[0]+.075)*k,(seat[1]+.02)*k]
   pelvis.position.set(0,hip[0],hip[1]);pelvis.rotation.set(.16,0,.03*Math.sin(turn));spine.rotation.set(.26,-.03*Math.sin(turn),-.03*Math.sin(turn));neck.rotation.set(-.30,.18*Math.sin(now*.7+variant*9),0)
   for(let i=0;i<2;i++){

@@ -293,6 +293,7 @@ export function weatherSystem(scene,renderer,bus,sky,sun,hemi,carCount){
  const water=pools(scene),bank=banks(scene),fall=falling(scene),mist=spray(scene),glow=lamps(scene,carCount),pane=windscreen(bus,renderer)
  // A low-resolution picture of the world upside down, for everything wet.
  const target=new T.WebGLRenderTarget(512,288,{type:T.HalfFloatType}),under=new T.PerspectiveCamera(),aim=new T.Vector3(),flat=[];air.mirror.value=target.texture
+ under.layers.enable(2)
  scene.traverse(o=>{if(o.isMesh&&['asphalt','walk','grass','kerb','paint','wheel','gutter','patchDark','patchPale','seam','crack0','crack1','crack2','crack3','cover','hole','slab','steel','farland','water'].includes(o.material.name?.split('#')[0]))flat.push(o)});flat.push(...water.children)
  // Rain, snow and spray are only as bright as the hour.
  for(const m of [fall.rain.material,fall.snow.material,mist.o.material]){m.uniforms.dark=night.dark;m.fragmentShader='uniform float dark;\n'+m.fragmentShader.replace(/}\s*$/,'gl_FragColor.rgb*=1.-.74*dark;}')}

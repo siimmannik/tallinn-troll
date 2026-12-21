@@ -13,7 +13,7 @@ import {actor,seated,settle} from './cast.js'
 import {human,passengers,loadSeated} from './actors.js'
 import {grip} from './grip.js'
 import {hhmm} from './timetable.js'
-import {fuse} from './merge.js'
+import {fuse,join} from './merge.js'
 import {coat,indoors} from './paint.js'
 // The pictures of the small cameras are drawn just like the one on the screen, tones and all,
 // so that both share their shaders; here they are shown as they are.
@@ -161,7 +161,31 @@ export async function vehicle(scene){
     o.geometry.computeBoundingBox();box.copy(o.geometry.boundingBox).applyMatrix4(home.clone().multiply(o.matrixWorld))
     if(Math.max(Math.abs(box.min.z),Math.abs(box.max.z))<1.16&&box.max.y<2.86&&box.min.y>.5)o.castShadow=false
    })
-   m.traverse(q=>{const l=q.userData.cast;if(!l)return;l.sort((a,b)=>b[0]-a[0]).forEach(([,o],i)=>{if(i>1)o.castShadow=false});delete q.userData.cast})}}
+   m.traverse(q=>{const l=q.userData.cast;if(!l)return;l.sort((a,b)=>b[0]-a[0]).forEach(([,o],i)=>{if(i>1)o.castShadow=false});delete q.userData.cast})
+   // The body is a score of pieces by what they are made of; its shadow is one.
+   const still=new Map();m.traverse(o=>{
+    if(!o.isMesh||o.isSkinnedMesh||!o.castShadow||!o.visible||Array.isArray(o.material)||o.material.alphaTest)return
+    for(let q=o;q&&q!==m;q=q.parent)if(part.test(q.name))return
+    const k=o.material.side;if(!still.has(k))still.set(k,[]);still.get(k).push(o)
+   })
+   for(const [side,l] of still){
+    if(l.length<2)continue
+    const g=join(l.map(o=>[o.geometry,home.clone().multiply(o.matrixWorld)]));for(const k in g.attributes)if(k!=='position')g.deleteAttribute(k)
+    const one=new T.Mesh(g,new T.MeshBasicMaterial({side,colorWrite:false,depthWrite:false}));one.name='Vari';one.castShadow=true
+    // In the picture itself it has nothing to draw.
+    g.setDrawRange(0,0);one.onBeforeShadow=()=>g.setDrawRange(0,Infinity);one.onAfterShadow=()=>g.setDrawRange(0,0)
+    for(const o of l)o.castShadow=false;m.add(one)
+   }}}
+ // Buttons, stitches and trims of the cab are too small for the mirrors (layer 1), and the
+ // lamps in the nose are behind the driver's own dashboard (layer 2).
+ {const box=new T.Box3(),fine=/^(Klahv|Nupp|Lamp_|Omblus|Liist|Valgusriba|Aktsent|Paber|Tass|Vosa|Vahtkate|Kuus|Roolinup)/,nose=/^(Esituli|Paevatuli|Velg)$/
+  model.updateMatrixWorld(true);const home=model.matrixWorld.clone().invert()
+  model.traverse(o=>{
+   if(!o.isMesh||Array.isArray(o.material))return
+   const n=o.material.name,l=fine.test(n)?1:nose.test(n)?2:0;if(!l)return
+   o.geometry.computeBoundingBox();box.copy(o.geometry.boundingBox).applyMatrix4(home.clone().multiply(o.matrixWorld))
+   if(box.max.x<(l===1?3.4:.35))o.layers.set(l)
+  })}
  return {others,board,body,tail,model,world,show,saloon,buttons,mirrors,monitor,mat,pilot,
   update(g,dt,mode,input,people){
    indoors.value=mode===0||mode===3?1:0
