@@ -66,10 +66,10 @@ for old,new,alpha,rgb in(('glass.002','Klaas_kulg',.16,(.28,.33,.33)),('glass_2'
 for part,l in parts.items():
     for o in l:
         n=len(o.data.polygons)
-        if 'interior_metal' in o.name:thin(o,.30)
-        elif 'wheel' in part and n>600:thin(o,.40)
+        if 'interior_metal' in o.name:thin(o,.16)
+        elif 'wheel' in part and n>600:thin(o,.30)
         elif part in('right_trolley','left_trolley') and n>600:thin(o,.5)
-        elif o.name.startswith(('body_metal_overlay','body_ladder','interior_Material_0','interior_biege','dashboard_Material.034','body_overhead')):thin(o,.55)
+        elif o.name.startswith(('body_metal_overlay','body_ladder','interior_Material_0','interior_biege','dashboard_Material.034','body_overhead')):thin(o,.32)
 # ---- rattad: tagumised kaksikrattad ühe osana
 join(parts['front_wheel_right'],'Ratas_0_P');join(parts['front_wheel_left'],'Ratas_0_V')
 join(parts['rear_wheel_right_1']+parts['rear_wheel_right_2'],'Ratas_1_P');join(parts['rear_wheel_left_1']+parts['rear_wheel_left_2'],'Ratas_1_V')
@@ -134,7 +134,7 @@ tris=sum(len(p.vertices)-2 for o in sc.objects if o.type=='MESH' for p in o.data
 allp=np.concatenate([pts(o) for o in sc.objects if o.type=='MESH' and o.name=='Kere'])
 print('VALMIS kolmnurki',tris,'pikkus',round(float(allp[:,0].max()),2),'teljed',[round(v,3) for v in AX],'ratas',round(RW,3),'uksed',DOORS,'sarvealus',[round(v,3) for v in PB],'varras',round(LV,2),'rool',[round(v,3) for v in at['steering_wheel']],round(RR,3),'porand',round(FL,3),'katus ees',round(ZR,3),'istmeid',len(SEATS))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,'troll9.blend'))
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,'troll9.glb'),export_format='GLB',export_yup=True,export_image_format='WEBP',export_image_quality=86)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,'troll9.glb'),export_format='GLB',export_yup=True,export_image_format='WEBP',export_image_quality=76)
 if '--pildid' in A:
     wl=bpy.data.worlds.new('W');sc.world=wl;wl.use_nodes=True;wl.node_tree.nodes['Background'].inputs[0].default_value=(.62,.74,.9,1);wl.node_tree.nodes['Background'].inputs[1].default_value=.9
     su=bpy.data.objects.new('S',bpy.data.lights.new('S','SUN'));su.data.energy=3.2;su.rotation_euler=(.7,.35,.5);sc.collection.objects.link(su)

@@ -61,7 +61,7 @@ export const deck=nine?.81:old?.86:.36
 const stand=deck+.012
 export const doorway=nine?[1.03,4.97,9.12]:old?[1.30,5.17,9.35]:long?[1.5,5.43,5.43+hitch.shift,10.35+hitch.shift]:[1.5,5.43,10.35],doors=doorway.length
 export async function vehicle(scene){
- const gltf=await loadModel(nine?'troll/troll9.glb?v=1':old?'troll/troll14.glb?v=1':'troll/troll.glb?v=22'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
+ const gltf=await loadModel(nine?'troll/troll9.glb?v=2':old?'troll/troll14.glb?v=1':'troll/troll.glb?v=22'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
  const body=new T.Group();body.add(model);scene.add(body)
  model.traverse(o=>{if(o.isMesh){o.receiveShadow=true;const g=/Klaas/.test(o.material.name);o.castShadow=!g;mat[o.material.name]=coat(o.material);if(g){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true;o.renderOrder=2}}})
  // The articulated one: the rear half of the same body follows as a trailer.
