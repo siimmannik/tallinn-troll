@@ -1,6 +1,6 @@
 import {lite} from './lite.js'
 import {speech} from './assets.js'
-import {old} from './road.js'
+import {old,nine} from './road.js'
 // The ride itself is a recording of a Škoda trolleybus, cut into loops at five steady
 // speeds. Each plays at the pitch that fits the present speed, and neighbours blend.
 const ride=[['soit-1',6.1,3.0],['soit-2',7.25,3.9],['soit-3',10,3.3],['soit-4',12.05,3.7],['soit-5',13.3,3.5]]
@@ -117,8 +117,18 @@ export class Sound{
   if(this.town)set(this.town.g.gain,(outside?.85:g.doors==='closed'?.16:.16+.5*g.door)*(g.weather.snow>.5?.6:1))
   if(old){
    // A thyristor drive hums under load, and the compressor fills the air tanks now and then.
-   this.inverter.forEach((i,n)=>{set(i.o.frequency,[150,300,302,604][n]);set(i.g.gain,[.020,.016,.012,.004][n]*load*Math.min(1,.35+v/4))})
-   const on2=t%47<7?1:0;this.pump??=this.voice('noise',118);this.beat??=this.voice('square',46);set(this.pump.g.gain,on2*(outside?.05:.11));set(this.beat.g.gain,on2*(outside?.006:.014));this.beat.f.frequency.value=240
+   this.inverter.forEach((i,n)=>{set(i.o.frequency,[150,300,302,604][n]);set(i.g.gain,nine?0:[.020,.016,.012,.004][n]*load*Math.min(1,.35+v/4))})
+   const loud=nine?1.7:1,on2=t%(nine?31:47)<(nine?9:7)?1:0;this.pump??=this.voice('noise',118);this.beat??=this.voice('square',46);set(this.pump.g.gain,on2*loud*(outside?.05:.11));set(this.beat.g.gain,on2*loud*(outside?.006:.014));this.beat.f.frequency.value=240
+   // Straight-cut gears and a motor under the floor howl with the speed, louder under load;
+   // the whole body drones and every loose panel and window rattles along.
+   this.gear??=[this.voice('sawtooth',80),this.voice('sawtooth',160),this.voice('noise',95),this.voice('noise',1700)]
+   const [whine,over,drone,rattle]=this.gear,hz=38+v*46,pull=.3+.7*load,near=outside?.7:1
+   set(whine.o.frequency,hz);set(over.o.frequency,hz*2.03);whine.f.frequency.value=over.f.frequency.value=500+v*110
+   set(whine.g.gain,(nine?.19:.07)*Math.min(1,v/2)*pull*near);set(over.g.gain,(nine?.10:.035)*Math.min(1,v/3)*pull*near)
+   set(drone.g.gain,(nine?.48:.18)*Math.min(1,v/6)*near)
+   rattle.g.gain.setTargetAtTime((nine?.20:.07)*Math.min(1,v/5)*(.2+.8*Math.abs(Math.sin(b.odo*4.3)*Math.sin(b.odo*9.1)))*(outside?.35:1),t,.012)
+   // The rheostat is cut out notch by notch: a contactor bangs shut under the floor at each.
+   if(nine){const notch=input.gas>.05&&b.live?Math.min(9,Math.floor(v/1.6)+1):0;if(notch!==this.notch){if(this.notch!=null&&on){this.tone('noise',2100,.07,outside?.16:.4,0,.002);this.tone('square',64,.10,outside?.08:.2,0,.002)}this.notch=notch}}
   }else for(const i of this.inverter){set(i.o.frequency,2000+i.k*v*42.5);set(i.g.gain,(Math.abs(i.k)<.3?.0055:.0035)*Math.min(1,v/.8)*(.25+.75*load))}
   set(this.tyres.g.gain,.05*Math.min(1.2,k)*(1+g.weather.wet));set(this.tyres.f.frequency,300+k*500)
   if(on)this.passing(g,t,outside)

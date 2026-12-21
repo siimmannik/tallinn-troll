@@ -1,9 +1,9 @@
 // The old trolley's poles are not worked from the cab. The driver gets out, walks round to
 // the back and takes them off the wire, or puts them on it, by the ropes, one after the other.
 import * as T from 'three'
-import {size,poleTime} from './trolley.js'
+import {size,poleTime,LENGTH} from './trolley.js'
 import {ground} from './ride.js'
-const path=[[1.5,-.6],[1.3,.2],[1.3,1.3],[1.6,2],[size.length+.2,2],[size.length+1.1,1.2],[size.length+1.35,.15]],far=[0];for(let i=1;i<path.length;i++)far.push(far[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]))
+const path=[[1.5,-.6],[1.3,.2],[1.3,1.3],[1.6,2],[LENGTH+.2,2],[LENGTH+1.1,1.2],[LENGTH+1.35,.15]],far=[0];for(let i=1;i<path.length;i++)far.push(far[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]))
 const out=.37,first=.50,second=.63,ramp=(x,a,b)=>T.MathUtils.smoothstep(x,a,b)
 // 0–1 through the whole errand, or null.
 export const errand=b=>b.poles==='raising'?b.lift:b.poles==='lowering'?1-b.lift:null
@@ -23,8 +23,8 @@ export function ropes(scene,model,pilot,booms,world,deck){
    if(!outside){outside=true;bones||find();scene.add(pilot.root)}
    const goal=far.at(-1),w=k<out?k/out:k<second?1:1-(k-second)/(1-second),s=Math.min(goal,w*goal);let i=1;while(i<far.length-1&&far[i]<s)i++
    const f=(s-far[i-1])/(far[i]-far[i-1]),back=path[i-1][0]+(path[i][0]-path[i-1][0])*f,right=path[i-1][1]+(path[i][1]-path[i-1][1])*f,walk=w>0&&w<1?1:0
-   world(back,right,deck,a);const low=ground(a.x,-a.z),o=1-ramp(Math.abs(right),1.1,1.7)*1;pilot.root.position.set(a.x,right>1.1||back>size.length?low+(a.y-low)*o*(back>size.length?0:1):a.y,a.z)
-   const way=k<out?1:-1,n=walk?i:path.length-1;if(walk){world(path[n][0],path[n][1],0,c);world(path[n-1][0],path[n-1][1],0,d);c.sub(d).multiplyScalar(way)}else{world(0,0,0,c);world(size.length,0,0,d);c.sub(d)}
+   world(back,right,deck,a);const low=ground(a.x,-a.z),o=1-ramp(Math.abs(right),1.1,1.7)*1;pilot.root.position.set(a.x,right>1.1||back>LENGTH?low+(a.y-low)*o*(back>LENGTH?0:1):a.y,a.z)
+   const way=k<out?1:-1,n=walk?i:path.length-1;if(walk){world(path[n][0],path[n][1],0,c);world(path[n-1][0],path[n-1][1],0,d);c.sub(d).multiplyScalar(way)}else{world(0,0,0,c);world(LENGTH,0,0,d);c.sub(d)}
    const want=Math.atan2(c.x,c.z),e=pilot.root.rotation.y;pilot.root.rotation.y=e+Math.atan2(Math.sin(want-e),Math.cos(want-e))*.2
    pilot.root.visible=true;pilot.pose(g.time,{seis:1},0,0);pilot.root.updateMatrixWorld(true)
    side.set(1,0,0).applyQuaternion(pilot.root.quaternion)
@@ -37,7 +37,7 @@ export function ropes(scene,model,pilot,booms,world,deck){
   // Each rope runs from the head of its pole to a hook on the back, or to the driver's hands.
   booms.forEach(([o,s],i)=>{
    const m=cords[i];if(!o){m.visible=false;return}
-   o.updateWorldMatrix(true,false);a.set(6,0,0).applyMatrix4(o.matrixWorld);world(size.length+.06,s*.42,1.25,c)
+   o.updateWorldMatrix(true,false);a.set(6,0,0).applyMatrix4(o.matrixWorld);world(LENGTH+.06,s*.42,1.25,c)
    if(busy&&k>out&&k<second&&(s>0?k<first:k>=first)&&bones.hl.o){bones.hl.o.getWorldPosition(c);bones.hr.o.getWorldPosition(hand);c.lerp(hand,.5)}
    d.copy(a).sub(c);const l=d.length();m.visible=mode!==0;m.position.copy(c).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(up,d.divideScalar(l));m.scale.set(1,l,1)
   })

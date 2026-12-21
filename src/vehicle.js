@@ -6,7 +6,7 @@ import {model as loadModel} from './assets.js'
 import {canvas,rand} from './mesh.js'
 import {size,hitch,mount,LENGTH} from './trolley.js'
 import {slice,bellows} from './joint.js'
-import {long,old,nine,wire,main,wireOffset,line,run,stops} from './road.js'
+import {long,old,nine,pair,wire,main,wireOffset,line,run,stops} from './road.js'
 import {destination} from './fleet.js'
 import {roughness} from './shift.js'
 import {actor,seated,settle} from './cast.js'
@@ -59,14 +59,19 @@ function screenOf(mesh){
 // Height of the saloon floor. Into the old trolley people climb three steps.
 export const deck=nine?.81:old?.86:.36
 const stand=deck+.012
-export const doorway=nine?[1.03,4.97,9.12]:old?[1.30,5.17,9.35]:long?[1.5,5.43,5.43+hitch.shift,10.35+hitch.shift]:[1.5,5.43,10.35],doors=doorway.length
+export const doorway=pair?[1.03,4.97,9.12,1.03+hitch.shift,4.97+hitch.shift,9.12+hitch.shift]:nine?[1.03,4.97,9.12]:old?[1.30,5.17,9.35]:long?[1.5,5.43,5.43+hitch.shift,10.35+hitch.shift]:[1.5,5.43,10.35],doors=doorway.length
 export async function vehicle(scene){
  const gltf=await loadModel(nine?'troll/troll9.glb?v=2':old?'troll/troll14.glb?v=1':'troll/troll.glb?v=22'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
  const body=new T.Group();body.add(model);scene.add(body)
  model.traverse(o=>{if(o.isMesh){o.receiveShadow=true;const g=/Klaas/.test(o.material.name);o.castShadow=!g;mat[o.material.name]=coat(o.material);if(g){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true;o.renderOrder=2}}})
  // The articulated one: the rear half of the same body follows as a trailer.
- const whole=long?gltf.scene.clone(true):null,tail=long?new T.Group():null,rear=long?gltf.scene.clone(true):null,folds=long?bellows():null
- if(long){
+ const whole=long?gltf.scene.clone(true):null,tail=long?new T.Group():null,rear=long?gltf.scene.clone(true):null,folds=long&&!pair?bellows():null
+ // In the train the second one is a whole trolley on a bar.
+ if(pair){
+  rear.position.x=-(size.base+size.front);tail.add(rear);scene.add(tail)
+  const bar=new T.Mesh(new T.CylinderGeometry(.045,.045,1.5,10).rotateZ(Math.PI/2),new T.MeshStandardMaterial({color:0x2a2c2e,roughness:.6,metalness:.5}));bar.position.set(-size.base-size.front-.62,.62,0);bar.castShadow=true;tail.add(bar)
+  for(const z of [-.5,.5]){const c=new T.Mesh(new T.CylinderGeometry(.018,.018,1.15,6).rotateZ(Math.PI/2),bar.material);c.position.set(-size.base-size.front-.5,1.05,z);tail.add(c)}
+ }else if(long){
   for(const n of ['Uks_0a','Uks_0b','Ratas_0_P','Ratas_0_V','Varras_V','Varras_P'])rear.getObjectByName(n)?.removeFromParent()
   for(const n of ['Uks_2a','Uks_2b'])get(n)?.removeFromParent()
   slice(rear,hitch.from-hitch.shift,false);slice(model,hitch.cut,true);rear.position.x=-(size.base+size.front);tail.add(rear);scene.add(tail);body.add(folds.root)
@@ -93,10 +98,10 @@ export async function vehicle(scene){
  const wheels=['0_P','0_V','1_P','1_V'].map(n=>{const o=get('Ratas_'+n);o.rotation.order='YXZ';return o}),rool=get('Rool'),tilt=rool.quaternion.clone(),spin=new T.Quaternion(),axis=new T.Vector3(0,1,0)
  const leaves=[];for(const m of long?[model,rear]:[model])for(let i=0;i<3;i++)for(const s of ['a','b'])leaves.push([m.getObjectByName('Uks_'+i+s),s==='a'?1:-1])
  let stood=false;const footing=rests(wheels.map(w=>[w.position.x-size.base-size.front,w.position.z])),trail=rests([[0,1.05],[0,-1.05]])
- const behind=long?['1_P','1_V'].map(n=>rear.getObjectByName('Ratas_'+n)):[]
+ const behind=long?(pair?['0_P','0_V','1_P','1_V']:['1_P','1_V']).map(n=>rear.getObjectByName('Ratas_'+n)):[]
  const buttons=['uks','sarv','koja','signaal','kaik','mikrofon'].map(n=>get('Vajuta_'+n)).filter(Boolean),tree=get('Lohnakuusk')
  const swing={x:0,vx:0,y:0,vy:0}
- const booms=[['Varras_V',-1],['Varras_P',1]].map(([n,s])=>[get(n),s])
+ const booms=[['Varras_V',-1],['Varras_P',1]].map(([n,s])=>[get(n),s]),booms2=pair?[['Varras_V',-1],['Varras_P',1]].map(([n,s])=>[rear.getObjectByName(n),s,true]):[]
  const pilot=actor('driver');let cord=null;model.add(pilot.root);let hands;pilot.root.position.set(...(nine?[1.13,.80,.52]:old?[1.52,.50,.60]:[1.47,.25,.62]));pilot.root.rotation.y=-Math.PI/2
  // Seated passengers.
  const seats=[],homes=new Map();for(const m of long?[model,rear]:[model])m.traverse(o=>{if(/^Koht_/.test(o.name)){homes.set(o,m);seats.push(o)}});const riders=[],r=rand(31)
@@ -117,7 +122,7 @@ export async function vehicle(scene){
  // Whoever sits down or leaves, at least half of those on the seats are busy with a phone.
  const pickSeat=(from,phone)=>{const l=from.filter(i=>!!riders[i].userData.phone===phone),m=l.length?l:from;return m[Math.floor(r()*m.length)]},few=()=>[...taken].filter(i=>riders[i].userData.phone).length<taken.size*.55+.5
  // When the seats are full, people stand in the aisle.
- const standing=(old?[[5.2,.40],[4.3,.12],[7.15,.04],[6.15,-.02],[3.05,.10],[8.05,.02],[9.3,.26],[9.9,.06]]:long?[[5.35,.72],[11.95,.62],[7.15,.05],[6.15,-.1],[13.8,.04],[8.05,.02],[16.2,.62],[17.05,.5],[3.05,.12],[12.8,-.12],[14.9,.05]]:[[5.35,.72],[4.95,.1],[7.15,.05],[6.15,-.1],[3.05,.12],[8.05,.02],[9.55,.62],[10.4,.5]]).map(([at,y],i)=>{const shift=long&&at>hitch.at?hitch.shift:0,x=at-shift;const p=human(i*4+1,(i*.31+.12)%1);p.position.set(x,stand,-y);p.userData.face=i*2.3+.4;p.rotation.order='YXZ';p.visible=false;p.userData.shift=shift;(shift?rear:model).add(p);return p})
+ const spots=(old?[[5.2,.40],[4.3,.12],[7.15,.04],[6.15,-.02],[3.05,.10],[8.05,.02],[9.3,.26],[9.9,.06]]:long?[[5.35,.72],[11.95,.62],[7.15,.05],[6.15,-.1],[13.8,.04],[8.05,.02],[16.2,.62],[17.05,.5],[3.05,.12],[12.8,-.12],[14.9,.05]]:[[5.35,.72],[4.95,.1],[7.15,.05],[6.15,-.1],[3.05,.12],[8.05,.02],[9.55,.62],[10.4,.5]]),standing=(pair?[...spots,...spots.map(([a,y])=>[a+hitch.shift,y])]:spots).map(([at,y],i)=>{const shift=long&&at>hitch.at?hitch.shift:0,x=at-shift;const p=human(i*4+1,(i*.31+.12)%1);p.position.set(x,stand,-y);p.userData.face=i*2.3+.4;p.rotation.order='YXZ';p.visible=false;p.userData.shift=shift;(shift?rear:model).add(p);return p})
  const v=new T.Vector3(),q=new T.Vector3()
  function world(back,right,up,out=new T.Vector3()){if(long&&back>hitch.at)return out.set(-(size.base+size.front)+back-hitch.shift,up,-right).applyMatrix4(tail.matrixWorld);return out.set(-(size.base+size.front)+back,up,-right).applyMatrix4(body.matrixWorld)}
  model.position.x=-(size.base+size.front)
@@ -149,7 +154,7 @@ export async function vehicle(scene){
    const b=g.bus
    lean+=(b.lateral*.017-lean)*Math.min(1,dt*4);dip+=(-b.a*b.way*.0052-dip)*Math.min(1,dt*5)
    // Unevenness belongs to the place, not to the clock.
-   const at=b.odo,bump=g.ride.y+roughness(b.s)*Math.min(1,b.v/8)*(.0065*Math.sin(at*.83)+.004*Math.sin(at*2.17+1)+.0025*Math.sin(at*5.3))
+   const at=b.odo,bump=g.ride.y+roughness(b.s)*Math.min(1,b.v/8)*(.0065*Math.sin(at*.83)+.004*Math.sin(at*2.17+1)+.0025*Math.sin(at*5.3))+(old?(nine?.0034:.0016)*Math.min(1,.12+b.v/7)*Math.sin(g.time*67):0)
    // The group origin is the middle of the rear axle and the nose points along −X.
    // It dips its nose under braking and sits back when pulling away, about the middle of the
    // wheelbase; the wheels themselves stay on the road.
@@ -162,8 +167,8 @@ export async function vehicle(scene){
    if(long){
     const [x,y]=b.point(hitch.at+hitch.base);tail.position.set(x,bump*.8,-y);tail.rotation.set(0,b.h2+Math.PI,0);tail.rotateX(lean*.9);if(g.doors!=='closed'&&g.door>0)tail.rotateX(-.018*g.door)
     const s2=trail((u,z)=>b.point(hitch.at+hitch.base+u,-z),dt||1),joint=seat.y+seat.pitch*(hitch.at-size.base-size.front);tail.position.y+=s2.y;tail.rotateZ((s2.y-joint)/hitch.base);tail.rotateX(s2.roll)
-    folds.bend(-b.bend);tail.updateMatrixWorld(true)
-    for(const w of behind)if(w){w.rotation.z=b.odo/.478;w.position.y=(w.userData.y??=w.position.y)-bump*.8+w.position.z*lean*.9}
+    folds?.bend(-b.bend);tail.updateMatrixWorld(true)
+    for(const w of behind)if(w){w.rotation.z=b.odo/R;w.position.y=(w.userData.y??=w.position.y)-bump*.8+w.position.z*lean*.9}
    }
    wheels.forEach((w,i)=>{
     // A turned front wheel also moves in under the body, as it does on its real pivot.
@@ -173,19 +178,20 @@ export async function vehicle(scene){
    if(needles&&dt>0&&mode===0){point('kiirus',b.v*3.6,0,90,dt);point('vool',b.amps||0,-400,400,dt);point('pinge',b.live?590+14*Math.sin(g.time*1.7)-Math.abs(b.amps||0)*.12:0,0,800,dt);point('rohk',7.1-(input.brake>.05?.5*input.brake:0)+.4*Math.sin(g.time*.05),0,10,dt)}
    rool.quaternion.copy(tilt).multiply(spin.setFromAxisAngle(axis,-b.steer*8.5))
    const e=T.MathUtils.smoothstep(g.door,0,1);const own=old&&cord?ajar(b):0;leaves.forEach(([o,s],i)=>{if(o)o.rotation.y=s*Math.max(e,i<2?own:0)*(old?-1.5:1.42)})
-   for(const [o,s] of booms){
+   // In the train the second trolley takes the current; the poles of the first stay down.
+   for(const [o,s,far] of pair?[...booms,...booms2]:booms){
     if(!o)continue
     // Point each boom at its own wire; a lost one swings loose above the roof.
     const L=nine?6.4:old?6.22:6.05,H0=nine?3.05:old?3.26:3.52;world(mount,s*.3,H0,v);let yaw=0,pitch=.012
-    if(b.lift>0){
-     const at=b.poleAt-5.6,[x,y]=main.at(at,wireOffset(at)+s*wire.gap/2);q.set(x,wire.height-.1,-y);body.worldToLocal(q);q.x-=model.position.x+mount;q.z+=s*.3;q.y-=H0
+    if(b.lift>0&&!(pair&&!far)){
+     const at=b.poleAt-5.6,[x,y]=main.at(at,wireOffset(at)+s*wire.gap/2);q.set(x,wire.height-.1,-y);(far?tail:body).worldToLocal(q);q.x-=(far?rear:model).position.x+mount;q.z+=s*.3;q.y-=H0
      const up=Math.asin(Math.min(.95,(wire.height-.1-H0)/L))
      if(b.poles==='off'){flail+=dt;const k=Math.exp(-flail*.5);yaw=s*.12+Math.sin(flail*6+s)*.4*k;pitch=.5+.35*Math.sin(flail*7)*k}
      else{flail=0;const l=old?lifted(b,s):T.MathUtils.smoothstep(b.lift,0,1);yaw=(b.loose?s*.12:-Math.atan2(q.z,Math.max(1,q.x)))*l;pitch=(b.loose?.5:up)*l+.012}
     }
     o.rotation.set(0,yaw,pitch,'YZX')
    }
-   if(old)cord??=ropes(scene,model,pilot,booms,world,deck)
+   if(old)cord??=ropes(scene,model,pilot,pair?booms2:booms,world,deck)
    const away=cord?.(g,mode);if(!away)pilot.root.visible=mode!==0&&pilot.ready;if(!away&&pilot.root.visible)pilot.pose(g.time,{istu:1},0,.15*Math.sin(g.time*.4)+b.steer*-.5)
    if(!away&&pilot.root.visible){hands??=grip(pilot.root,rool,tilt,nine?.28:old?.245:.222);hands?.(-b.steer*8.5)}
    // Seated people swing with the push, each a little differently.

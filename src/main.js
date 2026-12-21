@@ -22,7 +22,7 @@ import {model as modelFile,data} from './assets.js'
 import {footway} from './footway.js'
 import {pick as topic} from './talk.js'
 import {Shift,autopilot,parts,waiting,wireLeft} from './shift.js'
-import {main,stops,wire,wireAt,endsEarly,clamp,guide,paved,setCity,city,map,lines as runs,numbers,town,run,line,outward,long,old,nine,machine} from './road.js'
+import {main,stops,wire,wireAt,endsEarly,clamp,guide,paved,setCity,city,map,lines as runs,numbers,town,run,line,outward,long,old,nine,pair,machine} from './road.js'
 import {heard as recording} from './calls.js'
 import {record,history,best} from './log.js'
 import {Sound} from './sound.js'
@@ -564,12 +564,14 @@ function view(dt,chosen){
  const mode=game.crash?2:chosen
  if(mode===0){
   bus.world((nine?1.22:old?1.62:1.74)+lurch.x*.022,(nine?-.52:-.61)-lurch.y*.018,nine?2.36:old?2.17:1.86,cam.position);bus.world(-6,nine?-.46:-.54,nine?.62:old?.30:-.04,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan-b.steer*.3);fov=portrait?84:66
+  // An old trolley shakes its driver: a hum standing still, and everything at speed.
+  if(old&&state==='run'){const k=(nine?1:.5)*(.0016+.0075*Math.min(1,b.v/9)),u=game.time;cam.position.y+=k*(Math.sin(u*71)+.6*Math.sin(u*113+1));cam.position.x+=k*.45*Math.sin(u*89+2);cam.rotateZ(k*.35*Math.sin(u*97))}
  }else if(mode===1){
-  if(long)bus.world(28.5,-4.2,6.3,goal);else bus.world(21,-3.4,5.4,goal);if(eye.distanceTo(goal)>30)eye.copy(goal);eye.lerp(goal,1-Math.exp(-dt*5))
-  bus.world(long?8:3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));cam.lookAt(v);fov=portrait?74:52
+  if(long)bus.world(pair?33.5:28.5,pair?-4.6:-4.2,pair?7:6.3,goal);else bus.world(21,-3.4,5.4,goal);if(eye.distanceTo(goal)>30)eye.copy(goal);eye.lerp(goal,1-Math.exp(-dt*5))
+  bus.world(pair?10:long?8:3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));cam.lookAt(v);fov=portrait?74:52
  }else if(mode===2){
   bus.world(-9,5.2,2.1,w);bus.world(4.5,.2,1.7,v);cam.position.copy(w.sub(v).applyAxisAngle(up,pan).add(v));bus.world(-1.2,1.5,2,w);clearView(w,cam.position);cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));cam.lookAt(v);fov=portrait?78:50
- }else{bus.world((long?15.85:old?8.5:9.2)+lurch.x*.05,.1-lurch.y*.04,old?2.40:1.95,cam.position);bus.world(0,.15,old?1.95:1.55,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan);fov=portrait?86:68}
+ }else{bus.world((pair?20.4:long?15.85:old?8.5:9.2)+lurch.x*.05,.1-lurch.y*.04,old?2.40:1.95,cam.position);bus.world(0,.15,old?1.95:1.55,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan);fov=portrait?86:68}
  clearing.value=mode===1||mode===2?1:0
  if(game.crash){const k=Math.max(0,1-(game.time-game.crash.time)*1.6);cam.rotateZ(Math.sin(game.time*38)*.03*k)}
  // A view from outside stays the way it was turned.

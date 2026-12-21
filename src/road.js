@@ -16,9 +16,11 @@ function chosen(){
  return lines[k]?k:'81v'
 }
 // Twelve metres, eighteen with a joint in the middle, or the old Škoda 14Tr.
-export const machine=(()=>{const g=globalThis,k=g.process?.env?.MASIN||(()=>{try{return g.localStorage?.getItem('troll-masin')}catch{}})();return ['12','18','14','9'].includes(k)?k:'12'})()
+export const machine=(()=>{const g=globalThis,k=g.process?.env?.MASIN||(()=>{try{return g.localStorage?.getItem('troll-masin')}catch{}})();return ['12','18','14','9','99'].includes(k)?k:'12'})()
 // The two old ones are driven alike: no battery, and the poles are worked by hand from behind.
-export const long=machine==='18',nine=machine==='9',old=machine==='14'||nine
+// Two of the oldest coupled into a train, as they ran in Tallinn too: a trailer like the
+// articulated one's, only it is a whole trolley on a rigid bar.
+export const pair=machine==='99',long=machine==='18'||pair,nine=machine==='9'||pair,old=machine==='14'||nine
 // Metres from the nose to the front and the rear axle.
 export const axles=nine?[2.27,7.65]:old?[2.64,8.06]:[2.75,8.70]
 export const run=chosen(),line=lines[run],back=run.slice(0,2)+(run[2]==='v'?'t':'v'),outward=run[2]==='v'

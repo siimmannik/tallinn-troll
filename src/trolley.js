@@ -1,6 +1,6 @@
 // The trolleybus itself: a single-track model driven from the rear axle, with the
 // current collectors, the battery and the driver's steering aid.
-import {main,guide,wireAt,wireOffset,shared,clamp,long,old,nine,paved,city} from './road.js'
+import {main,guide,wireAt,wireOffset,shared,clamp,long,old,nine,pair,paved,city} from './road.js'
 import {locate as street,ahead} from './byways.js'
 import {bump} from './solid.js'
 export const size=nine?{length:10.97,width:2.5,height:3.4,base:5.38,front:2.27,rear:3.32}:old?{length:11.34,width:2.5,height:3.4,base:5.42,front:2.64,rear:3.28}:{length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3}
@@ -8,8 +8,13 @@ export const size=nine?{length:10.97,width:2.5,height:3.4,base:5.38,front:2.27,r
 export const mount=nine?4.98:old?5.75:7.4
 // The articulated trolley: where the front part ends, the joint is and the trailer begins,
 // all measured back from the nose. The trailer is the rear of the same body, `shift` further back.
-export const hitch={cut:9.65,at:10.25,from:10.85,shift:6.65,base:5.10}
+export const hitch=pair?{cut:10.97,at:11.32,from:11.95,shift:11.95,base:8.28,bar:2.90}:{cut:9.65,at:10.25,from:10.85,shift:6.65,base:5.10}
+// In the train the joint is the coupling behind the first trolley. The bar from there ends at
+// the front axle of the second one, which steers with it; `base` is still the straight
+// distance from the coupling to the axle that the second trolley trails on.
 export const LENGTH=long?size.length+hitch.shift:size.length
+// In the train it is the second trolley that has its poles on the wire.
+const collect=pair?mount+hitch.shift:mount
 // Whether a point of the street is inside the trolley. People there are not drawn, so that
 // nobody walks through the saloon when it is driven over the pavement or a crossing.
 export function within(b,x,y,room=.3){
@@ -30,13 +35,14 @@ export class Trolley{
  }
  place(s){
   const h=main.heading(s-size.front-size.base),[x,y]=main.at(s-size.front-size.base,guide(s))
-  this.free=null;this.jam=null;this.wish=0;this.length=LENGTH;this.h2=long?main.heading(Math.max(3,s-hitch.at-hitch.base)):h
+  this.free=null;this.jam=null;this.wish=0;this.length=LENGTH;this.h2=long?main.heading(Math.max(3,s-hitch.at-hitch.base)):h;this.hd=this.h2
   Object.assign(this,{x,y,h,v:0,way:1,a:0,steer:0,lateral:0,aim:0,curb:false,s,off:guide(s),odo:this.odo||0})
   if(old){this.poles='up';this.lift=1;this.loose=false;this.charge=100}
   this.locate()
  }
  // A point of the body, measured back from the front bumper and right of the middle.
  point(back,right=0){
+  if(pair&&back>hitch.at){const [x,y]=this.point(hitch.at),d=size.front+hitch.shift-back,c=Math.cos(this.h2),s=Math.sin(this.h2);return [x-Math.cos(this.hd)*hitch.bar+c*d+s*right,y-Math.sin(this.hd)*hitch.bar+s*d-c*right]}
   if(long&&back>hitch.at){const [x,y]=this.point(hitch.at),d=hitch.at-back;return [x+Math.cos(this.h2)*d+Math.sin(this.h2)*right,y+Math.sin(this.h2)*d-Math.cos(this.h2)*right]}
   const d=size.base+size.front-back
   return [this.x+Math.cos(this.h)*d+Math.sin(this.h)*right,this.y+Math.sin(this.h)*d-Math.cos(this.h)*right]
@@ -54,7 +60,7 @@ export class Trolley{
   this.s=f.s;this.off=f.off;this.tail=r
   this.gap=main.halfAt(f.s)-f.off-size.width/2
   this.tailGap=main.halfAt(r.s)-r.off-size.width/2
-  const p=main.project(...this.point(mount),this.s-mount)
+  const p=main.project(...this.point(collect),this.s-collect)
   this.poleAt=p.s;this.reach=p.off-wireOffset(p.s)
  }
  // Away from the line: which street this is, and where the line would be.
@@ -63,7 +69,7 @@ export class Trolley{
   // Looking for the nearest place on the whole line is slow, so that is done now and then.
   const global=(this.looked=(this.looked||0)+1)%20===1,f=main.project(...this.point(0),global?null:this.s);this.s=f.s;this.off=f.off
   this.tail=main.project(...this.point(LENGTH),this.s);this.gap=this.tailGap=99
-  const p=main.project(...this.point(mount),this.s);this.poleAt=p.s;this.reach=p.off-wireOffset(p.s)
+  const p=main.project(...this.point(collect),this.s);this.poleAt=p.s;this.reach=p.off-wireOffset(p.s)
  }
  // Whether the trolley has turned off the line, or is back on it.
  wander(events){
@@ -159,7 +165,7 @@ export class Trolley{
   }else if(this.way<0){
    // Going backwards the rear axle leads. The aid keeps it at the same distance from
    // the lane; turning the wheel right takes the tail to the right.
-   if(long){
+   if(long&&!pair){
     // The trailer leads now. It is pushed at an angle that takes its axle back to the lane.
     const at=this.point(hitch.at+hitch.base),r=main.project(...at,this.s-hitch.at-hitch.base),lean=wrap(this.h2-main.heading(r.s)),here=guide(r.s),free=!this.assist||Math.abs(input.turn)>.02
     if(free)this.aim=r.off-here
@@ -201,7 +207,15 @@ export class Trolley{
   if(this.v>2)this.h=wrap(this.h+Math.sin(this.odo*.35)*this.slipping*.045*dt*Math.min(1,this.v/6))
   this.calm-=dt;if(loss>.35&&this.calm<0&&(this.v>1||this.spin)){this.calm=4;events.push('skid')}
   this.lateral=-turn*this.v
-  if(long){
+  if(pair){
+   // The bar swings behind the first trolley; the second follows the end of the bar with its own front axle.
+   const out=hitch.at-size.front-size.base,b1=wrap(this.h-this.hd),side=moved*Math.sin(b1)-out*turn*dt*Math.cos(b1),on=moved*Math.cos(b1)+out*turn*dt*Math.sin(b1)
+   this.hd=wrap(this.hd+side/hitch.bar);this.h2=wrap(this.h2+on*Math.sin(wrap(this.hd-this.h2))/size.base)
+   let over=wrap(this.h+turn*dt-this.hd);if(Math.abs(over)>1)this.hd=wrap(this.h+turn*dt-Math.sign(over));over=wrap(this.hd-this.h2);if(Math.abs(over)>1)this.h2=wrap(this.hd-Math.sign(over))
+   // Pushed backwards a train on two joints folds up at once. Nobody could back one far: here
+   // it is held straight behind the first trolley, as if somebody steered the second.
+   if(this.way<0&&moved){const k=Math.min(1,dt*3);this.hd=wrap(this.hd+wrap(this.h-this.hd)*k);this.h2=wrap(this.h2+wrap(this.hd-this.h2)*k)}
+  }else if(long){
    // The trailer follows the joint, which sits behind the rear axle of the front part.
    const bend=this.bend,out=hitch.at-size.front-size.base;this.h2=wrap(this.h2+(moved*Math.sin(bend)-out*turn*dt*Math.cos(bend))/hitch.base)
    const most=.95,over=wrap(this.h+turn*dt-this.h2);if(Math.abs(over)>most)this.h2=wrap(this.h+turn*dt-Math.sign(over)*most)

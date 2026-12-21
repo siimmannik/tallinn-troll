@@ -1,6 +1,6 @@
 // One run of the line, independent of the screen: stops, doors, signals,
 // rules and the final mark.
-import {long,old,axles,main,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide} from './road.js'
+import {long,old,pair,axles,main,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide} from './road.js'
 import {conditions} from './conditions.js'
 import {caught,step as police,held,drop} from './police.js'
 import {blows,unevenness,splash,hazard} from './surface.js'
@@ -19,7 +19,7 @@ export const wireLeft=b=>(wireAt(b.poleAt)?.[1]??b.poleAt)-b.poleAt
 export const zone={before:15,after:10},reachable=3.8 // metres from the kerb that people will still step across
 export const waiting=i=>5+i%3
 // Passengers come out of three doors first; then the people at the stop get in.
-const DOORS=long?4:3
+const DOORS=pair?6:long?4:3
 class Flow{
  // `far` is how many metres the people waiting have to walk along to the doors.
  constructor(base,out,into,slow,far=0){Object.assign(this,{t:0,base,out,into,beat:.85*slow,walk:1.6+Math.max(0,far-2)/2.3});this.turn=.2+Math.ceil(out/DOORS)*this.beat+(out?.5:0);this.end=this.turn+Math.ceil(into/DOORS)*this.beat+(into?this.walk+.1:.6)}

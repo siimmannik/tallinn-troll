@@ -71,7 +71,7 @@ export function step(g,dt){
    // Held by the tail it rolls on its front wheels.
    const f=b.point(size.front),h=Math.atan2(H[1]-f[1],H[0]-f[0]),u=H[0]-Math.cos(h)*L,v=H[1]-Math.sin(h)*L;b.h=wrap(h+Math.PI);b.x=u-Math.cos(b.h)*size.base;b.y=v-Math.sin(b.h)*size.base;b.odo-=d
   }else{b.h=Math.atan2(H[1]-b.y,H[0]-b.x);b.x=H[0]-Math.cos(b.h)*L;b.y=H[1]-Math.sin(b.h)*L;b.odo+=d}
-  if(LENGTH>13&&was){const j=b.point(hitch.at);b.h2=Math.atan2(j[1]-was[1],j[0]-was[0])}
+  if(LENGTH>13&&was){const j=b.point(hitch.at);b.h2=b.hd=Math.atan2(j[1]-was[1],j[0]-was[0])}
   const q=main.project(...b.point(0));if(Math.abs(q.s-b.s)<40||Math.abs(q.off)<12)b.s=q.s
   b.locate();b.steer*=Math.exp(-dt*2)
   if(left<.02){b.v=0;next('free')}
