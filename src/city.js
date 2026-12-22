@@ -32,8 +32,7 @@ export const walls=[]
 let raw,sheets=[],names,floors=null
 // The height of the ground, and that of every house: runs of triangles with one height.
 async function hill(){
- if(town==='72')return
- const [land,base]=await Promise.all([bytes('korgus.bin'),bytes(folder+'korgus.bin')]);setRelief(gunzipSync(new Uint8Array(land)))
+ const [land,base]=await Promise.all([bytes('korgus.bin'),bytes(folder+'korgus.bin')]);const xs=[...main.x,...opp.x],ys=[...main.y,...opp.y],least=l=>l.reduce((a,v)=>Math.min(a,v)),most=l=>l.reduce((a,v)=>Math.max(a,v)),far=1300;setRelief(gunzipSync(new Uint8Array(land)),[least(xs)-far,least(ys)-far,most(xs)+far,most(ys)+far])
  const b=gunzipSync(new Uint8Array(base)),n=b[0]|b[1]<<8|b[2]<<16,at=(k,i)=>b[4+k*n+i]|b[4+(k+1)*n+i]<<8;let l=0;for(let i=0;i<n;i++)l+=at(0,i)
  floors=new Uint16Array(l);for(let i=0,o=0;i<n;i++){const e=o+at(0,i);floors.fill(at(2,i),o,e);o=e}
 }

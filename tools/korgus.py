@@ -1,38 +1,58 @@
-# Maapinna kõrgus kesklinnas Kaarli kiriku ümber: python tools/korgus.py (pärast majad.py kõigi liinide jaoks)
-# Allikas: Maa- ja Ruumiameti 5 m kõrgusmudel (DTM), kaardilehed 63841, 63843, 63832, 63834, 63941 kaustas andmed/korgus.
+# Maapinna kõrgus kõigi liinide ümber: python tools/korgus.py (pärast majad.py kõigi liinide jaoks)
+# Allikas: Maa- ja Ruumiameti 5 m kõrgusmudel (DTM), kaardilehed (SHEETS) kaustas andmed/korgus.
 # https://geoportaal.maaruum.ee/est/ruumiandmed/korgusandmed/laadi-korgusandmed-alla-p614.html
-# Alla 14 m on mängus tasane: seal lõpevad kõik kolm tänavat (Kaarli pst, Toompuiestee, Endla) ise samale kõrgusele.
 import json,os,gzip,struct,numpy as np
 from PIL import Image
 from pyproj import Transformer
-from scipy.ndimage import map_coordinates,gaussian_filter,spline_filter
+from scipy.ndimage import map_coordinates,gaussian_filter,gaussian_filter1d
 from scipy.spatial import cKDTree
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));SRC=os.path.join(ROOT,'andmed','majad');PUB=os.path.join(ROOT,'public')
 to=Transformer.from_crs(4326,3301,always_xy=True);back=Transformer.from_crs(3301,4326,always_xy=True)
-sheets=[]
-for r in('63841','63843','63832','63834','63941'):
-    i=Image.open(os.path.join(ROOT,'andmed','korgus',r+'.tif'));t=i.tag_v2[33922];sheets.append((np.asarray(i).astype(float),t[3],t[4]))
+SHEETS=('63841','63843','63832','63834','63941','63931','63932','63933','63942','63943','63944');sheets=[]
+for r in SHEETS:
+    i=Image.open(os.path.join(ROOT,'andmed','korgus',r+'.tif'));t=i.tag_v2[33922];a=np.asarray(i).astype(float);a[a<-50]=0;sheets.append((a,t[3],t[4]))
 def dtm(x,y):
     X,Y=to.transform(24.72+x/56750,59.433+y/111400);o=np.zeros(X.shape)
     for a,x0,y1 in sheets:
         u=(X-x0)/5-.5;v=(y1-Y)/5-.5;k=(u>=-.5)&(u<999.5)&(v>=-.5)&(v<999.5);o[k]=map_coordinates(a,[v[k],u[k]],order=1,mode='nearest')
     return o
-X0,Y0,X1,Y1,STEP,LOW=-120,-960,2520,1160,8,14.
+X0,Y0,X1,Y1,STEP,UNIT=-4800,-5200,3600,4400,16,50
+towns=('','84','83','72');cards={f:json.load(open(os.path.join(PUB,'kaart%s.json'%f),encoding='utf8')) for f in towns}
 fine=4;x=np.arange(X0,X1+1,fine);y=np.arange(Y0,Y1+1,fine);gx,gy=np.meshgrid(x,y);z=dtm(gx,gy)
-sm=lambda t:np.clip(t,0,1)**2*(3-2*np.clip(t,0,1));edge=sm((gx-X0-16)/250)*sm((X1-16-gx)/420)*sm((gy-Y0-16)/330)*sm((Y1-16-gy)/260)
-z=gaussian_filter(np.maximum(0,z-LOW),4)*edge
-z[z<.02]=0
-g=z[::fine and STEP//fine,::STEP//fine];q=np.round(g*50).astype('<i2') # 2 cm
+# Trolliteel endal on ristisuunas üks kõrgus: kõrval olev raudteetamm või kraav seda ei kalluta.
+# Mudelis pole sildu: kus tänav läheb raudteest üle või alt läbi, on tee sirge ühest otsast teise.
+def profile(p):
+    return gaussian_filter1d(dtm(np.array(p['x']),np.array(p['y'])),4)
+at=lambda p,a,b:np.stack([p['x'][a:b],p['y'][a:b]],1)
+gaps=[]
+for path,a,b in((cards['']['paths']['81v'],2635,2715),(cards['72']['paths']['72v'],475,560)):
+    h=profile(path);gaps.append((at(path,a,b),np.interp(np.arange(a,b),[a,b],[h[a],h[b]])))
+road=[];level=[]
+for K in cards.values():
+    for p in K['paths'].values():
+        P=at(p,0,None);h=profile(p)
+        for G,g in gaps:
+            d,i=cKDTree(G).query(P);k=(d<45)&(i>0)&(i<len(G)-1);h[k]=g[i[k]]
+        road.append(P[::3]);level.append(gaussian_filter1d(h,6)[::3])
+road=np.concatenate(road);level=np.concatenate(level);T=cKDTree(road)
+for a in range(0,len(z),200):
+    d,i=T.query(np.stack([gx[a:a+200].ravel(),gy[a:a+200].ravel()],1),k=4,workers=8,distance_upper_bound=48);d=d.reshape(-1,gx.shape[1],4);i=np.minimum(i,len(level)-1).reshape(d.shape)
+    f=1/(np.minimum(d,1e6)**2+4);h=(level[i]*f).sum(2)/f.sum(2);w=np.clip((46-d[:,:,0])/22,0,1);w=w*w*(3-2*w);z[a:a+200]=z[a:a+200]*(1-w)+h*w
+# Trolliteede lähedal täpselt, kaugemal pehmemalt: nii on fail väike.
+d,_=T.query(np.stack([gx[::8,::8].ravel(),gy[::8,::8].ravel()],1),workers=8);d=d.reshape(gx[::8,::8].shape)
+w=map_coordinates(np.clip((d-160)/350,0,1),[(gy-Y0)/32,(gx-X0)/32],order=1,mode='nearest');z=np.maximum(z,0)
+z=gaussian_filter(z,2.5)*(1-w)+gaussian_filter(z,11)*w
+q=np.round(z[::STEP//fine,::STEP//fine]*UNIT).astype('<i2') # 2 cm
 d=q.copy();d[:,1:]-=q[:,:-1];dd=d.copy();dd[1:]-=d[:-1] # vahede vahed pakivad paremini
-raw=struct.pack('<4sHHhhHH',b'KORG',q.shape[1],q.shape[0],X0,Y0,STEP,50)+(dd.astype('<i2').view('u1').reshape(-1,2).T.tobytes())
-b=gzip.compress(raw,9);open(os.path.join(PUB,'korgus.bin'),'wb').write(b);print('ruudustik',q.shape,'kõige kõrgem',q.max()/50,'baite',len(b))
+raw=struct.pack('<4sHHhhHH',b'KORG',q.shape[1],q.shape[0],X0,Y0,STEP,UNIT)+(dd.astype('<i2').view('u1').reshape(-1,2).T.tobytes())
+b=gzip.compress(raw,9);open(os.path.join(PUB,'korgus.bin'),'wb').write(b);print('ruudustik',q.shape,'kõige kõrgem',q.max()/UNIT,'baite',len(b))
+# Sama sujuv pind, mille mäng ruudustikust teeb.
 def height(px,py):
-    return np.maximum(0,map_coordinates(q/50.,[(np.asarray(py)-Y0)/STEP,(np.asarray(px)-X0)/STEP],order=1,mode='constant',cval=0))
+    return map_coordinates(q/float(UNIT),[(np.asarray(py,float)-Y0)/STEP,(np.asarray(px,float)-X0)/STEP],order=3,mode='nearest',prefilter=False)
 # Maja seisab ühel kõrgusel: selle maapinna järgi, mis tema servas on kõige madalam.
 def lowest(p):
-    p=np.asarray(p);
-    return float(height(p[:,0],p[:,1]).min())
-for no in('','84','83'):
+    p=np.asarray(p);return float(height(p[:,0],p[:,1]).min())
+for no in towns:
     L=json.load(open(os.path.join(PUB,'majad'+no,'majad.json')));leaves=json.load(open(os.path.join(SRC,'lehed2%s.json'%(no and '_'+no))))
     cen=[];own=[];rise=[]
     for n in leaves:
@@ -43,11 +63,11 @@ for no in('','84','83'):
             p=P[a*3:e*3+3]
             if len(p)<3 or p[:,0].max()<X0 or p[:,0].min()>X1 or p[:,1].max()<Y0 or p[:,1].min()>Y1:continue
             low=pos[a*3:e*3+3,2];foot=p[low<low.min()+3];cen.append(p.reshape(-1,3,2).reshape(-1,6)[:, :]);own+= [len(rise)]*(len(p)//3);rise.append(lowest(foot))
-    T=cKDTree(np.concatenate(cen));own=np.array(own);rise=np.array(rise)
+    N=cKDTree(np.concatenate(cen));own=np.array(own);rise=np.array(rise)
     b=gzip.decompress(open(os.path.join(PUB,'majad'+no,'majad.bin'),'rb').read());at=0;out=[];worst=0
     for n in L['counts']:
         v=np.frombuffer(b,'<u2',n*3,at).reshape(-1,3)*L['step']+np.array(L['origin']);at+=n*10;t=v[:,:2].reshape(-1,6);r=np.zeros(len(t));k=(v[:,0].reshape(-1,3).max(1)>X0)&(v[:,0].reshape(-1,3).min(1)<X1)&(v[:,1].reshape(-1,3).max(1)>Y0)&(v[:,1].reshape(-1,3).min(1)<Y1)
-        if k.any():dist,j=T.query(t[k],workers=8);worst=max(worst,np.percentile(dist,99.9));r[k]=rise[own[j]]
+        if k.any():dist,j=N.query(t[k],workers=8);worst=max(worst,np.percentile(dist,99.9));r[k]=rise[own[j]]
         out.append(np.round(r*20).astype('<u2'))
     r=np.concatenate(out);cut=np.concatenate([[0],np.nonzero(np.diff(r.astype(int)))[0]+1]);run=np.diff(np.append(cut,len(r)));val=r[cut]
     # Jooksud: kolmnurkade arv (pikk jooks mitmes osas) ja kõrgus 5 cm sammuga.
@@ -57,7 +77,6 @@ for no in('','84','83'):
         R.append(a);W.append(v)
     R=np.array(R,'<u2');W=np.array(W,'<u2');z=gzip.compress(struct.pack('<I',len(R))+R.view('u1').reshape(-1,2).T.tobytes()+W.view('u1').reshape(-1,2).T.tobytes(),9)
     open(os.path.join(PUB,'majad'+no,'korgus.bin'),'wb').write(z);print(no or '81','jookse',len(R),'baite',len(z),'viga m',round(float(worst),2),'kõrgeim maja',r.max()/20,'tõstetud kolmnurki',int((r>0).sum()),'/',len(r))
-for f in('','84','83'):
-    K=json.load(open(os.path.join(PUB,'kaart%s.json'%f),encoding='utf8'))
+for f,K in cards.items():
     for k,p in K['paths'].items():
-        h=height(p['x'],p['y']);s=np.gradient(gaussian_filter(h,2));print(k,'kõrgeim %.1f'%h.max(),'järsim %.1f%%'%(100*np.abs(s).max()),'kohas',int(np.abs(s).argmax()),'üle 0:',np.nonzero(h>.05)[0][[0,-1]] if (h>.05).any() else '-')
+        h=height(p['x'],p['y']);s=np.gradient(gaussian_filter(h,2));print(k,'kõrgus %.1f–%.1f'%(h.min(),h.max()),'järsim %.1f%%'%(100*np.abs(s).max()),'kohas',int(np.abs(s).argmax()))

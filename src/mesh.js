@@ -27,10 +27,10 @@ export class Batch{
   z.uv.push(uv[0],uv[1],uv[2],uv[1],uv[2],uv[3],uv[0],uv[3]);z.i.push(n,n+1,n+2,n,n+2,n+3)
  }
  // A flat polygon with holes; rings are flat lists of east, north.
- flat(rings,y,mat,scale=4,col=0xffffff,fine=()=>16){
+ flat(rings,y,mat,scale=4,col=0xffffff,near=()=>false,loose=.06){
   const V=rings.map(r=>{const o=[];for(let i=0;i<r.length;i+=2)o.push(new T.Vector2(r[i],r[i+1]));return o})
   let tri=T.ShapeUtils.triangulateShape(V[0],V.slice(1));const z=this.part(mat,rings[0][0],rings[0][1]),n=z.p.length/3,k=new T.Color(col)
-  let all=V.flat();if(!this.rise&&fine){const c=all.map(v=>[v.x,-v.y]);tri=drape(c,tri,fine);all=c.map(([x,z])=>({x,y:-z}))}
+  let all=V.flat();if(!this.rise&&near){const c=all.map(v=>[v.x,-v.y]);tri=drape(c,tri,near,loose);all=c.map(([x,z])=>({x,y:-z}))}
   for(const v of all){z.p.push(v.x,y,-v.y);z.uv.push(v.x/scale,v.y/scale);z.c.push(k.r,k.g,k.b);z.r.push(this.rise)}
   for(const [a,b,c] of tri){
    const A=all[a],B=all[b],C=all[c],up=(B.x-A.x)*(C.y-A.y)-(B.y-A.y)*(C.x-A.x)>0

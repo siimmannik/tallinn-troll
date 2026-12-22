@@ -13,22 +13,27 @@ import {standing,gather} from './merge.js'
 import {lanes as byways} from './byways.js'
 import {post as fixed} from './solid.js'
 import {parked} from './cyclists.js'
-import {height} from './relief.js'
+import {height,extent} from './relief.js'
 import {list as photographed,boards,crossingSigns} from './city.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}
 // The photographs of the ground, one for each 400 m square, come and go with the trolley.
 const photos=[]
 function ground(scene){
- const b=new Batch(),spots=[main,opp].flatMap(p=>Array.from({length:Math.floor(p.length/12)},(_,i)=>[p.x[i*12],-p.y[i*12]])),beside=near=>(x,z)=>spots.some(q=>Math.abs(q[0]-x)<44&&Math.abs(q[1]-z)<44)?near:16,close=beside(4),by=beside(8)
- b.flat([[-9e3,-9e3,8e3,-9e3,8e3,7e3,-9e3,7e3]],-.08,'farland',6,0xffffff,null)
- // Under the hill the wide country beyond the mapped squares rises with it.
- b.flat([[-120,-960,2520,-960,2520,1160,-120,1160]],-.9,'farland',6)
+ const b=new Batch(),spots=[main,opp].flatMap(p=>Array.from({length:Math.floor(p.length/12)},(_,i)=>[p.x[i*12],-p.y[i*12]])),close=(x,z)=>spots.some(q=>Math.abs(q[0]-x)<44&&Math.abs(q[1]-z)<44)
+ // The wide country beyond the mapped squares, as far as heights are known and then on level
+ // to the end of the world.
+ const S=city.cell,mapped=new Set(city.cells.map(c=>c.i+','+c.j)),[w0,s0,e0,n0]=extent(),W=Math.floor(w0/S),E=Math.ceil(e0/S),O=Math.floor(s0/S),K=Math.ceil(n0/S),end=9e3
+ for(let i=W;i<E;i++)for(let j=O;j<K;j++)if(!mapped.has(i+','+j))b.flat([[i*S,j*S,i*S+S,j*S,i*S+S,j*S+S,i*S,j*S+S]],-.08,'farland',6,0xffffff,()=>false,.4)
+ const flat=r=>b.flat([r],-.08,'farland',6,0xffffff,null)
+ for(let i=W;i<E;i++){flat([i*S,-end,i*S+S,-end,i*S+S,O*S,i*S,O*S]);flat([i*S,K*S,i*S+S,K*S,i*S+S,end,i*S,end])}
+ for(let j=O;j<K;j++){flat([-end,j*S,W*S,j*S,W*S,j*S+S,-end,j*S+S]);flat([E*S,j*S,end,j*S,end,j*S+S,E*S,j*S+S])}
+ for(const [x,X] of [[-end,W*S],[E*S,end]])for(const [y,Y] of [[-end,O*S],[K*S,end]])flat([x,y,X,y,X,Y,x,Y])
  for(const c of city.cells){
   const id='#'+c.i+','+c.j;const photo=squares.make(c.i,c.j,city.cell,c.tone);photos.push({c,photo,flat:photo.value,state:0})
   for(const p of c.asphalt)b.flat(p,0,'asphalt'+id,5,0xffffff,close)
-  for(const p of c.grass)b.flat(p,kerbH-.03,'grass'+id,6,0xffffff,by)
-  for(const p of c.walk)b.flat(p,kerbH,'walk'+id,3.4,0xffffff,by)
+  for(const p of c.grass)b.flat(p,kerbH-.03,'grass'+id,6,0xffffff,()=>false,.07)
+  for(const p of c.walk)b.flat(p,kerbH,'walk'+id,3.4,0xffffff,()=>false,.05)
   for(const p of c.water)b.flat(p,-.04,'water')
  }
  for(const p of city.kerbs)for(const r of p){
