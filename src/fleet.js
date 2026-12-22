@@ -118,7 +118,7 @@ export function ownCar(model,info){
  return {root,update(c,time){u.roll.value=(c.rolled||0)/well.z;u.brake.value=c.slowing||0;const on=time%.8<.4?1:0;u.turn.value.set(c.turning>0?on:0,c.turning<0?on:0)}}
 }
 // The lit sign above the windscreen with another text.
-export function destination(old,text){const m=old.clone();m.map=canvas(1024,128,c=>{c.fillStyle='#090a0c';c.fillRect(0,0,1024,128);c.fillStyle='#ffb43c';c.font='700 88px Arial';c.textBaseline='middle';c.fillText(text,34,68,950)});m.map.flipY=false;m.emissiveMap=m.map;m.emissive.set(0xffffff);return m}
+export function destination(old,text,ink='#ffb43c'){const m=old.clone();m.map=canvas(1024,128,c=>{c.fillStyle='#090a0c';c.fillRect(0,0,1024,128);c.fillStyle=ink;c.font='700 88px Arial';c.textBaseline='middle';c.fillText(text,34,68,950)});m.map.flipY=false;m.emissiveMap=m.map;m.emissive.set(0xffffff);return m}
 const fresh=m=>{const c=m.clone();delete c.userData.coat;return gloss(c)}
 // A city bus: the trolley's own body without the poles, in the same colours.
 export function cityBus(model,line){

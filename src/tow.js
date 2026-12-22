@@ -1,14 +1,14 @@
-// When the old trolley has rolled out from under its wire, or a battery is flat: the
+// When the old trolley has rolled out from under its wire, a battery is flat or a bus is stuck fast: the
 // passengers get off, a tow truck backs up to one end and pulls the trolley back onto its
 // lane under the wire. The truck's path is worked out once and driven backwards first; of
 // several ways it takes the one that goes through the fewest walls and trees.
-import {main,guide,wireAt,old,clamp,city} from './road.js'
+import {main,guide,wireAt,wired,poled,clamp,city} from './road.js'
 import {size,hitch,LENGTH} from './trolley.js'
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 // Metres from the truck's rear axle back to its hook, and over the whole truck ahead and behind.
 export const truck={hook:3.15,front:5.55,rear:3.35},price=10
 // Poles that have come off may still point at the sky: they are taken down on the way.
-export const stranded=g=>{const b=g.bus;return g.phase==='drive'&&!g.tow&&b.v<.1&&(b.poles==='down'||b.poles==='off')&&(b.jammed||(old||b.charge<=0)&&(!b.underWire||Math.abs(b.reach)>2))}
+export const stranded=g=>{const b=g.bus;return g.phase==='drive'&&!g.tow&&b.v<.1&&b.poles!=='raising'&&b.poles!=='lowering'&&b.poles!=='up'&&(b.jammed||poled&&(wired||b.charge<=0)&&(!b.underWire||Math.abs(b.reach)>2))}
 export function call(g){
  if(!stranded(g))return g.say(g.bus.poles==='off'?'tow-lower':'tow-no')
  if(g.bus.poles==='off')g.bus.poles='lowering'
@@ -28,7 +28,7 @@ function way(g,{tail,wide,more}){
  const turn=Math.abs(wrap(h0-face(s0))),aside=Math.hypot(nose[0]-main.at(s0,guide(s0))[0],nose[1]-main.at(s0,guide(s0))[1])
  let end=clamp(s0+dir*(22+aside*.9+turn*14+LENGTH+14+more),LENGTH+24,last-4),k=0
  // `end` is where the pulled end comes to rest; the nose has to be under the wire and off a junction.
- const fine=()=>{const n=tail?end+LENGTH:end;return n<last-3&&!main.cross[Math.round(n)]&&(!old||!!wireAt(n-8))};for(;k<60&&!fine();k++)end-=1;if(!fine())return null
+ const fine=()=>{const n=tail?end+LENGTH:end;return n<last-3&&!main.cross[Math.round(n)]&&(!wired||!!wireAt(n-8))};for(;k<60&&!fine();k++)end-=1;if(!fine())return null
  const s1=clamp(end-dir*(LENGTH+14),4,main.length-4),A=[nose[0]+Math.cos(h0)*truck.hook,nose[1]+Math.sin(h0)*truck.hook],B=main.at(s1,guide(s1)),d=Math.hypot(B[0]-A[0],B[1]-A[1]),m=d*(1+turn*.35)*wide,h1=face(s1)
  const raw=[];for(let i=0;i<=80;i++){const t=i/80,a=2*t**3-3*t*t+1,c=t**3-2*t*t+t,e=-2*t**3+3*t*t,f=t**3-t*t;raw.push([0,1].map(k=>a*A[k]+c*m*[Math.cos(h0),Math.sin(h0)][k]+e*B[k]+f*m*[Math.cos(h1),Math.sin(h1)][k]))}
  const bend=raw.length;for(let i=1;i<LENGTH+14+truck.hook+130;i++){const s=s1+dir*i;raw.push(main.at(s,guide(clamp(s,2,main.length-2))))}
@@ -55,7 +55,7 @@ export function step(g,dt){
  const next=s=>{t.stage=s;t.t=0}
  if(t.stage==='ask'){if(t.t>3.6){next('out');g.empty()}return false}
  if(t.stage==='out'){
-  if(g.doors!=='closed'||g.bus.poles!=='down'||t.t<1)return false
+  if(g.doors!=='closed'||poled&&g.bus.poles!=='down'||t.t<1)return false
   const plan=g.away?null:route(g);if(!plan){g.recover();b.charge=Math.max(b.charge,25);return true}
   Object.assign(t,plan);t.off=Math.min(t.stop+80,t.pts.length/2-2);g.traffic.close(t);g.say('tow-come');next('come');return true
  }
@@ -80,10 +80,10 @@ export function step(g,dt){
   if(t.t>2.4){
    Object.assign(b,{v:0,a:0,steer:0,aim:0,way:1,curb:false,held:false});b.locate();b.aim=b.off-guide(b.s);t.v=0;g.traffic.close(null)
    // A flat battery gets enough to go on with.
-   if(!old)b.charge=Math.max(b.charge,25)
+   if(!wired)b.charge=Math.max(b.charge,25)
    // Stops that were passed on the hook don't count, nor does the time it took.
    while(g.i<g.last&&g.left<-9)g.i++
-   g.plan(g.i);g.excuse=(g.excuse||0)+Math.max(0,g.behind);g.asked=-1;g.say(old?'tow-done':'tow-charged');next('leave')
+   g.plan(g.i);g.excuse=(g.excuse||0)+Math.max(0,g.behind);g.asked=-1;g.say(wired?'tow-done':'tow-charged');next('leave')
   }
  }
  return true
