@@ -280,6 +280,8 @@ export function autopilot(g){
  // A car just ahead in a lane that is about to end comes over in front of a bus: cars reckon with the same 28 m. (The trolleys
  // keep the rides they have always had.)
  if(buss)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+3&&c.s-b.s<24&&c.k>main.open(c.s+28)-1&&main.open(c.s+28)>0)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
+ // Where 70 is allowed a car can stop too near for the gentle brake (line 2: Järvevana tee, Tartu mnt past the airport).
+ if(town==='2'&&g.traffic.cars.some(c=>!c.away&&c.path===main&&c.s>b.s&&Math.abs(c.s-c.length-b.s-3-room)<.01)&&room<b.v*b.v/3.3)hard=.95
  // Anything that turns across our half of the street, or a tram on its way over.
  // On line 5 also whoever stands where our turn goes through the oncoming lane.
  const turning=town==='5'&&cuts.some(c=>c[1]-b.s>-6&&c[1]-b.s<40)

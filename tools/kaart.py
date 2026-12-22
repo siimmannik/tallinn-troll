@@ -347,8 +347,9 @@ if NO=='2':
     C['viaducts']=[[4.9,[3410,-1043,38.7,0],[3480,-1040,40.4,0],[3560,-1030.6,42.7,0],[3657,-1018,45,1],[3694,-1008,45.1,1],[3731,-997,45.1,1],[3802,-975,45,0],[3880,-953.5,43.8,0],[3960,-931,42.1,0],[4042,-909,40.5,0]],
         [4.9,[3409,-1053,38.7,0],[3480,-1048.5,40.4,0],[3560,-1039.5,42.7,0],[3659,-1026,45,1],[3698,-1017,45.1,1],[3735,-1006,45.1,1],[3805,-985,45,0],[3883,-965.5,43.8,0],[3963,-945.5,42.1,0],[4043,-926,40.5,0]],
         [4.2,[3699,-1096,40.2,0],[3768,-1097,43.6,1],[3853,-1098,43.6,0],[3915,-1099,42,0],[3978,-1100,39.8,0]]]
-# Enne vasakpööret Kanali teele jääb üks rida: autod reastuvad varem kui alles kurvis (src/cars.js).
-if NO=='2':s=float(A['2v'].project(Point(4895,-2777)));K['paths']['2v']['early']=[[round(s)-80,round(s)+8,1]]
+# Kitsas vasakkurvis (x 2050, y 106) ja enne vasakpööret Kanali teele jääb üks rida: autod reastuvad varem kui alles kurvis,
+# kus liigendbussi saba nende rea üle käib (src/cars.js).
+if NO=='2':s,t=(float(A['2v'].project(Point(*p))) for p in ((2050,106),(4895,-2777)));K['paths']['2v']['early']=[[round(s)-52,round(s)+16,1],[round(t)-80,round(t)+8,1]]
 json.dump(K,open(os.path.join(ROOT,'public','kaart%s.json'%LAST),'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'));json.dump(C,open(os.path.join(ROOT,'public','linn%s.json'%LAST),'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
 for k in P:print(k,'peatused',stopsAt[k],'foorid',len(K['paths'][k]['signals']),'piirangud',K['paths'][k]['limit'])
 print('majad',len(houses),'kauged',len(distant),'puud',len(trees),'ruute',len(cells))

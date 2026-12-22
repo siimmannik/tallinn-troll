@@ -110,9 +110,11 @@ check('each weather has its own grip',()=>{
  const d=['kuiv','vihm','lorts','lumi'].map(stop);console.log('    stops in '+d.map(x=>x[0].toFixed(0)+' m').join(', '));for(let i=1;i<4;i++)assert(d[i][0]>=d[i-1][0]-.01);assert.equal(d[0][1],0);assert(d[3][1]>0)
  const g=new Shift({weather:'lumi'});g.traffic.cars=[];g.bus.place(O+1000);let spun=false;for(let i=0;i<60;i++){g.step(dt,{...idle,gas:1});spun||=g.bus.spin>0}assert(spun)
 })
+// A stop just round a corner is raced into only from where the street is straight again.
+const runup=st=>{let d=32;if(run[0]==='2')while(d>14&&main.value(main.swing,st.s-d)>.12)d-=2;return d}
 check('racing into a stop in the rain soaks the people there',()=>{
  for(const st of stops.slice(1)){
-  const run=v=>{const g=new Shift({weather:'vihm'});g.traffic.cars=[];g.i=stops.indexOf(st);g.bus.place(st.s-32);g.bus.v=v;g.bus.aim=.36;let n=0;while(g.bus.s<st.s+1&&g.time<60){g.step(dt,{...idle,gas:g.bus.v<v?.4:0});n+=g.events.splice(0).filter(e=>e.type==='soaked').length}return n}
+  const run=v=>{const g=new Shift({weather:'vihm'});g.traffic.cars=[];g.i=stops.indexOf(st);g.bus.place(st.s-runup(st));g.bus.v=v;g.bus.aim=.36;let n=0;while(g.bus.s<st.s+1&&g.time<60){g.step(dt,{...idle,gas:g.bus.v<v?.4:0});n+=g.events.splice(0).filter(e=>e.type==='soaked').length}return n}
   assert(run(11)>0,'dry at '+st.name);assert.equal(run(4.5),0)
  }
 })

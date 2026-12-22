@@ -96,6 +96,8 @@ export class Traffic{
    // Only a street that was found free is driven onto.
    const d=m.from-2-c.s;if(c.go>=i||d>45||c.s>m.to)return
    if(d<-.4)back=Math.max(back,m.from-2)
+   // Slid over the line and the trolley already waits for it: with nobody to give way to, it drives on.
+   if(town==='2'&&d<-.4&&b.kind==='on'&&b.path===main&&this.waited>5&&c.stuck>5)c.go=i
    // No stopping between two halves that lie close together: both have to be free.
    const next=b.meets[i+1],both=next&&next.from-m.to<c.length+2?next:null,secs=((both||m).to-m.from+c.length)/5.2+1
    const slow=c.stuck>5;if(!clear(m,secs,this.seen,c,slow)||both&&!clear(both,secs+1,this.seen,c,slow))room=Math.min(room,Math.max(0,d-1));else if(d<1.2+c.v*c.v/8)c.go=both?i+1:i
@@ -146,8 +148,10 @@ export class Traffic{
    if(!c.home&&c.away){this.emerge(c,bus,dt);continue}
    if(c.branch&&!c.away){this.roam(c,dt,bus);continue}
    if(!c.patrol)this.recycle(c,bus);if(c.away)continue
-   const limit=!outward&&c.path===opp&&c.s>edge-320?0:Math.max(0,c.path.open(c.s)-1)
+   const limit=!outward&&c.path===opp&&c.s>edge-320?0:Math.max(0,c.path.laneCount(c.s)-1)
    if(c.k>limit&&c.drift===0){c.drift=c.k-limit;c.k=limit}
+   // Before a turn that one lane takes cars come together in good time, wherever the trolley leaves them room.
+   if(c.path.early&&c.drift===0&&c.k>c.path.open(c.s)-1&&c.v>1&&(c.path!==main||bus.free||c.s<tail-9||c.s-c.length>bus.s+8+bus.v)&&!this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&Math.abs(o.k+o.drift-c.k+1)<.75&&o.s>c.s-c.length-6-o.v*.6&&o.s-o.length<c.s+5)){c.k--;c.drift=1}
    c.drift*=Math.exp(-dt*1.1);if(Math.abs(c.drift)<.01)c.drift=0
    let gap=Infinity,lead=0;const shut=this.shut?.get(c.path)
    const see=(s,v)=>{const d=s-c.s;if(d>-1.5&&d<gap){gap=d;lead=v}}
