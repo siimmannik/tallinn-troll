@@ -1,6 +1,6 @@
 // One run of the line, independent of the screen: stops, doors, signals,
 // rules and the final mark.
-import {wired,poled,kit,axles,main,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide} from './road.js'
+import {wired,poled,buss,kit,axles,main,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide} from './road.js'
 import {conditions} from './conditions.js'
 import {caught,step as police,held,drop} from './police.js'
 import {blows,unevenness,splash,hazard} from './surface.js'
@@ -271,6 +271,9 @@ export function autopilot(g){
   const late=c==='amber'&&d>b.v*2.5&&d>b.v*b.v/4.4;if(c!=='green'&&(c!=='amber'||d>b.v*b.v/3.4||late||g.halting===l.s)&&d>-.4){room=Math.min(room,d-1);g.halting=l.s;if(d<b.v*b.v/3.2)hard=.68}else if(c==='green')g.halting=0}
  const people=g.walkers?.ahead(b.s,b.off);if(people!=null&&(b.v<.5||people-b.s>b.v*b.v/4.2))room=Math.min(room,people-b.s)
  for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+2.5&&c.s-b.s<90&&(main.value(main.swing,b.s+5)>.35&&c.s-c.length<b.s+3||Math.min(Math.abs(main.drive(c.s,c.k+c.drift)-b.off),Math.abs(main.drive(c.s+6,c.k+c.drift)-guide(c.s+6)-b.off+guide(b.s)))<2.45))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
+ // A car just ahead in a lane that is about to end comes over in front of a bus: cars reckon with the same 28 m. (The trolleys
+ // keep the rides they have always had.)
+ if(buss)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+3&&c.s-b.s<24&&c.k>main.laneCount(c.s+28)-1&&main.laneCount(c.s+28)>0)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // Anything that turns across our half of the street, or a tram on its way over.
  const over=g.traffic.boxes(b.x,b.y,75).filter(q=>q.of.branch||q.of.tram);for(const t of g.traffic.trams.list)if(!t.away)for(const m of t.going)if(m.path===main){const d=m.lo-3.5-b.s;if(d>-3)room=Math.min(room,Math.max(0,d))}
  for(const q of over)if(q.of.branch)q.of.branch.meets.forEach((m,i)=>{const c=q.of,d=m.lo-2.5-b.s;if(m.path===main&&c.go>=i&&c.s>m.from-3&&c.s<m.to+c.length&&d>-2)room=Math.min(room,Math.max(0,d))})
