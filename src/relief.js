@@ -17,12 +17,20 @@ export function setRelief(buffer,area){
  for(let i=0;i<n;i++)q[i]=b[16+i]|b[16+n+i]<<8
  for(let i=w;i<n;i++)q[i]+=q[i-w]
  for(let j=0;j<h;j++)for(let i=1;i<w;i++)q[j*w+i]+=q[j*w+i-1]
+ // Where a hill has a cliff the smooth curves are put right by a grid of 4 m (tools/korgus.py).
+ const e=16+2*n,fine=b.length>e?{x:v.getInt16(e,true),y:v.getInt16(e+2,true),w:v.getUint16(e+4,true),h:v.getUint16(e+6,true)}:null
  const k=step/FINE,c=(i,m)=>i<0?0:i>=m?m-1:i,B=Array.from({length:k},(_,i)=>{const t=i/k;return [(1-t)**3/6,(3*t**3-6*t*t+4)/6,(-3*t**3+3*t*t+3*t+1)/6,t**3/6]})
  const [i0,j0,i1,j1]=area?[c(Math.floor((area[0]-x0)/step),w),c(Math.floor((area[1]-y0)/step),h),c(Math.ceil((area[2]-x0)/step),w),c(Math.ceil((area[3]-y0)/step),h)]:[0,0,w-1,h-1],W=(i1-i0)*k+1,H=(j1-j0)*k+1
  const wide=new Float32Array(W*h),out=new Uint16Array(W*H),grow=UNIT/unit
  for(let j=c(j0-1,h);j<=c(j1+2,h);j++)for(let i=0;i<W;i++){const a=i0+Math.floor(i/k),f=B[i%k];wide[j*W+i]=f[0]*q[j*w+c(a-1,w)]+f[1]*q[j*w+a]+f[2]*q[j*w+c(a+1,w)]+f[3]*q[j*w+c(a+2,w)]}
  // Rows run from the north, as z does.
  for(let j=0;j<H;j++){const a=j0+Math.floor(j/k),f=B[j%k],r=[-1,0,1,2].map(e=>c(a+e,h)*W),to=(H-1-j)*W;for(let i=0;i<W;i++)out[to+i]=Math.max(0,Math.round((f[0]*wide[r[0]+i]+f[1]*wide[r[1]+i]+f[2]*wide[r[2]+i]+f[3]*wide[r[3]+i])*grow))}
+ if(fine){
+  const {w:a,h:d}=fine,m=a*d,p=new Int16Array(m),i1=(fine.x-x0-i0*step)/FINE,j1=H-1-(fine.y-y0-j0*step)/FINE;for(let i=0;i<m;i++)p[i]=b[e+8+i]|b[e+8+m+i]<<8
+  for(let i=a;i<m;i++)p[i]+=p[i-a]
+  for(let j=0;j<d;j++)for(let i=1;i<a;i++)p[j*a+i]+=p[j*a+i-1]
+  for(let j=0;j<d;j++)for(let i=0;i<a;i++){const u=i1+i,z=j1-j;if(u>=0&&u<W&&z>=0&&z<H)out[z*W+u]=Math.max(0,out[z*W+u]+p[j*a+i]*25)}
+ }
  N=W;M=H;X=x0+i0*step;Z=-(y0+j1*step);map=out;sizes.clear()
  relief.reliefMap.value=heights(new T.DataTexture(out,W,H,T.RedIntegerFormat,T.UnsignedShortType));relief.reliefArea.value.set(X,Z,FINE,0)
 }
