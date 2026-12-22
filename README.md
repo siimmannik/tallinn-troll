@@ -30,6 +30,8 @@ mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustam
   (`tools/kabiin14.py` on selle kabiin); kopeeri `troll3d/troll14.glb` kausta `public/troll`. Kerepinna läige ja mustus: `src/paint.js`.
 - `python tools/solaris_varvid.py` ja `blender --background --python tools/solaris.py -- troll3d` teevad gaasibussi Solaris Urbino 12 CNG mudeli
   (salong `tools/solaris_salong.py`, kabiin `tools/solaris_kabiin.py`; `--pildid kaust` teeb kontrollpildid); kopeeri `troll3d/solaris.glb` kausta `public/troll`.
+- `python tools/ikarus_varvid.py` ja `blender --background --python tools/ikarus.py -- troll3d` teevad Ikaruse 260 ja 280 ühise mudeli
+  (salong `tools/ikarus_salong.py`, kabiin `tools/ikarus_kabiin.py`); kopeeri `troll3d/ikarus.glb` kausta `public/troll`.
 - `blender --background --python tools/puksiir.py -- public/street/puksiir.glb` teeb puksiirauto. Abi kutsumine ja vedamine on failis `src/tow.js`,
   joonistamine failis `src/wrecker.js`.
 - `python tools/soiduplaan.py gtfs.zip` teeb Tallinna avaandmetest (https://transport.tallinn.ee/data/gtfs.zip)
@@ -62,7 +64,7 @@ Iga linn saab oma programmi (`game.js`, `game84.js` …), esimese peatuse pildid
 istuvad reisijad ja teised bussid tulevad pärast starti. Avapilt on `public/avaleht.webp`.
 
 Kõik sõidukid on ühes tabelis failis `src/masinad.js`: jõuallikas, mõõdud, uksed, liigend, kaamerad ja see, millistel liinidel
-sõiduk sõidab (trollid trolliliinidel, bussid bussiliinidel). Gaasibussi mootor ja automaatkast on failis `src/kast.js`, heli
+sõiduk sõidab (trollid trolliliinidel, bussid bussiliinidel). Gaasibussi mootor ja automaatkast ning Ikaruse diisel, sidur ja viis käiku on failis `src/kast.js`, heli
 failis `src/bussiheli.js`; iga pöörete kihi saab seal asendada oma salvestisega. Oma arvutis saab sõiduki valida ka aadressis
 (`?masin=s18#81v`), testides muutujaga `MASIN=s18 node tests.js`.
 

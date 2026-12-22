@@ -494,7 +494,7 @@ const marker=id=>$(id).querySelector('i')
 function hud(dt){
  const b=game.bus,k=b.v*3.6,p=$('power'),o=b.box;document.body.classList.toggle('cab',mode===0)
  $('kmh').textContent=(b.way<0?'R ':'')+Math.round(k);call.gear.classList.toggle('call',b.way<0);$('kmh').className=k>game.limit+2?'fast':'';$('limit').textContent=game.limit
- if(o){if(frame%8===0||!p.textContent)p.textContent=t('gears')+' '+(b.way<0?'R':b.v<.1&&o.held?'N':o.gear)+' · '+Math.round(o.rpm/50)*50+' '+t('rpm');p.className='live'}
+ if(o){if(frame%8===0||!p.textContent)p.textContent=t('gears')+' '+(b.way<0?'R':b.v<.1&&o.held?'N':o.gear||'N')+' · '+Math.round(o.rpm/50)*50+' '+t('rpm');p.className='live'}
  else{p.textContent=wired?(b.live?'600 V':t('noPower')):(b.live?'600 V · ':t('battery')+' ')+Math.round(b.charge)+' %';p.className=b.live?'live':b.poles==='off'||wired?'off':b.charge<10?'low':''}
  $('aboard').textContent=game.aboard;$('points').textContent=Math.round(game.score)
  if(game.stop){
