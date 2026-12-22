@@ -161,6 +161,8 @@ export async function vehicle(scene){
  if(run!=='81v'||kit.model!==skoda||buss)for(const m of long?[model,rear]:[model])m.traverse(o=>{if(o.isMesh&&o.material.name==='Silt')o.material=destination(o.material,line.no+'   '+line.to.toUpperCase(),kit.sign,kit.board)})
  // Small things in the cab throw no shadow that anybody could see.
  const tiny=/^(Klahv|Nupp|Lamp_|Ekraan|Omblus|Valgusriba|Laevalgus|Suund|Tagatuli|Pidurituli|Tagurdustuli|Esituli|Paevatuli|Silt|Aktsent|Paber|Tass|Sinine|Vosa|Rulookardin|Kuuse_niit|Vahtkate)/
+ // Black on black: without the sun the rim would vanish against the dash.
+ if(kit.needles==='ikarus')model.getObjectByName('Rool')?.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.multiplyScalar(4.2);coat(o.material)}})
  for(const m of long?[model,rear]:[model]){m.traverse(o=>{if(o.isMesh&&tiny.test(o.material.name))o.castShadow=false});fuse(m,/^(Uks_|Ratas_|Varras_|Rool$|Vajuta_|Ekr_|Lohnakuusk|Koht_|Kojamehed|Osuti_)/,b=>b.max.x<3.4?'cab':b.min.x>2.4?'back':'all')}
  // Only what reaches the skin of the body throws a shadow that anybody sees. Seats, rails and
  // the rest of the inside are drawn once instead of twice.
