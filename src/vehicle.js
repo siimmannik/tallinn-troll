@@ -222,7 +222,7 @@ export async function vehicle(scene){
     const [x,y]=b.point(hitch.at+hitch.base);tail.position.set(x,bump*.8-sag*.2,-y);tail.rotation.set(0,b.h2+Math.PI,0);tail.rotateX(lean*.9-kneel*.027);if(open>0)tail.rotateX(-.018*open)
     const s2=trail((u,z)=>b.point(hitch.at+hitch.base+u,-z),dt||1),joint=seat.y+seat.pitch*(hitch.at-size.base-size.front);tail.position.y+=s2.y;tail.rotateZ((s2.y-joint)/hitch.base);tail.rotateX(s2.roll)
     folds?.bend(-b.bend);tail.updateMatrixWorld(true)
-    for(const w of behind)if(w){if(hitch.steer){w.rotation.order='YXZ';w.rotation.y=b.rudder}w.rotation.z=b.odo/R;w.position.y=(w.userData.y??=w.position.y)-bump*.8+sag*.2+w.position.z*(lean*.9-kneel*.027)}
+    for(const w of behind)if(w){if(hitch.steer){w.rotation.order='YXZ';w.rotation.y=-b.rudder}w.rotation.z=b.odo/R;w.position.y=(w.userData.y??=w.position.y)-bump*.8+sag*.2+w.position.z*(lean*.9-kneel*.027)}
    }
    wheels.forEach((w,i)=>{
     // A turned front wheel also moves in under the body, as it does on its real pivot.

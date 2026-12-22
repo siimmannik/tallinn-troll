@@ -62,7 +62,8 @@ export const machines={
  s18:{...gasBus,name:'solaris18',punch:9.6,bite:.42,hitch:{cut:9.55,at:10.10,from:10.66,shift:6,base:4.50,top:2.95},doorway:[1.22,5.475,11.475,16.31],inside:[15.2,1.95,1.55],
   aisle:[[5.35,.72],[11.3,.62],[7.15,.05],[6.15,-.1],[13.15,.04],[8.05,.02],[15.55,.62],[16.4,.5],[3.05,.12],[12.15,-.12],[14.25,.05]]},
  s12:{...gasBus,name:'solaris12'},
- i260:{...ikarus,name:'ikarus260'},
+ // The same engine and first gear pull a third less weight.
+ i260:{...ikarus,name:'ikarus260',launch:1.75},
  i280:{...ikarus,name:'ikarus280',size:{...ikarus.size,length:10.30,rear:2.44},mass:15.2,bite:.44,hitch:{steer:.4,cut:9.20,at:9.72,from:10.24,shift:6.20,base:4.34,top:3.0,low:.46,rubber:true,own:'Saba_280'},doorway:[1.12,5.41,11.01,15.37],inside:[14.9,2.42,1.95],
   aisle:[[5.4,.10],[11.0,.30],[6.9,.0],[3.3,.0],[13.0,.0],[8.3,.02],[15.3,.30],[14.2,.0],[4.3,.0],[12.0,-.05]]}
 }

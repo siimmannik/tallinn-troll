@@ -98,7 +98,7 @@ export class DieselEngine extends BusEngine{
   set(this.tone.frequency,(outside?2600:where===3?1300:760)*(1+.9*pull+.4*rev))
   this.rows.forEach((l,i,all)=>{
    const lo=all[i-1]?.rpm,hi=all[i+1]?.rpm,w=turns<=l.rpm?(lo==null?1:clamp((turns-lo)/(l.rpm-lo),0,1)):(hi==null?1:clamp((hi-turns)/(hi-l.rpm),0,1))
-   set(l.o.playbackRate,clamp(turns/l.rpm,.5,1.8),.04);set(l.g.gain,Math.sqrt(w)*near*(.66+.35*rev+.75*pull))
+   set(l.o.playbackRate,clamp(turns/l.rpm,.5,1.8),.04);set(l.g.gain,Math.sqrt(w)*near*(.44+.24*rev+.50*pull))
   })
   set(this.fan.g.gain,near*(.025+.09*rev*rev));set(this.fan.f.frequency,260+rev*430)
   set(this.road.g.gain,(outside?.10:.19)*Math.min(1.1,v/13));set(this.road.f.frequency,105+v*9)

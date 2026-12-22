@@ -26,7 +26,8 @@ check('map',()=>{
 check('speed and braking',()=>{
  const b=new Trolley(O+1000);let t=0
  while(b.v<50/3.6&&t<60){b.step(dt,{...idle,gas:1});t+=dt}
- assert(t>7&&t<18,'50 km/h in '+t.toFixed(1));const s=b.s
+ // The old articulated diesel has 9 W/kg and loses four seconds to the clutch.
+ assert(t>7&&t<(kit.power==='diesel'&&kit.hitch?27:18),'50 km/h in '+t.toFixed(1));const s=b.s
  while(b.v>0)b.step(dt,{...idle,brake:.5})
  assert(b.s-s>40&&b.s-s<90,'stops in '+(b.s-s))
 })
@@ -285,7 +286,7 @@ if(buss){
   const b=new Trolley(O+1000);let t=0,most=0,first=0,gears=[],gaps=0,gap=0,turns=0;while(b.v<50/3.6&&t<60){b.step(dt,{...idle,gas:1});t+=dt;most=Math.max(most,b.a);turns=Math.max(turns,b.box.rpm);if(!first&&b.a>.1)first=t;if(gears.at(-1)!==b.box.gear)gears.push(b.box.gear);if(t>1){if(b.a<.02)gap+=dt;else{if(gap>.3&&gap<1.1)gaps++;gap=0}}}
   console.log('    50 km/h in '+t.toFixed(1)+' s, most '+most.toFixed(2)+' m/s², answers in '+first.toFixed(2)+' s, gears '+gears.join(' '))
   // 141 kW: about 9 W/kg in the long one and 13 in the short one, and four seconds without any pull.
-  assert(long?t>19&&t<27:t>14&&t<22,t+' s');assert(most>1.1&&most<1.5);assert.deepEqual(gears.filter(g=>g),[1,2,3,4,5]);assert(gaps>=4,gaps+' gaps');assert(turns<=2150)
+  assert(long?t>19&&t<27:t>14&&t<22,t+' s');assert(most>kit.launch*.85&&most<=kit.launch);assert.deepEqual(gears.filter(g=>g),[1,2,3,4,5]);assert(gaps>=4,gaps+' gaps');assert(turns<=2150)
   let n=0,was=b.box.gear;for(let i=0;i<60*60;i++){b.step(dt,{...idle,gas:b.v<13?.7:0,brake:b.v>13.8?.2:0});if(b.box.gear!==was){n++;was=b.box.gear}}assert(n<4,n+' shifts at a steady speed')
   for(let i=0;i<60*120;i++)b.step(dt,{...idle,gas:1});assert(b.v*3.6>60&&b.v*3.6<72,'top speed '+b.v*3.6)
  })

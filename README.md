@@ -56,7 +56,7 @@ Iga linn saab oma programmi (`game.js`, `game84.js` …), esimese peatuse pildid
 istuvad reisijad ja teised bussid tulevad pärast starti. Avapilt on `public/avaleht.webp`.
 
 Kõik sõidukid on ühes tabelis failis `src/masinad.js`: jõuallikas, mõõdud, uksed, liigend, kaamerad ja see, millistel liinidel
-sõiduk sõidab (trollid trolliliinidel, bussid bussiliinidel). Gaasibussi mootor ja automaatkast on failis `src/kast.js`, heli
+sõiduk sõidab (trollid trolliliinidel, bussid bussiliinidel). Gaasibussi mootor ja automaatkast ning Ikaruse diisel, sidur ja viis käiku on failis `src/kast.js`, heli
 failis `src/bussiheli.js`; iga pöörete kihi saab seal asendada oma salvestisega. Oma arvutis saab sõiduki valida ka aadressis
 (`?masin=s18#81v`), testides muutujaga `MASIN=s18 node tests.js`.
 
