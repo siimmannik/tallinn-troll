@@ -164,6 +164,8 @@ export class Traffic{
     for(const t of this.trams.list)if(!t.away&&(c.jam<34||t.v>.3))for(const m of t.claims)if(m.path===c.path){const d=m.lo-2.5-c.s;if(d>-1.5&&d<60&&(d>c.v*c.v/6||t.s>m.from-2))see(c.s+Math.max(0,d)+2,0)}}
    // Where a lane ends cars let each other in, one at a time.
    const less=c.path.laneCount(c.s+14)-1;if(less>=0&&c.k>less)for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.k===less&&(o.s>c.s||o.s===c.s&&o.id<c.id)&&o.s-c.s<o.length+3)see(Math.max(c.s+.2,o.s-o.length),o.v)
+   // The queue in the lane it has to join is seen before it moves over, not after: no sudden stop in front of the trolley.
+   const join=c.path.laneCount(c.s+32)-1;if(join>=0&&c.k>join)for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.k===join&&o.s-o.length>c.s+3)see(o.s-o.length,o.v)
    // Where the streets cross, the trolley goes first.
    if(c.path===opp&&!bus.free)for(const [at,ours] of cuts){const d=ours-bus.s;if(c.s<at-5&&at-c.s<60&&d>-15&&(d<9||d/Math.max(1.5,bus.v)<Math.max(6,1.5+(at-c.s+c.length+6)/Math.max(3,c.v*.8))))see(at-8,0)}
    if(c.path===main&&!bus.free){
@@ -199,6 +201,8 @@ export class Traffic{
     if(d>-.5&&d<90&&aspect(l,time)!=='green'&&(aspect(l,time)!=='amber'||d>c.v*c.v/(5*Math.min(1,this.weather.grip/5))))see(l.s,0)
    }
    let want=c.path.limitAt(c.s)/3.6*c.haste*this.weather.pace;for(const d of [0,6,13,22])want=Math.min(want,Math.hypot(c.path.ease[Math.min(c.path.length,Math.round(c.s+d))]*1.12,Math.sqrt(2.4*d)))
+   // Beside the trolley's nose where its own lane is about to end: get ahead in time or, with others in the way, let the trolley go first.
+   if(c.path===main&&!bus.free&&bus.v>2&&c.k>0&&main.laneCount(c.s+50)-1<c.k&&c.s>bus.s+2.6&&c.s-c.length<bus.s+6){if(gap>16)want=Math.max(want,bus.v+3);else if(c.s-c.length<bus.s+2)see(c.s+.3,Math.max(0,bus.pace-3.5))}
    if(c.slow)want=c.slow
    // With the siren on it closes in on the trolley quickly.
    if(c.siren)want=Math.min(27,Math.max(want,bus.v+9))

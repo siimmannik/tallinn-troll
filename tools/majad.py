@@ -11,7 +11,9 @@ GONE=[(1992.4,254.3,2001.7,262.6,6.3)] # ehituse kate Kaubamaja tagumise maja ee
 MEND=[(370.1,177.9,((.6,.44,1,1),((.2,.44,.6,1),(0,.44,.2,1))))]
 # Kesklinna majad, mis on lähemalt näha, kui oma ruudu lehe tihedus lubab (hoone number lähteandmetes).
 SHARP={26472,28282,26427,26523,26426,28303,28283,28269,26593,26351,26387,26359}
-MORE='lisa' in sys.argv;NO=next((a for a in sys.argv[1:] if a.isdigit()),'81');LAST='' if NO=='81' else NO # python tools/majad.py 84
+MORE='lisa' in sys.argv;NO=next((a for a in sys.argv[1:] if a!='lisa'),'81') # python tools/majad.py 84
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from kesk import kesk,ALAD
+ALA,LINE=ALAD.get(NO,(None,NO));LAST='' if LINE=='81' else LINE # python tools/majad.py hariduse: ainult majad, mida ühelgi liinil veel ei ole (tools/korval.py)
 # Hiljem lisatud linnad pakitakse terve maja kaupa: kõik maja tükid (ka pildita seinad) jäävad või kaovad koos.
 WHOLE=NO not in('81','84','83','72')
 import numpy as np
@@ -32,12 +34,11 @@ else:
 K=json.load(open(os.path.join(ROOT,'public','kaart%s.json'%LAST),encoding='utf8'))
 K.update(json.load(open(os.path.join(ROOT,'public','linn%s.json'%LAST),encoding='utf8')))
 # Pildid jagatakse lehtedeks liini 81 telje järgi; teised liinid leiavad lehed samuti selle kaudu.
-axes={k:LineString(list(zip(p['x'],p['y']))) for k,p in K['paths'].items()};axis=axes[NO+'v'];both=MultiLineString([a.simplify(.3) for a in axes.values()])
+axes={k:LineString(list(zip(p['x'],p['y']))) for k,p in K['paths'].items()};axis=axes[LINE+'v'];both=MultiLineString([a.simplify(.3) for a in axes.values()])
 road=unary_union([LineString(list(zip(p['x'],p['y']))[::4]).buffer(sum(p['half'])/len(p['half'])) for p in K['paths'].values()])
-sys.path.insert(0,os.path.join(ROOT,'tools'));from kesk import kesk
-KESK=kesk(NO).buffer(60);AWAY=1e6
+KESK=ALA or kesk(NO).buffer(60);AWAY=1e6
 back=Transformer.from_crs(3301,4326,always_xy=True)
-leaves=json.load(open(os.path.join(SRC,'lehed2%s.json'%(LAST and '_'+LAST))))
+leaves=json.load(open(os.path.join(SRC,'lehed2%s.json'%(('_'+NO) if ALA else LAST and '_'+LAST))))
 feats=[]
 for n in leaves:
     m=n['mesh'];g=open(os.path.join(SRC,'g2_%d.bin'%m['geometry']['resource']),'rb').read()
@@ -90,9 +91,13 @@ def walls(own):
         T=g['p'].reshape(-1,3,3);n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);l=np.linalg.norm(n,axis=1)
         for i in np.nonzero((l>1e-3)&(np.abs(n[:,2])<.3*l))[0]:t=T[i];o.append((max((LineString([t[k,:2],t[(k+1)%3,:2]]) for k in range(3)),key=lambda q:q.length),t[:,2].min(),t[:,2].max(),g,i))
     return o
+if ALA:
+    from korval import missing
+    want=missing(NO)
 for f in feats:
-    near=np.hypot(*(C-f['c']).T)<55;base=np.percentile(L[near],20);f['base']=f['lo'] if f['lo']-base<2.6 else base
+    near=np.hypot(*(C-f['c']).T)<55;base=np.percentile(L[near],20);f['base']=f['lo'] if ALA or f['lo']-base<2.6 else base # nõlval on iga maja oma kõrgusel
     f['near']=f['hull'].distance(both)
+    if ALA and not any(q.intersection(f['hull']).area>.3*min(q.area,f['hull'].area) for q in want):continue
     if f['hull'].intersection(road).area>max(4,.12*f['hull'].area) and f['hi']-f['base']<40:continue
     if f['hull'].area<6:
         if not WHOLE:thin.append(f)
@@ -162,7 +167,7 @@ for f in [dict(g,base=h['base'],near=h['near'],c=h['c']) for h in feats for g in
     for i in np.nonzero(ok)[0]:groups.setdefault(tuple(key[i]),[]).append(i)
     s=axis.project(Point(f['c']))
     # Liinist kõrvale jäävad kesklinna majad lähevad omaette lehtedele ruutude kaupa ja laaditakse siis, kui troll lähedal on.
-    f['away']=f['near']>95 and KESK.contains(Point(f['c']))
+    f['away']=(f['near']>95 or bool(ALA)) and KESK.contains(Point(f['c']))
     if f['away']:s=AWAY+(int(f['c'][0]//230)*40+int(f['c'][1]//230)+20)*1000
     for k,ix in [(k,part) for k,g in groups.items() for part in islands(g,U)]:
         t=T[ix].copy();t[...,2]-=f['base'];u=U[ix].copy();r=R[ix[0]];u-=np.floor(u.reshape(-1,2).min(0)+1e-4);up=abs(n[ix[0]][2])
@@ -173,7 +178,7 @@ for f in [dict(g,base=h['base'],near=h['near'],c=h['c']) for h in feats for g in
         if hi[0]-lo[0]<1e-5 or hi[1]-lo[1]<1e-5:hi=np.maximum(hi,lo+1e-3)
         area=A[ix].sum()/2;d=f['near']
         dens=(18 if d<50 else 10 if d<110 else 4.5 if d<220 else 2.5) if up<.6 else (4 if d<60 else 2)
-        if f['away']:dens=(14 if f['id'] in SHARP else 6.5) if up<.6 else 1.3
+        if f['away']:dens=(14 if f['id'] in SHARP or ALA else 6.5) if up<.6 else 4 if ALA else 1.3
         c0=t.reshape(-1,3).mean(0);fix=next((m[2] for m in MEND if up<.3 and math.hypot(c0[0]-m[0],c0[1]-m[1])<1.5 and area>200),None)
         if MORE and 'kin' not in f and not fix and not(f['away'] and f['id'] in SHARP and up<.6):continue
         # piksleid meetri kohta mõlemas suunas

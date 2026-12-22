@@ -75,7 +75,8 @@ def height(px,py):
 def lowest(p):
     p=np.asarray(p);return float(height(p[:,0],p[:,1]).min())
 # Linnad, mille majad.py pakkis terve maja kaupa: seal on ka kõrgus majal ühine, muidu nihkuksid sein ja katus lahku.
-WHOLE=set(towns)-{'','84','83','72'}
+from kesk import ALAD
+WHOLE=(set(towns)|set(ALAD))-{'','84','83','72'}
 for no in ['' if a=='81' else a for a in sys.argv[1:]]:
     PACK=os.path.join(ROOT,'andmed','linnad','majad'+(no or '81'));L=json.load(open(os.path.join(PACK,'majad.json')));leaves=json.load(open(os.path.join(SRC,'lehed2%s.json'%(no and '_'+no))))
     cen=[];own=[];rise=[];feet={};first=[];who=[]

@@ -16,13 +16,13 @@ def get(u,f=None):
     if b[:2]==b'\x1f\x8b':b=gzip.decompress(b)
     if f:open(f,'wb').write(b)
     return b
-K=json.load(open(os.path.join(ROOT,'public','kaart%s.json'%LAST),encoding='utf8')) if NO not in('toompea','tornid') else {'paths':{}} # python tools/majad_lae.py 0 toompea
+K=json.load(open(os.path.join(ROOT,'public','kaart%s.json'%LAST),encoding='utf8')) if NO.isdigit() else {'paths':{}} # python tools/majad_lae.py 0 toompea
 to=Transformer.from_crs(4326,3301,always_xy=True)
 loc=lambda k:LineString([to.transform(24.72+x/56750,59.433+y/111400) for x,y in zip(K['paths'][k]['x'][::10],K['paths'][k]['y'][::10])])
 reach=float(sys.argv[1]) if len(sys.argv)>1 else 135
 from shapely.ops import unary_union
-sys.path.insert(0,os.path.join(ROOT,'tools'));from kesk import kesk,TOOMPEA,TORNID
-area=unary_union([loc(k).buffer(reach) for k in K['paths']]+[Polygon([to.transform(24.72+x/56750,59.433+y/111400) for x,y in (dict(toompea=TOOMPEA,tornid=TORNID).get(NO) or kesk(NO)).exterior.coords])])
+sys.path.insert(0,os.path.join(ROOT,'tools'));from kesk import kesk,ALAD,TOOMPEA,TORNID
+area=unary_union([loc(k).buffer(reach) for k in K['paths']]+[Polygon([to.transform(24.72+x/56750,59.433+y/111400) for x,y in (dict({k:a.buffer(25) for k,(a,_) in ALAD.items()},toompea=TOOMPEA,tornid=TORNID).get(NO) or kesk(NO)).exterior.coords])])
 def rot(q):
     x,y,z,w=q;return np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
 from shapely.geometry import MultiPoint
