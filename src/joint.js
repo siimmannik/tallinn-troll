@@ -26,7 +26,7 @@ export function slice(model,at,front){
 }
 // The folds bend with the joint: rings from the end of the front part to the trailer.
 export function bellows(){
- const rings=23,shape=[],w=1.20,lo=.36,hi=3.05,r=.22
+ const rings=23,shape=[],w=1.20,lo=.36,hi=hitch.top||3.05,r=.22
  for(const [x,y,a] of [[w-r,hi-r,0],[-w+r,hi-r,1],[-w+r*.4,lo+r*.4,2],[w-r*.4,lo+r*.4,3]])for(let k=0;k<=4;k++){const q=(a+k/4)*Math.PI/2,R=a<2?r:r*.4;shape.push([x+Math.cos(q)*R,y+Math.sin(q)*R])}
  const n=shape.length,pos=new Float32Array(rings*n*3),col=[],I=[],g=new T.BufferGeometry()
  for(let k=0;k<rings;k++)for(let i=0;i<n;i++)col.push(...(k%2?[.10,.105,.11]:[.26,.27,.285]))

@@ -34,11 +34,14 @@ const oldest={...older,motor:'rheostat',needles:'9',shake:1,
  glass:{half:1.02,low:1.78,high:2.53,foot:1.78,hub:.03,arms:[[-.50,.60],[.50,.60]],deep:(y,z)=>.022+.16*Math.abs(y)**2.6+.27*(z-1.8)},
  cab:{...older.cab,eye:[1.22,-.52,2.36],aim:[-6,-.46,.62],pilot:[1.13,.80,.52],hands:.28}}
 const trails=(doorway,shift,from)=>[...doorway,...doorway.map(d=>d+shift)].filter((_,i)=>from.includes(i))
-// Solaris Urbino on natural gas. Until its own body is ready it wears the Škoda's, without the poles.
-const solaris=newer.model // 'troll/solaris.glb?v=1'
+// Solaris Urbino on natural gas (tools/solaris.py). `outside`: its right mirror is in sight of
+// the driver without a turn of the head. `sign`: the colour of the letters above the windscreen.
 // 239 kW in 17 or 12-odd tonnes and the people is some 13–14 W/kg at the engine; a quarter of it
 // stays in the gearbox and the fans. The weights are estimates.
-const gasBus={...newer,kind:'buss',power:'gas',motor:'gas',model:solaris,poleTime:0,launch:1.55,brakes:3.9,punch:10.6,bite:.55}
+const gasBus={...newer,kind:'buss',power:'gas',motor:'gas',model:'troll/solaris.glb?v=1',outside:true,sign:'#f4f6f2',
+ size:{length:12,width:2.55,height:3.5,base:5.90,front:2.70,rear:3.40},axles:[2.70,8.60],doorway:[1.22,5.475,10.31],
+ glass:{half:1.16,low:1.05,high:2.42,foot:1.06,hub:.065,arms:[[-.12,.98],[.80,1.04]],deep:(y,z)=>.021+.189*(Math.abs(y)/1.2)**4.8+.043*(z-1.05)},
+ poleTime:0,launch:1.55,brakes:3.9,punch:10.6,bite:.55}
 export const machines={
  12:{...newer,name:'short'},
  18:{...newer,name:'longer',hitch:{cut:9.65,at:10.25,from:10.85,shift:6.65,base:5.10},doorway:trails(newer.doorway,6.65,[0,1,4,5]),inside:[15.85,1.95,1.55],
@@ -48,7 +51,7 @@ export const machines={
  // Two of the oldest coupled into a train, as they ran in Tallinn too: a whole trolley on a rigid `bar`.
  99:{...oldest,name:'retro99',train:true,hitch:{cut:10.97,at:11.32,from:11.95,shift:11.95,base:8.28,bar:2.90},doorway:trails(oldest.doorway,11.95,[0,1,2,3,4,5]),inside:[20.4,2.40,1.95],
   aisle:[...older.aisle,...older.aisle.map(([a,y])=>[a+11.95,y])]},
- s18:{...gasBus,name:'solaris18',punch:9.6,bite:.42,hitch:{cut:9.65,at:10.25,from:10.85,shift:6,base:4.45},doorway:trails(newer.doorway,6,[0,1,4,5]),inside:[15.2,1.95,1.55],
+ s18:{...gasBus,name:'solaris18',punch:9.6,bite:.42,hitch:{cut:9.55,at:10.10,from:10.66,shift:6,base:4.50,top:2.95},doorway:[1.22,5.475,11.475,16.31],inside:[15.2,1.95,1.55],
   aisle:[[5.35,.72],[11.3,.62],[7.15,.05],[6.15,-.1],[13.15,.04],[8.05,.02],[15.55,.62],[16.4,.5],[3.05,.12],[12.15,-.12],[14.25,.05]]},
  s12:{...gasBus,name:'solaris12'}
 }

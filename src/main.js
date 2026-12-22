@@ -614,7 +614,7 @@ function loop(now,once){
  // Nothing moves any more in this frame: every place is worked out once, not once a picture.
  scene.updateMatrixWorld();scene.matrixWorldAutoUpdate=false
  // The rear-view cameras take turns, so that at most one extra picture is drawn per frame.
- const seen=mode===0&&(frame%4===0?bus.mirrors[0]:game.doors!=='closed'?bus.monitor||bus.mirrors[1]:frame%4===2&&(game.bus.way<0||frame%8===2)?bus.monitor||bus.mirrors[1]:frame%4===1&&pan>.2?bus.mirrors[1]:frame%8===3?bus.saloon:null)
+ const seen=mode===0&&(frame%4===0?bus.mirrors[0]:kit.outside&&frame%8===5?bus.mirrors[1]:game.doors!=='closed'?bus.monitor||bus.mirrors[1]:frame%4===2&&(game.bus.way<0||frame%8===2)?bus.monitor||bus.mirrors[1]:frame%4===1&&pan>.2?bus.mirrors[1]:frame%8===3?bus.saloon:null)
  if(seen){
   const inside=seen===bus.saloon||seen===bus.monitor&&game.doors!=='closed'
   if(inside)bus.show(true,game.aboard)

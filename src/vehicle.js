@@ -79,6 +79,8 @@ export async function vehicle(scene){
  }else if(long){
   for(const n of ['Uks_0a','Uks_0b','Ratas_0_P','Ratas_0_V','Varras_V','Varras_P'])rear.getObjectByName(n)?.removeFromParent()
   for(const n of ['Uks_2a','Uks_2b'])get(n)?.removeFromParent()
+  // The wall above the ceiling at the joint is as dark as the frame of the bellows.
+  const frame=new T.MeshLambertMaterial({color:0x3a3d40});for(const m of [model,rear])m.getObjectByName('Vaheseinad')?.traverse(o=>{if(o.isMesh)o.material=frame})
   slice(rear,hitch.from-hitch.shift,false);slice(model,hitch.cut,true);rear.position.x=-(size.base+size.front);tail.add(rear);scene.add(tail);body.add(folds.root)
   for(const [m,keep] of [[model,x=>x<hitch.cut-.3],[rear,x=>x>hitch.from-hitch.shift+.35]]){const gone=[];m.traverse(o=>{if(/^Koht_/.test(o.name)&&!keep(o.position.x))gone.push(o)});for(const o of gone)o.removeFromParent()}
  }
@@ -149,7 +151,7 @@ export async function vehicle(scene){
  const show=(on,n)=>{riders.forEach((p,i)=>{p.visible=on&&taken.has(i)});standing.forEach((p,i)=>{p.visible=on&&i<upright(n)})}
  // The other buses in the street are modern ones all the same.
  const modern=m=>{m.traverse(o=>{if(o.isMesh){coat(o.material);if(/Klaas/.test(o.material.name)){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true}}});return m},bare=kit.model===skoda?whole||gltf.scene.clone(true):null,others=()=>!bare?loadModel(skoda).then(g=>modern(g.scene)):Promise.resolve(bare)
- if(run!=='81v'||kit.model!==skoda||buss)for(const m of long?[model,rear]:[model])m.traverse(o=>{if(o.isMesh&&o.material.name==='Silt')o.material=destination(o.material,line.no+'   '+line.to.toUpperCase())})
+ if(run!=='81v'||kit.model!==skoda||buss)for(const m of long?[model,rear]:[model])m.traverse(o=>{if(o.isMesh&&o.material.name==='Silt')o.material=destination(o.material,line.no+'   '+line.to.toUpperCase(),kit.sign)})
  // Small things in the cab throw no shadow that anybody could see.
  const tiny=/^(Klahv|Nupp|Lamp_|Ekraan|Omblus|Valgusriba|Laevalgus|Suund|Tagatuli|Pidurituli|Tagurdustuli|Esituli|Paevatuli|Silt|Aktsent|Paber|Tass|Sinine|Vosa|Rulookardin|Kuuse_niit|Vahtkate)/
  for(const m of long?[model,rear]:[model]){m.traverse(o=>{if(o.isMesh&&tiny.test(o.material.name))o.castShadow=false});fuse(m,/^(Uks_|Ratas_|Varras_|Rool$|Vajuta_|Ekr_|Lohnakuusk|Koht_|Kojamehed|Osuti_)/,b=>b.max.x<3.4?'cab':b.min.x>2.4?'back':'all')}

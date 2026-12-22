@@ -4,7 +4,7 @@
 import {night,tone,follow,shine,lanterns} from './night.js'
 import * as T from 'three'
 import {conditions} from './conditions.js'
-import {main,opp,stops,paved,kit} from './road.js'
+import {main,opp,stops,paved,kit,buss,long} from './road.js'
 import {puddles,oppPuddles} from './surface.js'
 import {mats,canvas,rand,Batch} from './mesh.js'
 // One set of values shared by every surface shader.
@@ -207,6 +207,8 @@ function lamps(scene,count){
   g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=true
  }
 }
+// Where the wheels throw up water.
+const throws=buss?[...kit.axles,...long?[kit.axles[1]+kit.hitch.shift]:[]]:long?[2.75,8.7,15.35]:[2.75,8.7]
 // Drops and slush on the windscreen, wiped by two blades that really pass over them.
 function windscreen(bus,renderer){
  const W=768,H=480,pane=canvas(W,H,()=>{},true),c=pane.image.getContext('2d'),mat=new T.MeshBasicMaterial({map:pane,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false}),{half:y1,low:z0,high:z1,foot,deep}=kit.glass,y0=-y1
@@ -344,7 +346,7 @@ export function weatherSystem(scene,renderer,bus,sky,sun,hemi,carCount){
    // Wheels of the trolley and of nearby cars throw up what lies on the road.
    const b=g.bus;let splat=0
    if(w.wet>.5&&dt>0){
-    if(b.v>3)for(const back of bus.tail?[2.75,8.7,15.35]:[2.75,8.7])for(const side of [1,-1])if(Math.random()<b.v*dt*3.2){bus.world(back+.4,side*1.05,.12,v);mist.add(v.x,v.y,v.z,(Math.random()-.5)*1.4,.7+Math.random()*1.1,(Math.random()-.5)*1.4,.7)}
+    if(b.v>3)for(const back of throws)for(const side of [1,-1])if(Math.random()<b.v*dt*3.2){bus.world(back+.4,side*1.05,.12,v);mist.add(v.x,v.y,v.z,(Math.random()-.5)*1.4,.7+Math.random()*1.1,(Math.random()-.5)*1.4,.7)}
     g.traffic.cars.forEach((c,i)=>{if(c.away||c.v<3)return;const {at,h}=poses[i],dx=at[0]-cam.position.x,dz=-at[1]-cam.position.z;if(dx*dx+dz*dz>4900)return;if(Math.random()<c.v*dt*3.4){const side=Math.random()<.5?1:-1,fx=Math.cos(h),fz=-Math.sin(h);mist.add(at[0]-fx*1.9-fz*side*.7,.12,-at[1]-fz*1.9+fx*side*.7,fx*c.v*.35+(Math.random()-.5),.8+Math.random()*1.2,fz*c.v*.35+(Math.random()-.5),.8)}
      if(c.path===main&&Math.abs(c.s-c.length-b.s-7)<9&&Math.abs(c.path.lane(c.s,0)-3.25*c.k-b.off)<4)splat=Math.max(splat,c.v/12)})
    }
