@@ -49,6 +49,8 @@ for(const f of readdirSync(packed+'tornid')){const i=/^a(\d+)\.webp$/.exec(f)?.[
 // The hill behind the lines, two sheets to a file.
 {const dir=packed+'toompea/',n=readdirSync(dir).filter(f=>/^a\d+\.webp$/.test(f)).length;for(let k=0;k<n;k+=2){const o={};for(let i=k;i<Math.min(n,k+2);i++){o['a'+i]=b64('toompea/a'+i+'.webp');rmSync(dir+'a'+i+'.webp')}writeFileSync(dir+'p'+k/2+'.json',JSON.stringify(o))}for(const f of ['toompea.json','korgus.bin.json'])rmSync(dir+f,{force:true})}
 const where={};for(let k=0;k<later.length;k+=EACH){const o={};for(const c of later.slice(k,k+EACH)){o[c]=b64('street/maa_'+c+'.webp');where[c]='street/m'+k/EACH;rmSync(packed+'street/maa_'+c+'.webp')}writeFileSync(packed+'street/m'+k/EACH+'.json',JSON.stringify(o))}
+// Ground no built line stands on, as of a line still being made.
+for(const f of readdirSync(packed+'street'))if(f.startsWith('maa_'))rmSync(packed+'street/'+f)
 for(const no of towns){const f='linn'+no+'.json',o=public_(f);o.packs=Object.fromEntries(o.cells.map(c=>c.i+'_'+c.j).filter(c=>where[c]).map(c=>[c,where[c]]));writeFileSync(packed+f,JSON.stringify({gz:gz(JSON.stringify(o))}))}
 for(const f of readdirSync(packed))if(/^(kaart|liiklus|soiduplaan|tanavad)/.test(f))rmSync(packed+f)
 // Voices by the dozen: what the loudspeaker says, then the passengers kind by kind.
