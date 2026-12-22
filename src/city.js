@@ -2,27 +2,22 @@
 // advertising columns and crossing signs, all at their mapped places.
 import * as T from 'three'
 import {gunzipSync} from 'three/addons/libs/fflate.module.js'
-import list81 from '../public/majad/majad.json' with {type:'json'}
-import list84 from '../public/majad84/majad.json' with {type:'json'}
-import list83 from '../public/majad83/majad.json' with {type:'json'}
-import list72 from '../public/majad72/majad.json' with {type:'json'}
-import list24 from '../public/majad24/majad.json' with {type:'json'}
+import {towns} from './linnad.js'
 import {main,opp,paved,city,refAt,refOf,outward,town} from './road.js'
 import {Batch,canvas,rand} from './mesh.js'
-import {bytes,picture,warm,unpack} from './assets.js'
+import {bytes,photo,warm,unpack} from './assets.js'
 import {lite} from './lite.js'
 import {weathered} from './weather.js'
 import {Fronts} from './fronts.js'
 import {standing,join,gather} from './merge.js'
 import {setRelief,rises} from './relief.js'
 import {skyline} from './skyline.js'
+import {reach,OFF} from './lehed.js'
 export {crisp,send as sent}
-export const list={84:list84,83:list83,72:list72,24:list24}[town]||list81
-const folder='majad'+town+'/'
-// Sheets numbered from here on hold houses away from the line; they come with the trolley's place.
-const OFF=1e6
-// Photographed buildings. Each sheet of pictures covers one stretch of the street,
-// so sheets behind the trolley are simply not drawn.
+export const list=towns[town].homes
+const folder='majad/'
+// Photographed buildings. Each sheet of pictures holds houses that stand close together, so
+// sheets behind the trolley are simply not drawn. All lines share the sheets (lehed.js).
 // How far a camera can be from a point before a wall gets in between.
 const sight=new T.Raycaster()
 sight.layers.enable(1)
@@ -32,26 +27,23 @@ export function clearView(from,to){
 }
 export const walls=[]
 // Sheets are fetched some way ahead of the trolley and let go behind it.
-let raw,sheets=[],names,floors=null
-// The height of the ground, and that of every house: runs of triangles with one height.
+// `runs` tells which triangles of the sheet are this line's own: so many left out, so many shown
+// and so on; nothing means all.
+const sheets=list.sheets.map(([i,runs,parts])=>({i,runs,parts,mesh:null})),byId=new Map(sheets.map(s=>[s.i,s]));let names
+// The height of the ground. That of every house comes with its sheet.
 async function hill(){
- const [land,base]=await Promise.all([bytes('korgus.bin'),bytes(folder+'korgus.bin')]);const xs=[...main.x,...opp.x],ys=[...main.y,...opp.y],least=l=>l.reduce((a,v)=>Math.min(a,v)),most=l=>l.reduce((a,v)=>Math.max(a,v)),far=1300;setRelief(gunzipSync(new Uint8Array(land)),[least(xs)-far,least(ys)-far,most(xs)+far,most(ys)+far])
- const b=gunzipSync(new Uint8Array(base)),n=b[0]|b[1]<<8|b[2]<<16,at=(k,i)=>b[4+k*n+i]|b[4+(k+1)*n+i]<<8;let l=0;for(let i=0;i<n;i++)l+=at(0,i)
- floors=new Uint16Array(l);for(let i=0,o=0;i<n;i++){const e=o+at(0,i);floors.fill(at(2,i),o,e);o=e}
+ const land=await bytes('korgus.bin');const xs=[...main.x,...opp.x],ys=[...main.y,...opp.y],least=l=>l.reduce((a,v)=>Math.min(a,v)),most=l=>l.reduce((a,v)=>Math.max(a,v)),far=1300;setRelief(gunzipSync(new Uint8Array(land)),[least(xs)-far,least(ys)-far,most(xs)+far,most(ys)+far])
 }
-export async function buildings(){
- const land=hill(),extra=list.more&&bytes(folder+'lisa.bin');raw=gunzipSync(new Uint8Array(await bytes(folder+'majad.bin')));let o=0
- sheets=list.counts.map((n,i)=>{const s={i,n,o,raw,at:list.at[i],mesh:null};o+=n*10;return s})
- // Pieces that a later sheet shows better are folded into nothing.
- for(const i in list.skip)for(const t of list.skip[i])for(const e of [6,12]){const f=sheets[i].o+t*18;raw.copyWithin(f+e,f,f+6)}
- // Walls that came as pieces of their own have sheets after the others. Each of their triangles
- // names one of the same house's, whose ground it shares.
- if(extra){const raw=gunzipSync(new Uint8Array(await extra)),all=list.more.counts.reduce((a,n)=>a+n,0),kin=new Uint32Array(raw.slice(all*10).buffer);let o=0;list.more.counts.forEach((n,j)=>{sheets.push({i:list.counts.length+j,n,o,raw,kin:kin.subarray(o/30),at:list.more.at[j],mesh:null});o+=n*10})}
- // The ground each sheet covers: where the line turns back on itself, houses of a much
- // earlier stretch can stand right beside it.
- const [x0,y0]=list.origin,q=list.step
- for(const s of sheets){const v=new Uint16Array(s.raw.slice(s.o,s.o+s.n*6).buffer),b=s.box=[1e9,1e9,-1e9,-1e9];for(let k=0;k<v.length;k+=3){const x=x0+v[k]*q,y=y0+v[k+1]*q;b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],y)}}
- await land
+export const buildings=hill
+// The houses of a sheet: columns of differences, low bytes before high ones, for the corners
+// (east, north, up, and the place in the picture) and for the height of each triangle's ground.
+async function shapes(s){
+ const b=gunzipSync(new Uint8Array(await bytes(folder+'a'+s.i+'.bin',true))),v=new DataView(b.buffer,b.byteOffset),n=v.getInt32(0,true),x0=v.getInt32(4,true)/1e3,y0=v.getInt32(8,true)/1e3,q=v.getInt32(12,true)/1e3
+ const column=(o,l)=>{const c=new Uint16Array(l);let k=0;for(let i=0;i<l;i++)c[i]=k=k+(b[o+i]|b[o+l+i]<<8)&65535;return c},c=[0,1,2,3,4].map(k=>column(16+k*n*2,n)),ground=column(16+n*10,n/3)
+ const spans=[];if(s.runs)for(let i=0,at=0;i<s.runs.length;i+=2){at+=s.runs[i];spans.push([at,at+=s.runs[i+1]])}else spans.push([0,n/3])
+ const own=spans.reduce((a,[f,e])=>a+e-f,0)*3,pos=new Float32Array(own*3),uv=new Uint16Array(own*2),rise=new Float32Array(own);let o=0
+ for(const [f,e] of spans)for(let i=f*3;i<e*3;i++,o++){pos[o*3]=x0+c[0][i]*q;pos[o*3+1]=c[2][i]*q-1;pos[o*3+2]=-(y0+c[1][i]*q);uv[o*2]=c[3][i];uv[o*2+1]=c[4][i];rise[o]=1+ground[i/3|0]/20}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2,true));g.setAttribute('rise',new T.BufferAttribute(rise,1));g.computeVertexNormals();return g
 }
 const load=new T.TextureLoader()
 // The photographs were taken from the air and are soft from close by. Their edges are
@@ -103,42 +95,46 @@ async function raise(scene,renderer,s){
  try{await rise(scene,renderer,s,turn)}finally{if(s.turn===turn){s.rising=false;if(s.soon){s.soon=false;rush--}}}
 }
 async function rise(scene,renderer,s,turn){
- const n=s.n,[x0,y0,z0]=list.origin,q=list.step,view=new Uint16Array(s.raw.slice(s.o,s.o+n*10).buffer),pos=new Float32Array(n*3)
- const seen=await (PACKED?picture(load,folder+'p'+(s.i>>3),'a'+s.i,false,1024):load.loadAsync(folder+'a'+s.i+'.webp'));seen.colorSpace=T.SRGBColorSpace;seen.flipY=false;seen.anisotropy=8
+ const shape=shapes(s);shape.catch(()=>{})
+ const seen=await photo(load,folder+'a'+s.i+'.webp',false,1024);seen.colorSpace=T.SRGBColorSpace;seen.flipY=false;seen.anisotropy=8
  if(!s.wanted||s.turn!==turn){seen.dispose();return}
  const map=await send(renderer,seen);map.colorSpace=T.SRGBColorSpace;map.flipY=false
  if(!s.wanted||s.turn!==turn){map.dispose();return}
- for(let k=0;k<n;k++){pos[k*3]=x0+view[k*3]*q;pos[k*3+1]=z0+view[k*3+2]*q;pos[k*3+2]=-(y0+view[k*3+1]*q)}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(view.slice(n*3),2,true));g.computeVertexNormals()
- if(floors){const f=s.o/30,r=new Float32Array(n);for(let k=0;k<n;k++){const t=k/3|0;r[k]=1+floors[s.kin?s.kin[t]:f+t]/20};g.setAttribute('rise',new T.BufferAttribute(r,1))}
+ const g=await shape;if(!s.wanted||s.turn!==turn){map.dispose();g.dispose();return}
  const m=new T.Mesh(g,crisp(new T.MeshLambertMaterial({name:'linnamaja',map,side:T.DoubleSide,color:new T.Color(1.28,1.25,1.2)})));weathered(m.material,'build')
  m.castShadow=m.receiveShadow=true;m.updateMatrixWorld();scene.add(standing(m));walls.push(m);s.mesh=m
 }
 // Asks for the pictures the start will wait for, while everything else is still on its way.
 export function foresee(place){
- const at=refAt(place);for(const i of new Set(sheets.filter(s=>{const on=outward?s.at-at:at-s.at-list.span,off=outward?at-s.at-list.span:s.at-at;return on<160&&off<40}).map(s=>s.i>>3)))warm(folder+'p'+i)
+ const at=refAt(place),[x,y]=main.at(place);for(const s of sheets)if(reach(s.parts,at,x,y).close){warm(folder+'a'+s.i+'.webp');warm(folder+'a'+s.i+'.bin')}
 }
 // Resolves once everything beside the given place is standing.
 export function stretch(scene,renderer,place,x=null,y=null){
  const at=refAt(place),[px,py]=x==null?main.at(place):[x,y]
- const near=[],span=list.span,close=new Set()
+ const near=[]
  for(const s of sheets){
-  const on=s.at-at,past=at-(s.at+span),ahead=outward?on:past,behind=outward?past:on,aside=Math.hypot(Math.max(s.box[0]-px,0,px-s.box[2]),Math.max(s.box[1]-py,0,py-s.box[3])),far=s.at>=OFF,want=far?aside<(lite?100:165):ahead<(lite?430:620)&&behind<(lite?190:330)||aside<(lite?80:110)
-  if(s.mesh)s.mesh.layers.set((s.at>=OFF?aside>60:ahead>120||behind>190)?1:0)
-  if(want&&!s.wanted){s.wanted=true;s.ready=raise(scene,renderer,s).catch(e=>{console.error(e);if(!s.mesh)s.wanted=false})}
-  else if(!want&&s.wanted&&(far||ahead>(lite?560:900)||behind>(lite?280:520))&&aside>(lite?130:240)){
+  const r=reach(s.parts,at,px,py)
+  if(s.mesh)s.mesh.layers.set(r.full?0:1)
+  if(r.want&&!s.wanted){s.wanted=true;s.ready=raise(scene,renderer,s).catch(e=>{console.error(e);if(!s.mesh)s.wanted=false})}
+  else if(!r.want&&s.wanted&&!r.hold){
    s.wanted=false;const m=s.mesh;s.mesh=null
    if(m){scene.remove(m);m.geometry.dispose();m.material.map.dispose();m.material.dispose();walls.splice(walls.indexOf(m),1)}
-   takeDown(scene,s.at)
   }
-  if(s.wanted&&!far&&ahead<160&&behind<40){near.push(s.ready);close.add(s.at);if(s.rising&&!s.soon){s.soon=true;rush++}}
+  if(s.wanted&&r.close){near.push(s.ready);if(s.rising&&!s.soon){s.soon=true;rush++}}
  }
- if(x!=null)skyline(scene,renderer,px,py,sheets,!rush&&!sheets.some(s=>s.rising))
- // Shop signs go up when the whole stretch of wall behind them is there.
- for(const bin of new Set(sheets.filter(s=>s.wanted&&s.at<OFF).map(s=>s.at)))if(!hung.has(bin)&&sheets.every(s=>Math.abs(s.at-bin)>span||!s.wanted||s.mesh)){const put=[];hung.set(bin,put);jobs.push({bin,put,soon:close.has(bin),work:shopSigns(scene,bin)});wake()}
+ if(x!=null)skyline(scene,renderer,px,py,byId,!rush&&!sheets.some(s=>s.rising))
+ // Shop signs go up when the whole stretch of wall behind them is there, and come down with
+ // the last of it.
+ for(const [bin,own] of bins){
+  if(hung.has(bin)){if(!own.some(s=>s.wanted))takeDown(scene,bin);continue}
+  const ahead=outward?bin-at:at-bin-SPAN,behind=outward?at-bin-SPAN:bin-at;if(ahead>(lite?430:620)||behind>(lite?170:330))continue
+  if([bin-SPAN,bin+SPAN].every(k=>(bins.get(k)||[]).every(s=>!s.wanted||s.mesh))&&own.every(s=>s.mesh||!s.wanted&&s.parts.every(([a,b])=>a>=OFF||(outward?at-b:a-at)>0)))if(own.some(s=>s.mesh)){const put=[];hung.set(bin,put);jobs.push({bin,put,soon:ahead<160&&behind<40,work:shopSigns(scene,bin)});wake()}
+ }
  return Promise.all(near)
 }
-const hung=new Map()
+// Signs and doors are put up by stretches of the line, each with the sheets that stand there.
+const SPAN=list.span,hung=new Map(),bins=new Map()
+for(const s of sheets)for(const [a,b] of s.parts)if(a<OFF)for(let k=Math.floor(a/SPAN);k<=Math.floor(b/SPAN);k++){if(!bins.has(k*SPAN))bins.set(k*SPAN,[]);if(!bins.get(k*SPAN).includes(s))bins.get(k*SPAN).push(s)}
 // Finding the wall behind every sign and door of a stretch takes a fifth of a second, so it
 // is done a little in each frame. A stretch taken down meanwhile is given up.
 const jobs=[];let waiting=false

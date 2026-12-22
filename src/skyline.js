@@ -1,6 +1,6 @@
 // The tall houses of the centre and the north side of Narva maantee, from the city's own
 // photographs but with small pictures (tools/tornid.py). They are seen from far down the
-// line; where a line has sharper sheets of the same house, those take over from close by.
+// line; where a line has sharper sheets of the same house (`own`), those take over from close by.
 import * as T from 'three'
 import {gunzipSync} from 'three/addons/libs/fflate.module.js'
 import info from '../public/tornid/tornid.json' with {type:'json'}
@@ -18,7 +18,7 @@ export function skyline(scene,renderer,x,y,sheets,idle){
  if(!mine.length)return
  const far=Math.hypot(x-2150,y-150)>SEEN
  if(up){
-  const away=h=>h.own[here].length>0&&h.own[here].every(i=>sheets[i]?.mesh),now=mine.map(h=>away(h)?1:0).join('')
+  const away=h=>h.own[here].length>0&&h.own[here].every(i=>sheets.get(i)?.mesh),now=mine.map(h=>away(h)?1:0).join('')
   if(now!==shown){shown=now;const out=new Set(mine.filter((_,i)=>now[i]==='1'));for(const m of up){const x=m.geometry.index;let e=0;for(const [h,a,n] of m.userData.runs)if(!out.has(h))for(let i=a;i<a+n;i++)x.array[e++]=i;x.needsUpdate=true;m.geometry.setDrawRange(0,e);m.userData.any=e>0}}
   for(const m of up)m.visible=!far&&m.userData.any
   return

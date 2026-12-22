@@ -16,7 +16,7 @@ for f in glob.glob(OUT+'/*'):
     if not f.endswith('korgus.bin'):os.remove(f)
 sys.path.insert(0,os.path.join(ROOT,'tools'));from kesk import TOOMPEA
 back=Transformer.from_crs(3301,4326,always_xy=True);to=Transformer.from_crs(4326,3301,always_xy=True)
-towns=('','84','83');K={n:json.load(open(os.path.join(ROOT,'public','kaart%s.json'%n),encoding='utf8')) for n in towns};C={n:json.load(open(os.path.join(ROOT,'public','linn%s.json'%n),encoding='utf8')) for n in towns};M={n:json.load(open(os.path.join(ROOT,'public','majad'+n,'majad.json'))) for n in towns}
+towns=('','84','83');K={n:json.load(open(os.path.join(ROOT,'public','kaart%s.json'%n),encoding='utf8')) for n in towns};C={n:json.load(open(os.path.join(ROOT,'public','linn%s.json'%n),encoding='utf8')) for n in towns};M={n:json.load(open(os.path.join(ROOT,'public','majad','liin%s.json'%(n or '81')))) for n in towns}
 HILL=Polygon([(925,215),(985,190),(1190,205),(1215,360),(1290,540),(1290,640),(1130,640),(1020,560),(925,430)])
 # ---- Maapind 1 m mudelist (kaardileht 63843, sama allikas nagu tools/korgus.py)
 from kalju import ground,cliffs,weight,X1,Y1,z1,AX0,AY0

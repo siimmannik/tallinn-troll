@@ -1,5 +1,6 @@
 # Pakib Maa- ja Ruumiameti tekstuuriga hooned mängu jaoks: python tools/majad.py
-# Enne: python tools/majad_lae.py. Tulemus: public/majad/*.webp ja majad.bin, lisaks kattuvad OSM-i majad.
+# Enne: python tools/majad_lae.py. Tulemus on liini oma pakk andmed/linnad/majad<liin> (*.webp ja majad.bin, lisaks kattuvad OSM-i majad);
+# seda ei panda hoidlasse, vaid tools/ruudud.py viib sealt ühisesse hoidlasse public/majad ainult selle, mida seal veel ei ole.
 # python tools/majad.py 84 lisa: olemasolevad lehed jäävad puutumata ja juurde tehakse ainult seinad, mis varem kaduma läksid
 # (lisa.bin ja lehed viimase järel). Uue linna jaoks ei ole seda vaja: seinad tulevad kohe kaasa.
 # Lisalehtedele lähevad ka allpool nimetatud parandused; vana pinna numbrid jäävad siis faili majad.json (skip) ja mäng jätab need vahele.
@@ -20,7 +21,7 @@ from shapely.geometry import LineString,MultiLineString,MultiPoint,Point,Polygon
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 Image.MAX_IMAGE_PIXELS=None
-ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));SRC=os.path.join(ROOT,'andmed','majad');OUT=os.path.join(ROOT,'public','majad'+LAST)
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));SRC=os.path.join(ROOT,'andmed','majad');OUT=os.path.join(ROOT,'andmed','linnad','majad'+NO)
 os.makedirs(OUT,exist_ok=True)
 if MORE:
     OLD=json.load(open(os.path.join(OUT,'majad.json')));OLD.pop('more',None);OLD.pop('skip',None)

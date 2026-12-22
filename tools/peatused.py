@@ -8,7 +8,7 @@ from shapely.geometry import Polygon,LineString
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));NO=sys.argv[1] if len(sys.argv)>1 else '81';LAST='' if NO=='81' else NO
 f=lambda *p:os.path.join(ROOT,'public',*p);load=lambda p:json.load(open(p,encoding='utf8'))
 def save(p,d):json.dump(d,open(p,'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
-C=load(f('linn%s.json'%LAST));K=load(f('kaart%s.json'%LAST));L=load(f('majad'+LAST,'majad.json'));raw=bytearray(gzip.decompress(open(f('majad'+LAST,'majad.bin'),'rb').read()))
+C=load(f('linn%s.json'%LAST));K=load(f('kaart%s.json'%LAST));PACK=os.path.join(ROOT,'andmed','linnad','majad'+NO);L=load(os.path.join(PACK,'majad.json'));raw=bytearray(gzip.decompress(open(os.path.join(PACK,'majad.bin'),'rb').read()))
 ring=lambda h:Polygon(np.array(h['p']).reshape(-1,2)).buffer(0)
 P={k:(np.array(p['x']),np.array(p['y']),np.array(p['half'])) for k,p in K['paths'].items()}
 # Kaugus äärekivist, koht ja suund, mis viib teelt eemale.
@@ -53,5 +53,5 @@ for i,t in enumerate(C['trees']):
             x,y=t[0]+ux*(4.4-gap),t[1]+uy*(4.4-gap);c=LineString([(x,y),(x+.01,y)]).buffer(1)
             if not any(s.intersects(c) for s in solid) and all(beside(q,(x,y))[0]>1 or beside(q,(x,y))[0]<-2*P[q][2][beside(q,(x,y))[1]]-1 for q in P):t[0],t[1]=round(x,2),round(y,2);moved+=1
 C['liigid']=''.join(kinds);print('  puid nihkus',moved,'kuuski vahetatud',swapped)
-save(f('linn%s.json'%LAST),C);save(f('majad'+LAST,'majad.json'),L)
-if dirty:open(f('majad'+LAST,'majad.bin'),'wb').write(gzip.compress(bytes(raw),9,mtime=0))
+save(f('linn%s.json'%LAST),C);save(os.path.join(PACK,'majad.json'),L)
+if dirty:open(os.path.join(PACK,'majad.bin'),'wb').write(gzip.compress(bytes(raw),9,mtime=0))

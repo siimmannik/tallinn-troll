@@ -1,4 +1,5 @@
-# Maapinna kõrgus kõigi liinide ümber: python tools/korgus.py (pärast majad.py kõigi liinide jaoks)
+# Maapinna kõrgus kõigi liinide ümber ja uue liini majade kõrgused: python tools/korgus.py 24 (pärast majad.py 24, enne ruudud.py 24).
+# Vanade liinide majad on juba ühises hoidlas (public/majad) koos kõrgusega ja jäävad, nagu nad on.
 # Allikas: Maa- ja Ruumiameti 5 m kõrgusmudel (DTM), kaardilehed (SHEETS) kaustas andmed/korgus.
 # https://geoportaal.maaruum.ee/est/ruumiandmed/korgusandmed/laadi-korgusandmed-alla-p614.html
 import json,os,sys,gzip,struct,numpy as np
@@ -72,9 +73,9 @@ def height(px,py):
 def lowest(p):
     p=np.asarray(p);return float(height(p[:,0],p[:,1]).min())
 # Linnad, mille majad.py pakkis terve maja kaupa: seal on ka kõrgus majal ühine, muidu nihkuksid sein ja katus lahku.
-WHOLE={'24'}
-for no in towns:
-    L=json.load(open(os.path.join(PUB,'majad'+no,'majad.json')));leaves=json.load(open(os.path.join(SRC,'lehed2%s.json'%(no and '_'+no))))
+WHOLE=set(towns)-{'','84','83','72'}
+for no in ['' if a=='81' else a for a in sys.argv[1:]]:
+    PACK=os.path.join(ROOT,'andmed','linnad','majad'+(no or '81'));L=json.load(open(os.path.join(PACK,'majad.json')));leaves=json.load(open(os.path.join(SRC,'lehed2%s.json'%(no and '_'+no))))
     cen=[];own=[];rise=[];feet={};first=[];who=[]
     for n in leaves:
         m=n['mesh'];gb=open(os.path.join(SRC,'g2_%d.bin'%m['geometry']['resource']),'rb').read();V,F=struct.unpack('<II',gb[:8]);o=8
@@ -92,7 +93,7 @@ for no in towns:
         if not thin and l>whole.get(i,(0,0))[0]:whole[i]=(l,rise[j])
     rise=[feet[i][1] for i in first] if no in WHOLE else [whole[i][1] if thin and i in whole else r for (i,thin,_),r in zip(who,rise)]
     N=cKDTree(np.concatenate(cen));own=np.array(own);rise=np.array(rise)
-    b=gzip.decompress(open(os.path.join(PUB,'majad'+no,'majad.bin'),'rb').read());at=0;out=[];worst=0
+    b=gzip.decompress(open(os.path.join(PACK,'majad.bin'),'rb').read());at=0;out=[];worst=0
     for n in L['counts']:
         v=np.frombuffer(b,'<u2',n*3,at).reshape(-1,3)*L['step']+np.array(L['origin']);at+=n*10;t=v[:,:2].reshape(-1,6);r=np.zeros(len(t));k=(v[:,0].reshape(-1,3).max(1)>X0)&(v[:,0].reshape(-1,3).min(1)<X1)&(v[:,1].reshape(-1,3).max(1)>Y0)&(v[:,1].reshape(-1,3).min(1)<Y1)
         if k.any():dist,j=N.query(t[k],workers=8);worst=max(worst,np.percentile(dist,99.9));r[k]=rise[own[j]]
@@ -103,7 +104,7 @@ for no in towns:
     for a,v in zip(run,val):
         while a>65535:R.append(65535);W.append(v);a-=65535
         R.append(a);W.append(v)
-    R=np.array(R,'<u2');W=np.array(W,'<u2');z=save(os.path.join(PUB,'majad'+no,'korgus.bin'),struct.pack('<I',len(R))+R.view('u1').reshape(-1,2).T.tobytes()+W.view('u1').reshape(-1,2).T.tobytes());print(no or '81','jookse',len(R),'baite',len(z),'viga m',round(float(worst),2),'kõrgeim maja',r.max()/20,'tõstetud kolmnurki',int((r>0).sum()),'/',len(r))
+    R=np.array(R,'<u2');W=np.array(W,'<u2');z=save(os.path.join(PACK,'korgus.bin'),struct.pack('<I',len(R))+R.view('u1').reshape(-1,2).T.tobytes()+W.view('u1').reshape(-1,2).T.tobytes());print(no or '81','jookse',len(R),'baite',len(z),'viga m',round(float(worst),2),'kõrgeim maja',r.max()/20,'tõstetud kolmnurki',int((r>0).sum()),'/',len(r))
 for f,K in cards.items():
     for k,p in K['paths'].items():
         h=height(p['x'],p['y']);s=np.gradient(gaussian_filter(h,2));print(k,'kõrgus %.1f–%.1f'%(h.min(),h.max()),'järsim %.1f%%'%(100*np.abs(s).max()),'kohas',int(np.abs(s).argmax()))

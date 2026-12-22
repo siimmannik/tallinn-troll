@@ -2,12 +2,13 @@
 // fetches that line's program and at the same time the models it will need. The menu is
 // already on the page by then; whoever presses a button early is taken at their word.
 import {machines,pickMachine,numberOf} from './masinad.js'
-/* global TOWNS, NEEDS */
+/* global TOWNS, NEEDS, START */
 {
- const read=k=>{try{return localStorage.getItem(k)}catch{}},ok=k=>!!TOWNS['algus/'+k+'.json'],hash=location.hash.slice(1),run=ok(hash)?hash:ok(read('troll-liin'))?read('troll-liin'):'81v'
- const no=numberOf(run),town=no==='81'||no==='85'?'':no,files=['game'+town+'.js',...NEEDS.all,'linn'+town+'.json','majad'+town+'/majad.bin.json',machines[pickMachine(run)].model.split('?')[0]+'.json'],whole=(read('troll-osa')||'koik')==='koik'
- if(whole)files.splice(1,0,'algus/'+run+'.json')
- const size=f=>TOWNS[f]||1e5,load=window.LOAD={start:whole?'algus/'+run+'.json':null,early:{},asked:new Set(),total:files.reduce((a,f)=>a+size(f),0)*1.25,got:0,want:null,ready:false,
+ const read=k=>{try{return localStorage.getItem(k)}catch{}},ok=k=>!!START[k],hash=location.hash.slice(1),run=ok(hash)?hash:ok(read('troll-liin'))?read('troll-liin'):'81v'
+ const no=numberOf(run),town=no==='81'||no==='85'?'':no,files=['game'+town+'.js',...NEEDS.all,'linn'+town+'.json',machines[pickMachine(run)].model.split('?')[0]+'.json'],whole=(read('troll-osa')||'koik')==='koik'
+ // The houses and the ground beside the first stop.
+ if(whole)files.splice(1,0,...Object.keys(START[run]))
+ const size=f=>TOWNS[f]||START[run][f]||1e5,load=window.LOAD={early:{},asked:new Set(),total:files.reduce((a,f)=>a+size(f),0)*1.25,got:0,want:null,ready:false,
   // Whatever is fetched before the start counts towards the bar.
   add(n){if(this.ready)return;this.got=Math.min(this.total*.99,this.got+n);this.show()},
   show(){const b=document.getElementById(this.want||'start');if(!this.ready&&b){b.style.setProperty('--done',Math.round(this.got/this.total*100)+'%');b.classList.add('loading')}},

@@ -13,10 +13,10 @@ mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustam
 - `python tools/kaart.py` koostab failid `public/kaart.json` ja `public/linn.json` failidest `andmed/osm.json` ja `osm2.json`
   (päringud `andmed/q.txt`, `q2.txt`, Overpass API; vajab shapely't ja matplotlibi).
 - `python tools/majad_lae.py 135`, `tools/majad.py` ja `tools/maapind.py` (selles järjekorras pärast
-  `kaart.py`) lisavad Maa- ja Ruumiameti majad, maapinna toonid, puud ja poesildid. `tools/majad.py 84 lisa` teeb juurde
-  ainult need seinad, mis enne 2026. aasta detsembrit pakitud lehtedelt puudu jäid (`lisa.bin`), ja failis nimetatud parandused (GONE, MEND, SHARP), ja jätab muud lehed samaks.
-- `python tools/korgus.py` (pärast `majad.py` kõigi liinide jaoks) teeb kõigi liinide ümbruse kõrguskaardi (`public/korgus.bin`)
-  ja iga maja kõrguse (`public/majad*/korgus.bin`). Mäng ise on tasane; mäe annab `src/relief.js` alles joonistamisel.
+  `kaart.py`) lisavad Maa- ja Ruumiameti majad, maapinna toonid, puud ja poesildid. `majad.py` teeb liini oma paki kausta
+  `andmed/linnad/majad<liin>` (seda hoidlasse ei panda), ühisesse hoidlasse viib selle `tools/ruudud.py`.
+- `python tools/korgus.py 24` (pärast `majad.py 24`) teeb kõigi liinide ümbruse kõrguskaardi (`public/korgus.bin`)
+  ja uue liini majade kõrgused (samas pakis). Mäng ise on tasane; mäe annab `src/relief.js` alles joonistamisel.
 - `python tools/majad_lae.py 0 tornid` ja `tools/tornid.py` teevad kesklinna kõrghooned ja Narva maantee põhjakülje (`public/tornid`),
   mis paistavad liinidele 81, 83 ja 85 kaugele (`src/skyline.js`).
 - `python tools/majad_lae.py 0 toompea` ja siis `python tools/toompea.py` teevad Toompea ja vanalinna tausta (`public/toompea/`, mängus `src/toompea.js`).
@@ -47,18 +47,50 @@ kaustas `public/haaled`: `et-next-N` ja `et-stop-N` on peatuse number N teadaand
 Juhi mikrofon (klahv K, teated ja nende mõju) on failis `src/intercom.js`; salvestised `et-driver-N` ja `et-reply-N`.
 
 Sõidud on kirjas failis `src/road.js` (81v, 85v Mustamäele, 81t, 85t tagasi jne).
-Liinidel 81 ja 85 on ühine linn, liinidel 84, 83 ja 72 igaühel oma (`public/linn84.json`, `public/majad84`). Uue liini andmed:
-`tools/osm_lae.py`, siis `kaart.py 84`, `majad_lae.py 135 84`, `majad.py 84`, `maapind.py 84`, `puuliigid.py 84`. `LIIN=85t node liinid.mjs 5` sõidab ühe liini
+Liinidel 81 ja 85 on ühine kaart, teistel igaühel oma (`public/kaart84.json`, `linn84.json`). `LIIN=85t node liinid.mjs 5` sõidab ühe liini
 ise läbi. Peatuseteadaannete numbrid on failis `src/calls.js`.
+
+### Majad on kõigil liinidel ühised
+
+`public/majad/a<n>.webp` ja `a<n>.bin` on üks majade leht: pilt ja kujud koos maapinna kõrgusega. Iga maja on hoidlas üks kord.
+`public/majad/liin<liin>.json` ütleb, milliseid lehti liin vajab, milline osa lehest on tema oma ja mis teelõigul seda vaja on
+(`src/lehed.js` otsustab, millal leht tuleb ja läheb). Maapinna fotod `public/street/maa_i_j.webp` on 400 m ruutudes, samuti kõigil ühised.
+Olemasolevat lehte ei muudeta kunagi: uus liin lisab ainult lehed majadega, mida hoidlas veel ei ole, ja teiste liinide failid jäävad samaks.
+
+### Uue liini lisamine
+
+```
+python tools/osm_lae.py estonia-latest.osm.pbf 5     # tänavad, majad, peatused
+python tools/kaart.py 5
+python tools/juhtmed.py
+python tools/liiklus.py 5
+python tools/tanavad.py 5
+python tools/majad_lae.py 135 5                      # majade lähtefotod kausta andmed/majad
+python tools/majad.py 5                              # liini oma pakk andmed/linnad/majad5
+python tools/maapind.py 5                            # maapinna fotod ainult uutele ruutudele
+python tools/puuliigid.py 5
+python tools/parkimine.py 5
+python tools/rattateed.py 5
+python tools/peatused.py 5
+node tools/nurgad.mjs 5
+python tools/korgus.py 5
+python tools/ruudud.py 5                             # viib paki ühisesse hoidlasse public/majad
+python tools/toompea_linn.py 5                       # ainult siis, kui liin Toompead või kesklinna näeb
+python tools/tornid_linn.py 5
+node build.js
+```
+
+Enne ehitamist kirjuta liin failidesse `src/linnad.js` (neli importi ja üks rida), `src/road.js` (`lines`) ja `src/masinad.js` (millised sõidukid).
+Ülejäänu, ka lehe ehitus, leiab liini failist `public/kaart5.json`.
 
 Bussiliin 24 (Estonia – Kadaka, sõidud 24v ja 24t) sõidab ilma juhtmeta: `wire` on tühi ja trollide juhtmed tänava kohal on eraldi (`scenery`
 ja `strands`, `tools/juhtmed.py`; mängus `sceneryWire`). `python tools/kuju.py gtfs.zip 24` võrdleb telge ja peatusi ametliku sõiduplaaniga.
-Pärast `majad.py 24` uuendavad `toompea_linn.py 24` ja `tornid_linn.py 24` Toompea ja kõrghoonete pakis linna 24 nimekirja; pildid jäävad samaks.
+Pärast `ruudud.py 24` uuendavad `toompea_linn.py 24` ja `tornid_linn.py 24` Toompea ja kõrghoonete pakis linna 24 nimekirja; pildid jäävad samaks.
 
 Allikad ja litsentsid: `public/credits.txt`.
 
 Laadimine: `src/boot.js` käivitub esimesena, valib liini ja trolli ning küsib nende failid korraga; menüü tekst on juba lehel.
-Iga linn saab oma programmi (`game.js`, `game84.js` …), esimese peatuse pildid on failis `algus/<sõit>.json` (`tools/algus.mjs`),
+Iga linn saab oma programmi (`game.js`, `game84.js` …), esimese peatuse majad ja maapinna loetleb ehitamisel `tools/algus.mjs`,
 istuvad reisijad ja teised bussid tulevad pärast starti. Avapilt on `public/avaleht.webp`.
 
 Kõik sõidukid on ühes tabelis failis `src/masinad.js`: jõuallikas, mõõdud, uksed, liigend, kaamerad ja see, millistel liinidel

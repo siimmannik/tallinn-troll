@@ -7,7 +7,7 @@ import {Batch,mats,rand,canvas} from './mesh.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {plate,squares} from './materials.js'
 import {trees} from './trees.js'
-import {picture,warm} from './assets.js'
+import {photo as fetched,warm} from './assets.js'
 import {hanging,night} from './night.js'
 import {standing,gather} from './merge.js'
 import {lanes as byways} from './byways.js'
@@ -476,7 +476,7 @@ export function surroundings(x,z,part=-1){
  const wait=[]
  for(const p of photos){
   const S=city.cell,d=Math.hypot(Math.max(p.c.i*S-x,0,x-(p.c.i+1)*S),Math.max(p.c.j*S+z,0,-z-(p.c.j+1)*S))
-  if(d<(lite?260:420)&&!p.state){p.state=1;const turn=p.turn=(p.turn||0)+1;p.ready=(city.packs?.[p.c.i+'_'+p.c.j]?picture(loader,city.packs[p.c.i+'_'+p.c.j],p.c.i+'_'+p.c.j):loader.loadAsync('street/maa_'+p.c.i+'_'+p.c.j+'.webp')).then(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(p.state&&p.turn===turn)p.photo.value=p.image=t;else t.dispose()}).catch(()=>{if(p.turn===turn)p.state=0})}
+  if(d<(lite?260:420)&&!p.state){p.state=1;const turn=p.turn=(p.turn||0)+1;p.ready=fetched(loader,'street/maa_'+p.c.i+'_'+p.c.j+'.webp').then(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(p.state&&p.turn===turn)p.photo.value=p.image=t;else t.dispose()}).catch(()=>{if(p.turn===turn)p.state=0})}
   else if(d>(lite?420:760)&&p.state){p.state=0;if(p.image){p.photo.value=p.flat;p.image.dispose();p.image=null}}
   if(p.state&&d<250)wait.push(p.ready)
  }
@@ -485,7 +485,7 @@ export function surroundings(x,z,part=-1){
 // For what is put on the street after it has been built.
 export function settled(scene,o){scene.add(standing(o));still.push(o)}
 // The ground photographs the start will wait for, asked for early.
-export function nearby(x,z){const S=city.cell;for(const c of city.cells)if(city.packs&&Math.hypot(Math.max(c.i*S-x,0,x-(c.i+1)*S),Math.max(c.j*S+z,0,-z-(c.j+1)*S))<250){const f=city.packs[c.i+'_'+c.j];if(f)warm(f)}}
+export function nearby(x,z){const S=city.cell;for(const c of city.cells)if(Math.hypot(Math.max(c.i*S-x,0,x-(c.i+1)*S),Math.max(c.j*S+z,0,-z-(c.j+1)*S))<250)warm('street/maa_'+c.i+'_'+c.j+'.webp')}
 export function street(scene){
  const before=new Set(scene.children),lamps=all(scene)
  for(const o of [...scene.children])if(!before.has(o)){standing(o);if(o.isGroup&&!o.geometry)for(const c of o.children)still.push(c);else still.push(o)}

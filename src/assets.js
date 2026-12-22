@@ -12,8 +12,9 @@ async function unzip(b){
  if(globalThis.DecompressionStream)try{return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}catch{}
  return gunzipSync(b)
 }
-export async function bytes(url){
- const plain=url.split('?')[0];if(!PACKED){const r=await fetch(url);if(!r.ok)throw Error('Download '+r.status+' '+plain);return r.arrayBuffer()}
+// `as`: this file is served as it is, also on the packed page.
+export async function bytes(url,as=false){
+ const plain=url.split('?')[0];if(PACKED&&as)return (await file(url)).buffer;if(!PACKED){const r=await fetch(url);if(!r.ok)throw Error('Download '+r.status+' '+plain);return r.arrayBuffer()}
  const text=new TextDecoder().decode(await file(plain+'.json')),b=raw(text.slice(text.lastIndexOf(':')+2,-2))
  return (text.startsWith('{"gz"')?await unzip(b):b).buffer
 }
@@ -27,21 +28,21 @@ export async function speech(name){
  return raw((await said.get(pack))[name]).buffer
 }
 export const model=async url=>slim(await new GLTFLoader().parseAsync(await bytes(url),''))
-// Pictures of the newer lines travel several to a file on hosts with a limit on files.
+// The backdrops' pictures travel together, those of the street one by one (`photo`).
 const packs=new Map()
 function pack(name){
  if(!packs.has(name)){packs.set(name,file(name+'.json').then(b=>JSON.parse(new TextDecoder().decode(b))));packs.get(name).catch(()=>packs.delete(name));if(packs.size>(lite?3:12))packs.delete(packs.keys().next().value)}
  return packs.get(name)
 }
-// The pictures around the first stop come by themselves.
-const near=PACKED&&load?.start?file(load.start).then(b=>JSON.parse(new TextDecoder().decode(b))).catch(()=>({})):Promise.resolve({})
-// Asks for a pack before anything is ready to use it.
-export const warm=name=>{if(PACKED&&!load?.start)pack(name).catch(()=>{})}
+// Asks for a file before anything is ready to use it.
+export const warm=url=>{if(!PACKED||!load||load.asked.has(url))return;load.asked.add(url);const p=load.early[url]=load.take(url);p.catch(()=>{delete load.early[url]})}
 // The browser unpacks the picture on another thread; `flip` turns it the way textures
 // usually are.
 export const unpack=globalThis.createImageBitmap?.bind(globalThis)
-export async function picture(load,from,name,flip=true,wide=0){
- const early=await near,key=from.replace(/[^/]+$/,'')+name,first=early[key];if(lite)delete early[key];const blob=new Blob([raw(first||(await pack(from))[name])],{type:'image/webp'})
+export const picture=async(load,from,name,flip=true,wide=0)=>shown(load,raw((await pack(from))[name]),flip,wide)
+export const photo=async(load,url,flip=true,wide=0)=>{if(PACKED)return shown(load,await file(url),flip,wide);const t=await load.loadAsync(url);t.flipY=flip;return t}
+async function shown(load,data,flip,wide){
+ const blob=new Blob([data],{type:'image/webp'})
  if(unpack)try{const b=await unpack(blob,{imageOrientation:flip?'flipY':'none',premultiplyAlpha:'none',colorSpaceConversion:'none',...(lite&&wide?{resizeWidth:wide,resizeQuality:'high'}:{})}),t=release(new T.Texture(b));t.flipY=false;t.needsUpdate=true;t.addEventListener('dispose',()=>b.close());return t}catch{}
  const url=URL.createObjectURL(blob);try{const t=await load.loadAsync(url);t.flipY=flip;return t}finally{URL.revokeObjectURL(url)}
 }
