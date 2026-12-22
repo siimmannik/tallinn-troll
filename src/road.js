@@ -5,11 +5,14 @@ import near84 from '../public/kaart84.json' with {type:'json'}
 import near83 from '../public/kaart83.json' with {type:'json'}
 import near72 from '../public/kaart72.json' with {type:'json'}
 import near24 from '../public/kaart24.json' with {type:'json'}
+import near5 from '../public/kaart5.json' with {type:'json'}
 import {machines,pickMachine,numberOf,wayOf} from './masinad.js'
-const all=[near81,near84,near83,near72,near24],join=k=>Object.assign({},...all.map(m=>m[k])),map={lane:near81.lane,paths:join('paths'),stops:join('stops'),wire:join('wire'),scenery:join('scenery')}
+const all=[near81,near84,near83,near72,near24,near5],join=k=>Object.assign({},...all.map(m=>m[k])),map={lane:near81.lane,paths:join('paths'),stops:join('stops'),wire:join('wire'),scenery:join('scenery')}
 // The runs that can be driven: out to Mustamäe (v) and back (t). 81 and 85 share their city,
 // the others have one each.
-export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'},'84v':{no:'84',to:'Keskuse'},'84t':{no:'84',to:'Balti jaam'},'83v':{no:'83',to:'Mustamäe'},'83t':{no:'83',to:'Kaubamaja'},'72v':{no:'72',to:'Mustamäe'},'72t':{no:'72',to:'Kopli'},'24v':{no:'24',to:'Kadaka'},'24t':{no:'24',to:'Estonia'}}
+export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'},'84v':{no:'84',to:'Keskuse'},'84t':{no:'84',to:'Balti jaam'},'83v':{no:'83',to:'Mustamäe'},'83t':{no:'83',to:'Kaubamaja'},'72v':{no:'72',to:'Mustamäe'},'72t':{no:'72',to:'Kopli'},'24v':{no:'24',to:'Kadaka'},'24t':{no:'24',to:'Estonia'},'5v':{no:'5',to:'Metsakooli tee'},'5t':{no:'5',to:'Männiku'}}
+// A page built without the lines still being made has no streets for them.
+for(const k in lines)if(!map.paths[k])delete lines[k]
 export const numbers=[...new Set(Object.values(lines).map(l=>l.no))]
 // The choice is made before the street is built; changing it loads the page again.
 function chosen(){
@@ -27,6 +30,8 @@ export const axles=kit.axles
 // Which city to load: '' for 81 and 85, otherwise the line number. `home` is its first path.
 export const town=line.no==='81'||line.no==='85'?'':line.no
 const home=(town||'81')+'v'
+// The heights of the ground; line 5 goes far beyond the others and has a file of its own.
+export const ground=town==='5'?'korgus5.bin':'korgus.bin'
 export {map}
 export const LANE=map.lane
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
@@ -103,7 +108,7 @@ const strung=(k,p)=>wired&&!map.scenery[k]?[[-12,p.length+12]]:map.wire[k]||[]
 const most=strung(run,main).reduce((a,b)=>b[1]-b[0]>a[1]-a[0]?b:a,[0,0])
 export const wire={runs:strung(run,main),from:most[0],to:most[1],height:5.6,gap:.6},oppWired=strung(back,opp)
 // The trolley wires that a bus only drives below: along its own street and where theirs turns away.
-export const sceneryWire={main:map.scenery[run]||[],opp:map.scenery[back]||[],strands:town==='24'?near24.strands.map(d=>new Path(d)):[]}
+export const sceneryWire={main:map.scenery[run]||[],opp:map.scenery[back]||[],strands:({24:near24,5:near5}[town]?.strands||[]).map(d=>new Path(d))}
 export const wireAt=s=>wire.runs.find(([a,b])=>s>a+2&&s<b)||null
 // Whether a stretch runs out before the end of the line.
 export const endsEarly=w=>w[1]<main.length-60

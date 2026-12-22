@@ -1,11 +1,13 @@
 import {build} from 'esbuild'
-import {cpSync,copyFileSync,readFileSync,writeFileSync,rmSync,readdirSync,statSync,mkdirSync} from 'node:fs'
+import {cpSync,copyFileSync,readFileSync,writeFileSync,rmSync,readdirSync,statSync,mkdirSync,existsSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {gzipSync} from 'node:zlib'
 import {resolve} from 'node:path'
 import {quicker} from './three-patch.js'
 import {createHash} from 'node:crypto'
-import {machines} from './src/masinad.js'
+import {machines,unfinished} from './src/masinad.js'
+// Lines still being made come along only when asked for: POOLELI=1 npm run build.
+const ready=no=>!!process.env.POOLELI||!unfinished.includes(no)
 const out='dist/client/',from='node_modules/'
 cpSync('public','dist/client',{recursive:true});copyFileSync('src/main.css',out+'main.css')
 copyFileSync(from+'@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',out+'text.woff2')
@@ -20,8 +22,9 @@ writeFileSync(out+'index.html',page)
 // The same game for hosts that don't serve binary models (see src/assets.js). Everything
 // that can be is compressed, and only what the chosen line and vehicle need is fetched
 // before the start (src/boot.js).
-const packed='dist/leht/',gz=b=>gzipSync(b,{level:9}).toString('base64'),b64=f=>readFileSync(packed+f).toString('base64'),public_=f=>JSON.parse(readFileSync('public/'+f,'utf8')),towns=['','84','83','72','24']
+const packed='dist/leht/',gz=b=>gzipSync(b,{level:9}).toString('base64'),b64=f=>readFileSync(packed+f).toString('base64'),public_=f=>JSON.parse(readFileSync('public/'+f,'utf8')),towns=['','84','83','72','24','5'].filter(ready)
 rmSync(packed,{recursive:true,force:true});cpSync(out,packed,{recursive:true})
+for(const no of unfinished)if(!ready(no))for(const f of ['majad'+no,'linn'+no+'.json','korgus'+no+'.bin'])rmSync(packed+f,{recursive:true,force:true})
 for(const f of readdirSync(packed,{recursive:true})){
  if(/\.glb$/.test(f))writeFileSync(packed+f+'.json',JSON.stringify({gz:gz(readFileSync(packed+f))}))
  else if(/\.bin$/.test(f))writeFileSync(packed+f+'.json',JSON.stringify({base64:b64(f)}))
@@ -29,16 +32,16 @@ for(const f of readdirSync(packed,{recursive:true})){
  rmSync(packed+f)
 }
 // What the start of each run waits for comes in one file of its own.
-mkdirSync(packed+'algus');for(const no of ['81','85','84','83','72','24'])for(const way of ['v','t']){
+mkdirSync(packed+'algus');for(const no of ['81','85','84','83','72','24','5'].filter(ready))for(const way of ['v','t']){
  const run=no+way,dir='majad'+(no==='81'||no==='85'?'':no)+'/',{walls,cells}=JSON.parse(execFileSync(process.execPath,['tools/algus.mjs'],{env:{...process.env,LIIN:run,MASIN:'12'}})),o={}
- for(const i of walls)o[dir+'a'+i]=b64(dir+'a'+i+'.webp');for(const c of cells)o['street/'+c]=b64('street/maa_'+c+'.webp');writeFileSync(packed+'algus/'+run+'.json',JSON.stringify(o))
+ for(const i of walls)o[dir+'a'+i]=b64(dir+'a'+i+'.webp');for(const c of cells)if(existsSync(packed+'street/maa_'+c+'.webp'))o['street/'+c]=b64('street/maa_'+c+'.webp');writeFileSync(packed+'algus/'+run+'.json',JSON.stringify(o))
 }
 // Pictures of the streets travel eight to a file.
 const cellsOf=f=>public_(f).cells.map(c=>c.i+'_'+c.j),later=[],EACH=8
 for(const no of towns){
  const dir='majad'+no+'/',n=readdirSync(packed+dir).filter(f=>/^a\d+\.webp$/.test(f)).length
  for(let k=0;k<n;k+=EACH){const o={};for(let i=k;i<Math.min(n,k+EACH);i++){o['a'+i]=b64(dir+'a'+i+'.webp');rmSync(packed+dir+'a'+i+'.webp')}writeFileSync(packed+dir+'p'+k/EACH+'.json',JSON.stringify(o))}
- for(const c of cellsOf('linn'+no+'.json'))if(!later.includes(c))later.push(c)
+ for(const c of cellsOf('linn'+no+'.json'))if(!later.includes(c)&&existsSync(packed+'street/maa_'+c+'.webp'))later.push(c)
  rmSync(packed+dir+'majad.json',{force:true})
 }
 // The tall houses of the centre, a sheet to a file.
@@ -54,9 +57,9 @@ const shut=()=>{if(weight)writeFileSync(packed+'haaled'+count+++'.json',JSON.str
 for(const f of spoken){const n=f.replace('.mp3',''),b=readFileSync('public/haaled/'+f).toString('base64');if(weight+b.length>1.2e6)shut();pack[n]=b;weight+=b.length;VOICES[n]=count}shut();rmSync(packed+'haaled',{recursive:true})
 // One program for each city, with its own streets inside and only outlines of the others.
 const outline=d=>({lane:d.lane,stops:d.stops,wire:d.wire,paths:Object.fromEntries(Object.entries(d.paths).map(([k,p])=>[k,{lite:true,x:p.x.filter((_,i)=>i%12===0).map(Math.round),y:p.y.filter((_,i)=>i%12===0).map(Math.round)}]))})
-const only=no=>({name:'only',setup(b){if(no==='84'||no==='72')b.onLoad({filter:/tornid\.json$/},()=>({contents:'{}',loader:'json'}));if(no==='72')b.onLoad({filter:/toompea\.json$/},()=>({contents:'{}',loader:'json'}));b.onLoad({filter:/public[\\/](kaart|liiklus|majad|tanavad)\d*(\.json|[\\/]majad\.json)$/},({path})=>{
+const only=no=>({name:'only',setup(b){if(no==='84'||no==='72')b.onLoad({filter:/tornid\.json$/},()=>({contents:'{}',loader:'json'}));b.onLoad({filter:/soiduplaan\.json$/},({path})=>{const d=JSON.parse(readFileSync(path,'utf8'));for(const k in d.runs)if(!ready(k.slice(0,-1)))delete d.runs[k];return {contents:JSON.stringify(d),loader:'json'}});if(no==='72')b.onLoad({filter:/toompea\.json$/},()=>({contents:'{}',loader:'json'}));b.onLoad({filter:/public[\\/](kaart|liiklus|majad|tanavad)\d*(\.json|[\\/]majad\.json)$/},({path})=>{
  const [,kind,of]=/(kaart|liiklus|majad|tanavad)(\d*)(?:\.json|[\\/]majad\.json)$/.exec(path);let d=JSON.parse(readFileSync(path,'utf8'))
- if(of!==no)d=kind==='kaart'?outline(d):{}
+ if(of!==no)d=kind==='kaart'&&ready(of)?outline(d):{}
  return {contents:'import {open} from '+JSON.stringify(resolve('src/open.js'))+';export default open("'+gz(JSON.stringify(d))+'")',loader:'js',resolveDir:'.'}
 })}})
 for(const no of towns)await build({entryPoints:['src/main.js'],outfile:packed+'game'+no+'.js',bundle:true,minify:true,format:'iife',target:'es2021',plugins:[only(no),quicker],define:{PACKED:'true',VOICES:JSON.stringify(VOICES)}})

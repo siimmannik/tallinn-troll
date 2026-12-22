@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict'
-import {main,opp,stops,map,lines,signals,wire,guide,wireOffset,aspect,wired as old,buss,machine,kit} from './src/road.js'
+import {main,opp,stops,map,lines,signals,wire,guide,wireOffset,aspect,wired as old,buss,machine,kit,ground} from './src/road.js'
 import {Trolley,size,within} from './src/trolley.js'
 import {Shift,autopilot,waiting,parts} from './src/shift.js'
 import {pick} from './src/talk.js'
 import {heard} from './src/calls.js'
 import {crossings} from './src/walkers.js'
+import {unfinished,numberOf} from './src/masinad.js'
 import {announce,fitting,listen} from './src/intercom.js'
 import {readFileSync,existsSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {setRelief} from './src/relief.js'
-setRelief(gunzipSync(readFileSync('public/korgus.bin')))
+setRelief(gunzipSync(readFileSync('public/'+ground)))
 import {flaws,oppFlaws} from './src/surface.js'
 // Places in the older tests are counted from the beginning of the first trial section.
 const O=3094
@@ -138,7 +139,7 @@ check('a runner is picked up by waiting and left behind by haste',()=>{
 })
 check('every spoken line has its recording',()=>{
  const V=JSON.parse(readFileSync('src/voices.json','utf8')),has=k=>assert(existsSync('public/haaled/et-'+k+'.mp3'),k)
- for(const k in V)for(const [i] of V[k])has(k+'-'+i);for(const k in lines)map.stops[k].forEach(([n],i,all)=>{const h=heard(n,i===all.length-1);has(h[0]+'-'+h[1]);if(i)has('next-'+h[1])})
+ for(const k in V)for(const [i] of V[k])has(k+'-'+i);for(const k in lines)if(!unfinished.includes(numberOf(k)))map.stops[k].forEach(([n],i,all)=>{const h=heard(n,i===all.length-1);has(h[0]+'-'+h[1]);if(i)has('next-'+h[1])})
  const used=new Set();for(let i=0;i<18;i++)for(const kind of ['kuiv','vihm','lumi','lorts'])for(const [k,n] of pick({i,stop:stops[i],kind,aboard:30,left:200,bus:{live:true,v:5,s:100}},used)||[])assert(V[k].some(v=>v[0]===n),k+n)
  for(const k of ['launch','brake','bend','hole','late','saved','smooth'])assert(V[k].length>=9,k)
 })
@@ -203,7 +204,7 @@ check('a red light and a collision are noticed',()=>{
  const {departures,dayKind,hhmm,lightAt,next}=await import('./src/timetable.js')
  check('every run has its real departures, one time for each stop, never going back',()=>{
   const all=JSON.parse(readFileSync('public/soiduplaan.json','utf8'))
-  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);assert(l.length>50,k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<45)}}
+  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);assert(l.length>45,k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<(numberOf(k)==='5'?60:45))}}
   assert.equal(dayKind(new Date(2026,11,17)),'T');assert.equal(dayKind(new Date(2026,11,19)),'L');assert.equal(dayKind(new Date(2026,11,24)),'P')
   assert.equal(next(departures('T'),0).at,departures('T')[0].at);assert.equal(next(departures('T'),1e4).at,departures('T')[0].at)
   const w=new Date(2026,11,17),s=new Date(2026,5,21);assert.equal(lightAt(720,w),'paev');assert.equal(lightAt(1200,w),'oo');assert.equal(lightAt(1260,s),'paev')

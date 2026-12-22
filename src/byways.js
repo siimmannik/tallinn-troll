@@ -7,7 +7,8 @@ import net84 from '../public/tanavad84.json' with {type:'json'}
 import net83 from '../public/tanavad83.json' with {type:'json'}
 import net72 from '../public/tanavad72.json' with {type:'json'}
 import net24 from '../public/tanavad24.json' with {type:'json'}
-const net={84:net84,83:net83,72:net72,24:net24}[town]||net81,STEP=2
+import net5 from '../public/tanavad5.json' with {type:'json'}
+const net={5:net5,84:net84,83:net83,72:net72,24:net24}[town]||net81,STEP=2
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 // One direction of one street between two junctions, as a line down the middle of the street.
 class Lane{

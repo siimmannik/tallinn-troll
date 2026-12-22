@@ -26,7 +26,7 @@ function ground(scene){
  const b=new Batch(),spots=[main,opp].flatMap(p=>Array.from({length:Math.floor(p.length/12)},(_,i)=>[p.x[i*12],-p.y[i*12]])),close=(x,z)=>spots.some(q=>Math.abs(q[0]-x)<44&&Math.abs(q[1]-z)<44)
  // The wide country beyond the mapped squares, as far as heights are known and then on level
  // to the end of the world.
- const S=city.cell,mapped=new Set(city.cells.map(c=>c.i+','+c.j)),[w0,s0,e0,n0]=extent(),W=Math.floor(w0/S),E=Math.ceil(e0/S),O=Math.floor(s0/S),K=Math.ceil(n0/S),end=9e3
+ const S=city.cell,mapped=new Set(city.cells.map(c=>c.i+','+c.j)),[w0,s0,e0,n0]=extent(),W=Math.floor(w0/S),E=Math.ceil(e0/S),O=Math.floor(s0/S),K=Math.ceil(n0/S),end=Math.max(9e3,...[w0,s0,e0,n0].map(v=>Math.abs(v)+3e3))
  for(let i=W;i<E;i++)for(let j=O;j<K;j++)if(!mapped.has(i+','+j))b.flat([[i*S,j*S,i*S+S,j*S,i*S+S,j*S+S,i*S,j*S+S]],-.08,'farland',6,0xffffff,()=>false,.4)
  const flat=r=>b.flat([r],-.08,'farland',6,0xffffff,null)
  for(let i=W;i<E;i++){flat([i*S,-end,i*S+S,-end,i*S+S,O*S,i*S,O*S]);flat([i*S,K*S,i*S+S,K*S,i*S+S,end,i*S,end])}
@@ -476,7 +476,7 @@ export function surroundings(x,z,part=-1){
  const wait=[]
  for(const p of photos){
   const S=city.cell,d=Math.hypot(Math.max(p.c.i*S-x,0,x-(p.c.i+1)*S),Math.max(p.c.j*S+z,0,-z-(p.c.j+1)*S))
-  if(d<(lite?260:420)&&!p.state){p.state=1;const turn=p.turn=(p.turn||0)+1;p.ready=(city.packs?.[p.c.i+'_'+p.c.j]?picture(loader,city.packs[p.c.i+'_'+p.c.j],p.c.i+'_'+p.c.j):loader.loadAsync('street/maa_'+p.c.i+'_'+p.c.j+'.webp')).then(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(p.state&&p.turn===turn)p.photo.value=p.image=t;else t.dispose()}).catch(()=>{if(p.turn===turn)p.state=0})}
+  if(d<(lite?260:420)&&!p.state&&!(city.packs&&!city.packs[p.c.i+'_'+p.c.j])){p.state=1;const turn=p.turn=(p.turn||0)+1;p.ready=(city.packs?.[p.c.i+'_'+p.c.j]?picture(loader,city.packs[p.c.i+'_'+p.c.j],p.c.i+'_'+p.c.j):loader.loadAsync('street/maa_'+p.c.i+'_'+p.c.j+'.webp')).then(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(p.state&&p.turn===turn)p.photo.value=p.image=t;else t.dispose()}).catch(()=>{if(p.turn===turn)p.state=0})}
   else if(d>(lite?420:760)&&p.state){p.state=0;if(p.image){p.photo.value=p.flat;p.image.dispose();p.image=null}}
   if(p.state&&d<250)wait.push(p.ready)
  }

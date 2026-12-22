@@ -7,7 +7,8 @@ import list84 from '../public/majad84/majad.json' with {type:'json'}
 import list83 from '../public/majad83/majad.json' with {type:'json'}
 import list72 from '../public/majad72/majad.json' with {type:'json'}
 import list24 from '../public/majad24/majad.json' with {type:'json'}
-import {main,opp,paved,city,refAt,refOf,outward,town} from './road.js'
+import list5 from '../public/majad5/majad.json' with {type:'json'}
+import {main,opp,paved,city,refAt,refOf,outward,town,ground} from './road.js'
 import {Batch,canvas,rand} from './mesh.js'
 import {bytes,picture,warm,unpack} from './assets.js'
 import {lite} from './lite.js'
@@ -17,7 +18,7 @@ import {standing,join,gather} from './merge.js'
 import {setRelief,rises} from './relief.js'
 import {skyline} from './skyline.js'
 export {crisp,send as sent}
-export const list={84:list84,83:list83,72:list72,24:list24}[town]||list81
+export const list={5:list5,84:list84,83:list83,72:list72,24:list24}[town]||list81
 const folder='majad'+town+'/'
 // Sheets numbered from here on hold houses away from the line; they come with the trolley's place.
 const OFF=1e6
@@ -35,7 +36,7 @@ export const walls=[]
 let raw,sheets=[],names,floors=null
 // The height of the ground, and that of every house: runs of triangles with one height.
 async function hill(){
- const [land,base]=await Promise.all([bytes('korgus.bin'),bytes(folder+'korgus.bin')]);const xs=[...main.x,...opp.x],ys=[...main.y,...opp.y],least=l=>l.reduce((a,v)=>Math.min(a,v)),most=l=>l.reduce((a,v)=>Math.max(a,v)),far=1300;setRelief(gunzipSync(new Uint8Array(land)),[least(xs)-far,least(ys)-far,most(xs)+far,most(ys)+far])
+ const [land,base]=await Promise.all([bytes(ground),bytes(folder+'korgus.bin')]);const xs=[...main.x,...opp.x],ys=[...main.y,...opp.y],least=l=>l.reduce((a,v)=>Math.min(a,v)),most=l=>l.reduce((a,v)=>Math.max(a,v)),far=1300;setRelief(gunzipSync(new Uint8Array(land)),[least(xs)-far,least(ys)-far,most(xs)+far,most(ys)+far])
  const b=gunzipSync(new Uint8Array(base)),n=b[0]|b[1]<<8|b[2]<<16,at=(k,i)=>b[4+k*n+i]|b[4+(k+1)*n+i]<<8;let l=0;for(let i=0;i<n;i++)l+=at(0,i)
  floors=new Uint16Array(l);for(let i=0,o=0;i<n;i++){const e=o+at(0,i);floors.fill(at(2,i),o,e);o=e}
 }

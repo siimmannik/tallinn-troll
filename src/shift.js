@@ -1,6 +1,6 @@
 // One run of the line, independent of the screen: stops, doors, signals,
 // rules and the final mark.
-import {wired,poled,kit,axles,main,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide} from './road.js'
+import {wired,poled,kit,axles,main,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide,town} from './road.js'
 import {conditions} from './conditions.js'
 import {caught,step as police,held,drop} from './police.js'
 import {blows,unevenness,splash,hazard} from './surface.js'
@@ -12,7 +12,12 @@ import {step as towing,call as callTow} from './tow.js'
 export const roughness=unevenness
 // Parts of the line that can be driven on their own, as first and last stop.
 const L=stops.findIndex(s=>s.name==='Lille'),W=stops.findIndex(s=>s.name==='Löwenruh'),end=stops.length-1
-export const parts=L<0||W<0?{koik:[0,end],algus:[0,end>>1],lopp:[end>>1,end]}:outward?{koik:[0,end],kesklinn:[0,L],kristiine:[L,W],mustamae:[W,end]}:{koik:[0,end],mustamae:[0,W],kristiine:[W,L],kesklinn:[L,end]}
+// Line 5 is twice as long as the others and comes in quarters of 8 to 16 minutes.
+const quarters=()=>{
+ const at=['Järve','Viru','Saare'].map(n=>stops.findIndex(s=>s.name===n)),names=['manniku','jarve','pirita','kose'];if(!outward){at.reverse();names.reverse()}
+ return Object.fromEntries([['koik',[0,end]],...names.map((n,i)=>[n,[i?at[i-1]:0,i<3?at[i]:end]])])
+}
+export const parts=town==='5'?quarters():L<0||W<0?{koik:[0,end],algus:[0,end>>1],lopp:[end>>1,end]}:outward?{koik:[0,end],kesklinn:[0,L],kristiine:[L,W],mustamae:[W,end]}:{koik:[0,end],mustamae:[0,W],kristiine:[W,L],kesklinn:[L,end]}
 // Metres of wire left ahead of the collectors.
 export const wireLeft=b=>(wireAt(b.poleAt)?.[1]??b.poleAt)-b.poleAt
 // Anywhere along the waiting area will do: metres short of the marker and past it.

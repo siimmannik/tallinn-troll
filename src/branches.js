@@ -7,7 +7,8 @@ import near84 from '../public/liiklus84.json' with {type:'json'}
 import near83 from '../public/liiklus83.json' with {type:'json'}
 import near72 from '../public/liiklus72.json' with {type:'json'}
 import near24 from '../public/liiklus24.json' with {type:'json'}
-const map={84:near84,83:near83,72:near72,24:near24}[town]||near81
+import near5 from '../public/liiklus5.json' with {type:'json'}
+const map={5:near5,84:near84,83:near83,72:near72,24:near24}[town]||near81
 const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
 const pairs=xy=>{const r=[];for(let i=0;i<xy.length;i+=2)r.push([xy[i],xy[i+1]]);return r}
 export class Way{
