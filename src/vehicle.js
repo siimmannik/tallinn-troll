@@ -65,17 +65,22 @@ const stand=deck+.012
 export const doorway=kit.doorway,doors=doorway.length
 export async function vehicle(scene){
  const gltf=await loadModel(kit.model),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
+ // One file with two buses in it: what the other one has goes.
+ if(kit.drop)for(const n of long?['Ainult_260']:kit.drop)get(n)?.removeFromParent()
  // A bus in a trolley's body: off with the poles and their button.
  if(buss)for(const n of ['Varras_V','Varras_P','Vajuta_sarv'])get(n)?.removeFromParent()
  const body=new T.Group();body.add(model);scene.add(body)
  model.traverse(o=>{if(o.isMesh){o.receiveShadow=true;const g=/Klaas/.test(o.material.name);o.castShadow=!g;mat[o.material.name]=coat(o.material);if(g){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true;o.renderOrder=2}}})
  // The articulated one: the rear half of the same body follows as a trailer.
- const whole=long?gltf.scene.clone(true):null,tail=long?new T.Group():null,rear=long?gltf.scene.clone(true):null,folds=long&&!pair?bellows():null
+ const whole=long?gltf.scene.clone(true):null,tail=long?new T.Group():null,own=long&&hitch.own?get(hitch.own):null,rear=own?new T.Group():long?gltf.scene.clone(true):null,folds=long&&!pair?bellows():null
  // In the train the second one is a whole trolley on a bar.
  if(pair){
   rear.position.x=-(size.base+size.front);tail.add(rear);scene.add(tail)
   const bar=new T.Mesh(new T.CylinderGeometry(.045,.045,1.5,10).rotateZ(Math.PI/2),new T.MeshStandardMaterial({color:0x2a2c2e,roughness:.6,metalness:.5}));bar.position.set(-size.base-size.front-.62,.62,0);bar.castShadow=true;tail.add(bar)
   for(const z of [-.5,.5]){const c=new T.Mesh(new T.CylinderGeometry(.018,.018,1.15,6).rotateZ(Math.PI/2),bar.material);c.position.set(-size.base-size.front-.5,1.05,z);tail.add(c)}
+ }else if(own){
+  // The trailer has a body of its own, already in the measure of the rear part.
+  own.position.set(0,0,0);rear.add(own);rear.position.x=-(size.base+size.front);tail.add(rear);scene.add(tail);body.add(folds.root)
  }else if(long){
   for(const n of ['Uks_0a','Uks_0b','Ratas_0_P','Ratas_0_V','Varras_V','Varras_P'])rear.getObjectByName(n)?.removeFromParent()
   for(const n of ['Uks_2a','Uks_2b'])get(n)?.removeFromParent()
@@ -103,9 +108,9 @@ export async function vehicle(scene){
  // Turns a needle to its place on a scale that runs from lower left over the top to lower right.
  const point=(k,v,lo,hi,dt)=>{const n=needles[k],to=Math.max(-.02,Math.min(1.03,(v-lo)/(hi-lo)));n.at=n.at==null?to:n.at+(to-n.at)*Math.min(1,dt*9);n.o.quaternion.copy(n.rest).multiply(spin.setFromAxisAngle(axis,(.75-1.5*n.at)*Math.PI))}
  const wheels=['0_P','0_V','1_P','1_V'].map(n=>{const o=get('Ratas_'+n);o.rotation.order='YXZ';return o}),rool=get('Rool'),tilt=rool.quaternion.clone(),spin=new T.Quaternion(),axis=new T.Vector3(0,1,0)
- const leaves=[];for(const m of long?[model,rear]:[model])for(let i=0;i<3;i++)for(const s of ['a','b'])leaves.push([m.getObjectByName('Uks_'+i+s),s==='a'?1:-1])
+ const leaves=[];for(const m of long?[model,rear]:[model])for(let i=0;i<5;i++)for(const s of ['a','b'])if(m.getObjectByName('Uks_'+i+s))leaves.push([m.getObjectByName('Uks_'+i+s),s==='a'?1:-1])
  let stood=false;const footing=rests(wheels.map(w=>[w.position.x-size.base-size.front,w.position.z])),trail=rests([[0,1.05],[0,-1.05]])
- const behind=long?(pair?['0_P','0_V','1_P','1_V']:['1_P','1_V']).map(n=>rear.getObjectByName('Ratas_'+n)):[]
+ const behind=long?(pair?['0_P','0_V','1_P','1_V']:own?['2_P','2_V']:['1_P','1_V']).map(n=>rear.getObjectByName('Ratas_'+n)):[]
  const buttons=['uks','sarv','koja','signaal','kaik','mikrofon'].map(n=>get('Vajuta_'+n)).filter(Boolean),tree=get('Lohnakuusk')
  const swing={x:0,vx:0,y:0,vy:0}
  const booms=[['Varras_V',-1],['Varras_P',1]].map(([n,s])=>[get(n),s]),booms2=pair?[['Varras_V',-1],['Varras_P',1]].map(([n,s])=>[rear.getObjectByName(n),s,true]):[]
@@ -151,7 +156,7 @@ export async function vehicle(scene){
  const show=(on,n)=>{riders.forEach((p,i)=>{p.visible=on&&taken.has(i)});standing.forEach((p,i)=>{p.visible=on&&i<upright(n)})}
  // The other buses in the street are modern ones all the same.
  const modern=m=>{m.traverse(o=>{if(o.isMesh){coat(o.material);if(/Klaas/.test(o.material.name)){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true}}});return m},bare=kit.model===skoda?whole||gltf.scene.clone(true):null,others=()=>!bare?loadModel(skoda).then(g=>modern(g.scene)):Promise.resolve(bare)
- if(run!=='81v'||kit.model!==skoda||buss)for(const m of long?[model,rear]:[model])m.traverse(o=>{if(o.isMesh&&o.material.name==='Silt')o.material=destination(o.material,line.no+'   '+line.to.toUpperCase(),kit.sign)})
+ if(run!=='81v'||kit.model!==skoda||buss)for(const m of long?[model,rear]:[model])m.traverse(o=>{if(o.isMesh&&o.material.name==='Silt')o.material=destination(o.material,line.no+'   '+line.to.toUpperCase(),kit.sign,kit.board)})
  // Small things in the cab throw no shadow that anybody could see.
  const tiny=/^(Klahv|Nupp|Lamp_|Ekraan|Omblus|Valgusriba|Laevalgus|Suund|Tagatuli|Pidurituli|Tagurdustuli|Esituli|Paevatuli|Silt|Aktsent|Paber|Tass|Sinine|Vosa|Rulookardin|Kuuse_niit|Vahtkate)/
  for(const m of long?[model,rear]:[model]){m.traverse(o=>{if(o.isMesh&&tiny.test(o.material.name))o.castShadow=false});fuse(m,/^(Uks_|Ratas_|Varras_|Rool$|Vajuta_|Ekr_|Lohnakuusk|Koht_|Kojamehed|Osuti_)/,b=>b.max.x<3.4?'cab':b.min.x>2.4?'back':'all')}
@@ -225,9 +230,11 @@ export async function vehicle(scene){
    if(needles&&dt>0&&mode===0&&dials==='9'){
     // The 9Tr's own dials: the speedometer runs from 0 at lower left over 50 at the top to 90, the ammeter has its zero at the top.
     const k=b.v*3.6,left=k<20?120-k*1.5:(50-k)*3;point('kiirus',(135-left)/270,0,1,dt);point('vool',.5+(b.amps||0)/300*40/270,0,1,dt);point('pinge',5.2+(input.brake>.05?2.2*input.brake:0),0,10,dt);point('rohk',7.1-(input.brake>.05?.5*input.brake:0)+.4*Math.sin(g.time*.05),0,10,dt)
+   }else if(needles&&dt>0&&mode===0&&dials==='ikarus'){
+    point('kiirus',b.v*3.6,0,120,dt);point('vool',b.box?b.box.rpm:600,0,3000,dt);point('pinge',82,40,120,dt);const air=7.6-(input.brake>.05?.5*input.brake:0)+.3*Math.sin(g.time*.05);point('rohk',air,0,10,dt)
    }else if(needles&&dt>0&&mode===0){point('kiirus',b.v*3.6,0,90,dt);point('vool',b.amps||0,-400,400,dt);point('pinge',b.live?590+14*Math.sin(g.time*1.7)-Math.abs(b.amps||0)*.12:0,0,800,dt);point('rohk',7.1-(input.brake>.05?.5*input.brake:0)+.4*Math.sin(g.time*.05),0,10,dt)}
    rool.quaternion.copy(tilt).multiply(spin.setFromAxisAngle(axis,-b.steer*8.5))
-   const e=T.MathUtils.smoothstep(g.door,0,1);const own=wired&&cord?ajar(b):0;leaves.forEach(([o,s],i)=>{if(o)o.rotation.y=s*Math.max(e,i<2?own:0)*(kit.highFloor?-1.5:1.42)})
+   const e=T.MathUtils.smoothstep(g.door,0,1);const cracked=wired&&cord?ajar(b):0;leaves.forEach(([o,s],i)=>{if(o){const r=s*Math.max(e,i<2?cracked:0)*(kit.highFloor?-1.5:1.42),f=o.getObjectByName(o.name+'_volt');o.rotation.y=f?r*.92:r;if(f)f.rotation.y=-2*r*.92}})
    // In the train the second trolley takes the current; the poles of the first stay down.
    for(const [o,s,far] of pair?[...booms,...booms2]:booms){
     if(!o)continue

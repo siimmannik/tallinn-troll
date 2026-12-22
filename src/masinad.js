@@ -42,6 +42,12 @@ const gasBus={...newer,kind:'buss',power:'gas',motor:'gas',model:'troll/solaris.
  size:{length:12,width:2.55,height:3.5,base:5.90,front:2.70,rear:3.40},axles:[2.70,8.60],doorway:[1.22,5.475,10.31],
  glass:{half:1.16,low:1.05,high:2.42,foot:1.06,hub:.065,arms:[[-.12,.98],[.80,1.04]],deep:(y,z)=>.021+.189*(Math.abs(y)/1.2)**4.8+.043*(z-1.05)},
  poleTime:0,launch:1.55,brakes:3.9,punch:10.6,bite:.55}
+const ikarus={...older,kind:'buss',power:'gas',motor:'gas',needles:'ikarus',shake:.5,model:'troll/ikarus.glb?v=1',outside:true,sign:'#181816',board:'#e6e4d6',drop:['Ainult_280','Saba_280'],
+ size:{length:11,width:2.5,height:3.16,base:5.40,front:2.46,rear:3.14},axles:[2.46,7.86],wheel:.492,deck:.94,doorway:[1.12,5.41,9.88],poleTime:0,launch:1.3,brakes:3.9,punch:9.5,bite:.62,
+ cab:{eye:[1.62,-.61,2.20],aim:[-6,-.54,.42],pilot:[1.52,.60,.60],hands:.245,saloon:[.60,2.62,1.75],mirror:[.42,2.35,206]},inside:[8.9,2.42,1.95],
+ aisle:[[5.4,.10],[4.3,.0],[6.9,.0],[3.3,.0],[8.3,.02],[9.9,.30],[10.4,-.1],[7.6,.0]],
+ glass:{half:1.17,low:1.66,high:2.90,foot:1.60,hub:.06,arms:[[-.80,.80,-1],[.78,.80]],deep:(y,z)=>.05+.107*(z-1.62)+.33*(1-Math.max(0,1-(Math.abs(y)/1.25)**5)**.2)},
+ room:['.40','2.90','-7.64','2.95','-5.86','.90,.85,.76']}
 export const machines={
  12:{...newer,name:'short'},
  18:{...newer,name:'longer',hitch:{cut:9.65,at:10.25,from:10.85,shift:6.65,base:5.10},doorway:trails(newer.doorway,6.65,[0,1,4,5]),inside:[15.85,1.95,1.55],
@@ -53,10 +59,13 @@ export const machines={
   aisle:[...older.aisle,...older.aisle.map(([a,y])=>[a+11.95,y])]},
  s18:{...gasBus,name:'solaris18',punch:9.6,bite:.42,hitch:{cut:9.55,at:10.10,from:10.66,shift:6,base:4.50,top:2.95},doorway:[1.22,5.475,11.475,16.31],inside:[15.2,1.95,1.55],
   aisle:[[5.35,.72],[11.3,.62],[7.15,.05],[6.15,-.1],[13.15,.04],[8.05,.02],[15.55,.62],[16.4,.5],[3.05,.12],[12.15,-.12],[14.25,.05]]},
- s12:{...gasBus,name:'solaris12'}
+ s12:{...gasBus,name:'solaris12'},
+ i260:{...ikarus,name:'ikarus260'},
+ i280:{...ikarus,name:'ikarus280',size:{...ikarus.size,length:10.30,rear:2.44},punch:8.3,bite:.44,hitch:{cut:9.20,at:9.72,from:10.24,shift:6.20,base:4.34,top:3.0,low:.46,rubber:true,own:'Saba_280'},doorway:[1.12,5.41,11.01,15.37],inside:[14.9,2.42,1.95],
+  aisle:[[5.4,.10],[11.0,.30],[6.9,.0],[3.3,.0],[13.0,.0],[8.3,.02],[15.3,.30],[14.2,.0],[4.3,.0],[12.0,-.05]]}
 }
 // The order in the menu, and what each kind of line starts with.
-export const order=['12','18','14','9','99','s18','s12']
+export const order=['12','18','14','9','99','s18','s12','i280','i260']
 const usual={troll:'12',buss:'s18'},stored={troll:'troll-masin',buss:'buss-masin'}
 // The number and the direction of a run such as 81v, 5t or 24Av.
 export const numberOf=run=>run.slice(0,-1),wayOf=run=>run.at(-1)
