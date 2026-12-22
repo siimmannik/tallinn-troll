@@ -13,7 +13,7 @@ for kind,n,l in I['parts']:
     if kind!='kalju':tri.append(np.stack([I['origin'][0]+v[0]*I['step'],I['origin'][1]+v[1]*I['step']],1)[ix].reshape(-1,3,2))
 T=np.concatenate(tri);A=np.abs(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]))/2;flat=[Polygon(t).buffer(.05) for t in T[A>.05]];S=STRtree(flat)
 for no in sys.argv[1:]:
-    C=json.load(open(os.path.join(PUB,'linn%s.json'%no),encoding='utf8'));M=json.load(open(os.path.join(PUB,'majad'+no,'majad.json')));out=dict(fill=[],far=[]);twice=[];left=0
+    C=json.load(open(os.path.join(PUB,'linn%s.json'%no),encoding='utf8'));M=json.load(open(os.path.join(PUB,'majad','liin%s.json'%no)));out=dict(fill=[],far=[]);twice=[];left=0
     for key,L in(('fill',C['houses']),('far',C['distant'])):
         drawn=set(M[key])
         for i,h in enumerate(L):

@@ -1,5 +1,5 @@
 # Kõrghooned ja Narva maantee põhjakülg eraldi pakis: python tools/tornid.py
-# Enne: python tools/majad_lae.py 0 tornid ja tools/majad.py kõigi liinide jaoks.
+# Enne: python tools/majad_lae.py 0 tornid ja tools/ruudud.py kõigi liinide jaoks.
 # Liini oma lehed tulevad alles maja lähedal; need siin on väikese pildiga, paistavad kaugele ja lähevad peitu, kui päris leht kohal on.
 # Tulemus: public/tornid/a*.webp, tornid.bin ja tornid.json (majad; iga linna kohta oma lehed ja OSM-i majad, mida mitte joonistada).
 import json,os,math,gzip,struct,glob,sys,numpy as np
@@ -10,9 +10,9 @@ from shapely.geometry import MultiPoint,Polygon,Point,LineString,MultiLineString
 from shapely.strtree import STRtree
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));SRC=os.path.join(ROOT,'andmed','majad');OUT=os.path.join(ROOT,'public','tornid');os.makedirs(OUT,exist_ok=True)
 for f in glob.glob(OUT+'/*'):os.remove(f)
-sys.path.insert(0,os.path.join(ROOT,'tools'));from kesk import TORNID
+sys.path.insert(0,os.path.join(ROOT,'tools'));from kesk import TORNID;from ruudud import line_read
 TALL=45;back=Transformer.from_crs(3301,4326,always_xy=True);towns=('','83')
-K={n:json.load(open(os.path.join(ROOT,'public','kaart%s.json'%n),encoding='utf8')) for n in towns};C={n:json.load(open(os.path.join(ROOT,'public','linn%s.json'%n),encoding='utf8')) for n in towns};M={n:json.load(open(os.path.join(ROOT,'public','majad'+n,'majad.json'))) for n in towns}
+K={n:json.load(open(os.path.join(ROOT,'public','kaart%s.json'%n),encoding='utf8')) for n in towns};C={n:json.load(open(os.path.join(ROOT,'public','linn%s.json'%n),encoding='utf8')) for n in towns};M={n:json.load(open(os.path.join(ROOT,'public','majad','liin%s.json'%(n or '81')))) for n in towns}
 lines=MultiLineString([LineString(list(zip(p['x'],p['y']))[::6]) for n in towns for p in K[n]['paths'].values()])
 part=defaultdict(list)
 for n in json.load(open(os.path.join(SRC,'lehed2_tornid.json'))):
@@ -28,9 +28,8 @@ for n in json.load(open(os.path.join(SRC,'lehed2_tornid.json'))):
 # Liinide lehtede kolmnurgad: millisel lehel seesama maja juba on.
 mids={};osm={}
 for n in towns:
-    raw=gzip.decompress(open(os.path.join(ROOT,'public','majad'+n,'majad.bin'),'rb').read());at=0;T=[];S=[];o=M[n]['origin'];q=M[n]['step']
-    for i,c in enumerate(M[n]['counts']):T.append((np.frombuffer(raw,'<u2',c*3,at).reshape(-1,3,3)*q+o).mean(1));S+=[i]*(c//3);at+=c*10
-    mids[n]=np.concatenate(T),np.array(S);L=[]
+    _,T,_,S=line_read(n or '81')
+    mids[n]=T.mean(1),S;L=[]
     for key,A in(('fill',C[n]['houses']),('far',C[n]['distant'])):
         for i in M[n][key]:L.append((key,i,Polygon(np.array(A[i]['p'] if key=='fill' else A[i][:-1]).reshape(-1,2)).buffer(0)))
     osm[n]=[l for l in L if l[2].intersects(TORNID.buffer(80))]

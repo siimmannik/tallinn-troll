@@ -1,15 +1,13 @@
-# Uue linna lisamine valmis kõrghoonete pakile: python tools/tornid_linn.py 24 (pärast majad.py 24, enne build.js)
+# Uue linna lisamine valmis kõrghoonete pakile: python tools/tornid_linn.py 24 (pärast ruudud.py 24, enne build.js)
 # Pildid ja tornid.bin ei muutu; tornid.json saab iga maja juurde linna oma lehed ja nimekirja OSM-i majadest, mida mitte joonistada.
 import json,os,sys,gzip,numpy as np
 from shapely.geometry import MultiPoint,Polygon,Point
-ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PUB=os.path.join(ROOT,'public');sys.path.insert(0,os.path.join(ROOT,'tools'));from kesk import TORNID
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PUB=os.path.join(ROOT,'public');sys.path.insert(0,os.path.join(ROOT,'tools'));from kesk import TORNID;from ruudud import line_read
 f=os.path.join(PUB,'tornid','tornid.json');I=json.load(open(f));n=I['count'];b=np.frombuffer(gzip.decompress(open(os.path.join(PUB,'tornid','tornid.bin'),'rb').read()),'u1').reshape(5,2,n).astype(int)
 V=np.cumsum(b[:,0]+b[:,1]*256,1)%65536;V=V[:2].T*I['step']+I['origin'][:2];at=0;hull=[]
 for h in I['houses']:l=sum(h['runs'][1::2]);hull.append((MultiPoint(V[at:at+l]).convex_hull,l));at+=l
 for no in sys.argv[1:]:
-    M=json.load(open(os.path.join(PUB,'majad'+no,'majad.json')));C=json.load(open(os.path.join(PUB,'linn%s.json'%no),encoding='utf8'));raw=gzip.decompress(open(os.path.join(PUB,'majad'+no,'majad.bin'),'rb').read());at=0;T=[];S=[]
-    for i,c in enumerate(M['counts']):T.append((np.frombuffer(raw,'<u2',c*3,at).reshape(-1,3,3)*M['step']+M['origin']).mean(1));S+=[i]*(c//3);at+=c*10
-    T=np.concatenate(T);S=np.array(S);box=[]
+    C=json.load(open(os.path.join(PUB,'linn%s.json'%('' if no=='81' else no)),encoding='utf8'));M,T,_,S=line_read(no);T=T.mean(1);box=[]
     for key,A in(('fill',C['houses']),('far',C['distant'])):
         for i in M[key]:box.append((key,i,Polygon(np.array(A[i]['p'] if key=='fill' else A[i][:-1]).reshape(-1,2)).buffer(0)))
     box=[q for q in box if q[2].intersects(TORNID.buffer(80))];drop=dict(fill=set(),far=set());both=0

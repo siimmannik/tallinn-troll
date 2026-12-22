@@ -13,11 +13,13 @@ import {send} from './city.js'
 import {settled} from './street.js'
 import {canvas,rand} from './mesh.js'
 import {night} from './night.js'
+import {slopes,laid} from './plats.js'
+import {approach} from './kaunistus.js'
 const from='toompea/',there=!!info.parts
 // Mapped houses that these buildings stand in for, and trees on the slopes.
 const lost=there&&info.drop[town||'81']||{fill:[],far:[]}
 export const gone={fill:new Set(lost.fill),far:new Set(lost.far)}
-export const wood=there?Array.from({length:info.trees.length/2},(_,i)=>[info.trees[i*2],info.trees[i*2+1]]):[]
+export const wood=there?slopes(Array.from({length:info.trees.length/2},(_,i)=>[info.trees[i*2],info.trees[i*2+1]])):[]
 const SEEN=1000
 // `own`: what this material adds to its shader. In falling snow the hill stands a little
 // darker than the haze before it, as things do against a white sky.
@@ -25,7 +27,7 @@ const flat=(m,name,own)=>{m.customProgramCacheKey=()=>'toompea-'+name;m.onBefore
   float haze=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);gl_FragColor.rgb=mix(gl_FragColor.rgb*(1.-.14*snow),fogColor*(1.-.12*snow),haze*(1.-.28*snow));
 #endif`)};return m}
 // Churches, towers, the castle and the town wall stand in warm light from below at night.
-function lightUp(m){
+export function lightUp(m){
  flat(m,'mark',s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','if(dark>0.)outgoingLight+=diffuseColor.rgb*vec3(1.,.74,.44)*dark*.5*(1.-smoothstep(28.,125.,vPlace.y)*.55)*(1.-smoothstep(.2,.6,abs(vUpward.y))*.85);\n#include <opaque_fragment>')})
  weathered(m,'build');m.userData.windows=false;return m
 }
@@ -61,6 +63,7 @@ function flag(){
 let asked=false
 // Fetched once the trolley is where the hill can be seen.
 export function hill(scene,renderer,x,y,ready){
+ approach(scene,renderer,x,y,ready)
  if(asked||!there||Math.hypot(x-1100,y-420)>1700)return
  asked=true;build(scene,renderer,ready).catch(e=>{console.error(e);setTimeout(()=>asked=false,2e4)})
 }
@@ -72,7 +75,9 @@ async function build(scene,renderer,ready){
   const v=Array.from({length:5},(_,k)=>{const o=at+k*n*2,c=new Uint16Array(n);let s=0;for(let i=0;i<n;i++)c[i]=s=s+(b[o+i]|b[o+n+i]<<8)&65535;return c});at+=n*10
   const idx=n>65535?new Uint32Array(l):new Uint16Array(l);let s=0;for(let i=0;i<l;i++){const e=b[at+i]|b[at+l+i]<<8|b[at+2*l+i]<<16;s+=e>>>1^-(e&1);idx[i]=s}at+=l*4
   const rocky=kind==='kalju',dx=rocky?-60:0,dy=rocky?-100.02:0,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=x0+dx+v[0][i]*q;pos[i*3+1]=z0+v[2][i]*q;pos[i*3+2]=-(y0+dy+v[1][i]*q)}
-  const g=new T.BufferGeometry();g.setIndex(new T.BufferAttribute(idx,1));g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('rise',new T.BufferAttribute(new Uint8Array(n).fill(1),1))
+  // The slope ends where the streets and the terrace above them begin (lossiplats.js).
+  let keep=idx;if(rocky&&town!=='72'){const o=[];for(let i=0;i<l;i+=3){const c=[idx[i],idx[i+1],idx[i+2]],x=k=>pos[c[k]*3],y=k=>-pos[c[k]*3+2];if(![[x(0),y(0)],[x(1),y(1)],[x(2),y(2)],[(x(0)+x(1)+x(2))/3,(y(0)+y(1)+y(2))/3]].some(p=>laid(...p)))o.push(...c)}keep=idx.constructor.from(o)}
+  const g=new T.BufferGeometry();g.setIndex(new T.BufferAttribute(keep,1));g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('rise',new T.BufferAttribute(new Uint8Array(n).fill(1),1))
   let m
   if(rocky){const c=new Uint8Array(n*3);for(let i=0;i<n;i++){c[i*3]=v[3][i]&255;c[i*3+1]=v[3][i]>>8;c[i*3+2]=v[4][i]}g.setAttribute('tint',new T.BufferAttribute(c,3,true));m=cliff()}
   else{

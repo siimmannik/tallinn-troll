@@ -9,6 +9,8 @@ import {puddles,oppPuddles} from './surface.js'
 import {mats,canvas,rand,Batch} from './mesh.js'
 // One set of values shared by every surface shader.
 export const air={wet:{value:0},snow:{value:0},slush:{value:0},rain:{value:0},clock:{value:0},mirror:{value:null},cloudy:{value:null},project:{value:new T.Matrix4()}}
+// Wet ground: left out of the picture it mirrors. Ground that comes later adds itself.
+export const ground=[]
 // Irregular, seamless noise: drifts, slush heaps and damp patches all come from it.
 function cloudy(){
  const n=256,r=rand(101),out=new Float32Array(n*n);let top=0
@@ -243,19 +245,19 @@ function windscreen(bus,renderer){
   const gl=r.getContext(),id=r.properties.get(copy).__webglTexture;r.state.bindTexture(gl.TEXTURE_2D,id);gl.generateMipmap(gl.TEXTURE_2D);r.state.unbindTexture()
  }
  let wet=0,owed=0,rest=0
- const black=new T.MeshLambertMaterial({color:0x121315}),arms=kit.glass.arms.map(([y,L])=>{
+ const black=new T.MeshLambertMaterial({color:0x121315}),arms=kit.glass.arms.map(([y,L,to=1])=>{
   const hub=new T.Group();hub.position.set(deep(y,foot)-kit.glass.hub,foot,-y)
-  const arm=new T.Mesh(new T.BoxGeometry(.018,.62,.022),black),blade=new T.Mesh(new T.BoxGeometry(.022,.82,.03),black);arm.position.y=.31;blade.position.set(.012,.66,.02);hub.add(arm,blade);hub.scale.y=L/1.07;bus.model.add(hub);return {hub,y,L}
+  const arm=new T.Mesh(new T.BoxGeometry(.018,.62,.022),black),blade=new T.Mesh(new T.BoxGeometry(.022,.82,.03),black);arm.position.y=.31;blade.position.set(.012,.66,.02);hub.add(arm,blade);hub.scale.y=L/1.07;bus.model.add(hub);return {hub,y,L,to}
  })
  const UP=new T.Vector3(0,1,0),lean=new T.Vector3()
  const still=bus.model.getObjectByName('Kojamehed');if(still)still.visible=false
  let phase=0,last=0,drops=0
  const X=y=>(y-y0)/(y1-y0)*W,Z=z=>(1-(z-z0)/(z1-z0))*H,r=Math.random
  const clear=()=>{c.clearRect(0,0,W,H);f.clearRect(0,0,vw,vh);film.needsUpdate=true;wet=0}
- const sector=(y,L,a,b)=>{
+ const sector=(y,L,a,b,to=1)=>{
   // Angles are from straight up, towards the driver's side.
   for(const [c,W,H] of [[pane.image.getContext('2d'),768,480],[f,vw,vh]]){
-  const X=y=>(y-y0)/(y1-y0)*W,Z=z=>(1-(z-z0)/(z1-z0))*H,s=W/(y1-y0),t=H/(z1-z0);c.save();c.translate(X(y),Z(foot));c.scale(s,t);c.beginPath();for(let i=0;i<=6;i++){const q=a+(b-a)*i/6;c.lineTo(-Math.sin(q)*(L+.02),-Math.cos(q)*(L+.02))}for(let i=6;i>=0;i--){const q=a+(b-a)*i/6;c.lineTo(-Math.sin(q)*.24,-Math.cos(q)*.24)}c.closePath();c.restore();c.globalCompositeOperation='destination-out';c.fillStyle='#000';c.fill();c.globalCompositeOperation='source-over'}
+  const X=y=>(y-y0)/(y1-y0)*W,Z=z=>(1-(z-z0)/(z1-z0))*H,s=W/(y1-y0),t=H/(z1-z0);c.save();c.translate(X(y),Z(foot));c.scale(s,t);c.beginPath();for(let i=0;i<=6;i++){const q=a+(b-a)*i/6;c.lineTo(-to*Math.sin(q)*(L+.02),-Math.cos(q)*(L+.02))}for(let i=6;i>=0;i--){const q=a+(b-a)*i/6;c.lineTo(-to*Math.sin(q)*.24,-Math.cos(q)*.24)}c.closePath();c.restore();c.globalCompositeOperation='destination-out';c.fillStyle='#000';c.fill();c.globalCompositeOperation='source-over'}
  }
  return {clear,veil:()=>wet,dim(d){mat.color.setScalar(1-.72*d)},step(g,dt,on,weather,splat){
   glass.visible=on&&(weather.wet>0||weather.snow>0)
@@ -266,7 +268,7 @@ function windscreen(bus,renderer){
   const ang=p=>park+(far-park)*(.5-.5*Math.cos(p)),a=ang(before),b=ang(phase)
   // At rest both blades lie to the driver's side, inside the width of the glass, and
   // they lean with its curve.
-  for(const {hub,y,L} of arms){const dy=Math.sin(b)*L,up=Math.cos(b)*L;hub.quaternion.setFromUnitVectors(UP,lean.set((deep(y-dy,foot+up)-deep(y,foot))*(.65+.35*Math.cos(b)),up,dy).normalize())}
+  for(const {hub,y,L,to} of arms){const dy=Math.sin(b)*L*to,up=Math.cos(b)*L;hub.quaternion.setFromUnitVectors(UP,lean.set((deep(y-dy,foot+up)-deep(y,foot))*(.65+.35*Math.cos(b)),up,dy).normalize())}
   if(!glass.visible){lens.visible=false;return}
   // The film thickens faster at speed. Without wipers it hides the road in some fifteen seconds.
   if(on&&dt>0){
@@ -275,7 +277,7 @@ function windscreen(bus,renderer){
   }
   lens.visible=glass.visible
   if(a!==b)film.needsUpdate=true
-  if(a!==b)for(const {y,L} of arms)sector(y,L,Math.min(a,b)-.03,Math.max(a,b)+.03)
+  if(a!==b)for(const {y,L,to} of arms)sector(y,L,Math.min(a,b)-.03,Math.max(a,b)+.03,to)
   const heavy=weather.slush?1:0,flake=weather.snow&&!heavy,rate=(flake?46:heavy?60:95)*(.45+g.bus.v/13);drops+=rate*dt
   while(drops>1){
    drops--;const x=r()*W,y=r()*H
@@ -294,9 +296,9 @@ export function weatherSystem(scene,renderer,bus,sky,sun,hemi,carCount){
  for(const [k,n] of [...Object.keys(mats).filter(n=>n.includes('#')).map(n=>[{asphalt:'road',walk:'walk',grass:'ground'}[n.split('#')[0]],n]),['ground','farland'],['ground','kerb'],['build','roof'],['build','plain'],...Object.keys(mats).filter(n=>/^(lehed|okkad)_/.test(n)).map(n=>[n[0]==='l'?'leaves':'needles',n]),['track','wheel'],['paint','paint'],...['gutter','patchDark','patchPale','seam','crack0','crack1','crack2','crack3','cover','hole','slab'].map(n=>['decal',n]),...Object.keys(mats).filter(n=>n.startsWith('maja_')).map(n=>['build',n])])weathered(mats[n],k)
  const water=pools(scene),bank=banks(scene),fall=falling(scene),mist=spray(scene),glow=lamps(scene,carCount),pane=windscreen(bus,renderer)
  // A low-resolution picture of the world upside down, for everything wet.
- const target=new T.WebGLRenderTarget(512,288,{type:T.HalfFloatType}),under=new T.PerspectiveCamera(),aim=new T.Vector3(),flat=[];air.mirror.value=target.texture
+ const target=new T.WebGLRenderTarget(512,288,{type:T.HalfFloatType}),under=new T.PerspectiveCamera(),aim=new T.Vector3(),flat=ground;flat.length=0;air.mirror.value=target.texture
  under.layers.enable(2)
- scene.traverse(o=>{if(o.isMesh&&['asphalt','walk','grass','kerb','paint','wheel','gutter','patchDark','patchPale','seam','crack0','crack1','crack2','crack3','cover','hole','slab','steel','farland','water'].includes(o.material.name?.split('#')[0]))flat.push(o)});flat.push(...water.children)
+ scene.traverse(o=>{if(o.isMesh&&(o.material.userData?.flat||['asphalt','walk','grass','kerb','paint','wheel','gutter','patchDark','patchPale','seam','crack0','crack1','crack2','crack3','cover','hole','slab','steel','farland','water'].includes(o.material.name?.split('#')[0])))flat.push(o)});flat.push(...water.children)
  // Rain, snow and spray are only as bright as the hour.
  for(const m of [fall.rain.material,fall.snow.material,mist.o.material]){m.uniforms.dark=night.dark;m.fragmentShader='uniform float dark;\n'+m.fragmentShader.replace(/}\s*$/,'gl_FragColor.rgb*=1.-.74*dark;}')}
  let kind=null,hour=null,frame=0

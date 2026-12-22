@@ -2,13 +2,8 @@
 // a street; here it finds out which one it is on, which way that leads and how far the
 // line is. The list comes from tools/tanavad.py.
 import {main,town,clamp} from './road.js'
-import net81 from '../public/tanavad.json' with {type:'json'}
-import net84 from '../public/tanavad84.json' with {type:'json'}
-import net83 from '../public/tanavad83.json' with {type:'json'}
-import net72 from '../public/tanavad72.json' with {type:'json'}
-import net24 from '../public/tanavad24.json' with {type:'json'}
-import net5 from '../public/tanavad5.json' with {type:'json'}
-const net={5:net5,84:net84,83:net83,72:net72,24:net24}[town]||net81,STEP=2
+import {towns} from './linnad.js'
+const net=towns[town].net,STEP=2
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 // One direction of one street between two junctions, as a line down the middle of the street.
 class Lane{

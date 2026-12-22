@@ -1,13 +1,9 @@
 // The street as the driver meets it: two one-way carriageways sampled every metre,
 // in east/north metres. Offsets are to the right of the direction of travel.
-import near81 from '../public/kaart.json' with {type:'json'}
-import near84 from '../public/kaart84.json' with {type:'json'}
-import near83 from '../public/kaart83.json' with {type:'json'}
-import near72 from '../public/kaart72.json' with {type:'json'}
-import near24 from '../public/kaart24.json' with {type:'json'}
-import near5 from '../public/kaart5.json' with {type:'json'}
+import {towns} from './linnad.js'
 import {machines,pickMachine,numberOf,wayOf} from './masinad.js'
-const all=[near81,near84,near83,near72,near24,near5],join=k=>Object.assign({},...all.map(m=>m[k])),map={lane:near81.lane,paths:join('paths'),stops:join('stops'),wire:join('wire'),scenery:join('scenery')}
+import {hill,street,clear,apart} from './plats.js'
+const all=Object.values(towns).map(t=>t.map),join=k=>Object.assign({},...all.map(m=>m[k])),map={lane:all[0].lane,paths:join('paths'),stops:join('stops'),wire:join('wire'),scenery:join('scenery')}
 // The runs that can be driven: out to Mustamäe (v) and back (t). 81 and 85 share their city,
 // the others have one each.
 export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'},'84v':{no:'84',to:'Keskuse'},'84t':{no:'84',to:'Balti jaam'},'83v':{no:'83',to:'Mustamäe'},'83t':{no:'83',to:'Kaubamaja'},'72v':{no:'72',to:'Mustamäe'},'72t':{no:'72',to:'Kopli'},'24v':{no:'24',to:'Kadaka'},'24t':{no:'24',to:'Estonia'},'5v':{no:'5',to:'Metsakooli tee'},'5t':{no:'5',to:'Männiku'}}
@@ -108,7 +104,7 @@ const strung=(k,p)=>wired&&!map.scenery[k]?[[-12,p.length+12]]:map.wire[k]||[]
 const most=strung(run,main).reduce((a,b)=>b[1]-b[0]>a[1]-a[0]?b:a,[0,0])
 export const wire={runs:strung(run,main),from:most[0],to:most[1],height:5.6,gap:.6},oppWired=strung(back,opp)
 // The trolley wires that a bus only drives below: along its own street and where theirs turns away.
-export const sceneryWire={main:map.scenery[run]||[],opp:map.scenery[back]||[],strands:({24:near24,5:near5}[town]?.strands||[]).map(d=>new Path(d))}
+export const sceneryWire={main:map.scenery[run]||[],opp:map.scenery[back]||[],strands:(towns[town].map.strands||[]).map(d=>new Path(d))}
 export const wireAt=s=>wire.runs.find(([a,b])=>s>a+2&&s<b)||null
 // Whether a stretch runs out before the end of the line.
 export const endsEarly=w=>w[1]<main.length-60
@@ -116,8 +112,12 @@ export const wireOffset=s=>guide(s)-.5
 // Whether a place is paved for traffic (even-odd rule over the mapped outlines).
 // The surroundings are loaded separately, for the picture only.
 export const city={cells:[]}
-export function setCity(data){Object.assign(city,data);city.at=new Map(data.cells.map(c=>[c.i+','+c.j,c]))}
-export const paved=(x,y)=>within('asphalt',x,y),lawn=(x,y)=>within('grass',x,y)
+// Line 72 never comes near Toompea; the others have its streets and what is parked there too.
+export const uphill=!!hill&&town!=='72'
+export function setCity(data){Object.assign(city,data,clear(data.trees||[],data.liigid,data.omad??1e9,town));if(uphill)city.parked=[...apart(city.parked||[]),...hill.cars.flatMap(([x,y,h,k])=>[Math.round(x*10),Math.round(y*10),h,k])];city.at=new Map(data.cells.map(c=>[c.i+','+c.j,c]))}
+// Ways down from Toompea that this town's map does not go on with: closed by a barrier.
+export const shut=()=>uphill?hill.ends.filter(([a,b,c,d])=>{const x=(a+c)/2,y=(b+d)/2,l=Math.hypot(x-1080,y-250);return !within('asphalt',x+(x-1080)/l*2.5,y+(y-250)/l*2.5)}).map(([a,b,c,d])=>{const x=(a+c)/2,y=(b+d)/2,l=Math.hypot(x-1080,y-250),u=(1080-x)/l*1.6,v=(250-y)/l*1.6;return [a+u,b+v,c+u,d+v]}):[]
+export const paved=(x,y)=>within('asphalt',x,y)||uphill&&street(x,y),lawn=(x,y)=>within('grass',x,y)
 function within(kind,x,y){
  let inside=false
  const c=city.at?.get(Math.floor(x/city.cell)+','+Math.floor(y/city.cell));if(!c)return false

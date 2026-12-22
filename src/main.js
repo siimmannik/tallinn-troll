@@ -32,6 +32,7 @@ import {kinds} from './conditions.js'
 import {hours} from './night.js'
 import {look,level,flatten} from './relief.js'
 import {hill} from './toompea.js'
+import {looking} from './kaunistus.js'
 import {departures,dayKind,next as following,now,hhmm,lightAt,kinds as dayNames} from './timetable.js'
 import voices from './voices.json' with {type:'json'}
 import {t,say,setLanguage,language} from './text.js'
@@ -494,7 +495,7 @@ const marker=id=>$(id).querySelector('i')
 function hud(dt){
  const b=game.bus,k=b.v*3.6,p=$('power'),o=b.box;document.body.classList.toggle('cab',mode===0)
  $('kmh').textContent=(b.way<0?'R ':'')+Math.round(k);call.gear.classList.toggle('call',b.way<0);$('kmh').className=k>game.limit+2?'fast':'';$('limit').textContent=game.limit
- if(o){if(frame%8===0||!p.textContent)p.textContent=t('gears')+' '+(b.way<0?'R':b.v<.1&&o.held?'N':o.gear)+' · '+Math.round(o.rpm/50)*50+' '+t('rpm');p.className='live'}
+ if(o){if(frame%8===0||!p.textContent)p.textContent=t('gears')+' '+(b.way<0?'R':b.v<.1&&o.held?'N':o.gear||'N')+' · '+Math.round(o.rpm/50)*50+' '+t('rpm');p.className='live'}
  else{p.textContent=wired?(b.live?'600 V':t('noPower')):(b.live?'600 V · ':t('battery')+' ')+Math.round(b.charge)+' %';p.className=b.live?'live':b.poles==='off'||wired?'off':b.charge<10?'low':''}
  $('aboard').textContent=game.aboard;$('points').textContent=Math.round(game.score)
  if(game.stop){
@@ -608,7 +609,7 @@ function loop(now,once){
  game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];const away=Math.hypot(at[0]-game.bus.x,at[1]-game.bus.y);m.visible=!c.away&&away<340;if(m.userData.far){const far=away>55;m.userData.far.visible=far;m.userData.fine.visible=!far}m.position.set(at[0],0,-at[1]);m.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h));if(m.visible)m.userData.update?.(c,game.time,away)})
  railway?.(game.traffic.trams,game.bus);towing(game,dt)
  surroundings(game.bus.x,-game.bus.y,frame%15);if(frame%15===0){stretch(scene,renderer,game.bus.s,game.bus.x,game.bus.y);hill(scene,renderer,game.bus.x,game.bus.y,ready1)}
- view(dt,mode);people(dt);beat(constable,game,bus,cam);strollers();if(state==='run'||state==='menu'){strolling(game,dt,cam);cycling(game,dt,cam,strolling.folk);const hit=dodging(game,dt,[...crowd,...walkers,...strolling.folk,...cycling.folk]);if(hit&&state==='run'&&!auto)game.scare(hit>1)};if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()
+ view(dt,mode);people(dt);looking(game,cam);beat(constable,game,bus,cam);strollers();if(state==='run'||state==='menu'){strolling(game,dt,cam);cycling(game,dt,cam,strolling.folk);const hit=dodging(game,dt,[...crowd,...walkers,...strolling.folk,...cycling.folk]);if(hit&&state==='run'&&!auto)game.scare(hit>1)};if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()
  bus.world(0,0,0,v);sun.target.position.set(v.x+Math.cos(b.h)*18,0,v.z-Math.sin(b.h)*18);sun.position.copy(sun.target.position).add(when==='hamar'?w.set(-150,44,-88):when==='oo'?w.set(88,78,112):w.set(70,105,82))
  sound.drive(game,input,state==='run',mode===1||mode===2,mode);if(state!=='menu')hud(dt)
  weather.step(game,state==='paused'||state==='done'?0:dt,cam,game.crash?2:mode,poses,frame%3,when)
