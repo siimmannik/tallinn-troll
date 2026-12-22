@@ -4,7 +4,7 @@
 import {night,tone,follow,shine,lanterns} from './night.js'
 import * as T from 'three'
 import {conditions} from './conditions.js'
-import {main,opp,stops,paved,old,nine} from './road.js'
+import {main,opp,stops,paved,kit} from './road.js'
 import {puddles,oppPuddles} from './surface.js'
 import {mats,canvas,rand,Batch} from './mesh.js'
 // One set of values shared by every surface shader.
@@ -209,8 +209,8 @@ function lamps(scene,count){
 }
 // Drops and slush on the windscreen, wiped by two blades that really pass over them.
 function windscreen(bus,renderer){
- const W=768,H=480,pane=canvas(W,H,()=>{},true),c=pane.image.getContext('2d'),mat=new T.MeshBasicMaterial({map:pane,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false}),y0=nine?-1.02:old?-1.13:-1.14,y1=-y0,z0=nine?1.78:old?1.50:1.16,z1=nine?2.53:old?2.46:2.52,foot=nine?1.78:old?1.50:1.17
- const g=new T.BufferGeometry(),v=[],uv=[],idx=[],N=16,deep=nine?(y,z)=>.022+.16*Math.abs(y)**2.6+.27*(z-1.8):old?(y,z)=>.035+.125*(z-1.36)+.10*(Math.abs(y)/1.2)**9:(y,z)=>.10+.30*(Math.abs(y)/1.2)**3.4+.115*(z-1.16)
+ const W=768,H=480,pane=canvas(W,H,()=>{},true),c=pane.image.getContext('2d'),mat=new T.MeshBasicMaterial({map:pane,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false}),{half:y1,low:z0,high:z1,foot,deep}=kit.glass,y0=-y1
+ const g=new T.BufferGeometry(),v=[],uv=[],idx=[],N=16
  for(let i=0;i<=N;i++)for(const [z,t] of [[z0,0],[z1,1]]){const y=y0+(y1-y0)*i/N;v.push(deep(y,z),z,-y);uv.push(i/N,t)}
  for(let i=0;i<N;i++)idx.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)
  g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx)
@@ -241,8 +241,8 @@ function windscreen(bus,renderer){
   const gl=r.getContext(),id=r.properties.get(copy).__webglTexture;r.state.bindTexture(gl.TEXTURE_2D,id);gl.generateMipmap(gl.TEXTURE_2D);r.state.unbindTexture()
  }
  let wet=0,owed=0,rest=0
- const black=new T.MeshLambertMaterial({color:0x121315}),arms=(nine?[[-.50,.60],[.50,.60]]:old?[[-.12,.90],[1.02,.90]]:[[-.10,1.0],[.82,1.07]]).map(([y,L])=>{
-  const hub=new T.Group();hub.position.set(deep(y,foot)-(nine?.03:old?.065:.115),foot,-y)
+ const black=new T.MeshLambertMaterial({color:0x121315}),arms=kit.glass.arms.map(([y,L])=>{
+  const hub=new T.Group();hub.position.set(deep(y,foot)-kit.glass.hub,foot,-y)
   const arm=new T.Mesh(new T.BoxGeometry(.018,.62,.022),black),blade=new T.Mesh(new T.BoxGeometry(.022,.82,.03),black);arm.position.y=.31;blade.position.set(.012,.66,.02);hub.add(arm,blade);hub.scale.y=L/1.07;bus.model.add(hub);return {hub,y,L}
  })
  const UP=new T.Vector3(0,1,0),lean=new T.Vector3()

@@ -1,4 +1,4 @@
-// The Škoda 32Tr model and what moves on it.
+// The model of the trolley or bus and what moves on it. Its measures are in masinad.js.
 import {rests} from './ride.js'
 import {ropes,lifted,ajar} from './ropes.js'
 import * as T from 'three'
@@ -7,7 +7,7 @@ import {model as loadModel} from './assets.js'
 import {canvas,rand} from './mesh.js'
 import {size,hitch,mount,LENGTH} from './trolley.js'
 import {slice,bellows} from './joint.js'
-import {long,old,nine,pair,wire,main,wireOffset,line,run,stops} from './road.js'
+import {long,kit,wired,poled,buss,pair,wire,main,wireOffset,line,run,stops} from './road.js'
 import {destination} from './fleet.js'
 import {roughness} from './shift.js'
 import {actor,seated,settle} from './cast.js'
@@ -16,6 +16,7 @@ import {grip} from './grip.js'
 import {hhmm} from './timetable.js'
 import {fuse,join} from './merge.js'
 import {coat,indoors} from './paint.js'
+import {machines} from './masinad.js'
 // The pictures of the small cameras are drawn just like the one on the screen, tones and all,
 // so that both share their shaders; here they are shown as they are.
 const small=(w,h)=>{const t=new T.WebGLRenderTarget(w,h);t.isXRRenderTarget=true;t.texture.colorSpace=T.SRGBColorSpace;t.texture.wrapS=t.texture.wrapT=T.RepeatWrapping;return t}
@@ -56,13 +57,16 @@ function screenOf(mesh){
    o.needsUpdate=true
   }}
 }
-// Doorways, back from the nose.
-// Height of the saloon floor. Into the old trolley people climb three steps.
-export const deck=nine?.81:old?.86:.36
+// The other buses in the street wear the new Škoda's body.
+const skoda=machines[12].model
+// Height of the saloon floor; doorways, back from the nose.
+export const deck=kit.deck
 const stand=deck+.012
-export const doorway=pair?[1.03,4.97,9.12,1.03+hitch.shift,4.97+hitch.shift,9.12+hitch.shift]:nine?[1.03,4.97,9.12]:old?[1.30,5.17,9.35]:long?[1.5,5.43,5.43+hitch.shift,10.35+hitch.shift]:[1.5,5.43,10.35],doors=doorway.length
+export const doorway=kit.doorway,doors=doorway.length
 export async function vehicle(scene){
- const gltf=await loadModel(nine?'troll/troll9.glb?v=5':old?'troll/troll14.glb?v=1':'troll/troll.glb?v=22'),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
+ const gltf=await loadModel(kit.model),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
+ // A bus in a trolley's body: off with the poles and their button.
+ if(buss)for(const n of ['Varras_V','Varras_P','Vajuta_sarv'])get(n)?.removeFromParent()
  const body=new T.Group();body.add(model);scene.add(body)
  model.traverse(o=>{if(o.isMesh){o.receiveShadow=true;const g=/Klaas/.test(o.material.name);o.castShadow=!g;mat[o.material.name]=coat(o.material);if(g){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true;o.renderOrder=2}}})
  // The articulated one: the rear half of the same body follows as a trailer.
@@ -88,12 +92,12 @@ export async function vehicle(scene){
  }
  const dash=screen('Ekraan_spido',896,400),info=screen('Ekraan_info',640,404)
  // Rear-view cameras in place of mirrors, drawn in turn.
- const mirrors=['V','P'].map((n,i)=>{const t=small(old?196:220,362),m=pictured(t),o=get('Ekr_peegel_'+n);t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=m;const cam=new T.PerspectiveCamera(38,(old?196:220)/362,.1,1600);return {t,cam,side:i?1:-1}})
+ const mirrors=['V','P'].map((n,i)=>{const t=small(kit.cab.mirror[2],362),m=pictured(t),o=get('Ekr_peegel_'+n);t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=m;const cam=new T.PerspectiveCamera(38,kit.cab.mirror[2]/362,.1,1600);return {t,cam,side:i?1:-1}})
  // The mirror above the windscreen looks down the saloon.
  const saloon=(()=>{const t=small(512,192),o=get('Ekr_salongipeegel'),cam=new T.PerspectiveCamera(30,512/192,.05,160);t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=pictured(t);return {t,cam}})()
- const monitor=old?null:screenOf(get('Ekr_uksed')),R=nine?.525:old?.49:.478
+ const dials=kit.needles,monitor=dials?null:screenOf(get('Ekr_uksed')),R=kit.wheel
  // The old dials have needles.
- const needles=old?Object.fromEntries(['kiirus','vool','pinge','rohk'].map(k=>{const o=get('Osuti_'+k);return [k,{o,rest:o.quaternion.clone(),at:null}]})):null
+ const needles=dials?Object.fromEntries(['kiirus','vool','pinge','rohk'].map(k=>{const o=get('Osuti_'+k);return [k,{o,rest:o.quaternion.clone(),at:null}]})):null
  // Turns a needle to its place on a scale that runs from lower left over the top to lower right.
  const point=(k,v,lo,hi,dt)=>{const n=needles[k],to=Math.max(-.02,Math.min(1.03,(v-lo)/(hi-lo)));n.at=n.at==null?to:n.at+(to-n.at)*Math.min(1,dt*9);n.o.quaternion.copy(n.rest).multiply(spin.setFromAxisAngle(axis,(.75-1.5*n.at)*Math.PI))}
  const wheels=['0_P','0_V','1_P','1_V'].map(n=>{const o=get('Ratas_'+n);o.rotation.order='YXZ';return o}),rool=get('Rool'),tilt=rool.quaternion.clone(),spin=new T.Quaternion(),axis=new T.Vector3(0,1,0)
@@ -103,7 +107,7 @@ export async function vehicle(scene){
  const buttons=['uks','sarv','koja','signaal','kaik','mikrofon'].map(n=>get('Vajuta_'+n)).filter(Boolean),tree=get('Lohnakuusk')
  const swing={x:0,vx:0,y:0,vy:0}
  const booms=[['Varras_V',-1],['Varras_P',1]].map(([n,s])=>[get(n),s]),booms2=pair?[['Varras_V',-1],['Varras_P',1]].map(([n,s])=>[rear.getObjectByName(n),s,true]):[]
- const pilot=actor('driver');let cord=null;model.add(pilot.root);let hands;pilot.root.position.set(...(nine?[1.13,.80,.52]:old?[1.52,.50,.60]:[1.47,.25,.62]));pilot.root.rotation.y=-Math.PI/2
+ const pilot=actor('driver');let cord=null;model.add(pilot.root);let hands;pilot.root.position.set(...kit.cab.pilot);pilot.root.rotation.y=-Math.PI/2
  // Seated passengers.
  const seats=[],homes=new Map();for(const m of long?[model,rear]:[model])m.traverse(o=>{if(/^Koht_/.test(o.name)){homes.set(o,m);seats.push(o)}});const riders=[],r=rand(31)
  // Asked for once the driver can already drive.
@@ -123,11 +127,11 @@ export async function vehicle(scene){
  // Whoever sits down or leaves, at least half of those on the seats are busy with a phone.
  const pickSeat=(from,phone)=>{const l=from.filter(i=>!!riders[i].userData.phone===phone),m=l.length?l:from;return m[Math.floor(r()*m.length)]},few=()=>[...taken].filter(i=>riders[i].userData.phone).length<taken.size*.55+.5
  // When the seats are full, people stand in the aisle.
- const spots=(old?[[5.2,.40],[4.3,.12],[7.15,.04],[6.15,-.02],[3.05,.10],[8.05,.02],[9.3,.26],[9.9,.06]]:long?[[5.35,.72],[11.95,.62],[7.15,.05],[6.15,-.1],[13.8,.04],[8.05,.02],[16.2,.62],[17.05,.5],[3.05,.12],[12.8,-.12],[14.9,.05]]:[[5.35,.72],[4.95,.1],[7.15,.05],[6.15,-.1],[3.05,.12],[8.05,.02],[9.55,.62],[10.4,.5]]),standing=(pair?[...spots,...spots.map(([a,y])=>[a+hitch.shift,y])]:spots).map(([at,y],i)=>{const shift=long&&at>hitch.at?hitch.shift:0,x=at-shift;const p=human(i*4+1,(i*.31+.12)%1);p.position.set(x,stand,-y);p.traverse(o=>{o.castShadow=false});p.userData.face=i*2.3+.4;p.rotation.order='YXZ';p.visible=false;p.userData.shift=shift;(shift?rear:model).add(p);return p})
+ const standing=kit.aisle.map(([at,y],i)=>{const shift=long&&at>hitch.at?hitch.shift:0,x=at-shift;const p=human(i*4+1,(i*.31+.12)%1);p.position.set(x,stand,-y);p.traverse(o=>{o.castShadow=false});p.userData.face=i*2.3+.4;p.rotation.order='YXZ';p.visible=false;p.userData.shift=shift;(shift?rear:model).add(p);return p})
  const v=new T.Vector3(),q=new T.Vector3()
  function world(back,right,up,out=new T.Vector3()){if(long&&back>hitch.at)return out.set(-(size.base+size.front)+back-hitch.shift,up,-right).applyMatrix4(tail.matrixWorld);return out.set(-(size.base+size.front)+back,up,-right).applyMatrix4(body.matrixWorld)}
  model.position.x=-(size.base+size.front)
- let turnOf=false,throwX=0,throwY=0,lean=0,dip=0,shown=-1,flail=0
+ let turnOf=false,throwX=0,throwY=0,lean=0,sag=0,dip=0,shown=-1,flail=0
  // Somebody always prefers to stand, also when there are free seats.
  const upright=n=>riders.length?Math.min(standing.length,Math.max(n-riders.length,n>1?1+Math.floor(n*.16):0)):0
  // A third of those standing lose their footing: whoever has a clear piece of aisle to fall into.
@@ -144,8 +148,8 @@ export async function vehicle(scene){
  // Passengers are left out of the driver's own view, but the cameras and the mirror see them.
  const show=(on,n)=>{riders.forEach((p,i)=>{p.visible=on&&taken.has(i)});standing.forEach((p,i)=>{p.visible=on&&i<upright(n)})}
  // The other buses in the street are modern ones all the same.
- const modern=m=>{m.traverse(o=>{if(o.isMesh){coat(o.material);if(/Klaas/.test(o.material.name)){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true}}});return m},bare=old?null:whole||gltf.scene.clone(true),others=()=>old?loadModel('troll/troll.glb?v=22').then(g=>modern(g.scene)):Promise.resolve(bare)
- if(run!=='81v'||old)for(const m of long?[model,rear]:[model])m.traverse(o=>{if(o.isMesh&&o.material.name==='Silt')o.material=destination(o.material,line.no+'   '+line.to.toUpperCase())})
+ const modern=m=>{m.traverse(o=>{if(o.isMesh){coat(o.material);if(/Klaas/.test(o.material.name)){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true}}});return m},bare=kit.model===skoda?whole||gltf.scene.clone(true):null,others=()=>!bare?loadModel(skoda).then(g=>modern(g.scene)):Promise.resolve(bare)
+ if(run!=='81v'||kit.model!==skoda||buss)for(const m of long?[model,rear]:[model])m.traverse(o=>{if(o.isMesh&&o.material.name==='Silt')o.material=destination(o.material,line.no+'   '+line.to.toUpperCase())})
  // Small things in the cab throw no shadow that anybody could see.
  const tiny=/^(Klahv|Nupp|Lamp_|Ekraan|Omblus|Valgusriba|Laevalgus|Suund|Tagatuli|Pidurituli|Tagurdustuli|Esituli|Paevatuli|Silt|Aktsent|Paber|Tass|Sinine|Vosa|Rulookardin|Kuuse_niit|Vahtkate)/
  for(const m of long?[model,rear]:[model]){m.traverse(o=>{if(o.isMesh&&tiny.test(o.material.name))o.castShadow=false});fuse(m,/^(Uks_|Ratas_|Varras_|Rool$|Vajuta_|Ekr_|Lohnakuusk|Koht_|Kojamehed|Osuti_)/,b=>b.max.x<3.4?'cab':b.min.x>2.4?'back':'all')}
@@ -191,51 +195,53 @@ export async function vehicle(scene){
   update(g,dt,mode,input,people){
    indoors.value=mode===0||mode===3?1:0
    const b=g.bus
-   lean+=(b.lateral*.017-lean)*Math.min(1,dt*4);dip+=(-b.a*b.way*.0052-dip)*Math.min(1,dt*5)
+   // Kneeling lets the air out of the springs on the door side: seven centimetres at the kerb.
+   const kneel=buss?T.MathUtils.smoothstep(g.kneel||0,0,1):0,open=buss||g.doors==='closed'?0:g.door;sag=kneel*.036
+   lean+=(b.lateral*.017-lean)*Math.min(1,dt*4);const roll=lean-kneel*.027;dip+=(-b.a*b.way*.0052-dip)*Math.min(1,dt*5)
    // Unevenness belongs to the place, not to the clock.
-   const at=b.odo,bump=g.ride.y+roughness(b.s)*Math.min(1,b.v/8)*(.0065*Math.sin(at*.83)+.004*Math.sin(at*2.17+1)+.0025*Math.sin(at*5.3))+(old?(nine?.0034:.0016)*Math.min(1,.12+b.v/7)*Math.sin(g.time*67):0)
+   const at=b.odo,bump=g.ride.y+roughness(b.s)*Math.min(1,b.v/8)*(.0065*Math.sin(at*.83)+.004*Math.sin(at*2.17+1)+.0025*Math.sin(at*5.3))-sag+(kit.shake?(kit.shake===1?.0034:.0016)*Math.min(1,.12+b.v/7)*Math.sin(g.time*67):0)
    // The group origin is the middle of the rear axle and the nose points along −X.
    // It dips its nose under braking and sits back when pulling away, about the middle of the
    // wheelbase; the wheels themselves stay on the road.
    const nod=dip+g.ride.pitch+roughness(b.s)*Math.min(1,b.v/8)*.0016*Math.sin(at*.61+2),mid=size.base/2
-   body.position.set(b.x,bump+mid*nod,-b.y);body.rotation.set(0,b.h+Math.PI,0);body.rotateX(lean);body.rotateZ(nod);if(g.doors!=='closed'&&g.door>0)body.rotateX(-.018*g.door);if(g.tow?.lift){if(g.tow.tail)body.position.y+=size.base*.042*g.tow.lift;body.rotateZ((g.tow.tail?.042:-.042)*g.tow.lift)}
+   body.position.set(b.x,bump+mid*nod,-b.y);body.rotation.set(0,b.h+Math.PI,0);body.rotateX(roll);body.rotateZ(nod);if(open>0)body.rotateX(-.018*open);if(g.tow?.lift){if(g.tow.tail)body.position.y+=size.base*.042*g.tow.lift;body.rotateZ((g.tow.tail?.042:-.042)*g.tow.lift)}
    // Up on the pavement with whichever wheels are there.
    const seat=dt||!stood?footing((x,z)=>b.point(x+size.base+size.front,-z),stood?dt:1):footing.last;footing.last=seat;stood=true
    body.position.y+=seat.y;body.rotateZ(seat.pitch);body.rotateX(seat.roll)
    body.updateMatrixWorld(true)
    if(long){
-    const [x,y]=b.point(hitch.at+hitch.base);tail.position.set(x,bump*.8,-y);tail.rotation.set(0,b.h2+Math.PI,0);tail.rotateX(lean*.9);if(g.doors!=='closed'&&g.door>0)tail.rotateX(-.018*g.door)
+    const [x,y]=b.point(hitch.at+hitch.base);tail.position.set(x,bump*.8-sag*.2,-y);tail.rotation.set(0,b.h2+Math.PI,0);tail.rotateX(lean*.9-kneel*.027);if(open>0)tail.rotateX(-.018*open)
     const s2=trail((u,z)=>b.point(hitch.at+hitch.base+u,-z),dt||1),joint=seat.y+seat.pitch*(hitch.at-size.base-size.front);tail.position.y+=s2.y;tail.rotateZ((s2.y-joint)/hitch.base);tail.rotateX(s2.roll)
     folds?.bend(-b.bend);tail.updateMatrixWorld(true)
-    for(const w of behind)if(w){w.rotation.z=b.odo/R;w.position.y=(w.userData.y??=w.position.y)-bump*.8+w.position.z*lean*.9}
+    for(const w of behind)if(w){w.rotation.z=b.odo/R;w.position.y=(w.userData.y??=w.position.y)-bump*.8+sag*.2+w.position.z*(lean*.9-kneel*.027)}
    }
    wheels.forEach((w,i)=>{
     // A turned front wheel also moves in under the body, as it does on its real pivot.
     if(i<2){const a=Math.max(-.6,Math.min(.6,b.steer)),z=w.userData.z??=w.position.z;w.rotation.y=-a;w.position.z=z-Math.sign(z)*.68*Math.max(0,.478*Math.sin(Math.abs(a))+.14*Math.cos(a)-.14)}
-    w.position.y=(w.userData.y??=w.position.y)-bump-(w.position.x-size.base-size.front+mid)*nod+w.position.z*lean+seat.rest[i]
+    w.position.y=(w.userData.y??=w.position.y)-bump-(w.position.x-size.base-size.front+mid)*nod+w.position.z*roll+seat.rest[i]
     w.rotation.z=b.odo/R})
-   if(needles&&dt>0&&mode===0&&nine){
+   if(needles&&dt>0&&mode===0&&dials==='9'){
     // The 9Tr's own dials: the speedometer runs from 0 at lower left over 50 at the top to 90, the ammeter has its zero at the top.
     const k=b.v*3.6,left=k<20?120-k*1.5:(50-k)*3;point('kiirus',(135-left)/270,0,1,dt);point('vool',.5+(b.amps||0)/300*40/270,0,1,dt);point('pinge',5.2+(input.brake>.05?2.2*input.brake:0),0,10,dt);point('rohk',7.1-(input.brake>.05?.5*input.brake:0)+.4*Math.sin(g.time*.05),0,10,dt)
    }else if(needles&&dt>0&&mode===0){point('kiirus',b.v*3.6,0,90,dt);point('vool',b.amps||0,-400,400,dt);point('pinge',b.live?590+14*Math.sin(g.time*1.7)-Math.abs(b.amps||0)*.12:0,0,800,dt);point('rohk',7.1-(input.brake>.05?.5*input.brake:0)+.4*Math.sin(g.time*.05),0,10,dt)}
    rool.quaternion.copy(tilt).multiply(spin.setFromAxisAngle(axis,-b.steer*8.5))
-   const e=T.MathUtils.smoothstep(g.door,0,1);const own=old&&cord?ajar(b):0;leaves.forEach(([o,s],i)=>{if(o)o.rotation.y=s*Math.max(e,i<2?own:0)*(old?-1.5:1.42)})
+   const e=T.MathUtils.smoothstep(g.door,0,1);const own=wired&&cord?ajar(b):0;leaves.forEach(([o,s],i)=>{if(o)o.rotation.y=s*Math.max(e,i<2?own:0)*(kit.highFloor?-1.5:1.42)})
    // In the train the second trolley takes the current; the poles of the first stay down.
    for(const [o,s,far] of pair?[...booms,...booms2]:booms){
     if(!o)continue
     // Point each boom at its own wire; a lost one swings loose above the roof.
-    const L=nine?6.4:old?6.22:6.05,H0=nine?3.05:old?3.26:3.52;world(mount,s*.3,H0,v);let yaw=0,pitch=.012
+    const [L,H0]=kit.boom;world(mount,s*.3,H0,v);let yaw=0,pitch=.012
     if(b.lift>0&&!(pair&&!far)){
      const at=b.poleAt-5.6,[x,y]=main.at(at,wireOffset(at)+s*wire.gap/2);q.set(x,wire.height-.1,-y);(far?tail:body).worldToLocal(q);q.x-=(far?rear:model).position.x+mount;q.z+=s*.3;q.y-=H0
      const up=Math.asin(Math.min(.95,(wire.height-.1-H0)/L))
      if(b.poles==='off'){flail+=dt;const k=Math.exp(-flail*.5);yaw=s*.12+Math.sin(flail*6+s)*.4*k;pitch=.5+.35*Math.sin(flail*7)*k}
-     else{flail=0;const l=old?lifted(b,s):T.MathUtils.smoothstep(b.lift,0,1);yaw=(b.loose?s*.12:-Math.atan2(q.z,Math.max(1,q.x)))*l;pitch=(b.loose?.5:up)*l+.012}
+     else{flail=0;const l=wired?lifted(b,s):T.MathUtils.smoothstep(b.lift,0,1);yaw=(b.loose?s*.12:-Math.atan2(q.z,Math.max(1,q.x)))*l;pitch=(b.loose?.5:up)*l+.012}
     }
     o.rotation.set(0,yaw,pitch,'YZX')
    }
-   if(old)cord??=ropes(scene,model,pilot,pair?booms2:booms,world,deck)
+   if(wired)cord??=ropes(scene,model,pilot,pair?booms2:booms,world,deck)
    const away=cord?.(g,mode);if(!away)pilot.root.visible=mode!==0&&pilot.ready;if(!away&&pilot.root.visible)pilot.pose(g.time,{istu:1},0,.15*Math.sin(g.time*.4)+b.steer*-.5)
-   if(!away&&pilot.root.visible){hands??=grip(pilot.root,rool,tilt,nine?.28:old?.245:.222);hands?.(-b.steer*8.5)}
+   if(!away&&pilot.root.visible){hands??=grip(pilot.root,rool,tilt,kit.cab.hands);hands?.(-b.steer*8.5)}
    // Seated people swing with the push, each a little differently.
    throwX+=(b.a-throwX)*Math.min(1,dt*5);throwY+=(b.lateral-throwY)*Math.min(1,dt*5)
    const up=upright(people);if(g.fall!==lastFall){lastFall=g.fall;if(g.fall)topple(g.fall,up)}const full=Math.min(people-up,riders.length);while(taken.size<full)taken.add(pickSeat([...riders.keys()].filter(i=>!taken.has(i)),few()||r()<.5));while(taken.size>full)taken.delete(pickSeat([...taken],!few()&&r()<.5))
@@ -254,7 +260,7 @@ export async function vehicle(scene){
   }}
  // The dials and the timetable are drawn in turn.
  function paint(g,first){
-  if(first){if(!old)gauges(g);return}
+  if(first){if(!dials)gauges(g);return}
   const i=info.c;i.fillStyle='#08131a';station(g,i)
  }
  function gauges(g){
@@ -267,18 +273,24 @@ export async function vehicle(scene){
    const q=at(val);c.strokeStyle='#ff7a2a';c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(x+Math.cos(q)*(r*.46),y+Math.sin(q)*(r*.46));c.lineTo(x+Math.cos(q)*(r-18),y+Math.sin(q)*(r-18));c.stroke();c.lineCap='butt'
    c.fillStyle='#f2f8fb';c.font='700 66px Arial';c.fillText(text,x,y+2);c.font='600 20px Arial';c.fillStyle=faint;c.fillText(unit,x,y+46)
   }
-  gauge(186,204,166,k,80,20,Math.round(k),'km/h',g.limit,k>g.limit+2?'#ff5b3d':'#2f9be8');gauge(710,204,166,b.charge,100,25,Math.round(b.charge)+'%','AKU',999,b.charge<15?'#ff5b3d':b.live?'#38d98a':'#e9a23a')
+  gauge(186,204,166,k,80,20,Math.round(k),'km/h',g.limit,k>g.limit+2?'#ff5b3d':'#2f9be8');if(b.box)gauge(710,204,166,b.box.rpm/100,25,5,Math.round(b.box.rpm/50)*50,'p/min',21.5,'#38d98a');else gauge(710,204,166,b.charge,100,25,Math.round(b.charge)+'%','AKU',999,b.charge<15?'#ff5b3d':b.live?'#38d98a':'#e9a23a')
   c.strokeStyle='#e33a2c';c.lineWidth=7;c.fillStyle='#fff';c.beginPath();c.arc(186,330,30,0,7);c.fill();c.stroke();c.fillStyle='#14202a';c.font='700 32px Arial';c.fillText(g.limit,186,332)
   // Middle: the state of the poles, power in and out, doors and warnings.
-  const x=448,on=b.live,col=on?'#42e38b':b.poles==='off'?'#ff4b3a':'#ffb13d';c.textAlign='center';c.fillStyle=col;c.font='700 27px Arial'
+  const x=448;if(b.box)engine(c,x,b,ink,faint);else{const on=b.live,col=on?'#42e38b':b.poles==='off'?'#ff4b3a':'#ffb13d';c.textAlign='center';c.fillStyle=col;c.font='700 27px Arial'
   c.fillText(on?'600 V':b.poles==='off'?'SARVED MAAS!':b.poles==='raising'?'TÕUSEB':b.poles==='lowering'?'LANGEB':'AKUREŽIIM',x,40)
   c.strokeStyle=col;c.lineWidth=5;const l=b.lift;for(const d of [-16,16]){c.beginPath();c.moveTo(x-20+d,116);c.lineTo(x+46+d,108-l*38);c.stroke()}c.lineWidth=3;c.beginPath();c.moveTo(x-74,66);c.lineTo(x+92,66);c.stroke();c.lineWidth=5;c.strokeRect(x-62,118,124,44);for(const d of [-34,34]){c.beginPath();c.arc(x+d,166,9,0,7);c.fill()}
-  const flow=Math.max(-1,Math.min(1,b.a/1.9)),bw=118;c.fillStyle='#16232b';c.fillRect(x-bw,200,bw*2,16);c.fillStyle=flow<0?'#38d98a':'#2f9be8';c.fillRect(flow<0?x+flow*bw:x,200,Math.abs(flow)*bw,16);c.fillStyle=ink;c.fillRect(x-1.5,195,3,26);c.font='600 17px Arial';c.fillStyle=faint;c.textAlign='left';c.fillText('LAEB',x-bw,232);c.textAlign='right';c.fillText('VEAB',x+bw,232)
+  const flow=Math.max(-1,Math.min(1,b.a/1.9)),bw=118;c.fillStyle='#16232b';c.fillRect(x-bw,200,bw*2,16);c.fillStyle=flow<0?'#38d98a':'#2f9be8';c.fillRect(flow<0?x+flow*bw:x,200,Math.abs(flow)*bw,16);c.fillStyle=ink;c.fillRect(x-1.5,195,3,26);c.font='600 17px Arial';c.fillStyle=faint;c.textAlign='left';c.fillText('LAEB',x-bw,232);c.textAlign='right';c.fillText('VEAB',x+bw,232)}
   c.textAlign='center';const chip=(cx,cy,wd,text,tone,lit)=>{c.fillStyle=lit?tone:'#14202700';c.strokeStyle=lit?tone:'#2b3b45';c.lineWidth=3;c.beginPath();c.roundRect(cx-wd/2,cy-17,wd,34,7);c.fill();c.stroke();c.fillStyle=lit?'#06131a':'#54707f';c.font='700 18px Arial';c.fillText(text,cx,cy+1)}
   chip(x-62,272,112,g.doors==='closed'?'UKSED':'UKS LAHTI','#ffb13d',g.doors!=='closed');chip(x+62,272,112,'LIBE',' #ff5b3d'.trim(),b.slipping>.3);chip(x-62,316,112,'KOJAMEHED','#4fb4ff',!!g.wiper);chip(x+62,316,112,'ROOLIABI','#42e38b',b.assist)
   c.fillStyle=ink;c.font='600 24px Arial';c.fillText(hhmm(g.clock/60)+'   '+(g.kind==='lumi'?'−4':g.kind==='lorts'?'+1':g.kind==='vihm'?'+9':'+17')+' °C',x,366)
   if(g.blink&&g.time%.8<.4){c.fillStyle='#39f08d';c.font='700 46px Arial';c.fillText(g.blink<0?'◄':'►',x+(g.blink<0?-150:150),40)}
   t.needsUpdate=true
+ }
+ // In a bus: the gear, and how hard the retarder and the brakes on the wheels hold.
+ function engine(c,x,b,ink,faint){
+  const o=b.box;c.textAlign='center';c.fillStyle=o.shifting?'#ffb13d':'#42e38b';c.font='700 92px Arial';c.fillText(b.way<0?'R':b.v<.1&&o.held?'N':'D'+o.gear,x,98)
+  const bw=118;for(const [y,v,tone,text] of [[182,o.retard/1.4,'#38d98a','AEGLUSTI'],[218,o.friction/3.9,'#ff7a4a','PIDUR']]){c.fillStyle='#16232b';c.fillRect(x-bw,y,bw*2,12);c.fillStyle=tone;c.fillRect(x-bw,y,Math.min(1,v)*bw*2,12);c.font='600 15px Arial';c.fillStyle=faint;c.textAlign='left';c.fillText(text,x-bw,y-9)}
+  if(o.held){c.textAlign='right';c.fillStyle='#ffb13d';c.fillText('PEATUSEPIDUR',x+bw,209)}
  }
  function station(g,i){
   i.fillRect(0,0,640,404);i.fillStyle='#1b6fb4';i.fillRect(0,0,640,74);i.fillStyle='#fff';i.font='700 46px Arial';i.textAlign='left';i.textBaseline='middle';i.fillText(line.no+'  '+line.to,22,39);if(g.asked===g.i&&g.doors==='closed'){i.fillStyle='#e2291c';i.beginPath();i.roundRect(478,10,146,54,10);i.fill();i.fillStyle='#fff';i.font='700 38px Arial';i.textAlign='center';i.fillText('STOPP',551,39);i.textAlign='left'}
