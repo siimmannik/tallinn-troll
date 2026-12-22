@@ -1,12 +1,12 @@
 // One run of the line, independent of the screen: stops, doors, signals,
 // rules and the final mark.
-import {wired,poled,kit,axles,main,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide,town} from './road.js'
+import {wired,poled,kit,axles,main,opp,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide,town} from './road.js'
 import {conditions} from './conditions.js'
 import {caught,step as police,held,drop} from './police.js'
 import {blows,unevenness,splash,hazard} from './surface.js'
 import {Trolley} from './trolley.js'
 import {inside} from './trams.js'
-import {Traffic,busyAt} from './cars.js'
+import {Traffic,busyAt,cuts} from './cars.js'
 import {Walkers,crossings} from './walkers.js'
 import {step as towing,call as callTow} from './tow.js'
 export const roughness=unevenness
@@ -277,7 +277,9 @@ export function autopilot(g){
  const people=g.walkers?.ahead(b.s,b.off);if(people!=null&&(b.v<.5||people-b.s>b.v*b.v/4.2))room=Math.min(room,people-b.s)
  for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+2.5&&c.s-b.s<90&&(main.value(main.swing,b.s+5)>.35&&c.s-c.length<b.s+3||Math.min(Math.abs(main.drive(c.s,c.k+c.drift)-b.off),Math.abs(main.drive(c.s+6,c.k+c.drift)-guide(c.s+6)-b.off+guide(b.s)))<2.45))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // Anything that turns across our half of the street, or a tram on its way over.
- const over=g.traffic.boxes(b.x,b.y,75).filter(q=>q.of.branch||q.of.tram);for(const t of g.traffic.trams.list)if(!t.away)for(const m of t.going)if(m.path===main){const d=m.lo-3.5-b.s;if(d>-3)room=Math.min(room,Math.max(0,d))}
+ // On line 5 also whoever stands where our turn goes through the oncoming lane.
+ const turning=town==='5'&&cuts.some(c=>c[1]-b.s>-6&&c[1]-b.s<40)
+ const over=g.traffic.boxes(b.x,b.y,75).filter(q=>q.of.branch||q.of.tram||turning&&q.of.path===opp);for(const t of g.traffic.trams.list)if(!t.away)for(const m of t.going)if(m.path===main){const d=m.lo-3.5-b.s;if(d>-3)room=Math.min(room,Math.max(0,d))}
  for(const q of over)if(q.of.branch)q.of.branch.meets.forEach((m,i)=>{const c=q.of,d=m.lo-2.5-b.s;if(m.path===main&&c.go>=i&&c.s>m.from-3&&c.s<m.to+c.length&&d>-2)room=Math.min(room,Math.max(0,d))})
  if(over.length)for(let d=1;d<60;d+=2){const [x,y]=main.at(b.s+d,guide(b.s+d)+(b.off-guide(b.s))*Math.max(0,1-d/25));if(over.some(q=>inside(q,x,y,q.of.v<.2?1.42:1.75))){room=Math.min(room,Math.max(0,d-3.5));break}}
  const slow=g.weather.pace,firm=Math.min(1,.45+g.weather.grip/10);let top=Math.min(g.limit,main.limitAt(b.s+12))/3.6*.95*slow

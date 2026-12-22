@@ -70,7 +70,7 @@ await build({entryPoints:['src/boot.js'],outfile:packed+'boot.js',bundle:true,mi
 // The menu is readable before any program has run.
 const {t}=await import('./src/text.js'),{lines,numbers}=await import('./src/road.js')
 let html=readFileSync('src/index.html','utf8').replace(/data-t="(\w+)"([^>]*)><\/(\w+)>/g,(m,k,rest,tag)=>'data-t="'+k+'"'+rest+'>'+(typeof t(k)==='string'?t(k).replace(/&/g,'&amp;').replace(/</g,'&lt;'):'')+'</'+tag+'>')
-html=html.replace('<div id="lines" role="group"></div>','<div id="lines" role="group">'+numbers.map(n=>'<button><b>'+n+'</b><span>'+lines[n+'t'].to+' – '+lines[n+'v'].to+'</span></button>').join('')+'</div>').replace('<script src="game.js"></script>','<script src="boot.js"></script>')
+html=html.replace('<div id="lines" role="group"></div>','<div id="lines" role="group">'+numbers.filter(ready).map(n=>'<button><b>'+n+'</b><span>'+lines[n+'t'].to+' – '+lines[n+'v'].to+'</span></button>').join('')+'</div>').replace('<script src="game.js"></script>','<script src="boot.js"></script>')
 // Named by what is in them, so that a browser never runs an old program with a new page.
 for(const f of ['main.css','boot.js'])html=html.replace('"'+f+'"','"'+f+'?v='+createHash('sha1').update(readFileSync(packed+f)).digest('hex').slice(0,10)+'"')
 writeFileSync(packed+'index.html',html)

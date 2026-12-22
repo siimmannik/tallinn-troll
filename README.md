@@ -55,6 +55,12 @@ Bussiliin 24 (Estonia – Kadaka, sõidud 24v ja 24t) sõidab ilma juhtmeta: `wi
 ja `strands`, `tools/juhtmed.py`; mängus `sceneryWire`). `python tools/kuju.py gtfs.zip 24` võrdleb telge ja peatusi ametliku sõiduplaaniga.
 Pärast `majad.py 24` uuendavad `toompea_linn.py 24` ja `tornid_linn.py 24` Toompea ja kõrghoonete pakis linna 24 nimekirja; pildid jäävad samaks.
 
+Bussiliin 5 (Männiku – Viru – Metsakooli tee, sõidud 5v ja 5t) on pooleli: see on nimekirjas `unfinished` (`src/masinad.js`), menüüsse tuleb
+ta ainult nii, et `POOLELI=1 node build.js`. Järjekord: `osm_lae.py eesti.pbf 5`, `kaart.py 5`, `maapind.py 5`, `puuliigid.py 5`, `liiklus.py 5`,
+`tanavad.py 5`, `parkimine.py 5`, `rattateed.py 5`, `juhtmed.py`, `korgus5.py`, `peatused.py 5` (teeb tühja majapaki, kui `majad5` puudub),
+`node tools/nurgad.mjs 5`. Kõrgused on eraldi failis `public/korgus5.bin`, et teiste liinide avafail ei kasvaks. `OSA=jarve LIIN=5v MASIN=s18 node liinid.mjs 3`
+sõidab ühe neljandiku. Salvestamata peatuseteadaanded on failis `teadaanded.md`.
+
 Allikad ja litsentsid: `public/credits.txt`.
 
 Laadimine: `src/boot.js` käivitub esimesena, valib liini ja trolli ning küsib nende failid korraga; menüü tekst on juba lehel.

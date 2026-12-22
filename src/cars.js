@@ -11,7 +11,7 @@ const CROSSING=7,ways=new Map([main,opp].map(p=>[p,branches.filter(b=>b.kind==='
 // On line 24 they leave where our way to the turning loop by the Estonia begins.
 const edge=outward?town==='24'?opp.project(...main.at(6)).s:opp.length-102:opp.project(...main.at(44)).s
 // Places where the two directions cut across each other, as [opposite way, our way].
-const cuts=[];for(let s=10;s<opp.length-10;s+=4){const [x,y]=opp.at(s),q=main.project(x,y),turn=Math.abs(Math.sin(main.heading(q.s)-opp.heading(s)));if(Math.abs(q.off)<2.2&&q.s>5&&q.s<main.length-5&&turn>.6&&!cuts.some(c=>Math.abs(c[0]-s)<30))cuts.push([s,q.s])}
+export const cuts=[];for(let s=10;s<opp.length-10;s+=4){const [x,y]=opp.at(s),q=main.project(x,y),turn=Math.abs(Math.sin(main.heading(q.s)-opp.heading(s)));if(Math.abs(q.off)<2.2&&q.s>5&&q.s<main.length-5&&turn>.6&&!cuts.some(c=>Math.abs(c[0]-s)<30))cuts.push([s,q.s])}
 const endOf=path=>path===opp?edge:path.length
 // The same few models in many colours; now and then a taxi or a city bus of another line.
 const paints=[null,'#c9ccd0','#1d2125','#7c1f24','#24508c','#e9e9e6','#5b6a58','#8d9298','#b4522c','#2f6d6a','#d8c79a','#3a3f63']
@@ -165,6 +165,8 @@ export class Traffic{
    const less=c.path.laneCount(c.s+14)-1;if(less>=0&&c.k>less)for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.k===less&&(o.s>c.s||o.s===c.s&&o.id<c.id)&&o.s-c.s<o.length+3)see(Math.max(c.s+.2,o.s-o.length),o.v)
    // Where the streets cross, the trolley goes first.
    if(c.path===opp&&!bus.free)for(const [at,ours] of cuts){const d=ours-bus.s;if(c.s<at-5&&at-c.s<60&&d>-15&&(d<9||d/Math.max(1.5,bus.v)<Math.max(6,1.5+(at-c.s+c.length+6)/Math.max(3,c.v*.8))))see(at-8,0)}
+   // At Kose the line turns left through the oncoming lane: a queue leaves that place open.
+   if(town==='5'&&c.path===opp&&!bus.free)for(const [at] of cuts)if(c.s<at-5&&at-c.s<60&&this.cars.some(o=>o!==c&&!o.away&&o.path===opp&&o.s>c.s&&o.s-o.length<at+c.length+7&&o.v<3))see(at-8,0)
    if(c.path===main&&!bus.free){
     const mate=k=>this.cars.some(o=>o!==c&&o.path===main&&o.k===k&&Math.abs(o.s-c.s)<11),clear=c.s<tail-9||c.s-c.length>bus.s+9
     // Leave a lane that only turns right well before the junction.

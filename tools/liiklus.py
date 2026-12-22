@@ -60,6 +60,15 @@ for l in chains:
     g=LineString(l).intersection(near)
     for q in getattr(g,'geoms',[g]):
         if q.geom_type=='LineString' and q.length>160:trams.append([round(float(v),2) for p in even(list(q.coords),4) for v in p])
+if NO=='5':
+    # Pooleks lõigatud tee otsas kaoks tramm juhi silme all ja kaks ristuvat rööpapaari jäid Hobujaamas teineteise taha kinni:
+    # alles jäävad teed, mille mõlemad otsad on liinist eemal ja mis varem valitud teed ei lõika.
+    kept=[];roads=MultiLineString([LineString(a[::5]) for a in A.values()])
+    for t in sorted(trams,key=lambda t:-sum(LineString(np.reshape(t,(-1,2))).intersects(l) for l in roads.geoms)):
+        l=LineString(np.reshape(t,(-1,2)));far=[round(roads.distance(Point(p))) for p in(l.coords[0],l.coords[-1])]
+        ok=min(far)>=60 and l.intersects(roads) and not any(l.intersects(LineString(np.reshape(u,(-1,2)))) for u in kept);print('  tramm',[round(v) for v in l.coords[0]+l.coords[-1]],'otsad liinist',far,'jääb' if ok else 'välja')
+        if ok:kept.append(t)
+    trams=kept
 print(NO,'trammiteid',len(trams),[len(t)*2 for t in trams])
 # --- Kõrvaltänavad: suunatud graaf kõigist autoteedest.
 SIZE=('primary','secondary','tertiary','residential','unclassified','living_street','primary_link','secondary_link','tertiary_link')
@@ -114,6 +123,9 @@ for a in list(inside):
             seen.add(key);f=p[min(12,len(p)-1)] if out else p[max(0,len(p)-13)]
             if min(project(k,f)[2] for k in A)<13:continue
             side.append((out,p))
+if NO=='5':
+    # Hobujaamas sõidab tramm piki sama põiktänavat, millelt autod otse üle läheksid: trammid ja autod jäid seal üksteist ootama.
+    rails=unary_union([LineString(np.reshape(t,(-1,2))) for t in trams]);n=len(side);side=[(o,p) for o,p in side if rails.distance(Point(p[0] if o else p[-1]))>14];print('  trammi kõrvalt haru ära',n-len(side))
 R={}
 for k in A:
     P=K['paths'][k];R[k]=[]
