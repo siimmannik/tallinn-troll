@@ -1,6 +1,8 @@
 import {lite} from './lite.js'
 import {speech} from './assets.js'
-import {old,nine} from './road.js'
+import {wired,buss,kit} from './road.js'
+import {BusEngine} from './bussiheli.js'
+const nine=kit.motor==='rheostat'
 // The ride itself is a recording of a Škoda trolleybus, cut into loops at five steady
 // speeds. Each plays at the pitch that fits the present speed, and neighbours blend.
 const ride=[['soit-1',6.1,3.0],['soit-2',7.25,3.9],['soit-3',10,3.3],['soit-4',12.05,3.7],['soit-5',13.3,3.5]]
@@ -19,10 +21,10 @@ export class Sound{
   this.rain=this.voice('noise',5200);this.hiss=this.voice('noise',3000);this.crunch=this.voice('noise',430)
   for(const n of short)fetch('sfx/'+n+'.mp3').then(r=>r.arrayBuffer()).then(r=>ac.decodeAudioData(r)).then(x=>{this.clips[n]=x}).catch(()=>{})
   this.inside=ac.createBiquadFilter();this.inside.type='lowpass';this.inside.frequency.value=6000;this.inside.connect(this.out)
-  this.layers=[];for(const [n,speed,period] of ride)this.loop(n,period,this.inside).then(l=>l&&this.layers.push({...l,speed})).catch(()=>{})
-  this.loop('seisak',4.7,this.inside).then(l=>{this.idle=l}).catch(()=>{});this.loop('linn',30.4,this.out).then(l=>{this.town=l}).catch(()=>{})
+  this.layers=[];if(buss){this.engine=new BusEngine(ac,this.inside,this.noise);this.loop('linn',30.4,this.out).then(l=>{this.town=l}).catch(()=>{})}else{for(const [n,speed,period] of ride)this.loop(n,period,this.inside).then(l=>l&&this.layers.push({...l,speed})).catch(()=>{})
+  this.loop('seisak',4.7,this.inside).then(l=>{this.idle=l}).catch(()=>{});this.loop('linn',30.4,this.out).then(l=>{this.town=l}).catch(()=>{})}
   // The inverter sings at two kilohertz; its side tones spread out as the motor turns faster.
-  this.inverter=[-.44,-.2,.2,.44].map(k=>({...this.voice('sine',2000),k}));for(const v of this.inverter)v.f.frequency.value=9000
+  this.inverter=buss?[]:[-.44,-.2,.2,.44].map(k=>({...this.voice('sine',2000),k}));for(const v of this.inverter)v.f.frequency.value=9000
   this.tyres=this.voice('noise',420);this.scrape=this.voice('noise',2600)
  }
  // A seamless loop. The file holds the loop more than twice, so that the silence which
@@ -65,6 +67,8 @@ export class Sound{
   hp.type='highpass';hp.frequency.value=330;mid.type='peaking';mid.frequency.value=1900;mid.gain.value=4;lp.type='lowpass';lp.frequency.value=5200;g.gain.value=1.35
   s.buffer=b;s.connect(hp);hp.connect(mid);mid.connect(lp);lp.connect(g);g.connect(this.out);s.start(ac.currentTime+chime)
  }
+ // Before words that are only written, for want of a recording.
+ chime(){if(this.ac&&!this.mute){this.tone('sine',660,.5,.16,0,.01);this.tone('sine',523,.6,.16,.26,.01)}}
  // A passenger's line, and a soft rush of feet and bags when people lose their balance.
  async voice_line(kind,i){
   if(!this.ac||this.mute)return
@@ -78,6 +82,7 @@ export class Sound{
  horn(){for(const h of [392,494])this.tone('sawtooth',h,.55,.12,0,.02)}
  play(e){
   if(!this.ac)return
+  if(this.engine?.play(e))return
   if(e==='open'){this.clip('uks-lahti',.8,.1);this.tone('noise',2100,.8,.07,.15,.1)}
   if(e==='close'){this.clip('uksesignaal',.34);this.tone('noise',2100,.9,.06,.5,.1);this.clip('uks-kinni',.85,1.45)}
   if(e==='tow-hook')for(const d of [0,.5,1.1,2.4]){this.tone('noise',700,.25,.4,d,.003);this.tone('triangle',95,.3,.35,d,.003)}
@@ -102,7 +107,7 @@ export class Sound{
    car.heard=t+12;this.clip(car.id%3?'auto-1':'auto-2',Math.min(1,5/Math.max(4,Math.abs(side)))*Math.min(1,car.v/11)*(outside?.5:.2),Math.max(0,due-(car.id%3?1.35:1.15)),Math.max(-.8,Math.min(.8,side/6)),.92+car.id%5*.05);break
   }
  }
- drive(g,input,on,outside=false){
+ drive(g,input,on,outside=false,where=0){
   if(!this.ac)return
   const t=this.ac.currentTime,b=g.bus,k=b.v/14,set=(p,v)=>p.setTargetAtTime(v,t,.08)
   set(this.out.gain,on&&!this.mute?.6:0)
@@ -115,7 +120,8 @@ export class Sound{
   })
   if(this.idle)set(this.idle.g.gain,(outside?.35:.9)*(1-.55*Math.min(1,k)))
   if(this.town)set(this.town.g.gain,(outside?.85:g.doors==='closed'?.16:.16+.5*g.door)*(g.weather.snow>.5?.6:1))
-  if(old){
+  if(this.engine)this.engine.drive(b,on&&!this.mute,outside,where)
+  else if(wired){
    // A thyristor drive hums under load, and the compressor fills the air tanks now and then.
    this.inverter.forEach((i,n)=>{set(i.o.frequency,[150,300,302,604][n]);set(i.g.gain,nine?0:[.020,.016,.012,.004][n]*load*Math.min(1,.35+v/4))})
    const loud=nine?1.7:1,on2=t%(nine?31:47)<(nine?9:7)?1:0;this.pump??=this.voice('noise',118);this.beat??=this.voice('square',46);set(this.pump.g.gain,on2*loud*(outside?.05:.11));set(this.beat.g.gain,on2*loud*(outside?.006:.014));this.beat.f.frequency.value=240

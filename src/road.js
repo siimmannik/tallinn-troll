@@ -5,6 +5,7 @@ import near84 from '../public/kaart84.json' with {type:'json'}
 import near83 from '../public/kaart83.json' with {type:'json'}
 import near72 from '../public/kaart72.json' with {type:'json'}
 import near24 from '../public/kaart24.json' with {type:'json'}
+import {machines,pickMachine,numberOf,wayOf} from './masinad.js'
 const all=[near81,near84,near83,near72,near24],join=k=>Object.assign({},...all.map(m=>m[k])),map={lane:near81.lane,paths:join('paths'),stops:join('stops'),wire:join('wire'),scenery:join('scenery')}
 // The runs that can be driven: out to Mustamäe (v) and back (t). 81 and 85 share their city,
 // the others have one each.
@@ -16,15 +17,13 @@ function chosen(){
  if(!lines[k])try{k=g.localStorage?.getItem('troll-liin')}catch{}
  return lines[k]?k:'81v'
 }
-// Twelve metres, eighteen with a joint in the middle, or the old Škoda 14Tr.
-export const machine=(()=>{const g=globalThis,k=g.process?.env?.MASIN||(()=>{try{return g.localStorage?.getItem('troll-masin')}catch{}})();return ['12','18','14','9','99'].includes(k)?k:'12'})()
-// The two old ones are driven alike: no battery, and the poles are worked by hand from behind.
-// Two of the oldest coupled into a train, as they ran in Tallinn too: a trailer like the
-// articulated one's, only it is a whole trolley on a rigid bar.
-export const pair=machine==='99',long=machine==='18'||pair,nine=machine==='9'||pair,old=machine==='14'||nine
+export const run=chosen(),line=lines[run],outward=wayOf(run)==='v',back=numberOf(run)+(outward?'t':'v')
+// The vehicle and its record in masinad.js. `long` has a joint, `pair` is a train of two;
+// `poled` takes current from the wire, `wired` from nothing else; `buss` has no poles at all.
+export const machine=pickMachine(run),kit=machines[machine]
+export const long=!!kit.hitch,pair=!!kit.train,buss=kit.kind==='buss',poled=kit.power.startsWith('wire'),wired=kit.power==='wire'
 // Metres from the nose to the front and the rear axle.
-export const axles=nine?[2.27,7.65]:old?[2.64,8.06]:[2.75,8.70]
-export const run=chosen(),line=lines[run],back=run.slice(0,2)+(run[2]==='v'?'t':'v'),outward=run[2]==='v'
+export const axles=kit.axles
 // Which city to load: '' for 81 and 85, otherwise the line number. `home` is its first path.
 export const town=line.no==='81'||line.no==='85'?'':line.no
 const home=(town||'81')+'v'
@@ -93,9 +92,13 @@ const kerbGap=.55,halfBus=1.275
 // At a stop itself it stays by the kerb even when the street bends.
 const straight=stops.map(p=>p.s)
 const settle=s=>{let k=1;for(const p of straight){const d=s-p;if(d>-20&&d<22)k=Math.min(k,d<-6?(-6-d)/14:d>5?(d-5)/17:0)}return k}
-export const guide=s=>main.halfAt(s)-kerbGap-halfBus-settle(s)*Math.min(main.value(main.swing,s)*(long?1.4:1),Math.max(0,2*main.halfAt(s)-3.3))
+// The stop by the Estonia (line 24) lies between two tight left turns: how far right of the axis
+// the nose may be at so many metres from the sign, to stand along the kerb and leave it clean.
+const ring=[[-46,1],[-39,1.6],[-32,4.6],[-27,4.8],[-21,2.2],[-14,2.2],[-9,2.275],[1,2.275],[5,1.8],[9,1.4],[18,1.4],[30,2.2]],theatre=town==='24'?stops.find(p=>p.name==='Estonia').s:1e6
+const nose=s=>{const d=s-theatre,i=ring.findIndex(r=>r[0]>d);if(i<1)return 99;const [a,u]=ring[i-1],[b,v]=ring[i];return u+(v-u)*(d-a)/(b-a)}
+export const guide=s=>{const r=nose(s),k=main.halfAt(s)-kerbGap-halfBus;return r<99?Math.min(r,k):k-settle(s)*Math.min(main.value(main.swing,s)*(long?1.4:1),Math.max(0,2*main.halfAt(s)-3.3))}
 // The old trolley has no battery. In its day the wire ran the whole way.
-const strung=(k,p)=>old&&!map.scenery[k]?[[-12,p.length+12]]:map.wire[k]
+const strung=(k,p)=>wired&&!map.scenery[k]?[[-12,p.length+12]]:map.wire[k]||[]
 // The wire comes in one or more stretches; `from` and `to` are those of the longest.
 const most=strung(run,main).reduce((a,b)=>b[1]-b[0]>a[1]-a[0]?b:a,[0,0])
 export const wire={runs:strung(run,main),from:most[0],to:most[1],height:5.6,gap:.6},oppWired=strung(back,opp)

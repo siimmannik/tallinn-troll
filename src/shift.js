@@ -1,6 +1,6 @@
 // One run of the line, independent of the screen: stops, doors, signals,
 // rules and the final mark.
-import {long,old,pair,axles,main,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide} from './road.js'
+import {wired,poled,kit,axles,main,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide} from './road.js'
 import {conditions} from './conditions.js'
 import {caught,step as police,held,drop} from './police.js'
 import {blows,unevenness,splash,hazard} from './surface.js'
@@ -18,8 +18,8 @@ export const wireLeft=b=>(wireAt(b.poleAt)?.[1]??b.poleAt)-b.poleAt
 // Anywhere along the waiting area will do: metres short of the marker and past it.
 export const zone={before:15,after:10},reachable=3.8 // metres from the kerb that people will still step across
 export const waiting=i=>5+i%3
-// Passengers come out of three doors first; then the people at the stop get in.
-const DOORS=pair?6:long?4:3
+// Passengers come out of all the doors first; then the people at the stop get in.
+const DOORS=kit.doorway.length
 class Flow{
  // `far` is how many metres the people waiting have to walk along to the doors.
  constructor(base,out,into,slow,far=0){Object.assign(this,{t:0,base,out,into,beat:.85*slow,walk:1.6+Math.max(0,far-2)/2.3});this.turn=.2+Math.ceil(out/DOORS)*this.beat+(out?.5:0);this.end=this.turn+Math.ceil(into/DOORS)*this.beat+(into?this.walk+.1:.6)}
@@ -142,7 +142,7 @@ export class Shift{
   this.say('flow',{stop:-1,out:n,into:0})
  }
  togglePoles(){
-  if(this.phase!=='drive')return
+  if(this.phase!=='drive'||!poled)return
   if(this.tow&&this.tow.stage!=='leave')return this.say('tow-wait')
   const why=this.bus.togglePoles()
   this.say(why?'pole-'+why:this.bus.poles)
@@ -152,7 +152,7 @@ export class Shift{
   const b=this.bus,s=clamp(b.s-25,40,main.length-40),astray=this.away
   for(const c of this.traffic.cars)if(c.path===main&&Math.abs(c.s-s)<45){c.s=s+50+c.id*9;c.v=0}else if(c===this.crash?.car)this.traffic.leave(c)
   if(this.crash?.car.tram)Object.assign(this.crash.car,{away:true,rest:30})
-  drop(this);this.tow=null;b.place(s);if(!old){b.poles='down';b.lift=0}this.phase='drive';this.crash=null;if(astray)this.rejoin()
+  drop(this);this.tow=null;b.place(s);if(poled&&!wired){b.poles='down';b.lift=0}this.phase='drive';this.crash=null;if(astray)this.rejoin()
  }
  step(dt,input){
   if(this.phase==='over')return
@@ -163,9 +163,12 @@ export class Shift{
    if(towing(this,dt))return
    if(this.tow?.stage==='out'&&this.doors==='open'&&this.board<=0&&this.flow.t>this.flow.end+.6){this.doors='closing';this.say('close')}
   }
-  const locked=!!this.tow&&this.tow.stage!=='leave'||this.doors!=='closed'||b.poles==='raising'||b.poles==='lowering'
+  // A bus kneels to the kerb at a stop, and has to stand up again before it goes.
+  if(b.box){const down=this.doors!=='closed'&&this.doors!=='closing'&&!this.elsewhere?1:0,was=this.kneel||0;this.kneel=clamp(was+(down?dt/1.3:-dt/1.7),0,1);if(down&&!was)this.say('kneel');if(!down&&was===1)this.say('rise')}
+  const locked=!!this.tow&&this.tow.stage!=='leave'||this.doors!=='closed'||b.poles==='raising'||b.poles==='lowering'||this.kneel>.15
   b.hold=!!this.stop&&!this.away&&this.left<zone.before&&this.left>-zone.after
-  const start=b.s,stopped=held(this),use=locked||stopped===1?{...input,gas:0,brake:Math.max(input.brake,b.v>.01?1:0)}:stopped?{...input,gas:0,brake:Math.max(input.brake,stopped)}:input
+  const start=b.s,stopped=held(this),use=locked||stopped===1?{...input,gas:0,brake:Math.max(input.brake,b.v>.01?1:0),hold:true}:stopped?{...input,gas:0,brake:Math.max(input.brake,stopped)}:input
+  if(b.box&&this.atStop)b.box.held=true
   for(const e of b.step(dt,use)){
    if(e==='curb')this.lose('curb',this.away?1:3)
    else if(e==='dewired')this.lose('dewired',8)

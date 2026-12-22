@@ -1,15 +1,17 @@
-// The trolleybus itself: a single-track model driven from the rear axle, with the
-// current collectors, the battery and the driver's steering aid.
-import {main,guide,wireAt,wireOffset,shared,clamp,long,old,nine,pair,paved,city} from './road.js'
+// The trolleybus itself, or the bus: a single-track model driven from the rear axle, with the
+// current collectors, the battery and the driver's steering aid. What a bus has instead of
+// the first two is in kast.js.
+import {main,guide,wireAt,wireOffset,shared,clamp,long,wired,poled,kit,pair,paved,city} from './road.js'
+import {Gearbox} from './kast.js'
 import {locate as street,ahead} from './byways.js'
 import {bump} from './solid.js'
 import {height} from './relief.js'
-export const size=nine?{length:10.97,width:2.5,height:3.4,base:5.38,front:2.27,rear:3.32}:old?{length:11.34,width:2.5,height:3.4,base:5.42,front:2.64,rear:3.28}:{length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3}
+export const size=kit.size
 // Where on the roof the poles stand, metres back from the nose.
-export const mount=nine?4.98:old?5.75:7.4
+export const mount=kit.mount
 // The articulated trolley: where the front part ends, the joint is and the trailer begins,
 // all measured back from the nose. The trailer is the rear of the same body, `shift` further back.
-export const hitch=pair?{cut:10.97,at:11.32,from:11.95,shift:11.95,base:8.28,bar:2.90}:{cut:9.65,at:10.25,from:10.85,shift:6.65,base:5.10}
+export const hitch=kit.hitch||{cut:9.65,at:10.25,from:10.85,shift:6.65,base:5.10}
 // In the train the joint is the coupling behind the first trolley. The bar from there ends at
 // the front axle of the second one, which steers with it; `base` is still the straight
 // distance from the coupling to the axle that the second trolley trails on.
@@ -23,22 +25,23 @@ export function within(b,x,y,room=.3){
 }
 const lock=.82,reach=4.4
 // On the old trolley the driver walks round to the ropes at the back.
-export const poleTime=old?16:5.5
+export const poleTime=kit.poleTime
 // Strongest pull and service braking, m/s².
-export const launch=old?2.25:2.35,brakes=old?3.9:4.2
+export const {launch,brakes}=kit
 // Power over weight, W/kg. The 14Tr has a 100 kW motor, which can give more for a while.
-const punch=old?118e3/12.5e3:165e3/15e3
+const {punch,bite}=kit
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export class Trolley{
  constructor(s=100){
-  this.assist=true;this.grip=7.8;this.spin=0;this.slide=0;this.slipping=0;this.calm=0;this.charge=46;this.heat=0;this.poles='down';this.lift=0
+  this.assist=true;this.grip=7.8;this.spin=0;this.slide=0;this.slipping=0;this.calm=0;this.charge=46;this.heat=0;this.poles=poled?'down':'none';this.lift=0;this.box=poled?null:new Gearbox(kit)
   this.place(s)
  }
  place(s){
   const h=main.heading(s-size.front-size.base),[x,y]=main.at(s-size.front-size.base,guide(s))
   this.free=null;this.jam=null;this.wish=0;this.length=LENGTH;this.h2=long?main.heading(Math.max(3,s-hitch.at-hitch.base)):h;this.hd=this.h2
   Object.assign(this,{x,y,h,v:0,way:1,a:0,steer:0,lateral:0,aim:0,curb:false,s,off:guide(s),odo:this.odo||0})
-  if(old){this.poles='up';this.lift=1;this.loose=false;this.charge=100}
+  this.box?.reset()
+  if(wired){this.poles='up';this.lift=1;this.loose=false;this.charge=100}
   this.locate()
  }
  // A point of the body, measured back from the front bumper and right of the middle.
@@ -74,7 +77,7 @@ export class Trolley{
  }
  // Whether the trolley has turned off the line, or is back on it.
  wander(events){
-  if(old||!city.at)return
+  if(wired||!city.at)return
   const lean=wrap(this.h-main.heading(this.s-size.front))
   if(!this.free){
    if(this.way<0||this.v<.2)return
@@ -104,6 +107,7 @@ export class Trolley{
  get live(){return this.poles==='up'}
  // Returns why the poles can't move, or nothing when they have started to.
  togglePoles(){
+  if(!poled)return 'none'
   if(this.poles==='raising'||this.poles==='lowering')return 'busy'
   if(Math.abs(this.v)>.3)return 'moving'
   if(this.poles==='down'){
@@ -116,24 +120,24 @@ export class Trolley{
  step(dt,input){
   const events=[]
   // Traction. Constant power above about 20 km/h, and regeneration on the brake.
-  const gas=this.live||this.charge>0&&!old?input.gas:0
+  const box=this.box,gas=box?box.foot(dt,input):this.live||this.charge>0&&!wired?input.gas:0
   // An electric drive gives all its pull from a standstill: a floored pedal throws
   // people backwards. The pedals are progressive, so the first half is gentle.
-  let pull=Math.min(launch*gas**1.5,punch/Math.max(3,this.v)*gas)*(this.live||this.charge>5?1:.45)
+  let pull=box?box.pull(dt,this,input):Math.min(launch*gas**1.5,punch/Math.max(3,this.v)*gas)*(this.live||this.charge>5?1:.45)
   // Backing up is gentle and no faster than a brisk walk.
   if(this.way<0)pull=this.v>2.1||!this.free&&this.s<32?0:pull*.4
-  let stop=input.emergency?6:brakes*input.brake**1.4
+  let stop=box?box.stop(dt,this,input):input.emergency?6:brakes*input.brake**1.4
   // Only the rear axle pulls, so it spins first. Spinning or sliding wheels do less
   // than wheels kept just inside their grip.
-  const drive=this.grip*.62,hold=this.grip*.92
+  const drive=this.grip*bite,hold=this.grip*.92
   this.spin=Math.max(0,pull-drive);if(this.spin)pull=drive*.72
   this.slide=this.v>.6?Math.max(0,stop-hold):0;if(this.slide)stop=hold*.8
   const drag=this.v>.02?.055+.00042*this.v*this.v+(gas||input.brake?0:.13):0
   // Uphill the trolley is pulled back and downhill it runs on by itself. Standing still it is
-  // held by its own brake until the driver asks for power.
+  // held by its own brake until the driver asks for power; a bus, while the brake is on.
   const [fx,fy]=this.point(size.front);this.grade=(height(fx,fy)-height(this.x,this.y))/size.base
   let a=pull-stop-drag-9.81*this.grade*this.way
-  if(this.v<.02&&!gas&&a>0)a=0
+  if(this.v<.02&&a>0&&(box?box.still(input):!gas))a=0
   if(this.v<=0&&a<0){a=0;this.v=0}
   this.a+=(a-this.a)*(1-Math.exp(-dt*(input.emergency?16:9)))
   if(this.v+this.a*dt<=0&&a<=0){this.v=0;this.a=Math.max(0,this.a)}
@@ -142,19 +146,19 @@ export class Trolley{
   if(this.way<0&&!this.free&&this.s<30)this.v=0
   const moved=this.v*dt*this.way;this.odo+=moved
   // Percent of the battery. A full one lasts some 25 km, as on the real vehicle.
-  const used=(pull*(long?21e3:15e3)*this.v/.86*dt/3.6e6+(3.2+this.heat)*dt/3600)-(Math.min(1.1,stop)*15e3*this.v*.55*dt/3.6e6)
+  if(!box){const used=(pull*(long?21e3:15e3)*this.v/.86*dt/3.6e6+(3.2+this.heat)*dt/3600)-(Math.min(1.1,stop)*15e3*this.v*.55*dt/3.6e6)
   // What the motor draws, or gives back, in amperes at 600 V.
-  this.amps=(this.amps||0)+((pull*13e3*this.v/.86-Math.min(1.1,stop)*(old?5e3:8e3)*this.v)/600-(this.amps||0))*Math.min(1,dt*6)
-  if(old)this.charge=this.live?100:0
+  this.amps=(this.amps||0)+((pull*13e3*this.v/.86-Math.min(1.1,stop)*(wired?5e3:8e3)*this.v)/600-(this.amps||0))*Math.min(1,dt*6)
+  if(wired)this.charge=this.live?100:0
   else if(this.live)this.charge=Math.min(100,this.charge+dt*.11)
-  else this.charge=clamp(this.charge-used*2.1,0,100)
+  else this.charge=clamp(this.charge-used*2.1,0,100)}
   // Steering.
   const limit=Math.min(lock,Math.atan(4.6*size.base/Math.max(1,this.v*this.v)))
   // A driver's hands are unhurried: the faster it goes, the less and the slower they turn
   // the wheel, so that the push sideways builds up gently.
   const calm=k=>Math.min(lock,Math.atan(k*size.base/Math.max(1,this.v*this.v))),hands=k=>clamp(k*size.base/Math.max(1,this.v*this.v),.03,.7)
   // Held over at a crossing, at low speed, the wheel goes further: that is how one turns off.
-  const keen=Math.abs(input.turn)>.55&&this.way>0&&this.v<7.5&&!old&&!this.free&&[0,6,12].some(d=>main.cross[clamp(Math.round(this.s+d),0,main.length)]||main.cross[clamp(Math.round(this.s-d),0,main.length)])
+  const keen=Math.abs(input.turn)>.55&&this.way>0&&this.v<7.5&&!wired&&!this.free&&[0,6,12].some(d=>main.cross[clamp(Math.round(this.s+d),0,main.length)]||main.cross[clamp(Math.round(this.s-d),0,main.length)])
   this.wish=clamp((this.wish||0)+(keen?dt:-dt*2),0,1.3);const sharp=clamp((this.wish-.45)/.7,0,1)
   let want
   if(this.free){

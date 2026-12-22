@@ -3,7 +3,8 @@
 // So any number of lamps costs the same as one.
 import * as T from 'three'
 import {canvas} from './mesh.js'
-import {old} from './road.js'
+import {kit} from './road.js'
+const [floor,ceiling,rear,nose,wall,lit]=kit.room
 import {raise} from './relief.js'
 export const hours=['kell','paev','hamar','oo']
 const N=512,reach=230,sheet=canvas(N,N,()=>{},true),c=sheet.image.getContext('2d')
@@ -35,7 +36,7 @@ function light(m,s){
  s.fragmentShader='uniform float dark,nightGlow;uniform sampler2D nightSheet;uniform vec3 nightArea;uniform mat4 cabin,trailer;\n'+mine+varyings+s.fragmentShader.replace('#include <opaque_fragment>',`
  if(dark>0.){
   vec3 q=(cabin*vec4(vNight,1.)).xyz,fall=vec3(0.),r=(trailer*vec4(vNight,1.)).xyz,face=normalize(vNightUp);
-${/^(paint|dark)$/.test(m.userData.coat||'')?'  ':`  if(abs(q.z)<1.2&&q.y>${old?'.38':'.25'}&&q.y<${old?'2.84':'2.74'}&&q.x>${old?'-7.84':'-8.45'}&&q.x<${old?'3.05':'3.1'})fall=q.x>${old?'-6.08':'-6.5'}?vec3(${old?'.86,.75,.58':'1.05,.99,.88'})*(.55+.45*smoothstep(.3,2.2,q.y)):vec3(.105,.115,.135);
+${/^(paint|dark)$/.test(m.userData.coat||'')?'  ':`  if(abs(q.z)<1.2&&q.y>${floor}&&q.y<${ceiling}&&q.x>${rear}&&q.x<${nose})fall=q.x>${wall}?vec3(${lit})*(.55+.45*smoothstep(.3,2.2,q.y)):vec3(.105,.115,.135);
   else if(abs(r.z)<1.2&&r.y>.25&&r.y<2.74&&r.x>-4.5&&r.x<3.28)fall=vec3(1.05,.99,.88)*(.55+.45*smoothstep(.3,2.2,r.y));
   else`}{vec2 u=(vNight.xz${/^(paint|dark)$/.test(m.userData.coat||'')?'-face.xz*1.2':''}-nightArea.xy)/nightArea.z;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){fall=texture2D(nightSheet,u).rgb+own(u*nightArea.z+nightArea.xy,vNight.y);fall=min(fall,1.);fall*=fall*2.1*mix(.42,1.,clamp(face.y,0.,1.))*smoothstep(12.5,5.5,vNight.y);}}
   outgoingLight+=diffuseColor.rgb*(fall+nightGlow)*dark;${m.userData.windows?`

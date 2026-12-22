@@ -18,15 +18,6 @@ els={(e['type'],e['id']):e for f in BASE for e in load(f)}
 W={i:e for (t,i),e in els.items() if t=='way' and e.get('geometry')};N={i:e for (t,i),e in els.items() if t=='node'};R={i:e for (t,i),e in els.items() if t=='relation'}
 xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
 num=lambda v:float((re.findall(r'[\d.]+',v or '') or [0])[0])
-# Estonia peatuse ring on nii kitsas, et silumine sööks ära kogu sirge, mille ääres buss peatub: sirge otsad lähevad pisut kaugemale.
-if NO=='24':
-    for e in W.values():
-        for p in e['geometry']:
-            for i in(43734368,720746370):
-                a,b=(W[i]['geometry'][k] for k in((0,-1) if i==43734368 else (-1,0)))
-                if 'corner' not in W[i]:W[i]['corner']=(*xy(a),*[(u-v)/math.dist(xy(a),xy(b))*7 for u,v in zip(xy(a),xy(b))])
-                X,Y,ux,uy=W[i]['corner'];x,y=xy(p)
-                if e.get('tags',{}).get('highway') and math.hypot(x-X,y-Y)<1:p['lon'],p['lat']=24.72+(x+ux)/56750,59.433+(y+uy)/111400;break
 LANE=3.25;REL={'81':{'81v':18964844,'81t':18964845,'85v':18964843,'85t':18964842},'84':{'84v':18964849,'84t':18964848},'83':{'83v':18964846,'83t':18964847},'72':{'72v':11771578,'72t':11771579},'24':{'24v':9868714,'24t':9868716}}[NO]
 BALTI=(863797382,1208121522,1545419021) # Balti jaama väljasõit
 def members(rel,first=()):
@@ -151,6 +142,21 @@ for no in sorted({k[:2] for k in P}):
 # Silumine lühendab kurve: mõõdame telje uuesti täpselt ühe meetri kaupa, muidu jäävad peatused ja foorid liini lõpus kuni 20 m valesse kohta.
 # Varasemate liinide teljed jäävad, nagu nad on.
 if NO=='24':
+    # Estonia peatus Teatri väljaku ringil: äärekivi on seal sirge (ortofotolt), silumine tegi sellest kaare ja buss ei saanud kogu
+    # pikkuses selle äärde. Ring pannakse kokku uuesti: kaar, sirge peatuse ees, kaar tagasi; äärekivi on sirge ka kaarte alguses.
+    A0,A1=np.array([1799.3,105.3]),np.array([1816.,116.33]);u=(A1-A0)/np.hypot(*(A1-A0));right=np.array([u[1],-u[0]]);KERB=4.1
+    def arc(p,c,q):
+        t=np.linspace(0,1,40)[:,None];b,d=p+(c-p)*.56,q+(c-q)*.56;return p*(1-t)**3+3*b*t*(1-t)**2+3*d*t*t*(1-t)+q*t**3
+    def bend(p,c,q): # võrdsete puutujatega kaar, pikem ots jääb sirgeks
+        a,b=np.hypot(*(p-c)),np.hypot(*(q-c));m=min(a,b);p1,q1=c+(p-c)*m/a,c+(q-c)*m/b;n=int(a-m);k=int(b-m)
+        return np.concatenate([np.linspace(p,p1,n+1)[:-1] if n else p1[None][:0],arc(p1,c,q1),np.linspace(q1,q,k+1)[1:] if k else q1[None][:0]])
+    for k,r in P.items():
+        xy2=np.stack([r['x'],r['y']],1);lo,hi=(0,1000) if k=='24v' else (len(xy2)-1000,len(xy2));at=lambda q:lo+int(np.hypot(*(xy2[lo:hi]-q).T).argmin())
+        a,b=at((1777,117)),at((1817.5,133));p,q=xy2[a],xy2[b];h=lambda i,j:(xy2[j]-xy2[i])/np.hypot(*(xy2[j]-xy2[i]))
+        def meet(p,d,q,e):m=np.linalg.solve(np.stack([d,-e],1),q-p);return p+d*m[0]
+        new=np.concatenate([bend(p,meet(p,h(a-4,a),A0,u),A0),np.linspace(A0,A1,20)[1:-1],bend(A1,meet(A1,u,q,-h(b,b+4)),q)]);z=np.interp(np.linspace(0,1,len(new)),[0,1],[a,b])
+        for c in('lanes','limit','name','half','skip'):r[c]=np.concatenate([r[c][:a],np.asarray(r[c])[np.round(z).astype(int)],r[c][b+1:]]) if c!='name' else r[c][:a]+[r[c][int(round(v))] for v in z]+r[c][b+1:]
+        r['x'],r['y']=np.concatenate([xy2[:a],new,xy2[b+1:]]).T
     for r in P.values():
         for _ in range(3):
             d=np.concatenate([[0],np.cumsum(np.hypot(np.diff(r['x']),np.diff(r['y'])))]);t=np.arange(0,d[-1],1.);near=np.clip(np.round(np.interp(t,d,np.arange(len(d)))).astype(int),0,len(d)-1)
@@ -158,6 +164,9 @@ if NO=='24':
             for k in('lanes','limit'):r[k]=r[k][near]
             for k in('half','skip','x','y'):r[k]=np.interp(t,d,r[k])
         r['s']=np.arange(len(r['x']))
+        P2=np.stack([r['x'],r['y']],1);rx,ry=frame(r);n=np.stack([rx,ry],1);along=(P2-A0)@u;gap=(KERB+.3*np.maximum(0,along-19.5)-(P2-A0)@right)/np.maximum(.3,n@right);close=np.hypot(*(P2-A0).T)<40
+        w=np.where(close&(n@right>.6),np.clip(np.minimum(along-0,25-along)/3,0,1),0);r['half']=np.where(w>0,r['half']*(1-w)+np.clip(gap,3.5,7)*w,r['half'])
+        for x0,y0,wide in((1819,124,6.3),(1791.5,104.2,8)):w=np.where(np.hypot(P2[:,0]-x0,P2[:,1]-y0)<8,1.,0);r['half']=np.maximum(r['half'],r['smooth'](w*wide,3))
 A={k:LineString(np.stack([r['x'],r['y']],1)) for k,r in P.items()}
 ALUS=next(iter(REL));main,axis=P[ALUS],A[ALUS];both=MultiLineString([a.simplify(.3) for a in A.values()])
 # Peaaegu kattuvad jooned puhverdatakse ükshaaval, muidu võtab see igaviku.
@@ -194,8 +203,9 @@ for key,rel in REL.items():
     for m,p in halt(rel):
         s=int(ax.project(p))
         if ax.distance(p)<14 and 25<s<ax.length-8 and not(stopsAt[key] and stopsAt[key][-1][0]==N[m['ref']]['tags']['name']):
-            a=offset(r,r['half']);b=offset(r,r['half']+4.2);zone.append(Polygon(np.concatenate([a[s-24:s+6],b[s-24:s+6][::-1]])).buffer(0))
+            a=offset(r,r['half']);b=offset(r,r['half']+4.2);back=15 if NO=='24' and N[m['ref']]['tags']['name']=='Estonia' else 24;zone.append(Polygon(np.concatenate([a[s-back:s+6],b[s-back:s+6][::-1]])).buffer(0))
             stopsAt[key].append([N[m['ref']]['tags']['name'],round(float(ax.project(p)),1)])
+            if NO=='24' and stopsAt[key][-1][0]=='Estonia':stopsAt[key][-1][1]=round(float(ax.project(Point(A1+u*.5))),1)
     asphalt=asphalt.difference(unary_union(zone).difference(unary_union(carriage)));paths+=zone
 # Siseõuega ja mitmest joonest koosnevad majad (nt Estonia teater) on kaardil relatsioonid.
 for e in (load('osm4.json')+load('osm85d.json')+load('osm_keskd.json') if NO=='81' else load('osm%sd.json'%NO)):

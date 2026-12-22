@@ -22,7 +22,8 @@ import {model as modelFile,data} from './assets.js'
 import {footway} from './footway.js'
 import {pick as topic} from './talk.js'
 import {Shift,autopilot,parts,waiting,wireLeft} from './shift.js'
-import {main,stops,wire,wireAt,endsEarly,clamp,guide,paved,setCity,city,map,lines as runs,numbers,town,run,line,outward,long,old,nine,pair,machine} from './road.js'
+import {main,stops,wire,wireAt,endsEarly,clamp,guide,paved,setCity,city,map,lines as runs,numbers,town,run,line,outward,long,kit,wired,poled,buss,pair,machine} from './road.js'
+import {choices,store,machines,numberOf,wayOf} from './masinad.js'
 import {heard as recording} from './calls.js'
 import {record,history,best} from './log.js'
 import {Sound} from './sound.js'
@@ -228,7 +229,8 @@ function pickTrip(d){trip=d;$('trip').value=d.at;$('nowTrip').textContent=' · '
 $('tripDay').dataset.t=dayNames[today];$('tripDay').textContent=t(dayNames[today])
 if(plans.length){$('trip').replaceChildren(...plans.map(d=>new Option(hhmm(d.at),d.at)));$('trip').onchange=()=>pickTrip(plans.find(d=>d.at==$('trip').value));pickTrip(trip)}else $('trip').parentNode.hidden=true
 // Another vehicle means another model: the page loads again.
-$('machine').value=machine;$('machine').onchange=()=>{try{localStorage.setItem('troll-masin',$('machine').value)}catch{return}location.reload()}
+$('machine').replaceChildren(...[...new Set([...choices(run),machine])].map(k=>{const o=new Option(t(machines[k].name),k);o.dataset.t=machines[k].name;return o}))
+$('machine').value=machine;$('machine').onchange=()=>{try{localStorage.setItem(store(run),$('machine').value)}catch{return}location.reload()}
 // Everything that seldom changes has a page of its own behind the first one.
 $('openSetup').onclick=()=>{$('title').hidden=true;$('setup').hidden=false;$('setup').scrollTop=0};$('setup').querySelector('.go').onclick=()=>{$('setup').hidden=true;$('title').hidden=false}
 for(const [id,demo] of [['start',false],['demo',true]])$(id).onclick=()=>{if(ready)return begin(demo);if(LOAD){LOAD.want=id;for(const k of ['start','demo'])$(k).classList.toggle('wanted',k===id);LOAD.show()}}
@@ -246,7 +248,7 @@ function take(k,go=false){
 }
 $('lines').replaceChildren()
 for(const no of numbers){
- const b=document.createElement('button'),way=run[2];b.innerHTML='<b></b><span></span>';b.firstChild.textContent=no;b.title=b.lastChild.textContent=runs[no+'t'].to+' – '+runs[no+'v'].to
+ const b=document.createElement('button'),way=wayOf(run);b.innerHTML='<b></b><span></span>';b.firstChild.textContent=no;b.title=b.lastChild.textContent=runs[no+'t'].to+' – '+runs[no+'v'].to
  b.setAttribute('aria-pressed',no===line.no);b.onclick=()=>take(no+way);$('lines').append(b)
 }
 function showBest(){const b=best(run);$('best').replaceChildren(...(b?[t('bestHere')+': ',Object.assign(document.createElement('b'),{textContent:Math.round(b.score)+' '+t('points')+' · '+clock(b.time)})]:[]))}
@@ -254,14 +256,14 @@ const clock=s=>Math.floor(s/60)+':'+String(Math.round(s)%60).padStart(2,'0')
 // The log: what was driven, when and how well.
 function diary(){
  const rides=history().rides,ol=$('diary').querySelector('ol')
- ol.replaceChildren(...(rides.length?rides.map(r=>{const li=document.createElement('li'),no=document.createElement('b'),a=document.createElement('div'),s=document.createElement('small'),p=document.createElement('strong');no.textContent=r.run.slice(0,2);a.textContent=first(r.run)+' → '+runs[r.run].to;s.textContent=new Date(r.at).toLocaleDateString(language()==='et'?'et-EE':'en-GB',{day:'numeric',month:'short'})+' · '+t(r.sky)+(r.when&&r.when!=='paev'?', '+t(r.when).toLowerCase():'')+' · '+t(r.part)+' · '+clock(r.time)+' · '+r.carried+' '+t('people');a.append(s);p.textContent=Math.round(r.score);li.append(no,a,p);return li}):[Object.assign(document.createElement('li'),{textContent:t('noRides')})]))
+ ol.replaceChildren(...(rides.length?rides.map(r=>{const li=document.createElement('li'),no=document.createElement('b'),a=document.createElement('div'),s=document.createElement('small'),p=document.createElement('strong');no.textContent=numberOf(r.run);a.textContent=runs[r.run]?first(r.run)+' → '+runs[r.run].to:'';s.textContent=new Date(r.at).toLocaleDateString(language()==='et'?'et-EE':'en-GB',{day:'numeric',month:'short'})+' · '+t(r.sky)+(r.when&&r.when!=='paev'?', '+t(r.when).toLowerCase():'')+' · '+t(r.part)+' · '+clock(r.time)+' · '+r.carried+' '+t('people');a.append(s);p.textContent=Math.round(r.score);li.append(no,a,p);return li}):[Object.assign(document.createElement('li'),{textContent:t('noRides')})]))
  $('title').hidden=true;$('diary').hidden=false
 }
 $('openDiary').onclick=diary;$('diary').querySelector('button').onclick=()=>{$('diary').hidden=true;$('title').hidden=false}
 showBest()
 $('turn').onclick=()=>take(line.no+(outward?'t':'v'))
 // The map beside the menu: both lines, the chosen run with its stops.
-const tone={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c'},shape=k=>{const p=map.paths[k],o=[];for(let i=0;i<p.x.length;i+=p.lite?1:12)o.push([p.x[i],p.y[i]]);return o}
+const tone={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c',24:'#c4e538'},shape=k=>{const p=map.paths[k],o=[];for(let i=0;i<p.x.length;i+=p.lite?1:12)o.push([p.x[i],p.y[i]]);return o}
 let drawn=[]
 function plan(){
  const c=$('plan'),w=c.clientWidth,h=c.clientHeight;if(!w||state!=='menu')return
@@ -269,7 +271,7 @@ function plan(){
  const all=numbers.flatMap(no=>shape(no+'v')),x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1])),k=Math.min((w-190)/(x1-x0),(h-70)/(y1-y0)),at=([x,y])=>[(w-(x1-x0)*k)/2+(x-x0)*k-12,h-36-(y-y0)*k]
  g.lineCap=g.lineJoin='round';drawn=[]
  for(const no of [...numbers].sort((a,b)=>(a===line.no)-(b===line.no))){
-  const pts=shape(no+run[2]).map(at),mine=no===line.no;drawn.push({no,pts});g.beginPath();pts.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y));g.strokeStyle=mine?tone[no]:tone[no]+'70';g.lineWidth=mine?7:4;g.stroke()
+  const pts=shape(no+wayOf(run)).map(at),mine=no===line.no;drawn.push({no,pts});g.beginPath();pts.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y));g.strokeStyle=mine?tone[no]:tone[no]+'70';g.lineWidth=mine?7:4;g.stroke()
  }
  // Names step aside for one another; the ends are written first.
  const p=map.paths[run],list=map.stops[run],taken=[],order=[0,list.length-1,...list.keys()].filter((v,i,a)=>a.indexOf(v)===i)
@@ -285,7 +287,7 @@ function plan(){
  // Which line is which, in the empty corner.
  numbers.forEach((no,i)=>{const x=w-248,y=h-28-(numbers.length-1-i)*34,mine=no===line.no;g.globalAlpha=mine?1:.6;g.fillStyle=tone[no];g.beginPath();g.roundRect(x,y-14,42,29,6);g.fill();g.fillStyle='#0d1a22';g.font='800 24px Barlow';g.textAlign='center';g.fillText(no,x+21,y+9);g.textAlign='left';g.fillStyle='#fff';g.font=(mine?'700':'500')+' 15px Inter,Arial';g.fillText(runs[no+'t'].to+' – '+runs[no+'v'].to,x+54,y+6);g.globalAlpha=1})
 }
-$('plan').onclick=e=>{const b=$('plan').getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,far=d=>Math.min(...d.pts.map(([a,c])=>Math.hypot(a-x,c-y)));const [d]=drawn.slice().sort((a,b)=>far(a)-far(b));if(d&&far(d)<60)take(d.no+run[2])}
+$('plan').onclick=e=>{const b=$('plan').getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,far=d=>Math.min(...d.pts.map(([a,c])=>Math.hypot(a-x,c-y)));const [d]=drawn.slice().sort((a,b)=>far(a)-far(b));if(d&&far(d)<60)take(d.no+wayOf(run))}
 addEventListener('resize',plan);document.fonts?.ready.then(plan);plan()
 // ---- The stops of this run and where the trolley is among them.
 function stopList(){
@@ -332,7 +334,7 @@ const tool={pause:()=>pause(),leave:()=>pause(true),mute(){act.mute()},list(){$(
 for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{if(state==='run'){if(b.dataset.tool!=='more')$('hud').classList.remove('more');tool[b.dataset.tool]()}b.blur()}
 const olds=new Set(['live','raising','lowering','pole-nowire'])
 function message(k,kind='',seconds=3.4,...fill){
- const text=say(k==='tip1'?(old?'tipOld':k)+(lite?'Touch':''):old&&olds.has(k)?k+'Old':k);if(!text)return
+ const text=say(k==='tip1'?(wired?'tipOld':k)+(lite?'Touch':''):wired&&olds.has(k)?k+'Old':k);if(!text)return
  $('message').textContent=(lite?text.replace(/ \([A-Z]\)/g,''):text).replace('%',fill[0]??'%').replace('#',fill[1]??'#');$('message').className='on '+kind;messageUntil=performance.now()+seconds*1000
 }
 const act={
@@ -451,11 +453,11 @@ function handle(){
   if(e.type==='tow-come'){if(mode===0){mode=1;backTo=0}}
   if((e.type==='tow-done'||e.type==='tow-charged')&&backTo!=null){mode=backTo;backTo=null}
   // The work at the back of the old trolley is watched from behind.
-  if(old&&!auto&&(e.type==='raising'||e.type==='lowering')&&mode===0){mode=1;pan=0;backTo=0}
-  if(old&&(e.type==='live'||e.type==='stowed')&&backTo!=null&&!game.tow){mode=backTo;backTo=null}
+  if(wired&&!auto&&(e.type==='raising'||e.type==='lowering')&&mode===0){mode=1;pan=0;backTo=0}
+  if(wired&&(e.type==='live'||e.type==='stowed')&&backTo!=null&&!game.tow){mode=backTo;backTo=null}
   if(e.type==='announce'){
    // The driver has the loudspeakers now: whoever was talking stops.
-   const [,et,en]=voices.driver[e.id];sound.line?.stop();sound.line=null;chat.lines=[];chat.pa=null;chat.busy=Math.max(chat.busy,game.micUntil+3.5);captionUntil=0;sound.announce('driver',e.id)
+   const [,et0,en0]=voices.driver[e.id],[et,en]=t('driver')?.[e.id]||[et0,en0];sound.line?.stop();sound.line=null;chat.lines=[];chat.pa=null;chat.busy=Math.max(chat.busy,game.micUntil+3.5);captionUntil=0;if(et===et0)sound.announce('driver',e.id);else sound.chime()
    $('message').textContent='“'+(language()==='en'?en:et)+'”';$('message').className='on';messageUntil=performance.now()+4200;continue
   }
   if(e.type==='bump'){sound.bump(e.force);continue}
@@ -475,23 +477,25 @@ function handle(){
   if(e.type==='depart'){chat.pa={kind:'next',i:e.to,at:game.time+1.6};continue}
   sound.play(e.type);if(reply[e.type]&&(e.type!=='pothole'||Math.random()<.6))passenger(reply[e.type]);if(e.type==='jolt'){passenger(e.kind);message('jolt-'+e.kind,'bad',2.2);continue}
   message(e.type==='ready'&&game.i===game.last?'empty':e.type,bad.has(e.type)?'bad':good.has(e.type)?'good':'')
-  if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points')+' · '+clock(game.time)+' · '+game.carried+' '+t('carried')+(game.fine?' · '+say('fined').replace('%',game.fine):''),t('again'),()=>begin(false),game.marks);$('back').hidden=part!=='koik';if(!watched)$('record').textContent=record({run,part,sky:sort,when,long,score:Math.round(game.score),time:Math.round(game.time),carried:game.carried,at:Date.now()})?t('newBest'):''}
+  if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points')+' · '+clock(game.time)+' · '+game.carried+' '+t('carried')+(game.fine?' · '+say('fined').replace('%',game.fine):''),t('again'),()=>begin(false),game.marks);$('back').hidden=part!=='koik';if(!watched)$('record').textContent=record({run,part,sky:sort,when,long,machine,score:Math.round(game.score),time:Math.round(game.time),carried:game.carried,at:Date.now()})?t('newBest'):''}
   if(e.type==='crash')setTimeout(()=>{if(state==='run'&&game.phase==='crash')panel(t('crashed'),t('crashText'),t('replace'),()=>{game.recover();$('end').hidden=true;$('again').blur();around()})},1500)
  }
- // Told once on each device: the battery also takes one off the line.
- if(state==='run'&&!old&&!auto&&game.time>45&&game.bus.v>3&&game.bus.poles==='down'&&!game.police&&performance.now()>messageUntil&&!freely){freely=true;try{localStorage.setItem('troll-vabalt','1')}catch{}message('tip-free','',7)}
+ // Told once on each device: a battery or an engine also takes one off the line.
+ if(state==='run'&&!wired&&!auto&&game.time>45&&game.bus.v>3&&(buss||game.bus.poles==='down')&&!game.police&&performance.now()>messageUntil&&!freely){freely=true;try{localStorage.setItem('troll-vabalt','1')}catch{}message('tip-free','',7)}
  if(state==='run'&&!tipped&&wire.from<100&&game.time>9&&game.bus.underWire&&game.bus.poles==='down'){tipped=true;message('tip3','',6)}
  if(state==='run'&&!tipped&&wire.from>=100&&wire.runs.some(([a])=>game.bus.s>a-180&&game.bus.s<a+300)&&game.bus.poles==='down'){tipped=true;message('tip2','',7)}
 }
+document.querySelector('[data-do=poles]').hidden=!poled
 const call=Object.fromEntries(['doors','poles','wiper','gear','tow'].map(n=>[n,document.querySelector('[data-do='+n+']')]))
 const ear=()=>{const i=listen(game);if(i!=null){captionUntil=0;speak('reply',voices.reply.find(v=>v[0]===i),3)}}
 let astray=false,freely=(()=>{try{return localStorage.getItem('troll-vabalt')==='1'}catch{return true}})()
 const wrapped=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const marker=id=>$(id).querySelector('i')
 function hud(dt){
- const b=game.bus,k=b.v*3.6,p=$('power');document.body.classList.toggle('cab',mode===0)
+ const b=game.bus,k=b.v*3.6,p=$('power'),o=b.box;document.body.classList.toggle('cab',mode===0)
  $('kmh').textContent=(b.way<0?'R ':'')+Math.round(k);call.gear.classList.toggle('call',b.way<0);$('kmh').className=k>game.limit+2?'fast':'';$('limit').textContent=game.limit
- p.textContent=old?(b.live?'600 V':t('noPower')):(b.live?'600 V · ':t('battery')+' ')+Math.round(b.charge)+' %';p.className=b.live?'live':b.poles==='off'||old?'off':b.charge<10?'low':''
+ if(o){if(frame%8===0||!p.textContent)p.textContent=t('gears')+' '+(b.way<0?'R':b.v<.1&&o.held?'N':o.gear)+' · '+Math.round(o.rpm/50)*50+' '+t('rpm');p.className='live'}
+ else{p.textContent=wired?(b.live?'600 V':t('noPower')):(b.live?'600 V · ':t('battery')+' ')+Math.round(b.charge)+' %';p.className=b.live?'live':b.poles==='off'||wired?'off':b.charge<10?'low':''}
  $('aboard').textContent=game.aboard;$('points').textContent=Math.round(game.score)
  if(game.stop){
   const d=Math.round(game.due-game.time)
@@ -508,7 +512,7 @@ function hud(dt){
  ear();if(!$('mic').hidden){const now=fitting(game),busy=speaking(game);lines.forEach((b,i)=>{b.classList.toggle('fits',now[i]);b.disabled=busy});if(auto||game.phase!=='drive')talk(false)}
  const near=game.stop&&!game.away&&game.left<48&&game.left>-11;$('dock').className=near?'on':''
  if(near){const g=b.gap,i=marker('dock');i.style.left=clamp(96-g/1.2*90,2,99)+'%';i.className=g<0?'bad':g>.6?'warn':'';$('gap').textContent=Math.round(g*100)+' cm'}
- const w=b.live||b.underWire&&b.poles!=='down';$('wire').className=w&&(!lite||Math.abs(b.reach)>1.7)?'on':''
+ const w=poled&&(b.live||b.underWire&&b.poles!=='down');$('wire').className=w&&(!lite||Math.abs(b.reach)>1.7)?'on':''
  if(w){const i=marker('wire'),r=Math.abs(b.reach);i.style.left=clamp(50+b.reach/4.4*48,1,99)+'%';i.className=r>3.5?'bad':r>2.4?'warn':''}
  call.wiper.classList.toggle('call',game.kind!=='kuiv'&&!game.wiper);call.wiper.hidden=game.kind==='kuiv'
  call.doors.classList.toggle('call',game.doors==='closed'?game.atStop:game.doors==='open'&&game.board<=0)
@@ -573,15 +577,15 @@ function view(dt,chosen){
  // A collision is shown from in front, with the car in the picture.
  const mode=game.crash?2:chosen
  if(mode===0){
-  bus.world((nine?1.22:old?1.62:1.74)+lurch.x*.022,(nine?-.52:-.61)-lurch.y*.018,nine?2.36:old?2.17:1.86,cam.position);bus.world(-6,nine?-.46:-.54,nine?.62:old?.30:-.04,v);look(cam,v);cam.rotateOnWorldAxis(up,-pan-b.steer*.3);fov=portrait?84:66
+  const {eye:[x,y,z],aim}=kit.cab;bus.world(x+lurch.x*.022,y-lurch.y*.018,z,cam.position);bus.world(...aim,v);look(cam,v);cam.rotateOnWorldAxis(up,-pan-b.steer*.3);fov=portrait?84:66
   // An old trolley shakes its driver: a hum standing still, and everything at speed.
-  if(old&&state==='run'){const k=(nine?1:.5)*(.0016+.0075*Math.min(1,b.v/9)),u=game.time;cam.position.y+=k*(Math.sin(u*71)+.6*Math.sin(u*113+1));cam.position.x+=k*.45*Math.sin(u*89+2);cam.rotateZ(k*.35*Math.sin(u*97))}
+  if(kit.shake&&state==='run'){const k=kit.shake*(.0016+.0075*Math.min(1,b.v/9)),u=game.time;cam.position.y+=k*(Math.sin(u*71)+.6*Math.sin(u*113+1));cam.position.x+=k*.45*Math.sin(u*89+2);cam.rotateZ(k*.35*Math.sin(u*97))}
  }else if(mode===1){
   if(long)bus.world(pair?33.5:28.5,pair?-4.6:-4.2,pair?7:6.3,goal);else bus.world(21,-3.4,5.4,goal);if(eye.distanceTo(goal)>30)eye.copy(goal);eye.lerp(goal,1-Math.exp(-dt*5))
   bus.world(pair?10:long?8:3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));look(cam,v);fov=portrait?74:52
  }else if(mode===2){
   bus.world(-9,5.2,2.1,w);bus.world(4.5,.2,1.7,v);cam.position.copy(w.sub(v).applyAxisAngle(up,pan).add(v));bus.world(-1.2,1.5,2,w);clearView(w,cam.position);cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));look(cam,v);fov=portrait?78:50
- }else{bus.world((pair?20.4:long?15.85:old?8.5:9.2)+lurch.x*.05,.1-lurch.y*.04,old?2.40:1.95,cam.position);bus.world(0,.15,old?1.95:1.55,v);look(cam,v);cam.rotateOnWorldAxis(up,-pan);fov=portrait?86:68}
+ }else{const [x,y,z]=kit.inside;bus.world(x+lurch.x*.05,.1-lurch.y*.04,y,cam.position);bus.world(0,.15,z,v);look(cam,v);cam.rotateOnWorldAxis(up,-pan);fov=portrait?86:68}
  clearing.value=mode===1||mode===2?1:0
  if(game.crash){const k=Math.max(0,1-(game.time-game.crash.time)*1.6);cam.rotateZ(Math.sin(game.time*38)*.03*k)}
  // A view from outside stays the way it was turned.
@@ -606,17 +610,17 @@ function loop(now,once){
  surroundings(game.bus.x,-game.bus.y,frame%15);if(frame%15===0){stretch(scene,renderer,game.bus.s,game.bus.x,game.bus.y);hill(scene,renderer,game.bus.x,game.bus.y,ready1)}
  view(dt,mode);people(dt);beat(constable,game,bus,cam);strollers();if(state==='run'||state==='menu'){strolling(game,dt,cam);cycling(game,dt,cam,strolling.folk);const hit=dodging(game,dt,[...crowd,...walkers,...strolling.folk,...cycling.folk]);if(hit&&state==='run'&&!auto)game.scare(hit>1)};if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()
  bus.world(0,0,0,v);sun.target.position.set(v.x+Math.cos(b.h)*18,0,v.z-Math.sin(b.h)*18);sun.position.copy(sun.target.position).add(when==='hamar'?w.set(-150,44,-88):when==='oo'?w.set(88,78,112):w.set(70,105,82))
- sound.drive(game,input,state==='run',mode===1||mode===2);if(state!=='menu')hud(dt)
+ sound.drive(game,input,state==='run',mode===1||mode===2,mode);if(state!=='menu')hud(dt)
  weather.step(game,state==='paused'||state==='done'?0:dt,cam,game.crash?2:mode,poses,frame%3,when)
  // Nothing moves any more in this frame: every place is worked out once, not once a picture.
  scene.updateMatrixWorld();scene.matrixWorldAutoUpdate=false
  // The rear-view cameras take turns, so that at most one extra picture is drawn per frame.
- const seen=mode===0&&(frame%4===0?bus.mirrors[0]:game.doors!=='closed'?bus.monitor||bus.mirrors[1]:frame%4===2&&(game.bus.way<0||frame%8===2)?bus.monitor||bus.mirrors[1]:frame%4===1&&pan>.2?bus.mirrors[1]:frame%8===3?bus.saloon:null)
+ const seen=mode===0&&(frame%4===0?bus.mirrors[0]:kit.outside&&frame%8===5?bus.mirrors[1]:game.doors!=='closed'?bus.monitor||bus.mirrors[1]:frame%4===2&&(game.bus.way<0||frame%8===2)?bus.monitor||bus.mirrors[1]:frame%4===1&&pan>.2?bus.mirrors[1]:frame%8===3?bus.saloon:null)
  if(seen){
   const inside=seen===bus.saloon||seen===bus.monitor&&game.doors!=='closed'
   if(inside)bus.show(true,game.aboard)
-  if(seen===bus.saloon){bus.world(old?.62:.75,.05,old?2.44:2.22,seen.cam.position);bus.world(8,.02,old?1.62:1.28,v);seen.cam.up.set(0,1,0);look(seen.cam,v)}
-  else if(seen===bus.monitor){seen.aim(game,bus.world);seen.label(game)}else{bus.world(old?.05:.28,seen.side*1.4,old?2.04:2.6,seen.cam.position);bus.world(12,seen.side*2.5,.6,v);look(seen.cam,v)}
+  if(seen===bus.saloon){const [x,y,z]=kit.cab.saloon;bus.world(x,.05,y,seen.cam.position);bus.world(8,.02,z,v);seen.cam.up.set(0,1,0);look(seen.cam,v)}
+  else if(seen===bus.monitor){seen.aim(game,bus.world);seen.label(game)}else{const [x,y]=kit.cab.mirror;bus.world(x,seen.side*1.4,y,seen.cam.position);bus.world(12,seen.side*2.5,.6,v);look(seen.cam,v)}
   renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(seen.t);if(inside)renderer.setClearColor(0xaab6be);renderer.render(scene,seen.cam);renderer.setRenderTarget(null);renderer.setClearColor(0);renderer.shadowMap.autoUpdate=true
   if(inside)bus.show(false)
  }
