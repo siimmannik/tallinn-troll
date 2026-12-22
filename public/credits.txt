@@ -10,6 +10,7 @@ Maapinna toonid ja osa puude kohti: ortofoto, Maa- ja Ruumiamet 2026
 https://geoportaal.maaruum.ee/
 Fotod on mängu jaoks lõigatud, vähendatud ja ühtlustatud.
 Maapinna kõrgus: 5 m kõrgusmudel, Maa- ja Ruumiamet 2026
+Toompea: samad LOD2 hooned; paekallas 1 m kõrgusmudelist, Maa- ja Ruumiamet 2026
 
 Reisijad peatustes ja autod: Mint, CC0 1.0  https://mint.gg/free-3d-models
 Kaubabussid, universaalid, luukpärad ja puksiirauto on tehtud selle mängu jaoks.

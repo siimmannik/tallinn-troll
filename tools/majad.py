@@ -134,7 +134,7 @@ for f in [dict(g,base=h['base'],near=h['near'],c=h['c']) for h in feats for g in
         try:
             G=np.stack([E1[j],E2[j]],1)@np.linalg.inv(J);mw,mh=np.linalg.norm(G[:,0]),np.linalg.norm(G[:,1])
         except np.linalg.LinAlgError:mw=mh=math.sqrt(area/((hi-lo).prod()+1e-9))
-        charts.append(dict(t=t,u=u,r=r,lo=lo,hi=hi,w=(hi[0]-lo[0])*mw*dens,h=(hi[1]-lo[1])*mh*dens,tex=f['tex'],s=s,up=up))
+        charts.append(dict(t=t,u=u,r=r,lo=lo,hi=hi,w=(hi[0]-lo[0])*mw*dens,h=(hi[1]-lo[1])*mh*dens,tex=f['tex'],s=s,up=up,own=f['id']))
 print('kaarte',len(charts))
 cache={}
 def image(p):
@@ -142,8 +142,10 @@ def image(p):
         if len(cache)>40:cache.clear()
         cache[p]=Image.open(p).convert('RGB')
     return cache[p]
-for c in sorted(charts,key=lambda c:c['tex'] or ''):
-    if not c['tex']:c['im']=Image.new('RGB',(4,4),(190,186,178));continue
+tone={}
+for c in sorted(charts,key=lambda c:(not c['tex'],c['tex'] or '')):
+    # Pildita sein saab sama maja ülejäänud seinte keskmise värvi.
+    if not c['tex']:v=tone.get(c['own']);c['im']=Image.new('RGB',(4,4),tuple(int(round(q/v[1])) for q in v[0]) if v else (190,186,178));continue
     I=image(c['tex']);W,H=I.size;r=c['r'];x0,x1=(r[0]+(r[2]-r[0])*c['lo'][0])*W,(r[0]+(r[2]-r[0])*c['hi'][0])*W;y0,y1=(r[1]+(r[3]-r[1])*c['lo'][1])*H,(r[1]+(r[3]-r[1])*c['hi'][1])*H
     w=int(min(max(3,c['w']),max(3,(x1-x0)*1.15),1500));h=int(min(max(3,c['h']),max(3,(y1-y0)*1.15),1500))
     im=I.resize((w,h),Image.LANCZOS if w<x1-x0 else Image.BICUBIC,(max(0,x0),max(0,y0),min(W,max(x1,x0+1)),min(H,max(y1,y0+1))))
@@ -152,6 +154,7 @@ for c in sorted(charts,key=lambda c:c['tex'] or ''):
         a=np.asarray(im).astype(float);m=a.mean();g=min(1.7,max(.9,104/max(m,1)))
         a=a*g;a=np.where(a>200,200+(a-200)*.45,a);im=Image.fromarray(np.clip(a,0,255).astype('u1'))
     c['im']=im
+    if c['up']<.6:a=c['w']*c['h'];v=tone.setdefault(c['own'],[np.zeros(3),0]);v[0]+=a*np.asarray(c['im'].resize((1,1),Image.BOX)).reshape(3);v[1]+=a
 # Riiulpakkimine lõikude kaupa, nii et üks pilt katab ühe tänavajupi.
 S=2048;charts.sort(key=lambda c:c['s']);sheets=[]
 def pack(group):

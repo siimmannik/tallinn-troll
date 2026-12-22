@@ -135,8 +135,7 @@ check('a runner is picked up by waiting and left behind by haste',()=>{
  }
 })
 check('every spoken line has its recording',()=>{
- const V=JSON.parse(readFileSync('src/voices.json','utf8')),has=k=>assert(existsSync('public/haaled/et-'+k+'.mp3')||due.has(k),k),due=new Set(['next-52','stop-52','end-52','next-53','stop-53','end-1'])
- // Still to be recorded for line 24 (Kadaka, Lehola, and Estonia as the last stop): until then the caption is shown in silence.
+ const V=JSON.parse(readFileSync('src/voices.json','utf8')),has=k=>assert(existsSync('public/haaled/et-'+k+'.mp3'),k)
  for(const k in V)for(const [i] of V[k])has(k+'-'+i);for(const k in lines)map.stops[k].forEach(([n],i,all)=>{const h=heard(n,i===all.length-1);has(h[0]+'-'+h[1]);if(i)has('next-'+h[1])})
  const used=new Set();for(let i=0;i<18;i++)for(const kind of ['kuiv','vihm','lumi','lorts'])for(const [k,n] of pick({i,stop:stops[i],kind,aboard:30,left:200,bus:{live:true,v:5,s:100}},used)||[])assert(V[k].some(v=>v[0]===n),k+n)
  for(const k of ['launch','brake','bend','hole','late','saved','smooth'])assert(V[k].length>=9,k)
@@ -187,7 +186,7 @@ check('people inside the body are known, those beside it are not',()=>{
  for(const [a,s] of [[0,0],[size.base+size.front-.4,1],[-3,-1],[4,1.2]])assert(within(b,...at(a,s)));for(const [a,s] of [[size.base+size.front+.8,0],[-size.rear-.7-(b.length-size.length),0],[3,1.9],[3,-1.9]])assert(!within(b,...at(a,s)))
 })
 check('only a stamp on the pedals knocks people over',()=>{
- const ride=(v,input)=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(3800);g.bus.v=v;g.load=Array(20).fill(18);for(let i=0;i<150;i++)g.step(dt,{...idle,...input});return g.fall?.ahead}
+ const ride=(v,input)=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(3980);g.bus.v=v;g.load=Array(20).fill(18);for(let i=0;i<150;i++)g.step(dt,{...idle,...input});return g.fall?.ahead}
  assert.equal(ride(12,{brake:1}),1);assert.equal(ride(12,{emergency:true}),1);assert.equal(ride(0,{gas:1}),-1);assert.equal(ride(12,{brake:.7}),undefined);assert.equal(ride(0,{gas:.8}),undefined)
 })
 check('a red light and a collision are noticed',()=>{

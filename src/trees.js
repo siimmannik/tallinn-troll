@@ -2,6 +2,8 @@
 // leaves, lit as one round body; a spruce is built in tiers and a pine in flat clumps.
 import * as T from 'three'
 import {main,city} from './road.js'
+import {wood as slopes} from './toompea.js'
+import {height} from './relief.js'
 import {Batch,canvas,mats,rand} from './mesh.js'
 import {air} from './weather.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -115,6 +117,12 @@ function grow(kind,v,full){
 }
 // From here on the trees beside the line are drawn lightly.
 const AWAY=240
+// Where the ground is steep a whole tree stands at the height of its foot.
+const steep=([x,y])=>x>840&&x<1440&&y>0&&y<760
+function upright(g,mine){
+ const o=new T.BufferGeometry();o.setIndex(g.index);for(const k in g.attributes)o.setAttribute(k,g.attributes[k])
+ o.setAttribute('rise',new T.InstancedBufferAttribute(new Float32Array(mine.map(([x,y])=>1+height(x,y))),1));return o
+}
 export function trees(scene){
  for(const K of Object.values(kinds))foliage(K.mat,K.tex())
  const wood=m=>{m.onBeforeCompile=s=>{s.uniforms.clearing=clearing;s.fragmentShader='uniform float clearing;\n'+s.fragmentShader.replace('#include <alphatest_fragment>','{'+dissolve('3.5',11)+'}\n#include <alphatest_fragment>')};m.customProgramCacheKey=()=>'tyvi'}
@@ -122,16 +130,16 @@ export function trees(scene){
  mats.kasetoht=new T.MeshLambertMaterial({name:'kasetoht',vertexColors:true,map:canvas(128,512,(c,w,h)=>{const r=rand(8);c.fillStyle='#d9d6cc';c.fillRect(0,0,w,h);for(let i=0;i<260;i++){const k=190+r()*50|0;c.fillStyle='rgba('+k+','+k+','+(k-8)+',.5)';c.fillRect(0,r()*h,w,1+r()*3)}for(let i=0;i<90;i++){c.fillStyle='rgba(38,34,32,'+(.45+.5*r())+')';c.beginPath();c.ellipse(r()*w,r()*h,4+r()*20,1+r()*3.5,0,0,7);c.fill()}})})
  wood(mats.tyvi);wood(mats.kasetoht)
  const made={},o=new T.Object3D(),tint=new T.Color(),groups=new Map(),hash=(x,y,a,b)=>((x*a+y*b)%1+1)%1
- city.trees.forEach(([x,y],i)=>{const p=main.project(x,y),k=city.liigid?.[i]||'l',by=Math.abs(p.off)<75,key=[by?Math.floor(p.s/330):Math.floor(x/420)+'/'+Math.floor(y/420),by?1:0,by&&(k==='l'||k==='b')?i%2:0,k].join();if(!groups.has(key))groups.set(key,[]);groups.get(key).push([x,y,i])})
+ const all=[...city.trees,...slopes];all.forEach(([x,y],i)=>{const p=main.project(x,y),k=i<city.trees.length?city.liigid?.[i]||'l':'llm'[i%3],by=Math.abs(p.off)<75,key=[by?Math.floor(p.s/330):Math.floor(x/420)+'/'+Math.floor(y/420),by?1:0,by&&(k==='l'||k==='b')?i%2:0,k].join();if(!groups.has(key))groups.set(key,[]);groups.get(key).push([x,y,i])})
  for(const [key,mine] of groups){
   const [,close,v,k]=key.split(','),near=close==='1'
   // Beside the line each stretch is there twice: whole, and from further off as light as the
   // trees behind the houses.
   const far=near?made[k+v+0]??=grow(k,+v,false):null
   for(const m of made[k+v+close]??=grow(k,+v,near)){
-   const leaves=m.material===mats[kinds[k].mat],inst=new T.InstancedMesh(m.geometry,m.material,mine.length);inst.castShadow=near;inst.receiveShadow=!leaves
+   const leaves=m.material===mats[kinds[k].mat],inst=new T.InstancedMesh(!near&&mine.some(steep)?upright(m.geometry,mine):m.geometry,m.material,mine.length);inst.castShadow=near;inst.receiveShadow=!leaves
    mine.forEach(([x,y,i],j)=>{
-    const s=(i<city.omad?1.08:.8)+hash(x,y,7.3,3.1)*.5,w=.9+hash(x,y,3.7,9.1)*.26;o.position.set(x,0,-y);o.rotation.y=i*2.4;o.scale.set(s*w,s,s*w);o.updateMatrix();inst.setMatrixAt(j,o.matrix)
+    const s=(i<city.omad?1.08:i>=city.trees.length?1.12:.8)+hash(x,y,7.3,3.1)*.5,w=.9+hash(x,y,3.7,9.1)*.26;o.position.set(x,0,-y);o.rotation.y=i*2.4;o.scale.set(s*w,s,s*w);o.updateMatrix();inst.setMatrixAt(j,o.matrix)
     if(leaves){const g=hash(x,y,5.1,1.7);inst.setColorAt(j,tint.setRGB(.86+.32*g,.9+.18*g,.84+.2*g))}
    })
    inst.computeBoundingSphere();inst.userData.reach=near?AWAY:900;scene.add(inst)
