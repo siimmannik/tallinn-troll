@@ -257,7 +257,7 @@ if(!old)check('off the line the timetable waits, and the ride goes on once back'
   assert.equal(pickMachine('81v',{location:{hostname:'tallinn.cofoundergame.com',search:'?masin=s18'},...g({})}),'12')
   for(const k of ['12','18','14','9','99'])assert.equal(pickMachine('83v',g({'troll-masin':k})),k)
   assert.equal(store('5v'),'buss-masin');assert.equal(numberOf('24Av')+wayOf('24Av'),'24Av');assert.equal(numberOf('5t'),'5')
-  for(const run of ['81v','24v'])for(const k of choices(run)){const m=machines[k];assert(existsSync('public/'+m.model.split('?')[0]),m.model);assert.equal(m.size.length,m.size.front+m.size.base+m.size.rear,k);if(m.hitch)assert(Math.abs(m.hitch.at+m.hitch.base-m.hitch.shift-m.axles[m.train?0:1]-(m.train?m.size.base:0))<.011,k)}
+  for(const run of ['81v','24v'])for(const k of choices(run)){const m=machines[k];assert(existsSync('public/'+m.model.split('?')[0]),m.model);assert(Math.abs(m.size.length-m.size.front-m.size.base-m.size.rear)<1e-9,k);if(m.hitch)assert(Math.abs(m.hitch.at+m.hitch.base-m.hitch.shift-m.axles[m.train?0:1]-(m.train?m.size.base:0))<.011,k)}
  })
 }
 if(buss){
