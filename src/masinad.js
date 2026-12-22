@@ -74,7 +74,7 @@ const usual={troll:'12',buss:'s18'},stored={troll:'troll-masin',buss:'buss-masin
 export const numberOf=run=>run.slice(0,-1),wayOf=run=>run.at(-1)
 // Lines that are still being made: they run in the tests, and on the page only when it was built
 // with POOLELI=1. The published page knows nothing of them.
-export const unfinished=['16']
+export const unfinished=[]
 // Tallinn's trolley lines are these five; every other line is a bus.
 export const kindOf=run=>/^(72|81|83|84|85)$/.test(numberOf(run))?'troll':'buss'
 export const choices=run=>order.filter(k=>machines[k].kind===kindOf(run))

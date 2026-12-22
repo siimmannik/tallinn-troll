@@ -230,13 +230,20 @@ for i,w in W.items():
 parking=[p for p in (Polygon([xy(p) for p in w['geometry']]).buffer(0) for w in W.values() if w['tags'].get('amenity')=='parking' and w['tags'].get('parking','surface')=='surface' and len(w['geometry'])>3) if PC.intersects(p)]
 # Väike-Õismäe bussiparkla (ortofotolt; kaardil on ainult teed üle platsi). Seal lõpevad liinid 16 ja 36.
 if NO=='16':parking.append(Polygon([(-4846,-2211),(-4752,-2246),(-4752,-2280),(-4759,-2295),(-4771,-2327),(-4780,-2352),(-4782,-2372),(-4789,-2389),(-4801,-2389),(-4879,-2360),(-4876,-2320),(-4866,-2270),(-4860,-2230),(-4854,-2211)]))
+# Kahesuunaline tänav, mida mööda käib ainult üks sõidusuund (Auru, Luite, Viadukti …): ka teine pool on sõidutee.
+if NO=='16':
+    for i in used:
+        t=W[i]['tags']
+        if sum(any(w['id']==i for w,_,_ in m) for m in M.values())==1 and t.get('oneway') not in('yes','-1') and t.get('junction')!='roundabout' and t.get('highway')!='service':
+            roads.append(LineString([xy(p) for p in W[i]['geometry']]).buffer((num(t.get('lanes')) or 2)*1.6))
 asphalt=unary_union(carriage+roads+parking).buffer(.6).buffer(-.6).intersection(corridor.buffer(40)).buffer(4).buffer(-4)
 stopsAt={}
 for key,rel in REL.items():
     r,ax=P[key],A[key];zone=[];stopsAt[key]=[]
     for m,p in halt(rel):
         # Kohe pärast kurvi ei saa pikk buss sirgelt äärde: need peatused on mõne meetri võrra edasi.
-        more={('16v','Viadukti'):12,('16v','Liivalaia'):5,('16v','Hotell Olümpia'):5,('16v','Väike-Õismäe parkla'):12}.get((key,N[m['ref']]['tags']['name']))
+        # Hipodroomis peatub 16v sõiduplaani järgi trollipeatuses (07906-1), OSM-is veel endises kohas 242 m eespool.
+        more={('16v','Hipodroom'):242,('16v','Viadukti'):12,('16v','Liivalaia'):5,('16v','Hotell Olümpia'):5,('16v','Väike-Õismäe parkla'):12}.get((key,N[m['ref']]['tags']['name']))
         if more:p=ax.interpolate(ax.project(p)+more)
         s=int(ax.project(p))
         if ax.distance(p)<14 and 25<s<ax.length-8 and not(stopsAt[key] and stopsAt[key][-1][0]==N[m['ref']]['tags']['name']):

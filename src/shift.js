@@ -32,6 +32,7 @@ class Flow{
  inAt(k){return this.turn+Math.floor(k/DOORS)*this.beat+k%DOORS*.1}
  get aboard(){let n=this.base;for(let j=0;j<this.out;j++)if(this.t>=this.outAt(j))n--;for(let k=0;k<this.into;k++)if(this.t>=this.inAt(k)+this.walk)n++;return n}
 }
+const slow=kit.power==='diesel'&&kit.hitch,slack=town==='5'?slow?.16:.12:town==='16'?outward?.05:slow?.15:.1:0
 export class Shift{
  constructor({assist=true,seed=7,weather='kuiv',part='koik',trip=null}={}){
   const [from,to]=parts[part];this.last=to
@@ -71,7 +72,8 @@ export class Shift{
  leaves(i=this.i){return this.trip&&i<=this.last?this.trip.at+this.trip.stops[i]:null}
  // Seconds behind the timetable that count: bad weather is an excuse.
  // The real timetable of line 5 is tighter than its lights and limits allow here, so more of the delay is forgiven the longer it lasts.
- get behind(){return this.time-this.due-(this.trip?30+this.time*(1/this.weather.pace-1+(town==='5'?kit.power==='diesel'&&kit.hitch?.16:.12:0)):0)-(this.excuse||0)}
+ // So is line 16's, towards Tallinn-Väike on Sunday evenings above all.
+ get behind(){return this.time-this.due-(this.trip?30+this.time*(1/this.weather.pace-1+slack):0)-(this.excuse||0)}
  // Seconds too early to leave the stop the trolley stands at.
  get ahead(){return this.trip&&this.i<this.last?this.due-this.time:0}
  get light(){return signals.find(l=>l.s>this.bus.s-.5)}
