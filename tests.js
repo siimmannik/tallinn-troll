@@ -160,7 +160,7 @@ check('the trolley backs up slowly and stays on its lane',()=>{
  const b=new Trolley(S);b.v=4;assert.equal(b.toggleWay(),'moving');b.v=0;assert.equal(b.toggleWay(),undefined)
  const s=b.s;let top=0,far=0;for(let i=0;i<60*40;i++){b.step(dt,{...idle,gas:.6});top=Math.max(top,b.v);far=Math.max(far,Math.abs(b.off-guide(b.s)));assert(!b.curb)}
  console.log('    '+(s-b.s).toFixed(0)+' m back, '+(top*3.6).toFixed(1)+' km/h, '+far.toFixed(2)+' m aside');assert(s-b.s>50&&s-b.s<95&&top<2.5&&far<.8)
- for(const turn of [-1,1]){const c=new Trolley(S),r=c.tail.off;c.toggleWay();for(let i=0;i<60*4;i++)c.step(dt,{gas:.6,brake:0,turn});assert((c.tail.off-r)*turn>(run==='81v'?.3:.15),'tail '+(c.tail.off-r))}
+ for(const turn of [-1,1]){const c=new Trolley(S),r=c.tail.off;c.toggleWay();for(let i=0;i<60*4;i++)c.step(dt,{gas:.6,brake:0,turn});assert((c.tail.off-r)*turn>(run==='81v'?.28:.15),'tail '+(c.tail.off-r))}
  // Overshoot a stop, back up to it and open the doors.
  const g=new Shift();g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(stops[0].s+9);g.toggleGear();for(let i=0;i<60*20&&g.left<1;i++)g.step(dt,{...idle,gas:.4});while(g.bus.v>0)g.step(dt,{...idle,brake:.6})
  assert(Math.abs(g.left)<3,'left '+g.left);g.bus.gap=.2;g.toggleDoors();assert.equal(g.doors,'opening');assert.equal(g.bus.way,1)

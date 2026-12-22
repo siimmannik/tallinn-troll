@@ -70,7 +70,8 @@ export class Shift{
  get clock(){return this.clock0+this.time}
  leaves(i=this.i){return this.trip&&i<=this.last?this.trip.at+this.trip.stops[i]:null}
  // Seconds behind the timetable that count: bad weather is an excuse.
- get behind(){return this.time-this.due-(this.trip?30+this.time*(1/this.weather.pace-1):0)-(this.excuse||0)}
+ // The real timetable of line 5 is tighter than its lights and limits allow here, so more of the delay is forgiven the longer it lasts.
+ get behind(){return this.time-this.due-(this.trip?30+this.time*(1/this.weather.pace-1+(town==='5'?kit.power==='diesel'&&kit.hitch?.16:.12:0)):0)-(this.excuse||0)}
  // Seconds too early to leave the stop the trolley stands at.
  get ahead(){return this.trip&&this.i<this.last?this.due-this.time:0}
  get light(){return signals.find(l=>l.s>this.bus.s-.5)}

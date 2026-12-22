@@ -84,6 +84,8 @@ export class Traffic{
   if(Math.hypot(x-bus.x,y-bus.y)<80||c.length>6.5||this.cars.some(o=>!o.away&&o.path===b.way&&o.s<s+16)||this.boxes(x,y,9).length)return
   Object.assign(c,{path:b.way,branch:b,s,k:0,drift:0,v:6,away:false,stuck:0,go:-1})
  }
+ // A street that begins this near the corner is looked at before turning: further on there is no stopping. On snow that is longer.
+ get brink(){return this.weather.grip<5?9:4}
  // Round the corner, out of a side street or straight over.
  roam(c,dt,bus){
   const b=c.branch,f=this.weather;let room=1e3,back=0
@@ -152,9 +154,9 @@ export class Traffic{
    if(shut&&c.s<shut[0]+1)see(shut[0],0)
    // Some turn off: right from the kerb lane, left from the other one.
    if(!c.turn&&!c.patrol&&c.length<6.3&&c.drift===0&&c.v>2&&(this.round+c.id)%12===0)for(const b of ways.get(c.path)){if(b.k!==c.k||b.id===c.asked)continue;const d=b.s-c.s;if(d<32||d>62)continue;c.asked=b.id;if(this.rnd()<(b.side>0?.30:.22)){c.turn=b;break}}
-   if(c.turn){const d=c.turn.s-c.s;if(c.k!==c.turn.k||d<-3)c.turn=null;else if(d<=0){const b=c.turn;Object.assign(c,{branch:b,path:b.way,s:-d,k:0,drift:0,turn:null,stuck:0,go:b.meets[0]?.from<4?0:-1});this.roam(c,dt,bus);continue}}
+   if(c.turn){const d=c.turn.s-c.s;if(c.k!==c.turn.k||d<-3)c.turn=null;else if(d<=0){const b=c.turn;Object.assign(c,{branch:b,path:b.way,s:-d,k:0,drift:0,turn:null,stuck:0,go:b.meets[0]?.from<this.brink?0:-1});this.roam(c,dt,bus);continue}}
    // A turn across the other half waits in its own lane.
-   if(c.turn){const m=c.turn.meets[0],d=c.turn.s-c.s;if(m&&m.from<4&&d<25&&!clear(m,(m.to-m.from+c.length)/5.2+1.2,this.seen,c,c.jam>5))see(c.turn.s+.6,0)}
+   if(c.turn){const m=c.turn.meets[0],d=c.turn.s-c.s;if(m&&m.from<this.brink&&d<25&&!clear(m,(m.to-m.from+c.length)/5.2+1.2,this.seen,c,c.jam>5))see(c.turn.s+.6,0)}
    // Turning swings the tail out: not while the trolley goes past in the next lane.
    if(c.turn&&c.path===main&&!bus.free&&c.turn.s-c.s<9&&bus.v>1.5&&bus.s>c.s-c.length-bus.v*1.6&&tail<c.s+1&&Math.abs(bus.off-main.drive(c.s,c.k))<3.6)see(c.turn.s+.6,0)
    // Vehicles across the street, and a tram that is about to go over.
