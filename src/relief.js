@@ -26,10 +26,10 @@ export function setRelief(buffer,area){
  // Rows run from the north, as z does.
  for(let j=0;j<H;j++){const a=j0+Math.floor(j/k),f=B[j%k],r=[-1,0,1,2].map(e=>c(a+e,h)*W),to=(H-1-j)*W;for(let i=0;i<W;i++)out[to+i]=Math.max(0,Math.round((f[0]*wide[r[0]+i]+f[1]*wide[r[1]+i]+f[2]*wide[r[2]+i]+f[3]*wide[r[3]+i])*grow))}
  if(fine){
-  const {w:a,h:d}=fine,m=a*d,p=new Int16Array(m),i1=(fine.x-x0-i0*step)/FINE,j1=H-1-(fine.y-y0-j0*step)/FINE;for(let i=0;i<m;i++)p[i]=b[e+8+i]|b[e+8+m+i]<<8
+  const {w:a,h:d}=fine,m=a*d,p=new Int16Array(m),by=UNIT/(b.length>e+8+2*m?v.getUint16(e+8+2*m,true):20),i1=(fine.x-x0-i0*step)/FINE,j1=H-1-(fine.y-y0-j0*step)/FINE;for(let i=0;i<m;i++)p[i]=b[e+8+i]|b[e+8+m+i]<<8
   for(let i=a;i<m;i++)p[i]+=p[i-a]
   for(let j=0;j<d;j++)for(let i=1;i<a;i++)p[j*a+i]+=p[j*a+i-1]
-  for(let j=0;j<d;j++)for(let i=0;i<a;i++){const u=i1+i,z=j1-j;if(u>=0&&u<W&&z>=0&&z<H)out[z*W+u]=Math.max(0,out[z*W+u]+p[j*a+i]*25)}
+  for(let j=0;j<d;j++)for(let i=0;i<a;i++){const u=i1+i,z=j1-j;if(u>=0&&u<W&&z>=0&&z<H)out[z*W+u]=Math.max(0,Math.round(out[z*W+u]+p[j*a+i]*by))}
  }
  N=W;M=H;X=x0+i0*step;Z=-(y0+j1*step);map=out;sizes.clear()
  relief.reliefMap.value=heights(new T.DataTexture(out,W,H,T.RedIntegerFormat,T.UnsignedShortType));relief.reliefArea.value.set(X,Z,FINE,0)
