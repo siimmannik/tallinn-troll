@@ -188,7 +188,7 @@ check('people inside the body are known, those beside it are not',()=>{
  for(const [a,s] of [[0,0],[size.base+size.front-.4,1],[-3,-1],[4,1.2]])assert(within(b,...at(a,s)));for(const [a,s] of [[size.base+size.front+.8,0],[-size.rear-.7-(b.length-size.length),0],[3,1.9],[3,-1.9]])assert(!within(b,...at(a,s)))
 })
 check('only a stamp on the pedals knocks people over',()=>{
- const ride=(v,input)=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(3800);g.bus.v=v;g.load=Array(20).fill(18);for(let i=0;i<150;i++)g.step(dt,{...idle,...input});return g.fall?.ahead}
+ const ride=(v,input)=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(3980);g.bus.v=v;g.load=Array(20).fill(18);for(let i=0;i<150;i++)g.step(dt,{...idle,...input});return g.fall?.ahead}
  assert.equal(ride(12,{brake:1}),1);assert.equal(ride(12,{emergency:true}),1);assert.equal(ride(0,{gas:1}),buss?undefined:-1);assert.equal(ride(12,{brake:.7}),undefined);assert.equal(ride(0,{gas:.8}),undefined)
 })
 check('a red light and a collision are noticed',()=>{
