@@ -82,6 +82,17 @@ else:
     for f in feats:f['hull']=MultiPoint(f['p'][:,:2]).convex_hull
 # Maapinna kõrgus naabrite järgi, et korstnad ja katuseosad jääksid õigele kõrgusele.
 C=np.array([f['c'] for f in feats]);L=np.array([f['lo'] for f in feats])
+if NO=='5':
+    from scipy.ndimage import map_coordinates
+    to=Transformer.from_crs(4326,3301,always_xy=True);sheets=[]
+    for f in sorted(glob.glob(os.path.join(ROOT,'andmed','korgus','?????.tif'))):
+        i=Image.open(f);t=i.tag_v2[33922];z=np.asarray(i).astype(float);z[z<-50]=0;sheets.append((z,t[3],t[4]))
+    def dtm(p):
+        X,Y=to.transform(24.72+p[:,0]/56750,59.433+p[:,1]/111400);low=np.inf
+        for z,x0,y1 in sheets:
+            u=(X-x0)/5-.5;v=(y1-Y)/5-.5;k=(u>=-.5)&(u<999.5)&(v>=-.5)&(v<999.5)
+            if k.any():low=min(low,map_coordinates(z,[v[k],u[k]],order=1,mode='nearest').min())
+        return low
 osm=[Polygon(np.array(h['p']).reshape(-1,2)).buffer(0) for h in K['houses']]+[Polygon(np.array(h[:-1]).reshape(-1,2)).buffer(0) for h in K['distant']];ot=STRtree(osm);gone=0
 keep=[];thin=[];bare=ragged=0
 def walls(own):
@@ -91,7 +102,10 @@ def walls(own):
         for i in np.nonzero((l>1e-3)&(np.abs(n[:,2])<.3*l))[0]:t=T[i];o.append((max((LineString([t[k,:2],t[(k+1)%3,:2]]) for k in range(3)),key=lambda q:q.length),t[:,2].min(),t[:,2].max(),g,i))
     return o
 for f in feats:
-    near=np.hypot(*(C-f['c']).T)<55;base=np.percentile(L[near],20);f['base']=f['lo'] if f['lo']-base<2.6 else base
+    near=np.hypot(*(C-f['c']).T)<55;base=np.percentile(L[near],20)
+    # Liinil 5 (kallakud Nõmme ja Lasnamäe serval) ütleb maapinna kõrgusmudel ise, muidu jääks 43 maja õhku rippuma.
+    if NO=='5':base=min(f['lo'],dtm(np.concatenate([g['p'] for g in f['own']])[:,:2]))
+    f['base']=f['lo'] if f['lo']-base<2.6 else base
     f['near']=f['hull'].distance(both)
     if f['hull'].intersection(road).area>max(4,.12*f['hull'].area) and f['hi']-f['base']<40:continue
     if f['hull'].area<6:
