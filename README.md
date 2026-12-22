@@ -20,6 +20,7 @@ mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustam
 - `python tools/majad_lae.py 0 tornid` ja `tools/tornid.py` teevad kesklinna kõrghooned ja Narva maantee põhjakülje (`public/tornid`),
   mis paistavad liinidele 81, 83 ja 85 kaugele (`src/skyline.js`).
 - `python tools/majad_lae.py 0 toompea` ja siis `python tools/toompea.py` teevad Toompea ja vanalinna tausta (`public/toompea/`, mängus `src/toompea.js`).
+- `python tools/jatkud.py <liin>` (pärast `kaart.py`, enne `tanavad.py`, `parkimine.py` ja `node tools/puud.mjs`) viib läbi lõigatud kõrvaltänavad järgmise ristmikuni ja teeb tänavaäärsed parkimistaskud sõidutee osaks. Käivita värske `kaart.py` tulemuse peal üks kord.
 - `python tools/lossiplats.py`, `python tools/korgus.py maapind`, `python tools/tanavad.py 81 84 83 24`, `node tools/puud.mjs` ja `python tools/fassaadid.py`
   (selles järjekorras, pärast `toompea.py`) teevad Toompea tänavad, Lossi platsi ja majade tänavaseinad (`public/lossiplats/`, mängus `src/plats.js`,
   `src/lossiplats.js`, `src/kaunistus.js`) ning viivad puud kõigil liinidel sõiduteelt ära; `node tools/puud.mjs kontroll` ainult kontrollib.
