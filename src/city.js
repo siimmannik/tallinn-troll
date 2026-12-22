@@ -14,6 +14,8 @@ import {weathered} from './weather.js'
 import {Fronts} from './fronts.js'
 import {standing,join,gather} from './merge.js'
 import {setRelief,rises} from './relief.js'
+import {skyline} from './skyline.js'
+export {crisp,send as sent}
 export const list={84:list84,83:list83,72:list72}[town]||list81
 const folder='majad'+town+'/'
 // Sheets numbered from here on hold houses away from the line; they come with the trolley's place.
@@ -128,6 +130,7 @@ export function stretch(scene,renderer,place,x=null,y=null){
   }
   if(s.wanted&&!far&&ahead<160&&behind<40){near.push(s.ready);close.add(s.at);if(s.rising&&!s.soon){s.soon=true;rush++}}
  }
+ if(x!=null)skyline(scene,renderer,px,py,sheets,!rush&&!sheets.some(s=>s.rising))
  // Shop signs go up when the whole stretch of wall behind them is there.
  for(const bin of new Set(sheets.filter(s=>s.wanted&&s.at<OFF).map(s=>s.at)))if(!hung.has(bin)&&sheets.every(s=>Math.abs(s.at-bin)>span||!s.wanted||s.mesh)){const put=[];hung.set(bin,put);jobs.push({bin,put,soon:close.has(bin),work:shopSigns(scene,bin)});wake()}
  return Promise.all(near)

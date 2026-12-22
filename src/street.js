@@ -15,6 +15,7 @@ import {post as fixed} from './solid.js'
 import {parked} from './cyclists.js'
 import {height,extent} from './relief.js'
 import {list as photographed,boards,crossingSigns} from './city.js'
+import {taken} from './skyline.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}
 // The photographs of the ground, one for each 400 m square, come and go with the trolley.
@@ -154,6 +155,7 @@ function houses(scene){
  const b=new Batch(false,800)
  // Buildings the city has photographed are drawn in city.js; these fill the gaps.
  for(const i of photographed.far){
+  if(taken.far.has(i))continue
   const h=city.distant[i]
   const n=h.length/2-.5,H=h[h.length-1],o=area(h.slice(0,-1))>0;b.rise=floor(h,n)
   for(let j=0;j<n;j++){
@@ -162,7 +164,7 @@ function houses(scene){
   }
   b.flat([h.slice(0,-1)],H,'roof',4,H>12?0x5a5c5e:0x6a4a3f)
  }
- photographed.fill.forEach(i=>{const h=city.houses[i];b.rise=floor(h.p)
+ photographed.fill.forEach(i=>{if(taken.fill.has(i))return;const h=city.houses[i];b.rise=floor(h.p)
 
   const r=rand(i+77),n=h.p.length/2,ccw=area(h.p)>0,A=Math.abs(area(h.p)),lv=Math.max(1,h.l),k=h.k
   let kind=/retail|commercial|supermarket/.test(k)?(A>900?(r()<.6?'plekk':'klaas'):'kontor'):/industrial|warehouse|garage|hangar|service/.test(k)?'plekk':/office/.test(k)?(r()<.5?'klaas':'kontor'):
