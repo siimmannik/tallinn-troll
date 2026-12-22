@@ -8,10 +8,10 @@
 //           bends it at `at` and lets the rear go on from `from`, `shift` metres further back
 //  Lengths are metres back from the nose, heights above the road. `base` is the wheelbase, `front`
 //  and `rear` the overhangs; hitch.base runs from the joint to the axle that trails.
-//  launch, brakes in m/s², punch in W/kg.
+//  launch, brakes in m/s², punch in W/kg. bite: the part of the weight on the driven axle.
 const newer={kind:'troll',power:'wire-battery',motor:'inverter',needles:null,highFloor:false,shake:0,
  model:'troll/troll.glb?v=22',size:{length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3},axles:[2.75,8.70],wheel:.478,deck:.36,doorway:[1.5,5.43,10.35],
- mount:7.4,boom:[6.05,3.52],poleTime:5.5,launch:2.35,brakes:4.2,punch:165e3/15e3,
+ mount:7.4,boom:[6.05,3.52],poleTime:5.5,launch:2.35,brakes:4.2,bite:.62,punch:165e3/15e3,
  // Where the driver's eyes are and what they look at; the figure at the wheel; the mirrors' cameras.
  cab:{eye:[1.74,-.61,1.86],aim:[-6,-.54,-.04],pilot:[1.47,.25,.62],hands:.222,saloon:[.75,2.22,1.28],mirror:[.28,2.6,220]},
  inside:[9.2,1.95,1.55],
@@ -23,7 +23,7 @@ const newer={kind:'troll',power:'wire-battery',motor:'inverter',needles:null,hig
  room:['.25','2.74','-8.45','3.1','-6.5','1.05,.99,.88']}
 const older={...newer,power:'wire',motor:'thyristor',needles:'14',highFloor:true,shake:.5,
  model:'troll/troll14.glb?v=1',size:{length:11.34,width:2.5,height:3.4,base:5.42,front:2.64,rear:3.28},axles:[2.64,8.06],wheel:.49,deck:.86,doorway:[1.30,5.17,9.35],
- mount:5.75,boom:[6.22,3.26],poleTime:16,launch:2.25,brakes:3.9,punch:118e3/12.5e3,
+ mount:5.75,boom:[6.22,3.26],poleTime:16,launch:2.25,brakes:3.9,bite:.62,punch:118e3/12.5e3,
  cab:{eye:[1.62,-.61,2.17],aim:[-6,-.54,.30],pilot:[1.52,.50,.60],hands:.245,saloon:[.62,2.44,1.62],mirror:[.05,2.04,196]},
  inside:[8.5,2.40,1.95],
  aisle:[[5.2,.40],[4.3,.12],[7.15,.04],[6.15,-.02],[3.05,.10],[8.05,.02],[9.3,.26],[9.9,.06]],
@@ -38,7 +38,7 @@ const trails=(doorway,shift,from)=>[...doorway,...doorway.map(d=>d+shift)].filte
 const solaris=newer.model // 'troll/solaris.glb?v=1'
 // 239 kW in 17 or 12-odd tonnes and the people is some 13–14 W/kg at the engine; a quarter of it
 // stays in the gearbox and the fans. The weights are estimates.
-const gasBus={...newer,kind:'buss',power:'gas',motor:'gas',model:solaris,poleTime:0,launch:1.55,brakes:3.9,punch:10.6}
+const gasBus={...newer,kind:'buss',power:'gas',motor:'gas',model:solaris,poleTime:0,launch:1.55,brakes:3.9,punch:10.6,bite:.55}
 export const machines={
  12:{...newer,name:'short'},
  18:{...newer,name:'longer',hitch:{cut:9.65,at:10.25,from:10.85,shift:6.65,base:5.10},doorway:trails(newer.doorway,6.65,[0,1,4,5]),inside:[15.85,1.95,1.55],
@@ -48,7 +48,7 @@ export const machines={
  // Two of the oldest coupled into a train, as they ran in Tallinn too: a whole trolley on a rigid `bar`.
  99:{...oldest,name:'retro99',train:true,hitch:{cut:10.97,at:11.32,from:11.95,shift:11.95,base:8.28,bar:2.90},doorway:trails(oldest.doorway,11.95,[0,1,2,3,4,5]),inside:[20.4,2.40,1.95],
   aisle:[...older.aisle,...older.aisle.map(([a,y])=>[a+11.95,y])]},
- s18:{...gasBus,name:'solaris18',punch:9.6,hitch:{cut:9.65,at:10.25,from:10.85,shift:6,base:4.45},doorway:trails(newer.doorway,6,[0,1,4,5]),inside:[15.2,1.95,1.55],
+ s18:{...gasBus,name:'solaris18',punch:9.6,bite:.42,hitch:{cut:9.65,at:10.25,from:10.85,shift:6,base:4.45},doorway:trails(newer.doorway,6,[0,1,4,5]),inside:[15.2,1.95,1.55],
   aisle:[[5.35,.72],[11.3,.62],[7.15,.05],[6.15,-.1],[13.15,.04],[8.05,.02],[15.55,.62],[16.4,.5],[3.05,.12],[12.15,-.12],[14.25,.05]]},
  s12:{...gasBus,name:'solaris12'}
 }

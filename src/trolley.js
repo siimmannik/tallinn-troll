@@ -29,7 +29,7 @@ export const poleTime=kit.poleTime
 // Strongest pull and service braking, m/s².
 export const {launch,brakes}=kit
 // Power over weight, W/kg. The 14Tr has a 100 kW motor, which can give more for a while.
-const {punch}=kit
+const {punch,bite}=kit
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export class Trolley{
  constructor(s=100){
@@ -129,7 +129,7 @@ export class Trolley{
   let stop=box?box.stop(dt,this,input):input.emergency?6:brakes*input.brake**1.4
   // Only the rear axle pulls, so it spins first. Spinning or sliding wheels do less
   // than wheels kept just inside their grip.
-  const drive=this.grip*.62,hold=this.grip*.92
+  const drive=this.grip*bite,hold=this.grip*.92
   this.spin=Math.max(0,pull-drive);if(this.spin)pull=drive*.72
   this.slide=this.v>.6?Math.max(0,stop-hold):0;if(this.slide)stop=hold*.8
   const drag=this.v>.02?.055+.00042*this.v*this.v+(gas||input.brake?0:.13):0
