@@ -87,10 +87,16 @@ export class Traffic{
  // A street that begins this near the corner is looked at before turning: further on there is no stopping. On snow that is longer for
  // those who turn across the trolley; one that waited so in front of it could hold it up for good.
  brink(c){return this.weather.grip<5&&c.path===opp?9:4}
+ // On a slippery road: will it be clear of the trolley's nose by the time its lane ends?
+ first(c,bus){
+  if(this.weather.grip>=5)return true
+  let d=0;while(d<50&&main.laneCount(c.s+d)-1>=c.k)d+=4
+  const t=d/Math.max(4,c.v+1.5);return c.s-c.length-bus.s+(c.v-bus.v)*t+.5*t*t>2
+ }
  // Round the corner, out of a side street or straight over.
  roam(c,dt,bus){
-  const b=c.branch,f=this.weather;let room=1e3,back=0
-  const reach=Math.max(9,c.v*2.6+6),ahead=this.free(c,reach,q=>!(q.of.path===c.path&&q.of.s<c.s)&&(!(c.press>0)||q.of===bus||q.of.tram),0,null,1.4);if(ahead!=null)room=ahead
+  const b=c.branch,f=this.weather;let room=1e3,back=0;if(c.hold>0){c.hold-=dt;room=0}
+  const reach=Math.max(9,c.v*2.6+6),ahead=this.free(c,reach,q=>!(q.of.path===c.path&&q.of.s<c.s)&&(!(c.press>0)||q.of===bus||q.of.tram),0,null,1.4);if(ahead!=null)room=Math.min(room,ahead)
   for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.s>c.s)room=Math.min(room,Math.max(0,o.s-o.length-2-c.s))
   b.meets.forEach((m,i)=>{
    // Only a street that was found free is driven onto.
@@ -105,6 +111,11 @@ export class Traffic{
   if(town==='5'&&b.kind==='on'&&b.path===main)for(const p of this.walkers?.people||[]){const d=left+p.c.s-b.s-1.8;if(p.state==='crossing'&&d>0)room=Math.min(room,d)}
   const curve=Math.max(...[0,4,9].map(d=>Math.abs(Math.sin(c.path.heading(c.s+d+2)-c.path.heading(c.s+d-2)))/4)),want=Math.min(10.5*c.haste*f.pace,Math.sqrt(1.9*Math.min(1,f.grip/6)/Math.max(.012,curve)),Math.sqrt(2*Math.min(2.1,f.grip*.5)*room))
   // Slid over the line and now stands in somebody's way: reverse to it, if there is room behind.
+  // Those waiting close behind it give way backwards first, all together.
+  if(back&&c.stuck>6){
+   const row=[];let end=c.s;for(const o of this.cars.filter(o=>o!==c&&!o.away&&o.path===c.path&&o.s<c.s).sort((a,b)=>b.s-a.s)){if(o.s<(row.length?end-1.6:back-c.length-1.5)||o.v>1)break;row.push(o);end=o.s-o.length}
+   if(row.length&&end>2)for(const o of row){o.s-=.8*dt;o.v=0;o.hold=2;o.rolled=(o.rolled||0)-.8*dt}
+  }
   if(back&&c.stuck>6&&!this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&o.s<c.s&&o.s>back-c.length-1.5)){c.s=Math.max(back,c.s-.8*dt);c.rolled=(c.rolled||0)-.8*dt}
   // Face to face with the trolley in a narrow street it is the car that backs away.
   if(b.kind==='outing'&&c.stuck>3&&ahead!=null&&ahead<9&&c.s>c.length+6&&!this.free({path:{at:(s,o)=>c.path.at(2*(c.s-c.length)-s,o),drive:()=>0},s:c.s-c.length,k:0,drift:0},5,q=>q.of!==c)){c.s-=1.7*dt;c.rolled=(c.rolled||0)-1.7*dt}
@@ -118,7 +129,7 @@ export class Traffic{
   }
   if(far>(b.kind==='off'?190:390)||c.stuck>45&&far>70||b.kind==='outing'&&(far>270||c.stuck>60))this.leave(c)
  }
- leave(c){c.away=true;c.branch=c.turn=null;c.path=c.home;if(!c.home)c.rest=1+this.rnd()*5}
+ leave(c){c.away=true;c.hold=0;c.branch=c.turn=null;c.path=c.home;if(!c.home)c.rest=1+this.rnd()*5}
  recycle(c,bus){
   if(this.here==null||Math.abs(this.hereAt-bus.s)>15){this.here=opp.project(...main.at(bus.s,0),this.here).s;this.hereAt=bus.s}
   const at=c.path===main?bus.s:this.here,d=c.s-at,far=c.path===main?(d>560||d<-240):(d>260||d<-640)
@@ -214,7 +225,7 @@ export class Traffic{
    }
    let want=c.path.limitAt(c.s)/3.6*c.haste*this.weather.pace;for(const d of [0,6,13,22])want=Math.min(want,Math.hypot(c.path.ease[Math.min(c.path.length,Math.round(c.s+d))]*1.12,Math.sqrt(2.4*d)))
    // Beside the trolley's nose where its own lane is about to end: get ahead in time or, with others in the way, let the trolley go first.
-   if(c.path===main&&!bus.free&&bus.v>2&&c.k>0&&main.laneCount(c.s+50)-1<c.k&&c.s>bus.s+2.6&&c.s-c.length<bus.s+6){if(gap>16)want=Math.max(want,bus.v+3);else if(c.s-c.length<bus.s+2)see(c.s+.3,Math.max(0,bus.pace-3.5))}
+   if(c.path===main&&!bus.free&&bus.v>2&&c.k>0&&main.laneCount(c.s+50)-1<c.k&&c.s>bus.s+2.6&&c.s-c.length<bus.s+6){if(gap>16&&this.first(c,bus))want=Math.max(want,bus.v+3);else if(c.s-c.length<bus.s+(this.weather.grip<5?6:2))see(c.s+.3,Math.max(0,bus.pace-3.5))}
    if(c.slow)want=c.slow
    // With the siren on it closes in on the trolley quickly.
    if(c.siren)want=Math.min(27,Math.max(want,bus.v+9))
