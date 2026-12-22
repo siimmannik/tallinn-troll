@@ -174,12 +174,12 @@ export class Traffic{
     // A long vehicle needs the whole width of a tight bend, and a lane that ends beside
     // it is no place to be: wait behind.
     const tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35,ends=main.laneCount(c.s+28)-1<c.k
-    if((tight||ends)&&c.s<bus.s+3&&c.s>tail-14){if(c.s>tail-1)see(c.s+.3,Math.max(0,bus.pace-3.5));else see(tail,bus.pace)}
+    if((tight||ends)&&c.s<bus.s+3&&c.s>tail-14){if(c.s>tail-1){if(!this.room(c,bus))see(c.s+.3,Math.max(0,bus.pace-3.5))}else see(tail,bus.pace)}
     if(!clear&&c.s>tail&&c.s-c.length<bus.s){
      const off=c.path.drive(c.s,c.k+c.drift),
       // Where its lane is about to lead it counts too.
       soon=guide(bus.s+45)-guide(bus.s)+bus.off,next=c.path.drive(c.s+45,c.k+c.drift),side=Math.min(Math.abs(bus.off-off),Math.abs(bus.tail.off-off),Math.abs(soon-next))
-     if(side<2.75){if(c.s<bus.s+2.6)see(c.s+.3,Math.max(0,bus.pace-3));else gap=Infinity}
+     if(side<2.75){if(c.s<bus.s+2.6){if(!this.room(c,bus))see(c.s+.3,Math.max(0,bus.pace-3))}else gap=Infinity}
     }
    }
    if(c.path===main&&!bus.free&&bus.s>c.s-2&&tail>c.s-c.length){
@@ -208,6 +208,15 @@ export class Traffic{
    const was=c.v;c.v=Math.max(0,c.v+clamp(a,-Math.min(7,f.grip*.92),Math.min(1.6,f.grip*.5))*dt);c.slowing=(c.slowing||0)+(((was-c.v)/dt>.7||c.v<.3?1:0)-(c.slowing||0))*Math.min(1,dt*9);c.rolled=(c.rolled||0)+c.v*dt;c.turning=c.turn?c.turn.side:c.drift>.15?1:c.drift<-.15?-1:0;c.s+=c.v*dt
    if(c.s>endOf(c.path)-6)c.away=true
   }
+ }
+ // Whether a car beside a trolley that has stood for a while gets by: waiting for each other they would stay for good.
+ room(c,bus){
+  if(!(this.waited>4))return false
+  for(let d=-1;d<bus.s-c.s+c.length+3;d+=1){
+   const s=c.s+d,[x,y]=c.path.at(s,c.path.drive(s,c.k+c.drift)),h=c.path.heading(s)
+   for(const q of bus.boxes){const dx=x-q.at[0],dy=y-q.at[1],cos=Math.cos(q.h),sin=Math.sin(q.h),side=1.05+.35*Math.abs(Math.sin(h-q.h));if(Math.abs(dx*cos+dy*sin)<q.half+side&&Math.abs(dx*sin-dy*cos)<1.275+side)return false}
+  }
+  return true
  }
  // How far a car can go before the trolley stands in its way, whatever the angle. Cars
  // going the same way use this only when the trolley is turned across the road.
