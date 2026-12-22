@@ -49,8 +49,10 @@ export const squares={}
 export function flatTone([r,g,b]){const t=new T.DataTexture(new Uint8Array([r,g,b,255]),1,1);t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t}
 export async function materials(renderer){
  const r0=rand(64)
- const load=new T.TextureLoader(),names=['tarmac','grass','bark','grime','clouds']
+ const load=new T.TextureLoader(),names=['tarmac','grass','bark','grime','clouds','taevas']
  const tex=Object.fromEntries(await Promise.all(names.map(async n=>{const t=await load.loadAsync('street/'+n+'.webp');t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return [n,await shrink(t,2e6)]})))
+ // The photographed sky: all the way round, from the skyline to straight up.
+ Object.assign(tex.taevas,{generateMipmaps:false,minFilter:T.LinearFilter,wrapT:T.ClampToEdgeWrapping,needsUpdate:true})
  const L=(name,p)=>mats[name]=Object.assign(new T.MeshLambertMaterial({vertexColors:true,...p}),{name})
  const S=(name,p)=>mats[name]=Object.assign(new T.MeshStandardMaterial({vertexColors:true,...p}),{name})
  L('kerb',{map:canvas(128,64,c=>{const q=rand(6);c.fillStyle='#8f8b83';c.fillRect(0,0,128,64);for(let i=0;i<900;i++){const k=q()<.6?70+q()*50:150+q()*50;c.fillStyle='rgba('+(k|0)+','+(k*.97|0)+','+(k*.9|0)+',.5)';c.fillRect(q()*128,q()*64,1+q()*3,1+q()*2)}c.fillStyle='#3a3833';c.fillRect(0,0,3,64)})});L('bark',{map:tex.bark,color:0xa39485})

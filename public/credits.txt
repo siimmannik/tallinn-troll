@@ -13,7 +13,7 @@ Fotod on mängu jaoks lõigatud, vähendatud ja ühtlustatud.
 Reisijad peatustes ja autod: Mint, CC0 1.0  https://mint.gg/free-3d-models
 Kaubabussid, universaalid, luukpärad ja puksiirauto on tehtud selle mängu jaoks.
 Juht ja istuvad reisijad: Microsoft Rocketbox (MIT), vt cast/LICENSE-Rocketbox.md
-Pinnad ja pilved: Poly Haven, CC0 1.0  https://polyhaven.com/license
+Pinnad, pilved ja taevas (Greg Zaal, Jarod Guest): Poly Haven, CC0 1.0  https://polyhaven.com/license
 
 Trolli mudel on tehtud selle mängu jaoks Škoda 32Tr avalike fotode järgi
 (Tallinna Linnatransport, ERR) ning vana 14Tr Wikimedia Commonsi fotode järgi. Tänava kulumise ja peatuste eeskujuks vaadati

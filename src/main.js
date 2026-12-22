@@ -115,14 +115,14 @@ const ready2=async o=>{
 }
 async function load(){
  const [tex]=await Promise.all([materials(renderer),loadActors(),data('linn'+town+'.json').then(setCity).then(()=>nearby(game.bus.x,-game.bus.y)),buildings().then(()=>foresee(game.bus.s)),document.fonts?.load('800 40px Barlow')])
- sky=new T.Mesh(new T.SphereGeometry(1400,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{map:{value:tex.clouds},grey:{value:0},hour:{value:new T.Vector2()}},vertexShader:passing,fragmentShader:`
-  uniform sampler2D map;uniform float grey;uniform vec2 hour;varying vec3 d;
+ sky=new T.Mesh(new T.SphereGeometry(1400,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{map:{value:tex.clouds},photo:{value:tex.taevas},grey:{value:0},hour:{value:new T.Vector2()}},vertexShader:passing,fragmentShader:`
+  uniform sampler2D map,photo;uniform float grey;uniform vec2 hour;varying vec3 d;
   void main(){
    vec3 n=normalize(d);float h=max(0.,n.y);
-   vec3 c=mix(vec3(.60,.69,.76),vec3(.13,.33,.62),pow(h,.55));
    vec2 u=n.xz/(h+.16)*.19;
    float k=texture2D(map,u).r*.65+texture2D(map,u*2.3+.3).r*.35;
-   vec3 fair=mix(c,vec3(.93,.95,.97),smoothstep(.36,.82,k)*smoothstep(.02,.22,h)*.75);
+   // A photograph on a fair day; its sun stands where the light comes from. It fades into the haze.
+   vec3 fair=texture2D(photo,vec2(atan(n.z,n.x)/6.2831853+.5,asin(h)/1.5707963)).rgb;fair=mix(vec3(.565,.651,.716),fair,smoothstep(0.,.10,n.y));
    vec3 dull=mix(vec3(.50,.55,.59),vec3(.36,.40,.45),smoothstep(0.,.8,h))*(.82+.36*k);
    vec3 tone=mix(fair,dull,grey);
    if(hour.x>0.){
@@ -147,7 +147,7 @@ async function load(){
  sky.renderOrder=-10;scene.add(sky)
  // Reflections: a small environment of sky above and road below.
  const env=new T.Scene()
- env.add(new T.Mesh(new T.SphereGeometry(50,24,16),new T.ShaderMaterial({side:T.BackSide,vertexShader:passing,fragmentShader:'varying vec3 d;void main(){float h=normalize(d).y;float a=atan(d.z,d.x)*5.,top=.10+.16*(.5+.5*sin(a*1.7+sin(a*3.1)))*step(.0,sin(a*2.3)+.75);vec3 c=h>0.?mix(vec3(.86,.91,.96),vec3(.25,.45,.75),h):mix(vec3(.36,.36,.35),vec3(.13),-h);c=mix(c,mix(vec3(.30,.28,.25),vec3(.52,.49,.44),.5+.5*sin(a*4.7)),step(0.,h)*(1.-smoothstep(top-.02,top+.02,h)));c+=vec3(5.,4.6,4.)*smoothstep(.985,.998,dot(normalize(d),normalize(vec3(70.,105.,82.))));gl_FragColor=vec4(c,1.);}'})))
+ env.add(new T.Mesh(new T.SphereGeometry(50,24,16),new T.ShaderMaterial({side:T.BackSide,uniforms:{photo:{value:tex.taevas}},vertexShader:passing,fragmentShader:'uniform sampler2D photo;varying vec3 d;void main(){float h=normalize(d).y;float a=atan(d.z,d.x)*5.,top=.10+.16*(.5+.5*sin(a*1.7+sin(a*3.1)))*step(.0,sin(a*2.3)+.75);vec3 c=h>0.?texture2D(photo,vec2(atan(d.z,d.x)/6.2831853+.5,asin(h)/1.5707963)).rgb*1.25:mix(vec3(.36,.36,.35),vec3(.13),-h);c=mix(c,mix(vec3(.30,.28,.25),vec3(.52,.49,.44),.5+.5*sin(a*4.7)),step(0.,h)*(1.-smoothstep(top-.02,top+.02,h)));c+=vec3(5.,4.6,4.)*smoothstep(.985,.998,dot(normalize(d),normalize(vec3(70.,105.,82.))));gl_FragColor=vec4(c,1.);}'})))
  scene.environment=new T.PMREMGenerator(renderer).fromScene(env,.03).texture;scene.environmentIntensity=.55
  const autos=await modelFile('street/autod.glb?v=2'),resting=city.parked?.length?modelFile('street/pargitud.glb').catch(e=>(console.error(e),null)):null
  if(game.traffic.trams.list.length)railway=tramcars(scene,(await modelFile('street/tramm.glb?v=2')).scene,game.traffic.trams.list)
