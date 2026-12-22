@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {main,opp,stops,map,lines,signals,wire,guide,wireOffset,aspect,old} from './src/road.js'
+import {main,opp,stops,map,lines,signals,wire,guide,wireOffset,aspect,wired as old,buss,machine,kit} from './src/road.js'
 import {Trolley,size,within} from './src/trolley.js'
 import {Shift,autopilot,waiting,parts} from './src/shift.js'
 import {pick} from './src/talk.js'
@@ -15,6 +15,8 @@ import {flaws,oppFlaws} from './src/surface.js'
 const O=3094
 const dt=1/60,idle={gas:0,brake:0,turn:0}
 const check=(name,fn)=>{fn();console.log('ok  '+name)}
+// What only a vehicle with poles can do is left out for a bus; its own checks are at the end.
+const poles=buss?name=>console.log('--  '+name+': not for a bus'):check
 check('map',()=>{
  assert.equal(stops.length,19);assert(main.length>8300&&opp.length>7700);assert(old||wire.from>3800&&wire.from<4000)
  for(const p of [main,opp])for(let s=1;s<p.length-1;s+=3){const k=Math.abs(p.curvature(s));assert(k<.115,'bend at '+s+' '+k.toFixed(3))}
@@ -30,7 +32,7 @@ check('speed and braking',()=>{
 })
 check('a careless foot or hand throws the passengers about',()=>{
  const felt=(v,input,n=150)=>{const g=new Shift();g.traffic.cars=[];g.bus.place(O+1000);g.bus.v=v;const out=[];for(let i=0;i<n;i++){g.step(dt,input(i,g));out.push(...g.events.splice(0).filter(e=>e.type==='jolt').map(e=>e.kind))}return out}
- assert(felt(0,()=>({...idle,gas:1})).includes('launch'));assert.equal(felt(0,()=>({...idle,gas:.6})).length,0)
+ assert.equal(felt(0,()=>({...idle,gas:1})).includes('launch'),!buss);assert.equal(felt(0,()=>({...idle,gas:.6})).length,0)
  assert(felt(13,()=>({...idle,brake:1})).includes('brake'));assert.equal(felt(13,()=>({...idle,brake:.5})).length,0)
  assert(felt(13,i=>({...idle,turn:i<50?-1:1})).includes('bend'));assert.equal(felt(11,i=>({...idle,turn:i<40?-.25:0})).length,0)
 })
@@ -58,11 +60,11 @@ check('the aid holds the lane',()=>{
 check('steering by hand turns both ways',()=>{
  for(const turn of [-1,1]){const b=new Trolley(O+1000);b.assist=false;const h=b.h;for(let i=0;i<240;i++)b.step(dt,{gas:.5,brake:0,turn});const d=Math.atan2(Math.sin(b.h-h),Math.cos(b.h-h));assert(d*turn<-.1,'turn '+turn+' '+d)}
 })
-if(old)check('the old trolley runs only under the wire, and the poles can be put back',()=>{
+if(old)poles('the old trolley runs only under the wire, and the poles can be put back',()=>{
  const b=new Trolley(O+400);assert(b.live);b.poles='down';b.lift=0;for(let i=0;i<300;i++)b.step(dt,{...idle,gas:1});assert.equal(b.v,0)
  assert.equal(b.togglePoles(),undefined);for(let i=0;i<60*17;i++)b.step(dt,idle);assert(b.live);for(let i=0;i<300;i++)b.step(dt,{...idle,gas:1});assert(b.v>4)
 })
-else check('poles: only standing, under the wire, and off when too far away',()=>{
+else poles('poles: only standing, under the wire, and off when too far away',()=>{
  const b=new Trolley(O+400);assert.equal(b.togglePoles(),'nowire')
  b.place(O+1100);b.v=3;assert.equal(b.togglePoles(),'moving');b.v=0;assert.equal(b.togglePoles(),undefined)
  for(let i=0;i<60*6;i++)b.step(dt,idle);assert(b.live);const c=b.charge
@@ -71,12 +73,12 @@ else check('poles: only standing, under the wire, and off when too far away',()=
  const reach=Math.abs(b.reach);console.log('    reach '+reach.toFixed(1)+' m',off?'dewired':'kept')
 })
 check('every stretch of wire lies on the line',()=>{for(const k in lines)for(const [a,b] of map.wire[k]){assert(a>=0&&b<=map.paths[k].x.length&&b-a>180,k+' '+a+' '+b)}})
-if(!old)check('battery runs down without the wire',()=>{const b=new Trolley(O+60),c=b.charge;while(b.s<O+800)b.step(dt,{...idle,gas:b.v<12?.8:0});assert(b.charge<c&&b.charge>c-12,'used '+(c-b.charge))})
+if(!old)poles('battery runs down without the wire',()=>{const b=new Trolley(O+60),c=b.charge;while(b.s<O+800)b.step(dt,{...idle,gas:b.v<12?.8:0});assert(b.charge<c&&b.charge>c-12,'used '+(c-b.charge))})
 for(const seed of [7,21,99])check('the whole section, traffic '+seed,()=>{
  const g=new Shift({seed});const seen=[]
  while(g.phase!=='over'&&g.time<2600){g.step(dt,autopilot(g));for(const e of g.events.splice(0))if(e.points)seen.push(e.type+'@'+Math.round(g.bus.s)+(e.type==='mark'?' gap '+e.gap.toFixed(2)+' off '+e.off.toFixed(1)+' late '+Math.round(e.late):''));if(g.phase==='crash')break}
  console.log('    '+Math.round(g.time)+' s, '+g.score+' points, battery '+g.bus.charge.toFixed(0)+' %',seen.join(', '))
- assert.equal(g.phase,'over','stuck at '+g.bus.s+' '+g.phase+' '+g.doors);assert(g.bus.live);assert(g.score>=80);assert.equal(g.faults.red+g.faults.crash,0)
+ assert.equal(g.phase,'over','stuck at '+g.bus.s+' '+g.phase+' '+g.doors);assert(buss||g.bus.live);assert(g.score>=80);assert.equal(g.faults.red+g.faults.crash,0)
 })
 check('other drivers keep clear of a trolley that is driven well',()=>{
  const bad=[];let score=0
@@ -187,7 +189,7 @@ check('people inside the body are known, those beside it are not',()=>{
 })
 check('only a stamp on the pedals knocks people over',()=>{
  const ride=(v,input)=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(3800);g.bus.v=v;g.load=Array(20).fill(18);for(let i=0;i<150;i++)g.step(dt,{...idle,...input});return g.fall?.ahead}
- assert.equal(ride(12,{brake:1}),1);assert.equal(ride(12,{emergency:true}),1);assert.equal(ride(0,{gas:1}),-1);assert.equal(ride(12,{brake:.7}),undefined);assert.equal(ride(0,{gas:.8}),undefined)
+ assert.equal(ride(12,{brake:1}),1);assert.equal(ride(12,{emergency:true}),1);assert.equal(ride(0,{gas:1}),buss?undefined:-1);assert.equal(ride(12,{brake:.7}),undefined);assert.equal(ride(0,{gas:.8}),undefined)
 })
 check('a red light and a collision are noticed',()=>{
  const g=new Shift();g.traffic.cars=[];const l=signals.find(l=>l.s>O+300);g.bus.place(l.s-30);while(aspect(l,g.time+2)!=='red')g.time++;g.bus.v=12
@@ -221,7 +223,7 @@ check('a red light and a collision are noticed',()=>{
  for(let i=0;i<30&&b.poles!=='off';i++)g.step(1/30,idle);assert.equal(b.poles,'off');b.v=0;g.step(1/30,idle);assert(stranded(g));g.callHelp();assert(g.tow)
  let n=0;while(g.tow?.stage!=='leave'&&n++<30*200)g.step(1/30,idle);assert(n<30*150,'takes too long');assert.equal(b.poles,'down');assert(b.underWire&&Math.abs(b.reach)<1.9)
 })
-check('a tow truck brings a stranded trolley back under its wire',()=>{
+poles('a tow truck brings a stranded trolley back under its wire',()=>{
   const at=stops.length-4
   for(const [off,turn] of [[9,.5],[-12,2.6],[22,3.1]]){
    const g=new Shift({seed:4}),b=g.bus;for(let i=0;i<60;i++)g.step(1/30,autopilot(g))
@@ -244,3 +246,58 @@ if(!old)check('off the line the timetable waits, and the ride goes on once back'
  assert(g.away&&b.v>2);assert(Math.abs(g.due-g.time-left)<.1);assert.equal(g.i,i)
  const s=1000;b.place(s);b.free={lane:l};b.v=3;g.events.length=0;for(let k=0;k<30;k++)g.step(dt,idle);assert(!g.away);assert(g.events.some(e=>e.type==='back'));assert(g.left>-5)
 })
+// ---- A bus: no wire, a gearbox, and another kind of patience.
+{
+ const {machines,pickMachine,choices,store,numberOf,wayOf}=await import('./src/masinad.js')
+ check('each kind of line has its own vehicles and its own memory of the last one',()=>{
+  const g=saved=>({localStorage:{getItem:k=>saved[k]??null}})
+  assert.equal(pickMachine('81v',g({})),'12');assert.equal(pickMachine('24t',g({})),'s18')
+  const both={'troll-masin':'14','buss-masin':'s12'};assert.equal(pickMachine('72t',g(both)),'14');assert.equal(pickMachine('24v',g(both)),'s12')
+  assert.equal(pickMachine('24v',g({'troll-masin':'99'})),'s18');assert.equal(pickMachine('85v',g({'troll-masin':'s18'})),'12')
+  assert.equal(pickMachine('81v',{location:{hostname:'tallinn.cofoundergame.com',search:'?masin=s18'},...g({})}),'12')
+  for(const k of ['12','18','14','9','99'])assert.equal(pickMachine('83v',g({'troll-masin':k})),k)
+  assert.equal(store('5v'),'buss-masin');assert.equal(numberOf('24Av')+wayOf('24Av'),'24Av');assert.equal(numberOf('5t'),'5')
+  for(const run of ['81v','24v'])for(const k of choices(run)){const m=machines[k];assert(existsSync('public/'+m.model.split('?')[0]),m.model);assert.equal(m.size.length,m.size.front+m.size.base+m.size.rear,k);if(m.hitch)assert(Math.abs(m.hitch.at+m.hitch.base-m.hitch.shift-m.axles[m.train?0:1]-(m.train?m.size.base:0))<.011,k)}
+ })
+}
+if(buss){
+ const long=machine==='s18'
+ check('a bus pulls away slower than a trolley, after a moment and without a jerk',()=>{
+  const b=new Trolley(O+1000);let t=0,most=0,first=0,gears=[];while(b.v<50/3.6&&t<60){b.step(dt,{...idle,gas:1});t+=dt;most=Math.max(most,b.a);if(!first&&b.a>.1)first=t;if(gears.at(-1)!==b.box.gear)gears.push(b.box.gear)}
+  console.log('    50 km/h in '+t.toFixed(1)+' s, most '+most.toFixed(2)+' m/s², answers in '+first.toFixed(2)+' s, gears '+gears.join(' '));assert(t>12&&t<20);assert(most>1.3&&most<1.65);assert(first>.15&&first<.45);assert.deepEqual(gears,[1,2,3])
+  // No gear is changed back and forth while the foot keeps the speed even.
+  let n=0,was=b.box.gear;for(let i=0;i<60*60;i++){b.step(dt,{...idle,gas:b.v<13?.7:0,brake:b.v>13.8?.2:0});if(b.box.gear!==was){n++;was=b.box.gear}}assert(n<4,n+' shifts at a steady speed')
+ })
+ check('the retarder brakes first, the wheels brake at a walk',()=>{
+  const b=new Trolley(O+1000);b.v=13;let fast=null,low=null;while(b.v>0){b.step(dt,{...idle,brake:.45});if(b.v<9&&!fast)fast=[b.box.retard,b.box.friction];if(b.v<1.8&&!low)low=[b.box.retard,b.box.friction]}
+  assert(fast[0]>fast[1]*3,fast.join());assert(low[1]>low[0]*3,low.join());assert.equal(b.box.gear,1)
+ })
+ check('it creeps when the brake is let go, and holds on any slope while it is on',()=>{
+  const b=new Trolley(O+1000);b.step(dt,{...idle,gas:.3});for(let i=0;i<240;i++)b.step(dt,{...idle,brake:.3});assert.equal(b.v,0);for(let i=0;i<60*8;i++)b.step(dt,idle);assert(b.v*3.6>4&&b.v*3.6<6,'creeps at '+(b.v*3.6).toFixed(1))
+  for(let i=0;i<240;i++)b.step(dt,{...idle,brake:.3});assert.equal(b.v,0)
+  let steep=[0,0],at=[0,0];for(let s=20;s<main.length-40;s++){const c=new Trolley(s);c.step(1e-6,idle);for(const [i,k] of [[0,1],[1,-1]])if(c.grade*k>steep[i]){steep[i]=c.grade*k;at[i]=s}}
+  for(const s of at){const c=new Trolley(s),{x,y}=c;c.box.held=false;for(let i=0;i<600;i++)c.step(dt,{...idle,brake:.15});assert(c.v===0&&Math.hypot(c.x-x,c.y-y)<.001,'slips at '+s)}
+  console.log('    creeps at 5 km/h, holds on '+steep.map(v=>(v*100).toFixed(1)+' %').join(' up and ')+' down')
+ })
+ check('nothing moves it with the doors open, and it kneels at a stop only',()=>{
+  for(const stop of [true,false]){
+   const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.i=3;g.bus.place(stops[3].s-(stop?0:300));g.bus.box.held=false;g.toggleDoors();const s=g.bus.s,seen=[];let low=0
+   for(let i=0;i<60*4;i++){g.step(dt,{...idle,gas:1});low=Math.max(low,g.kneel);seen.push(...g.events.splice(0).map(e=>e.type))}
+   assert.equal(g.bus.v,0);assert(Math.abs(g.bus.s-s)<.01);assert.equal(low,stop?1:0);assert.equal(seen.includes('kneel'),stop)
+   for(let i=0;i<60*60&&g.doors!=='closed';i++){if(g.doors==='open'&&g.board<=0&&g.runner?.state!=='coming')g.toggleDoors();g.step(dt,idle)}
+   for(let i=0;i<60*3;i++)g.step(dt,idle);assert(!g.kneel);assert(g.bus.v===0,'waits for the pedal');for(let i=0;i<60*5;i++)g.step(dt,{...idle,gas:.6});assert(g.bus.v>1.5)
+  }
+ })
+ check('no word of poles, wire or battery, and P does nothing',()=>{
+  const seen=new Set(),g=new Shift({seed:12});let n=0;while(g.phase!=='over'&&g.phase!=='crash'&&g.time<2600){if(n++%400===0)g.togglePoles();g.step(1/30,autopilot(g));for(const e of g.events.splice(0))seen.add(e.type)}
+  assert.equal(g.phase,'over');for(const e of seen)assert(!/^(raising|lowering|live|stowed|dewired|pole-|tow)/.test(e),e);assert.equal(g.bus.poles,'none');assert(!g.bus.live)
+  const V=JSON.parse(readFileSync('src/voices.json','utf8')),used=new Set();for(let k=0;k<400;k++)for(const [kind,i] of pick({i:k%18,stop:stops[k%18],kind:'kuiv',aboard:30,left:200,bus:{live:false,v:5,s:100}},used)||[])assert(!/troll|sarv/i.test(V[kind].find(v=>v[0]===i)[1]),V[kind].find(v=>v[0]===i)[1])
+ })
+ const {stranded}=await import('./src/tow.js')
+ check('help comes only when it is stuck fast',()=>{
+  const g=new Shift({seed:4}),b=g.bus;b.place(stops[4].s+60);b.charge=0;g.i=5;assert(!stranded(g));g.callHelp();assert(!g.tow);assert(g.events.some(e=>e.type==='tow-no'))
+  const [x,y]=main.at(b.s,9);b.x=x;b.y=y;b.h+=.5;b.h2=b.h;b.locate();b.jam={x:b.x,y:b.y,on:1,back:1};assert(stranded(g));g.load=Array(12).fill(g.last);g.callHelp();let n=0;while(g.tow?.stage!=='leave'&&n++<30*200)g.step(1/30,idle)
+  assert(n<30*150,'takes too long');assert.equal(g.aboard,0);assert(b.gap>-.2&&b.gap<3,'gap '+b.gap);const from=b.s;for(let i=0;i<30*75&&g.phase==='drive';i++)g.step(1/30,autopilot(g));assert(b.s>from+60,'drives on')
+ })
+ check(long?'eighteen metres, four doors':'twelve metres, three doors',()=>{const b=new Trolley(O+1000);assert.equal(b.length,long?18:12);assert.equal(kit.doorway.length,long?4:3)})
+}
