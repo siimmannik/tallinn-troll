@@ -1,5 +1,7 @@
 // Walls and trunks: whatever the trolley is driven into beside the road stops it.
-import {city,paved} from './road.js'
+import {city,paved,uphill,town,shut} from './road.js'
+import {hill,walls,near,slopes,posts as stands} from './plats.js'
+import photographed from '../public/toompea/toompea.json' with {type:'json'}
 const CELL=40,cell=(x,y)=>Math.floor(x/CELL)*1e5+Math.floor(y/CELL)
 let cells=null
 // Masts, lamp posts and shelters, told by street.js as it puts them up. They stand so near
@@ -8,11 +10,18 @@ const posts=new Map()
 export function post(x,y){const k=cell(x,y);if(!posts.has(k))posts.set(k,[]);posts.get(k).push({x,y})}
 function build(){
  cells=new Map();const put=(k,o)=>{if(!cells.has(k))cells.set(k,[]);cells.get(k).push(o)}
- for(const p of [...(city.houses||[]).map(h=>h.p),...(city.distant||[]).map(h=>h.slice(0,-1))]){
+ // Beside the streets of Toompea the walls are those of the photographed houses, not the map's boxes.
+ const gone=uphill&&photographed.drop?.[town||'81'],other=(p,i,k)=>gone&&gone[k].includes(i)&&near(p[0],p[1],60)
+ for(const p of [...(city.houses||[]).map(h=>h.p).filter((p,i)=>!other(p,i,'fill')),...(city.distant||[]).map(h=>h.slice(0,-1)).filter((p,i)=>!other(p,i,'far')),...uphill?walls:[]]){
   let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<p.length;i+=2){a=Math.min(a,p[i]);c=Math.max(c,p[i]);b=Math.min(b,p[i+1]);d=Math.max(d,p[i+1])}
   for(let x=Math.floor(a/CELL);x<=Math.floor(c/CELL);x++)for(let y=Math.floor(b/CELL);y<=Math.floor(d/CELL);y++)put(x*1e5+y,{p})
  }
  for(const [x,y] of city.trees||[])put(cell(x,y),{x,y})
+ if(uphill){
+  for(const [x,y] of hill.bollards)put(cell(x,y),{x,y,post:true});for(const [a,b,c,d] of shut())for(let k=0;k<=8;k++){const x=a+(c-a)*k/8,y=b+(d-b)*k/8;put(cell(x,y),{x,y,post:true})}
+  for(const [x,y] of stands)post(x,y)
+  const t=photographed.trees;for(const [x,y] of slopes(Array.from({length:t.length/2},(_,i)=>[t[i*2],t[i*2+1]])))put(cell(x,y),{x,y})
+ }
  // Cars left by the kerb (parked.js draws them).
  const l=city.parked||[];for(let i=0;i<l.length;i+=4){const x=l[i]/10,y=l[i+1]/10,h=l[i+2]/100;put(cell(x,y),{x,y,c:Math.cos(h),s:Math.sin(h),half:[4.7,4.05,5.9][l[i+3]&3]/2})}
 }
@@ -36,7 +45,7 @@ export function bump(body,wide,off=false){
  for(const b of body){
   const c=Math.cos(b.h),s=Math.sin(b.h)
   for(const f of [-1,-.75,-.5,-.25,0,.25,.5,.75,1])for(const r of [-1,0,1]){if(!r&&Math.abs(f)<1)continue;const x=b.at[0]+c*f*b.half+s*r*wide,y=b.at[1]+s*f*b.half-c*r*wide;for(const o of cells.get(cell(x,y))||[])if(o.p&&inside(o.p,x,y)&&!paved(x,y))return 'wall'}
-  for(const u of [-1,0,1])for(const v of [-1,0,1])for(const o of cells.get(cell(b.at[0]+u*CELL/2,b.at[1]+v*CELL/2))||[])if(o.half){if(kerbside&&touch(b,c,s,wide,o))return 'parked'}else if(!o.p){const dx=o.x-b.at[0],dy=o.y-b.at[1];if(Math.abs(dx*c+dy*s)<b.half+.15&&Math.abs(dx*s-dy*c)<wide+.1)return 'tree'}
+  for(const u of [-1,0,1])for(const v of [-1,0,1])for(const o of cells.get(cell(b.at[0]+u*CELL/2,b.at[1]+v*CELL/2))||[])if(o.half){if(kerbside&&touch(b,c,s,wide,o))return 'parked'}else if(!o.p){const dx=o.x-b.at[0],dy=o.y-b.at[1];if(Math.abs(dx*c+dy*s)<b.half+.15&&Math.abs(dx*s-dy*c)<wide+.1)return o.post?'post':'tree'}
   if(off)for(const u of [-1,0,1])for(const v of [-1,0,1])for(const o of posts.get(cell(b.at[0]+u*CELL/2,b.at[1]+v*CELL/2))||[]){const dx=o.x-b.at[0],dy=o.y-b.at[1];if(Math.abs(dx*c+dy*s)<b.half+.08&&Math.abs(dx*s-dy*c)<wide+.06)return 'post'}
  }
  return null

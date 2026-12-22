@@ -2,7 +2,7 @@
 // current collectors, the battery and the driver's steering aid. What a bus has instead of
 // the first two is in kast.js.
 import {main,guide,wireAt,wireOffset,shared,clamp,long,wired,poled,kit,pair,paved,city} from './road.js'
-import {Gearbox} from './kast.js'
+import {Gearbox,HandBox} from './kast.js'
 import {locate as street,ahead} from './byways.js'
 import {bump} from './solid.js'
 import {height} from './relief.js'
@@ -11,6 +11,7 @@ export const size=kit.size
 export const mount=kit.mount
 // The articulated trolley: where the front part ends, the joint is and the trailer begins,
 // all measured back from the nose. The trailer is the rear of the same body, `shift` further back.
+// `steer`: how far the wheels of the last axle turn against the bend, as a share of it.
 export const hitch=kit.hitch||{cut:9.65,at:10.25,from:10.85,shift:6.65,base:5.10}
 // In the train the joint is the coupling behind the first trolley. The bar from there ends at
 // the front axle of the second one, which steers with it; `base` is still the straight
@@ -33,7 +34,7 @@ const {punch,bite}=kit
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export class Trolley{
  constructor(s=100){
-  this.assist=true;this.grip=7.8;this.spin=0;this.slide=0;this.slipping=0;this.calm=0;this.charge=46;this.heat=0;this.poles=poled?'down':'none';this.lift=0;this.box=poled?null:new Gearbox(kit)
+  this.assist=true;this.grip=7.8;this.spin=0;this.slide=0;this.slipping=0;this.calm=0;this.charge=46;this.heat=0;this.poles=poled?'down':'none';this.lift=0;this.box=poled?null:kit.power==='diesel'?new HandBox(kit):new Gearbox(kit)
   this.place(s)
  }
  place(s){
@@ -58,6 +59,8 @@ export class Trolley{
  }
  // How far the joint is bent, left positive.
  get bend(){return wrap(this.h-this.h2)}
+ // The angle of the wheels under the tail: they lead it out of the bend, so that it cuts in less.
+ get rudder(){return hitch.steer?clamp(this.bend*hitch.steer,-.35,.35):0}
  locate(){
   if(this.free)return this.roam()
   const f=main.project(...this.point(0),this.s),r=main.project(...this.point(LENGTH),this.s-LENGTH)
@@ -180,7 +183,7 @@ export class Trolley{
     if(free)this.aim=r.off-here
     const to=clamp(free?-input.turn*.30:lean*1.1+.14*(r.off-here-this.aim),-.42,.42),bend=this.bend,k=1+(hitch.at-size.front-size.base)*Math.cos(bend)/hitch.base
     // Turn rate of the front part, per metre backed, that brings the joint to that angle.
-    const rate=(-.55*(bend-to)-Math.sin(bend)/hitch.base)/k
+    const rate=(-.55*(bend-to)-(Math.sin(bend)+(hitch.steer?Math.cos(bend)*Math.tan(this.rudder):0))/hitch.base)/k
     want=Math.atan(rate*size.base)
    }else{
    const r=this.axle(),lean=wrap(this.h-main.heading(r.s)),here=guide(r.s)
@@ -226,7 +229,7 @@ export class Trolley{
    if(this.way<0&&moved){const k=Math.min(1,dt*3);this.hd=wrap(this.hd+wrap(this.h-this.hd)*k);this.h2=wrap(this.h2+wrap(this.hd-this.h2)*k)}
   }else if(long){
    // The trailer follows the joint, which sits behind the rear axle of the front part.
-   const bend=this.bend,out=hitch.at-size.front-size.base;this.h2=wrap(this.h2+(moved*Math.sin(bend)-out*turn*dt*Math.cos(bend))/hitch.base)
+   const bend=this.bend,out=hitch.at-size.front-size.base;this.h2=wrap(this.h2+(moved*Math.sin(bend)-out*turn*dt*Math.cos(bend)+(hitch.steer?(moved*Math.cos(bend)+out*turn*dt*Math.sin(bend))*Math.tan(this.rudder):0))/hitch.base)
    const most=.95,over=wrap(this.h+turn*dt-this.h2);if(Math.abs(over)>most)this.h2=wrap(this.h+turn*dt-Math.sign(over)*most)
   }
   const was=[this.x,this.y,this.h,this.h2]

@@ -20,6 +20,9 @@ mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustam
 - `python tools/majad_lae.py 0 tornid` ja `tools/tornid.py` teevad kesklinna kõrghooned ja Narva maantee põhjakülje (`public/tornid`),
   mis paistavad liinidele 81, 83 ja 85 kaugele (`src/skyline.js`).
 - `python tools/majad_lae.py 0 toompea` ja siis `python tools/toompea.py` teevad Toompea ja vanalinna tausta (`public/toompea/`, mängus `src/toompea.js`).
+- `python tools/lossiplats.py`, `python tools/korgus.py maapind`, `python tools/tanavad.py 81 84 83 24`, `node tools/puud.mjs` ja `python tools/fassaadid.py`
+  (selles järjekorras, pärast `toompea.py`) teevad Toompea tänavad, Lossi platsi ja majade tänavaseinad (`public/lossiplats/`, mängus `src/plats.js`,
+  `src/lossiplats.js`, `src/kaunistus.js`) ning viivad puud kõigil liinidel sõiduteelt ära; `node tools/puud.mjs kontroll` ainult kontrollib.
 - `python tools/puuliigid.py` (pärast `maapind.py`) lisab puudele kaardi järgi liigi. Puud ise on failis `src/trees.js`,
   vitriinid ja uksed failis `src/fronts.js`.
 - `python tools/peatused.py` (pärast `puuliigid.py`) hoiab peatused ja sõidutee majadest ning puudest vabad;
@@ -30,6 +33,8 @@ mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustam
   (`tools/kabiin14.py` on selle kabiin); kopeeri `troll3d/troll14.glb` kausta `public/troll`. Kerepinna läige ja mustus: `src/paint.js`.
 - `python tools/solaris_varvid.py` ja `blender --background --python tools/solaris.py -- troll3d` teevad gaasibussi Solaris Urbino 12 CNG mudeli
   (salong `tools/solaris_salong.py`, kabiin `tools/solaris_kabiin.py`; `--pildid kaust` teeb kontrollpildid); kopeeri `troll3d/solaris.glb` kausta `public/troll`.
+- `python tools/ikarus_varvid.py` ja `blender --background --python tools/ikarus.py -- troll3d` teevad Ikaruse 260 ja 280 ühise mudeli
+  (salong `tools/ikarus_salong.py`, kabiin `tools/ikarus_kabiin.py`); kopeeri `troll3d/ikarus.glb` kausta `public/troll`.
 - `blender --background --python tools/puksiir.py -- public/street/puksiir.glb` teeb puksiirauto. Abi kutsumine ja vedamine on failis `src/tow.js`,
   joonistamine failis `src/wrecker.js`.
 - `python tools/soiduplaan.py gtfs.zip` teeb Tallinna avaandmetest (https://transport.tallinn.ee/data/gtfs.zip)
@@ -94,7 +99,7 @@ Iga linn saab oma programmi (`game.js`, `game84.js` …), esimese peatuse majad 
 istuvad reisijad ja teised bussid tulevad pärast starti. Avapilt on `public/avaleht.webp`.
 
 Kõik sõidukid on ühes tabelis failis `src/masinad.js`: jõuallikas, mõõdud, uksed, liigend, kaamerad ja see, millistel liinidel
-sõiduk sõidab (trollid trolliliinidel, bussid bussiliinidel). Gaasibussi mootor ja automaatkast on failis `src/kast.js`, heli
+sõiduk sõidab (trollid trolliliinidel, bussid bussiliinidel). Gaasibussi mootor ja automaatkast ning Ikaruse diisel, sidur ja viis käiku on failis `src/kast.js`, heli
 failis `src/bussiheli.js`; iga pöörete kihi saab seal asendada oma salvestisega. Oma arvutis saab sõiduki valida ka aadressis
 (`?masin=s18#81v`), testides muutujaga `MASIN=s18 node tests.js`.
 

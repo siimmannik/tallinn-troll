@@ -1,7 +1,7 @@
 // Everything that stands still along the section, from the OpenStreetMap extract.
 import {lite} from './lite.js'
 import * as T from 'three'
-import {main,opp,stops,oppStops,oppWired,outward,line,signals,oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,city} from './road.js'
+import {main,opp,stops,oppStops,oppWired,outward,line,signals,oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,city,uphill} from './road.js'
 import {flaws,oppFlaws,slabs} from './surface.js'
 import {Batch,mats,rand,canvas} from './mesh.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -18,6 +18,8 @@ import {list as photographed,boards,crossingSigns} from './city.js'
 import {taken} from './skyline.js'
 import {gone} from './toompea.js'
 import {claims,concrete,landmarks,plastered} from './landmarks.js'
+import {pave,carve,ours} from './lossiplats.js'
+import {lamplight} from './plats.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}
 // The photographs of the ground, one for each 400 m square, come and go with the trolley.
@@ -46,7 +48,7 @@ function ground(scene){
  for(const p of city.kerbs)for(const r of p){
   const s=area(r)>0?1:-1,n=r.length
   for(let i=0;i<n;i+=2){
-   const ax=r[i],ay=r[i+1],bx=r[(i+2)%n],by=r[(i+3)%n],l=Math.hypot(bx-ax,by-ay);if(l<.02)continue
+   const ax=r[i],ay=r[i+1],bx=r[(i+2)%n],by=r[(i+3)%n],l=Math.hypot(bx-ax,by-ay);if(l<.02||ours((ax+bx)/2,(ay+by)/2))continue
    const hole=r!==p[0],k=(hole?-1:1)*s*(hole?-1:1),nx=(by-ay)/l*.16*k,ny=-(bx-ax)/l*.16*k,o=hole?-1:1
    b.quad([ax,0,ay],[bx,0,by],[bx,kerbH+.01,by],[ax,kerbH+.01,ay],'kerb',[0,0,l/1.05,1],0xc9c7c0)
    b.quad([ax,kerbH+.01,ay],[bx,kerbH+.01,by],[bx+nx*o,kerbH+.01,by+ny*o],[ax+nx*o,kerbH+.01,ay+ny*o],'kerb',[0,0,l/1.05,1])
@@ -64,7 +66,7 @@ function ground(scene){
   }
  }
  mats.kerb.side=T.DoubleSide
- b.finish(scene)
+ b.finish(scene);carve();pave(scene)
 }
 function markings(scene){
  const b=new Batch(),Y=.012
@@ -483,7 +485,7 @@ export function surroundings(x,z,part=-1){
  return Promise.all(wait)
 }
 // For what is put on the street after it has been built.
-export function settled(scene,o){scene.add(standing(o));still.push(o)}
+export function settled(scene,o){if(o.geometry&&!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();scene.add(standing(o));still.push(o)}
 // The ground photographs the start will wait for, asked for early.
 export function nearby(x,z){const S=city.cell;for(const c of city.cells)if(Math.hypot(Math.max(c.i*S-x,0,x-(c.i+1)*S),Math.max(c.j*S+z,0,-z-(c.j+1)*S))<250)warm('street/maa_'+c.i+'_'+c.j+'.webp')}
 export function street(scene){
@@ -491,4 +493,4 @@ export function street(scene){
  for(const o of [...scene.children])if(!before.has(o)){standing(o);if(o.isGroup&&!o.geometry)for(const c of o.children)still.push(c);else still.push(o)}
  return lamps
 }
-function all(scene){ground(scene);bridges(scene);worn(scene);markings(scene);cycleways(scene);houses(scene);landmarks(scene);boards(scene);crossingSigns(scene);trees(scene);overhead(scene);sidestreets(scene);signs(scene);return lights(scene)}
+function all(scene){ground(scene);bridges(scene);worn(scene);markings(scene);cycleways(scene);houses(scene);landmarks(scene);boards(scene);crossingSigns(scene);trees(scene);overhead(scene);sidestreets(scene);signs(scene);const l=lights(scene);if(uphill)lamplight(hanging);return l}

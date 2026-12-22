@@ -63,12 +63,14 @@ AX0,AY0=kl.AX0,kl.AY0
 smooth=lambda px,py:map_coordinates(q/float(UNIT),[(np.asarray(py,float)-Y0)/STEP,(np.asarray(px,float)-X0)/STEP],order=3,mode='nearest',prefilter=False)
 near=np.concatenate([at(p,0,None)[::3] for f in('','84','83') for p in cards[f]['paths'].values()]);px,py=np.meshgrid(np.arange(AX0,kl.AX1+1,4.),np.arange(AY0,kl.AY1+1,4.))
 fine1=kl.z1;S=kl.cliffs(near);far=distance_transform_edt(~S);soft=gaussian_filter(fine1,3.5);foot=minimum_filter(fine1,11)-.4
-goal=np.where(far<3.2,foot,np.where(far<9,fine1,soft))[::4,::4];more=np.round((goal-smooth(px,py))*kl.weight(px,py,near)*20).astype(int)
-d=np.diff(more,axis=1,prepend=0);d=np.diff(d,axis=0,prepend=0);raw+=struct.pack('<hhHH',AX0,AY0,more.shape[1],more.shape[0])+d.astype('<i2').view('u1').reshape(-1,2).T.tobytes()
+# Mäe tänavad on risti sirged ja piki sujuvad (tools/lossiplats.py). Samm 1 cm on kirjas faili lõpus.
+import lossiplats;FINE=100;goal=lossiplats.even(np.where(far<3.2,foot,np.where(far<9,fine1,soft))[::4,::4],px,py);more=np.round((goal-smooth(px,py))*kl.weight(px,py,near)*FINE).astype(int)
+d=np.diff(more,axis=1,prepend=0);d=np.diff(d,axis=0,prepend=0);raw+=struct.pack('<hhHH',AX0,AY0,more.shape[1],more.shape[0])+d.astype('<i2').view('u1').reshape(-1,2).T.tobytes()+struct.pack('<H',FINE)
 b=save(os.path.join(PUB,'korgus.bin'),raw);print('ruudustik',q.shape,'kõige kõrgem',q.max()/UNIT,'baite',len(b))
+if 'maapind' in sys.argv:sys.exit() # ainult maapind, majad jäävad oma kõrgusele
 # Sama sujuv pind, mille mäng ruudustikust teeb.
 def height(px,py):
-    return smooth(px,py)+map_coordinates(more/20,[(np.asarray(py,float)-AY0)/4,(np.asarray(px,float)-AX0)/4],order=1,cval=0)
+    return smooth(px,py)+map_coordinates(more/FINE,[(np.asarray(py,float)-AY0)/4,(np.asarray(px,float)-AX0)/4],order=1,cval=0)
 # Maja seisab ühel kõrgusel: selle maapinna järgi, mis tema servas on kõige madalam.
 def lowest(p):
     p=np.asarray(p);return float(height(p[:,0],p[:,1]).min())
