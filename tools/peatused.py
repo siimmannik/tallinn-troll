@@ -1,4 +1,4 @@
-# Hoiab peatused ja sõidutee vabad: python tools/peatused.py [81|84|83|72] (viimasena, pärast majad.py ja puuliigid.py).
+# Hoiab peatused ja sõidutee vabad: python tools/peatused.py [81|84|83|72|24] (viimasena, pärast majad.py ja puuliigid.py).
 # - kaardil märgitud ootepaviljoni ei ehitata majana, mäng paneb oma ootekoja ise;
 # - väike maja, mis on kitsama kõnnitee tõttu ootealal, nihkub tagasi;
 # - puu ootealalt ja laiade alumiste okstega kuusk sõidutee äärest ära.

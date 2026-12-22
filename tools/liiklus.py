@@ -1,5 +1,5 @@
 # Muu liiklus: trammiteed ühes tükis ja kõrvaltänavad, kuhu autod ristmikel pööravad või kust nad tulevad.
-# python tools/liiklus.py [81|84|83|72] → public/liiklus{N}.json (pärast kaart.py-d)
+# python tools/liiklus.py [81|84|83|72|24] → public/liiklus{N}.json (pärast kaart.py-d)
 import json,math,os,sys,collections
 import numpy as np
 from shapely.geometry import LineString,Polygon,Point,MultiLineString

@@ -1,4 +1,4 @@
-# Rattateed liini ääres: python tools/rattateed.py [81|84|83|72] (pärast kaart.py-d)
+# Rattateed liini ääres: python tools/rattateed.py [81|84|83|72|24] (pärast kaart.py-d)
 # OpenStreetMapi highway=cycleway jooned, mis jooksevad liini kõrval. Tulemus lisatakse faili
 # public/linn{N}.json võtmena "cycle": [[laius, x0, y0, x1, y1, ...], ...].
 import json,os,sys
@@ -7,7 +7,7 @@ from scipy.spatial import cKDTree
 from shapely.geometry import LineString
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
-for NO in sys.argv[1:] or ('81','84','83','72'):
+for NO in sys.argv[1:] or ('81','84','83','72','24'):
     LAST='' if NO=='81' else NO;BASE=('osm_kesk.json','osm85b.json','osm85a.json','osm2.json','osm.json') if NO=='81' else ('osm%sb.json'%NO,'osm%sa.json'%NO)
     E={}
     for f in BASE:

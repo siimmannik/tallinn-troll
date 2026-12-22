@@ -19,7 +19,7 @@ writeFileSync(out+'index.html',page)
 // The same game for hosts that don't serve binary models (see src/assets.js). Everything
 // that can be is compressed, and only what the chosen line and vehicle need is fetched
 // before the start (src/boot.js).
-const packed='dist/leht/',gz=b=>gzipSync(b,{level:9}).toString('base64'),b64=f=>readFileSync(packed+f).toString('base64'),public_=f=>JSON.parse(readFileSync('public/'+f,'utf8')),towns=['','84','83','72']
+const packed='dist/leht/',gz=b=>gzipSync(b,{level:9}).toString('base64'),b64=f=>readFileSync(packed+f).toString('base64'),public_=f=>JSON.parse(readFileSync('public/'+f,'utf8')),towns=['','84','83','72','24']
 rmSync(packed,{recursive:true,force:true});cpSync(out,packed,{recursive:true})
 for(const f of readdirSync(packed,{recursive:true})){
  if(/\.glb$/.test(f))writeFileSync(packed+f+'.json',JSON.stringify({gz:gz(readFileSync(packed+f))}))
@@ -28,7 +28,7 @@ for(const f of readdirSync(packed,{recursive:true})){
  rmSync(packed+f)
 }
 // What the start of each run waits for comes in one file of its own.
-mkdirSync(packed+'algus');for(const no of ['81','85','84','83','72'])for(const way of ['v','t']){
+mkdirSync(packed+'algus');for(const no of ['81','85','84','83','72','24'])for(const way of ['v','t']){
  const run=no+way,dir='majad'+(no==='81'||no==='85'?'':no)+'/',{walls,cells}=JSON.parse(execFileSync(process.execPath,['tools/algus.mjs'],{env:{...process.env,LIIN:run,MASIN:'12'}})),o={}
  for(const i of walls)o[dir+'a'+i]=b64(dir+'a'+i+'.webp');for(const c of cells)o['street/'+c]=b64('street/maa_'+c+'.webp');writeFileSync(packed+'algus/'+run+'.json',JSON.stringify(o))
 }

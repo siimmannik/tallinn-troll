@@ -17,52 +17,67 @@ def dtm(x,y):
         u=(X-x0)/5-.5;v=(y1-Y)/5-.5;k=(u>=-.5)&(u<999.5)&(v>=-.5)&(v<999.5);o[k]=map_coordinates(a,[v[k],u[k]],order=1,mode='nearest')
     return o
 X0,Y0,X1,Y1,STEP,UNIT=-4800,-5200,3600,4400,16,50
-towns=('','84','83','72');cards={f:json.load(open(os.path.join(PUB,'kaart%s.json'%f),encoding='utf8')) for f in towns}
+towns=('','84','83','72','24');cards={f:json.load(open(os.path.join(PUB,'kaart%s.json'%f),encoding='utf8')) for f in towns}
 fine=4;x=np.arange(X0,X1+1,fine);y=np.arange(Y0,Y1+1,fine);gx,gy=np.meshgrid(x,y);z=dtm(gx,gy)
 # Trolliteel endal on ristisuunas üks kõrgus: kõrval olev raudteetamm või kraav seda ei kalluta.
 # Mudelis pole sildu: kus tänav läheb raudteest üle või alt läbi, on tee sirge ühest otsast teise.
 def profile(p):
     return gaussian_filter1d(dtm(np.array(p['x']),np.array(p['y'])),4)
+# Sama sisuga faili ei kirjutata üle: gzip paneks sinna uue kellaaja.
+def save(f,raw):
+    b=open(f,'rb').read() if os.path.exists(f) else b''
+    if not b or gzip.decompress(b)!=raw:b=gzip.compress(raw,9,mtime=0);open(f,'wb').write(b)
+    return b
 at=lambda p,a,b:np.stack([p['x'][a:b],p['y'][a:b]],1)
 gaps=[]
 for path,a,b in((cards['']['paths']['81v'],2635,2715),(cards['72']['paths']['72v'],475,560)):
     h=profile(path);gaps.append((at(path,a,b),np.interp(np.arange(a,b),[a,b],[h[a],h[b]])))
-road=[];level=[]
-for K in cards.values():
-    for p in K['paths'].values():
-        P=at(p,0,None);h=profile(p)
-        for G,g in gaps:
-            d,i=cKDTree(G).query(P);k=(d<45)&(i>0)&(i<len(G)-1);h[k]=g[i[k]]
-        road.append(P[::3]);level.append(gaussian_filter1d(h,6)[::3])
-road=np.concatenate(road);level=np.concatenate(level);T=cKDTree(road)
-for a in range(0,len(z),200):
-    d,i=T.query(np.stack([gx[a:a+200].ravel(),gy[a:a+200].ravel()],1),k=4,workers=8,distance_upper_bound=48);d=d.reshape(-1,gx.shape[1],4);i=np.minimum(i,len(level)-1).reshape(d.shape)
-    f=1/(np.minimum(d,1e6)**2+4);h=(level[i]*f).sum(2)/f.sum(2);w=np.clip((46-d[:,:,0])/22,0,1);w=w*w*(3-2*w);z[a:a+200]=z[a:a+200]*(1-w)+h*w
-# Trolliteede lähedal täpselt, kaugemal pehmemalt: nii on fail väike.
-d,_=T.query(np.stack([gx[::8,::8].ravel(),gy[::8,::8].ravel()],1),workers=8);d=d.reshape(gx[::8,::8].shape)
-w=map_coordinates(np.clip((d-160)/350,0,1),[(gy-Y0)/32,(gx-X0)/32],order=1,mode='nearest');z=np.maximum(z,0)
-z=gaussian_filter(z,2.5)*(1-w)+gaussian_filter(z,11)*w
-q=np.round(z[::STEP//fine,::STEP//fine]*UNIT).astype('<i2') # 2 cm
+def surface(which,z):
+    """Ruudustik, kus loetletud linnade liiniteed on ristisuunas ühel kõrgusel; ka kaugus nendest teedest."""
+    road=[];level=[]
+    for f in which:
+        for p in cards[f]['paths'].values():
+            P=at(p,0,None);h=profile(p)
+            for G,g in gaps:
+                d,i=cKDTree(G).query(P);k=(d<45)&(i>0)&(i<len(G)-1);h[k]=g[i[k]]
+            road.append(P[::3]);level.append(gaussian_filter1d(h,6)[::3])
+    road=np.concatenate(road);level=np.concatenate(level);T=cKDTree(road)
+    for a in range(0,len(z),200):
+        d,i=T.query(np.stack([gx[a:a+200].ravel(),gy[a:a+200].ravel()],1),k=4,workers=8,distance_upper_bound=48);d=d.reshape(-1,gx.shape[1],4);i=np.minimum(i,len(level)-1).reshape(d.shape)
+        f=1/(np.minimum(d,1e6)**2+4);h=(level[i]*f).sum(2)/f.sum(2);w=np.clip((46-d[:,:,0])/22,0,1);w=w*w*(3-2*w);z[a:a+200]=z[a:a+200]*(1-w)+h*w
+    # Trolliteede lähedal täpselt, kaugemal pehmemalt: nii on fail väike.
+    d,_=T.query(np.stack([gx[::8,::8].ravel(),gy[::8,::8].ravel()],1),workers=8);d=d.reshape(gx[::8,::8].shape)
+    w=map_coordinates(np.clip((d-160)/350,0,1),[(gy-Y0)/32,(gx-X0)/32],order=1,mode='nearest');z=np.maximum(z,0)
+    z=gaussian_filter(z,2.5)*(1-w)+gaussian_filter(z,11)*w
+    return np.round(z[::STEP//fine,::STEP//fine]*UNIT).astype('<i2'),d # 2 cm
+# Hiljem lisatud liin 24 kujundab maad ainult seal, kus varasemad on kaugel: nende tänavad ja majad jäävad täpselt samaks.
+q,old=surface(('','84','83','72'),z.copy());near,_=surface(towns,z.copy());h=STEP/32*np.indices(q.shape)
+w=np.clip((map_coordinates(old,h,order=1,mode='nearest')-200)/120,0,1);q=np.round(q*(1-w)+near*w).astype('<i2')
 d=q.copy();d[:,1:]-=q[:,:-1];dd=d.copy();dd[1:]-=d[:-1] # vahede vahed pakivad paremini
 raw=struct.pack('<4sHHhhHH',b'KORG',q.shape[1],q.shape[0],X0,Y0,STEP,UNIT)+(dd.astype('<i2').view('u1').reshape(-1,2).T.tobytes())
-b=gzip.compress(raw,9);open(os.path.join(PUB,'korgus.bin'),'wb').write(b);print('ruudustik',q.shape,'kõige kõrgem',q.max()/UNIT,'baite',len(b))
+b=save(os.path.join(PUB,'korgus.bin'),raw);print('ruudustik',q.shape,'kõige kõrgem',q.max()/UNIT,'baite',len(b))
 # Sama sujuv pind, mille mäng ruudustikust teeb.
 def height(px,py):
     return map_coordinates(q/float(UNIT),[(np.asarray(py,float)-Y0)/STEP,(np.asarray(px,float)-X0)/STEP],order=3,mode='nearest',prefilter=False)
 # Maja seisab ühel kõrgusel: selle maapinna järgi, mis tema servas on kõige madalam.
 def lowest(p):
     p=np.asarray(p);return float(height(p[:,0],p[:,1]).min())
+# Linnad, mille majad.py pakkis terve maja kaupa: seal on ka kõrgus majal ühine, muidu nihkuksid sein ja katus lahku.
+WHOLE={'24'}
 for no in towns:
     L=json.load(open(os.path.join(PUB,'majad'+no,'majad.json')));leaves=json.load(open(os.path.join(SRC,'lehed2%s.json'%(no and '_'+no))))
-    cen=[];own=[];rise=[]
+    cen=[];own=[];rise=[];feet={};first=[]
     for n in leaves:
         m=n['mesh'];gb=open(os.path.join(SRC,'g2_%d.bin'%m['geometry']['resource']),'rb').read();V,F=struct.unpack('<II',gb[:8]);o=8
-        pos=np.frombuffer(gb,'<f4',V*3,o).reshape(-1,3).astype(float)+np.array(n['obb']['center']);o+=V*12+V*12+V*8+V*4+(V*8 if m['geometry']['definition']==1 else 0)+F*8;fr=np.frombuffer(gb,'<u4',F*2,o).reshape(-1,2)
+        pos=np.frombuffer(gb,'<f4',V*3,o).reshape(-1,3).astype(float)+np.array(n['obb']['center']);o+=V*12+V*12+V*8+V*4+(V*8 if m['geometry']['definition']==1 else 0)+F*8;ids=np.frombuffer(gb,'<u8',F,o-F*8);fr=np.frombuffer(gb,'<u4',F*2,o).reshape(-1,2)
         lon,lat=back.transform(pos[:,0],pos[:,1]);P=np.stack([(lon-24.72)*56750,(lat-59.433)*111400],1)
-        for a,e in fr:
+        for one,(a,e) in zip(ids,fr):
             p=P[a*3:e*3+3]
             if len(p)<3 or p[:,0].max()<X0 or p[:,0].min()>X1 or p[:,1].max()<Y0 or p[:,1].min()>Y1:continue
-            low=pos[a*3:e*3+3,2];foot=p[low<low.min()+3];cen.append(p.reshape(-1,3,2).reshape(-1,6)[:, :]);own+= [len(rise)]*(len(p)//3);rise.append(lowest(foot))
+            low=pos[a*3:e*3+3,2];foot=p[low<low.min()+3];cen.append(p.reshape(-1,3,2).reshape(-1,6)[:, :]);own+= [len(rise)]*(len(p)//3);rise.append(lowest(foot));first.append(int(one))
+            if one not in feet or low.min()<feet[int(one)][0]-.5:feet[int(one)]=(low.min(),rise[-1])
+            elif low.min()<feet[int(one)][0]+.5:feet[int(one)]=(min(low.min(),feet[int(one)][0]),min(rise[-1],feet[int(one)][1]))
+    if no in WHOLE:rise=[feet[i][1] for i in first]
     N=cKDTree(np.concatenate(cen));own=np.array(own);rise=np.array(rise)
     b=gzip.decompress(open(os.path.join(PUB,'majad'+no,'majad.bin'),'rb').read());at=0;out=[];worst=0
     for n in L['counts']:
@@ -75,8 +90,7 @@ for no in towns:
     for a,v in zip(run,val):
         while a>65535:R.append(65535);W.append(v);a-=65535
         R.append(a);W.append(v)
-    R=np.array(R,'<u2');W=np.array(W,'<u2');z=gzip.compress(struct.pack('<I',len(R))+R.view('u1').reshape(-1,2).T.tobytes()+W.view('u1').reshape(-1,2).T.tobytes(),9)
-    open(os.path.join(PUB,'majad'+no,'korgus.bin'),'wb').write(z);print(no or '81','jookse',len(R),'baite',len(z),'viga m',round(float(worst),2),'kõrgeim maja',r.max()/20,'tõstetud kolmnurki',int((r>0).sum()),'/',len(r))
+    R=np.array(R,'<u2');W=np.array(W,'<u2');z=save(os.path.join(PUB,'majad'+no,'korgus.bin'),struct.pack('<I',len(R))+R.view('u1').reshape(-1,2).T.tobytes()+W.view('u1').reshape(-1,2).T.tobytes());print(no or '81','jookse',len(R),'baite',len(z),'viga m',round(float(worst),2),'kõrgeim maja',r.max()/20,'tõstetud kolmnurki',int((r>0).sum()),'/',len(r))
 for f,K in cards.items():
     for k,p in K['paths'].items():
         h=height(p['x'],p['y']);s=np.gradient(gaussian_filter(h,2));print(k,'kõrgus %.1f–%.1f'%(h.min(),h.max()),'järsim %.1f%%'%(100*np.abs(s).max()),'kohas',int(np.abs(s).argmax()))

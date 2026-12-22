@@ -1,12 +1,12 @@
 # Lõikab liinide ümbruse OpenStreetMapi Eesti väljavõttest (https://download.geofabrik.de/europe/estonia.html):
-# python tools/osm_lae.py estonia-latest.osm.pbf 84 83 72
+# python tools/osm_lae.py estonia-latest.osm.pbf 84 83 72 24
 # Tulemus andmed/osm<liin>a.json (teekond), b (tänavad, majad, puud), c (poed), d (mitmeosalised majad).
 import osmium,json,os,sys
 from shapely.geometry import LineString,Point
 from shapely.ops import unary_union
 from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PBF=sys.argv[1]
-REL={'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
+REL={'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
 ids={i for n in want for i in REL[n]}|set(REL['83']);X0,Y0,X1,Y1=24.55,59.37,24.86,59.50
 PLACE={'fuel','restaurant','cafe','fast_food','pharmacy','bank','bar','school','kindergarten','theatre','cinema','library'}
 routes={};multi={}
@@ -28,6 +28,15 @@ if '72' in want:
 if '83' in want:
     m=routes[18964847]['members'];i=next(i for i in range(len(m)-1,-1,-1) if m[i]['type']=='node' and m[i]['role'].startswith('stop'))
     if not any(x['ref']==ESTONIA for x in m):m.insert(i,dict(type='node',ref=ESTONIA,role='stop'))
+if '24' in want:
+    # Kaardil käib liin 24 veel Mäepealse kaudu nagu nüüd 24A. 1. augustist 2026 sõidab see Akadeemia teelt otse Kadakale
+    # (GTFS-i kuju tallinna-lin_bus_24_*). Estonia ees keerab buss Teatri väljakul ringi: 24v algab sealt, kus 24t lõpeb.
+    v,t=path(9868714),path(9868716);W=lambda *i:[dict(type='way',ref=k,role='') for k in i];S=lambda i:dict(type='node',ref=i,role='stop')
+    VILDE=(468709494,);cut=lambda m:next(i for i,q in enumerate(m) if q['ref'] in VILDE)
+    out=W(622727076,177486309,977589924,977589923,977589922,977589920,977589921,977589919,1196825139,192754753,977589918)
+    hv,ht=halts_(9868714),halts_(9868716);i=next(i for i,q in enumerate(hv) if q['ref']==2421328683);j=next(i for i,q in enumerate(ht) if q['ref']==2421328684)
+    routes[9868714]['members']=hv[:i+1]+[S(2421323494)]+W(1413124409,49923004,4846752,229715882,43734368)+v[:cut(v)+1]+out+W(226151472,226151474,1243574337,226151470,977589912,226151473,629451328)
+    routes[9868716]['members']=[S(1262555922)]+ht[j:]+W(977589913,977589914,226151471,1052446160,226151475,226151467)+out[::-1]+t[cut(t):]+v[:4]
 need={m['ref'] for r in list(routes.values())+list(multi.values()) for m in r['members'] if m['type']=='way'};halts={m['ref'] for r in routes.values() for m in r['members'] if m['type']=='node'}
 ways={};nodes={}
 for o in osmium.FileProcessor(PBF,osmium.osm.NODE|osmium.osm.WAY).with_locations():

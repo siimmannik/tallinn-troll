@@ -1,6 +1,6 @@
 // Other traffic on both carriageways. Each car follows the one ahead in its lane,
 // the signals and the trolley, using the intelligent driver model.
-import {main,opp,outward,signals,oppSignals,aspect,guide,clamp} from './road.js'
+import {main,opp,outward,signals,oppSignals,aspect,guide,clamp,town} from './road.js'
 import {branches,clear,outing} from './branches.js'
 import {Trams,inside} from './trams.js'
 // Cars that come out of side streets or drive straight over our street at the lights.
@@ -8,14 +8,15 @@ const CROSSING=7,ways=new Map([main,opp].map(p=>[p,branches.filter(b=>b.kind==='
 // The last of the opposite carriageway is the same road as the start of ours.
 // Cars coming the other way leave before the turning loop at Mustamäe, where the trolley stands
 // at the start of a run back; they also move to the kerb lane in good time.
-const edge=outward?opp.length-102:opp.project(...main.at(44)).s
+// On line 24 they leave where our way to the turning loop by the Estonia begins.
+const edge=outward?town==='24'?opp.project(...main.at(6)).s:opp.length-102:opp.project(...main.at(44)).s
 // Places where the two directions cut across each other, as [opposite way, our way].
 const cuts=[];for(let s=10;s<opp.length-10;s+=4){const [x,y]=opp.at(s),q=main.project(x,y),turn=Math.abs(Math.sin(main.heading(q.s)-opp.heading(s)));if(Math.abs(q.off)<2.2&&q.s>5&&q.s<main.length-5&&turn>.6&&!cuts.some(c=>Math.abs(c[0]-s)<30))cuts.push([s,q.s])}
 const endOf=path=>path===opp?edge:path.length
 // The same few models in many colours; now and then a taxi or a city bus of another line.
 const paints=[null,'#c9ccd0','#1d2125','#7c1f24','#24508c','#e9e9e6','#5b6a58','#8d9298','#b4522c','#2f6d6a','#d8c79a','#3a3f63']
 function looks(i){
- if(i===5||i===17)return {shade:6,length:12,line:i===5?'33  VÄIKE-ÕISMÄE':'24  RANDLA',paint:null}
+ if(i===5||i===17)return {shade:6,length:12,line:i===5?'33  VÄIKE-ÕISMÄE':'24  KADAKA',paint:null}
  // What is seen on Tallinn's streets: estate cars, hatchbacks, a few saloons, white vans.
  const shade=[8,0,9,1,7,8,3,9,4,8,2,7,9,0,8][i%15],van=shade===7,paint=van?['#eceeee','#eceeee','#d9dcdd','#e7e9e8','#3b4a5c'][i%5]:paints[1+i*5%(paints.length-1)]
  return {shade,length:{7:5.9,8:4.7,9:4.05}[shade]||4.5,paint:shade===2?null:paint,taxi:i%11===3&&!van&&shade<7}

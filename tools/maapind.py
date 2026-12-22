@@ -40,7 +40,9 @@ for c in C['cells']:
     for (u,v),a in got:
         if a is None:continue
         k=(tx==u)&(ty==v);out[k]=a[255-(py[k]%256).astype(int).clip(0,255),(px[k]%256).astype(int).clip(0,255)]
-    f=os.path.join(ROOT,'public','street','maa_%d_%d.webp'%(c['i'],c['j']));Image.fromarray(out).save(f,quality=70,method=6);size+=os.path.getsize(f);c['tone']=[int(v) for v in np.median(out.reshape(-1,3),0)]
+    f=os.path.join(ROOT,'public','street','maa_%d_%d.webp'%(c['i'],c['j']));# Ruudud on liinidel ühised: olemasolevat pilti ei tehta üle (uue foto jaoks kustuta fail).
+    if not os.path.exists(f):Image.fromarray(out).save(f,quality=70,method=6)
+    size+=os.path.getsize(f);c['tone']=[int(v) for v in np.median(out.reshape(-1,3),0)]
     # Kaardistamata puud sinna, kus fotol on võra: rohekas või pruun ja ebaühtlane pind.
     q=10;g=out.astype('f4');L=g.mean(2);bx=lambda a:a.reshape(N//q,q,N//q,q).mean((1,3));mean=bx(L);var=np.sqrt(np.maximum(0,bx(L*L)-mean**2));green=bx(g[...,1]-g[...,2]);cand=np.argwhere((var>19)&(green>12)&(mean<150));rng.shuffle(cand);n=0
     for j,i in cand:

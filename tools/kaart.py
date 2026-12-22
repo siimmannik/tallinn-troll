@@ -1,4 +1,4 @@
-# Koondab OpenStreetMapi andmetest ühe linna liinid mõlemas suunas: python tools/kaart.py [81|84|83|72]
+# Koondab OpenStreetMapi andmetest ühe linna liinid mõlemas suunas: python tools/kaart.py [81|84|83|72|24]
 # 81 ja 85 jagavad linna, teistel on igaühel oma (public/kaart84.json, linn84.json, majad84).
 # Iga sõit on üks telgjoon: 81v ja 85v Mustamäele, 81t ja 85t tagasi. Linn on kõigil ühine.
 # Koordinaadid on meetrites ida ja põhja suunas punktist 59.433 N, 24.72 E.
@@ -18,7 +18,7 @@ els={(e['type'],e['id']):e for f in BASE for e in load(f)}
 W={i:e for (t,i),e in els.items() if t=='way' and e.get('geometry')};N={i:e for (t,i),e in els.items() if t=='node'};R={i:e for (t,i),e in els.items() if t=='relation'}
 xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
 num=lambda v:float((re.findall(r'[\d.]+',v or '') or [0])[0])
-LANE=3.25;REL={'81':{'81v':18964844,'81t':18964845,'85v':18964843,'85t':18964842},'84':{'84v':18964849,'84t':18964848},'83':{'83v':18964846,'83t':18964847},'72':{'72v':11771578,'72t':11771579}}[NO]
+LANE=3.25;REL={'81':{'81v':18964844,'81t':18964845,'85v':18964843,'85t':18964842},'84':{'84v':18964849,'84t':18964848},'83':{'83v':18964846,'83t':18964847},'72':{'72v':11771578,'72t':11771579},'24':{'24v':9868714,'24t':9868716}}[NO]
 BALTI=(863797382,1208121522,1545419021) # Balti jaama väljasõit
 def members(rel,first=()):
     # Liini teelõigud õiges järjekorras ja sõidusuunas. Ette võib anda teed, mis kaardil on lõpus või puudu.
@@ -139,6 +139,16 @@ for no in sorted({k[:2] for k in P}):
             need=np.where(against&(d<11)&(side>-2),np.maximum(0,a['half']+b['half'][j]+.1-side),0);most=max(most,need.max());push.append((a,rx,ry,np.minimum(1.2,a['smooth'](need,9)*.5)))
         for a,rx,ry,n in push:a['x']=a['x']+rx*n;a['y']=a['y']+ry*n
         print(no,'kattuvus',round(float(most),2))
+# Silumine lühendab kurve: mõõdame telje uuesti täpselt ühe meetri kaupa, muidu jäävad peatused ja foorid liini lõpus kuni 20 m valesse kohta.
+# Varasemate liinide teljed jäävad, nagu nad on.
+if NO=='24':
+    for r in P.values():
+        for _ in range(3):
+            d=np.concatenate([[0],np.cumsum(np.hypot(np.diff(r['x']),np.diff(r['y'])))]);t=np.arange(0,d[-1],1.);near=np.clip(np.round(np.interp(t,d,np.arange(len(d)))).astype(int),0,len(d)-1)
+            r['name']=[r['name'][i] for i in near]
+            for k in('lanes','limit'):r[k]=r[k][near]
+            for k in('half','skip','x','y'):r[k]=np.interp(t,d,r[k])
+        r['s']=np.arange(len(r['x']))
 A={k:LineString(np.stack([r['x'],r['y']],1)) for k,r in P.items()}
 ALUS=next(iter(REL));main,axis=P[ALUS],A[ALUS];both=MultiLineString([a.simplify(.3) for a in A.values()])
 # Peaaegu kattuvad jooned puhverdatakse ükshaaval, muidu võtab see igaviku.

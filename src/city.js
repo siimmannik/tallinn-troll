@@ -6,6 +6,7 @@ import list81 from '../public/majad/majad.json' with {type:'json'}
 import list84 from '../public/majad84/majad.json' with {type:'json'}
 import list83 from '../public/majad83/majad.json' with {type:'json'}
 import list72 from '../public/majad72/majad.json' with {type:'json'}
+import list24 from '../public/majad24/majad.json' with {type:'json'}
 import {main,opp,paved,city,refAt,refOf,outward,town} from './road.js'
 import {Batch,canvas,rand} from './mesh.js'
 import {bytes,picture,warm,unpack} from './assets.js'
@@ -14,7 +15,7 @@ import {weathered} from './weather.js'
 import {Fronts} from './fronts.js'
 import {standing,join,gather} from './merge.js'
 import {setRelief,rises} from './relief.js'
-export const list={84:list84,83:list83,72:list72}[town]||list81
+export const list={84:list84,83:list83,72:list72,24:list24}[town]||list81
 const folder='majad'+town+'/'
 // Sheets numbered from here on hold houses away from the line; they come with the trolley's place.
 const OFF=1e6

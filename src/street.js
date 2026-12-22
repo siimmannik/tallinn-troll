@@ -1,7 +1,7 @@
 // Everything that stands still along the section, from the OpenStreetMap extract.
 import {lite} from './lite.js'
 import * as T from 'three'
-import {main,opp,stops,oppStops,oppWired,outward,line,signals,oppSignals,wire,wireOffset,LANE,aspect,guide,paved,city} from './road.js'
+import {main,opp,stops,oppStops,oppWired,outward,line,signals,oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,city} from './road.js'
 import {flaws,oppFlaws,slabs} from './surface.js'
 import {Batch,mats,rand,canvas} from './mesh.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -212,7 +212,9 @@ function overhead(scene){
  // What is too small to be told from far off is kept apart, in squares of its own.
  const b=new Batch(),near=new Batch(false,100),r=.011
  const run=(path,from,to,off)=>{for(let s=from;s<to;s+=6)for(const d of [-wire.gap/2,wire.gap/2]){const e=Math.min(to,s+6),[x,y]=path.at(s,off(s)+d),[u,v]=path.at(e,off(e)+d);b.beam([x,wire.height,y],[u,wire.height,v],r,'wire',0xffffff,3)}}
- for(const [a,z] of wire.runs)run(main,a,z,wireOffset);for(const [a,z] of oppWired)run(opp,Math.max(4,a),z,oppWire)
+ // What hangs above: the wire this vehicle drives by, or the trolleys' own above a bus.
+ const over=[...wire.runs,...sceneryWire.main],oppOver=[...oppWired,...sceneryWire.opp],keep=p=>s=>p.halfAt(s)-.55-1.275-.5,strands=sceneryWire.strands
+ for(const [a,z] of over)run(main,a,z,wireOffset);for(const [a,z] of oppOver)run(opp,Math.max(4,a),z,oppWire);for(const p of strands)run(p,0,p.length,keep(p))
  const mast=(path,s,arm)=>{
   const at=frame(path,s,path.halfAt(s)+.75),[x,y]=at(0,0),[u,v]=at(0,-arm);fixed(x,y)
   b.post(x,y,[[0,.152],[8.4,.095]],'plain',0xb4b5b1);near.post(x,y,[[8.4,.095],[8.43,.07],[8.45,.0]],'plain',0x7d8182);near.post(x,y,[[0,.235],[.10,.232],[.16,.19],[.17,.165]],'plain',0x9b9b96);near.post(x,y,[[1.5,.153],[1.5,.158],[1.56,.158],[1.56,.152]],'plain',0x84898b);near.box(at,-.163,-.135,.55,.95,-.055,.055,'plain',0x9da09d)
@@ -222,10 +224,11 @@ function overhead(scene){
   for(const d of [-.3,.3]){const [p,q]=at(0,-arm+.25+d);b.beam([p,5.95,q],[p,wire.height,q],.012,'wire',0xffffff,3)}
  }
  const clear=(path,s,off=.75)=>!path.cross[Math.round(s)]&&stands(path,s,off)
- for(const [a,z] of wire.runs)for(let s=Math.max(8,a-4);s<z;s+=27){let q=s;while(q<s+25&&!clear(main,q))q+=2;if(stops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(main,q))mast(main,q,main.halfAt(q)+.75-wireOffset(q)+.25)}
- for(const [a,z] of oppWired)for(let s=Math.max(12,a-4);s<z;s+=27){let q=s;while(q<s+25&&!clear(opp,q))q+=2;if(oppStops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(opp,q))mast(opp,q,opp.halfAt(q)+.75-oppWire(q)+.25)}
+ for(const [a,z] of over)for(let s=Math.max(8,a-4);s<z;s+=27){let q=s;while(q<s+25&&!clear(main,q))q+=2;if(stops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(main,q))mast(main,q,main.halfAt(q)+.75-wireOffset(q)+.25)}
+ for(const [a,z] of oppOver)for(let s=Math.max(12,a-4);s<z;s+=27){let q=s;while(q<s+25&&!clear(opp,q))q+=2;if(oppStops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(opp,q))mast(opp,q,opp.halfAt(q)+.75-oppWire(q)+.25)}
+ for(const p of strands)for(let s=14;s<p.length-6;s+=27)if(clear(p,s))mast(p,s,p.halfAt(s)+.75-keep(p)(s)+.25)
  // Street lamps on the stretch without wires.
- for(const [path,a,z] of [[main,wire.runs],[opp,oppWired]].flatMap(([p,w])=>[...w,[p.length+10]].map(([a],i)=>[p,i?w[i-1][1]+15:10,a-20])))for(let base=a;base<z;base+=32){
+ for(const [path,a,z] of [[main,over],[opp,oppOver]].flatMap(([p,w])=>[...w,[p.length+10]].map(([a],i)=>[p,i?w[i-1][1]+15:10,a-20])))for(let base=a;base<z;base+=32){
   // A post that would stand in a junction moves along to the nearest pavement.
   const rusty=path===(outward?main:opp)&&/Paldiski/.test(path.nameAt(base)),s=[0,3,-3,6,-6,9,-9,12,-12].map(d=>base+d).find(s=>s>4&&s<path.length-4&&clear(path,s,rusty?1.1:.8));if(s==null)continue
   if(rusty){

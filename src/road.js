@@ -4,10 +4,11 @@ import near81 from '../public/kaart.json' with {type:'json'}
 import near84 from '../public/kaart84.json' with {type:'json'}
 import near83 from '../public/kaart83.json' with {type:'json'}
 import near72 from '../public/kaart72.json' with {type:'json'}
-const all=[near81,near84,near83,near72],join=k=>Object.assign({},...all.map(m=>m[k])),map={lane:near81.lane,paths:join('paths'),stops:join('stops'),wire:join('wire')}
+import near24 from '../public/kaart24.json' with {type:'json'}
+const all=[near81,near84,near83,near72,near24],join=k=>Object.assign({},...all.map(m=>m[k])),map={lane:near81.lane,paths:join('paths'),stops:join('stops'),wire:join('wire'),scenery:join('scenery')}
 // The runs that can be driven: out to Mustamäe (v) and back (t). 81 and 85 share their city,
 // the others have one each.
-export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'},'84v':{no:'84',to:'Keskuse'},'84t':{no:'84',to:'Balti jaam'},'83v':{no:'83',to:'Mustamäe'},'83t':{no:'83',to:'Kaubamaja'},'72v':{no:'72',to:'Mustamäe'},'72t':{no:'72',to:'Kopli'}}
+export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'},'84v':{no:'84',to:'Keskuse'},'84t':{no:'84',to:'Balti jaam'},'83v':{no:'83',to:'Mustamäe'},'83t':{no:'83',to:'Kaubamaja'},'72v':{no:'72',to:'Mustamäe'},'72t':{no:'72',to:'Kopli'},'24v':{no:'24',to:'Kadaka'},'24t':{no:'24',to:'Estonia'}}
 export const numbers=[...new Set(Object.values(lines).map(l=>l.no))]
 // The choice is made before the street is built; changing it loads the page again.
 function chosen(){
@@ -94,10 +95,12 @@ const straight=stops.map(p=>p.s)
 const settle=s=>{let k=1;for(const p of straight){const d=s-p;if(d>-20&&d<22)k=Math.min(k,d<-6?(-6-d)/14:d>5?(d-5)/17:0)}return k}
 export const guide=s=>main.halfAt(s)-kerbGap-halfBus-settle(s)*Math.min(main.value(main.swing,s)*(long?1.4:1),Math.max(0,2*main.halfAt(s)-3.3))
 // The old trolley has no battery. In its day the wire ran the whole way.
-const strung=(k,p)=>old?[[-12,p.length+12]]:map.wire[k]
+const strung=(k,p)=>old&&!map.scenery[k]?[[-12,p.length+12]]:map.wire[k]
 // The wire comes in one or more stretches; `from` and `to` are those of the longest.
 const most=strung(run,main).reduce((a,b)=>b[1]-b[0]>a[1]-a[0]?b:a,[0,0])
 export const wire={runs:strung(run,main),from:most[0],to:most[1],height:5.6,gap:.6},oppWired=strung(back,opp)
+// The trolley wires that a bus only drives below: along its own street and where theirs turns away.
+export const sceneryWire={main:map.scenery[run]||[],opp:map.scenery[back]||[],strands:town==='24'?near24.strands.map(d=>new Path(d)):[]}
 export const wireAt=s=>wire.runs.find(([a,b])=>s>a+2&&s<b)||null
 // Whether a stretch runs out before the end of the line.
 export const endsEarly=w=>w[1]<main.length-60

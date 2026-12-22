@@ -7,7 +7,7 @@ from shapely.ops import unary_union
 from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SIZE=dict(primary=7,secondary=7,tertiary=7,residential=6.2,unclassified=6.5,living_street=5,service=4.6,primary_link=4.5,secondary_link=4.5,tertiary_link=4.5,busway=3.6)
-for NO in sys.argv[1:] or ('81','84','83','72'):
+for NO in sys.argv[1:] or ('81','84','83','72','24'):
     LAST='' if NO=='81' else NO;BASE=('osm_kesk.json','osm85b.json','osm85a.json','osm2.json','osm.json') if NO=='81' else ('osm%sb.json'%NO,'osm%sa.json'%NO)
     W={}
     for f in BASE:

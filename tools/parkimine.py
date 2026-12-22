@@ -1,4 +1,4 @@
-# Tee ääres seisvad autod: python tools/parkimine.py [81|84|83|72] (pärast kaart.py-d ja tanavad.py-d)
+# Tee ääres seisvad autod: python tools/parkimine.py [81|84|83|72|24] (pärast kaart.py-d ja tanavad.py-d)
 # Kohad tulevad OpenStreetMapi parkimisaladest (amenity=parking: tänavaäärsed taskud ja maapealsed platsid)
 # ja tänavate parking:left/right/both siltidest. Platsil seisavad autod ridades piki platsi pikemat külge. Tulemus lisatakse faili public/linn{N}.json võtmena "parked":
 # [x*10, y*10, suund*100, mudel+4*värv, ...]. Sõiduteele ja majade sisse jäävad kohad jäetakse välja.
@@ -59,7 +59,7 @@ def rows(P):
             t=(L-n*2.62)/2+1.31+m*2.62;x,y=o[0]+ux*t+nx*off,o[1]+uy*t+ny*off;h=math.atan2(ny,nx)+(0 if face<0 else math.pi)
             if inner.contains(affinity.translate(affinity.rotate(box(-2.3,-.95,2.3,.95),h,use_radians=True,origin=(0,0)),x,y)):out.append((x,y,h,'row'))
     return out
-for NO in sys.argv[1:] or ('81','84','83','72'):
+for NO in sys.argv[1:] or ('81','84','83','72','24'):
     LAST='' if NO=='81' else NO;BASE=('osm_kesk.json','osm85b.json','osm85a.json','osm2.json','osm.json') if NO=='81' else ('osm%sb.json'%NO,'osm%sa.json'%NO)
     E={}
     for f in BASE:
