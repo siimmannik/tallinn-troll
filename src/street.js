@@ -116,7 +116,7 @@ function cycleways(scene){
     const e=Math.min(d,t+2),m=(t+e)/2
     // Where it crosses a street there is only the street.
     if(!paved(ax+ux*m,ay+uy*m)){
-     b.quad(P(t,-h,Y),P(t,h,Y),P(e,h,Y),P(e,-h,Y),'plain',[0,0,1,1],0x4d4f52)
+     const cell='walk#'+Math.floor((ax+ux*m)/city.cell)+','+Math.floor((ay+uy*m)/city.cell);b.quad(P(t,-h,Y),P(t,h,Y),P(e,h,Y),P(e,-h,Y),mats[cell]?cell:'plain',[0,run/3.4,w/3.4,(run+e-t)/3.4],mats[cell]?0xb0b2b6:0x4d4f52)
      if(w>2.1&&Math.floor(run/2)%3===0)b.quad(P(t,-.05,Y+.006),P(t,.05,Y+.006),P(e,.05,Y+.006),P(e,-.05,Y+.006),'paint')
      if((sign-=e-t)<0&&e-t>1.9){sign=70;const o=w>2.1?w/4:0,k=Math.min(.55,w/4-.05)||.5;b.quad(P(t,o-k,Y+.008),P(t,o+k,Y+.008),P(t+2*k,o+k,Y+.008),P(t+2*k,o-k,Y+.008),'bike',[0,0,1,1])}
     }
