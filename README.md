@@ -13,9 +13,12 @@ mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustam
 - `python tools/kaart.py` koostab failid `public/kaart.json` ja `public/linn.json` failidest `andmed/osm.json` ja `osm2.json`
   (päringud `andmed/q.txt`, `q2.txt`, Overpass API; vajab shapely't ja matplotlibi).
 - `python tools/majad_lae.py 135`, `tools/majad.py` ja `tools/maapind.py` (selles järjekorras pärast
-  `kaart.py`) lisavad Maa- ja Ruumiameti majad, maapinna toonid, puud ja poesildid.
+  `kaart.py`) lisavad Maa- ja Ruumiameti majad, maapinna toonid, puud ja poesildid. `tools/majad.py 84 lisa` teeb juurde
+  ainult need seinad, mis enne 2026. aasta detsembrit pakitud lehtedelt puudu jäid (`lisa.bin`), ja failis nimetatud parandused (GONE, MEND, SHARP), ja jätab muud lehed samaks.
 - `python tools/korgus.py` (pärast `majad.py` kõigi liinide jaoks) teeb kõigi liinide ümbruse kõrguskaardi (`public/korgus.bin`)
   ja iga maja kõrguse (`public/majad*/korgus.bin`). Mäng ise on tasane; mäe annab `src/relief.js` alles joonistamisel.
+- `python tools/majad_lae.py 0 tornid` ja `tools/tornid.py` teevad kesklinna kõrghooned ja Narva maantee põhjakülje (`public/tornid`),
+  mis paistavad liinidele 81, 83 ja 85 kaugele (`src/skyline.js`).
 - `python tools/majad_lae.py 0 toompea` ja siis `python tools/toompea.py` teevad Toompea ja vanalinna tausta (`public/toompea/`, mängus `src/toompea.js`).
 - `python tools/puuliigid.py` (pärast `maapind.py`) lisab puudele kaardi järgi liigi. Puud ise on failis `src/trees.js`,
   vitriinid ja uksed failis `src/fronts.js`.
