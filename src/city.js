@@ -37,12 +37,15 @@ async function hill(){
  floors=new Uint16Array(l);for(let i=0,o=0;i<n;i++){const e=o+at(0,i);floors.fill(at(2,i),o,e);o=e}
 }
 export async function buildings(){
- const land=hill();raw=gunzipSync(new Uint8Array(await bytes(folder+'majad.bin')));let o=0
- sheets=list.counts.map((n,i)=>{const s={i,n,o,at:list.at[i],mesh:null};o+=n*10;return s})
+ const land=hill(),extra=list.more&&bytes(folder+'lisa.bin');raw=gunzipSync(new Uint8Array(await bytes(folder+'majad.bin')));let o=0
+ sheets=list.counts.map((n,i)=>{const s={i,n,o,raw,at:list.at[i],mesh:null};o+=n*10;return s})
+ // Walls that came as pieces of their own have sheets after the others. Each of their triangles
+ // names one of the same house's, whose ground it shares.
+ if(extra){const raw=gunzipSync(new Uint8Array(await extra)),all=list.more.counts.reduce((a,n)=>a+n,0),kin=new Uint32Array(raw.slice(all*10).buffer);let o=0;list.more.counts.forEach((n,j)=>{sheets.push({i:list.counts.length+j,n,o,raw,kin:kin.subarray(o/30),at:list.more.at[j],mesh:null});o+=n*10})}
  // The ground each sheet covers: where the line turns back on itself, houses of a much
  // earlier stretch can stand right beside it.
  const [x0,y0]=list.origin,q=list.step
- for(const s of sheets){const v=new Uint16Array(raw.buffer.slice(raw.byteOffset+s.o,raw.byteOffset+s.o+s.n*6)),b=s.box=[1e9,1e9,-1e9,-1e9];for(let k=0;k<v.length;k+=3){const x=x0+v[k]*q,y=y0+v[k+1]*q;b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],y)}}
+ for(const s of sheets){const v=new Uint16Array(s.raw.slice(s.o,s.o+s.n*6).buffer),b=s.box=[1e9,1e9,-1e9,-1e9];for(let k=0;k<v.length;k+=3){const x=x0+v[k]*q,y=y0+v[k+1]*q;b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],y)}}
  await land
 }
 const load=new T.TextureLoader()
@@ -95,14 +98,14 @@ async function raise(scene,renderer,s){
  try{await rise(scene,renderer,s,turn)}finally{if(s.turn===turn){s.rising=false;if(s.soon){s.soon=false;rush--}}}
 }
 async function rise(scene,renderer,s,turn){
- const n=s.n,[x0,y0,z0]=list.origin,q=list.step,view=new Uint16Array(raw.buffer.slice(raw.byteOffset+s.o,raw.byteOffset+s.o+n*10)),pos=new Float32Array(n*3)
+ const n=s.n,[x0,y0,z0]=list.origin,q=list.step,view=new Uint16Array(s.raw.slice(s.o,s.o+n*10).buffer),pos=new Float32Array(n*3)
  const seen=await (PACKED?picture(load,folder+'p'+(s.i>>3),'a'+s.i,false,1024):load.loadAsync(folder+'a'+s.i+'.webp'));seen.colorSpace=T.SRGBColorSpace;seen.flipY=false;seen.anisotropy=8
  if(!s.wanted||s.turn!==turn){seen.dispose();return}
  const map=await send(renderer,seen);map.colorSpace=T.SRGBColorSpace;map.flipY=false
  if(!s.wanted||s.turn!==turn){map.dispose();return}
  for(let k=0;k<n;k++){pos[k*3]=x0+view[k*3]*q;pos[k*3+1]=z0+view[k*3+2]*q;pos[k*3+2]=-(y0+view[k*3+1]*q)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(view.slice(n*3),2,true));g.computeVertexNormals()
- if(floors){const f=s.o/30,r=new Float32Array(n);for(let k=0;k<n;k++)r[k]=1+floors[f+(k/3|0)]/20;g.setAttribute('rise',new T.BufferAttribute(r,1))}
+ if(floors){const f=s.o/30,r=new Float32Array(n);for(let k=0;k<n;k++){const t=k/3|0;r[k]=1+floors[s.kin?s.kin[t]:f+t]/20};g.setAttribute('rise',new T.BufferAttribute(r,1))}
  const m=new T.Mesh(g,crisp(new T.MeshLambertMaterial({name:'linnamaja',map,side:T.DoubleSide,color:new T.Color(1.28,1.25,1.2)})));weathered(m.material,'build')
  m.castShadow=m.receiveShadow=true;m.updateMatrixWorld();scene.add(standing(m));walls.push(m);s.mesh=m
 }

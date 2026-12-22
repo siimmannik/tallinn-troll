@@ -54,15 +54,20 @@ def lowest(p):
     p=np.asarray(p);return float(height(p[:,0],p[:,1]).min())
 for no in towns:
     L=json.load(open(os.path.join(PUB,'majad'+no,'majad.json')));leaves=json.load(open(os.path.join(SRC,'lehed2%s.json'%(no and '_'+no))))
-    cen=[];own=[];rise=[]
+    cen=[];own=[];rise=[];who=[]
     for n in leaves:
         m=n['mesh'];gb=open(os.path.join(SRC,'g2_%d.bin'%m['geometry']['resource']),'rb').read();V,F=struct.unpack('<II',gb[:8]);o=8
-        pos=np.frombuffer(gb,'<f4',V*3,o).reshape(-1,3).astype(float)+np.array(n['obb']['center']);o+=V*12+V*12+V*8+V*4+(V*8 if m['geometry']['definition']==1 else 0)+F*8;fr=np.frombuffer(gb,'<u4',F*2,o).reshape(-1,2)
+        pos=np.frombuffer(gb,'<f4',V*3,o).reshape(-1,3).astype(float)+np.array(n['obb']['center']);o+=V*12+V*12+V*8+V*4+(V*8 if m['geometry']['definition']==1 else 0);ids=np.frombuffer(gb,'<u8',F,o);o+=F*8;fr=np.frombuffer(gb,'<u4',F*2,o).reshape(-1,2)
         lon,lat=back.transform(pos[:,0],pos[:,1]);P=np.stack([(lon-24.72)*56750,(lat-59.433)*111400],1)
-        for a,e in fr:
+        for i,(a,e) in zip(ids,fr):
             p=P[a*3:e*3+3]
             if len(p)<3 or p[:,0].max()<X0 or p[:,0].min()>X1 or p[:,1].max()<Y0 or p[:,1].min()>Y1:continue
-            low=pos[a*3:e*3+3,2];foot=p[low<low.min()+3];cen.append(p.reshape(-1,3,2).reshape(-1,6)[:, :]);own+= [len(rise)]*(len(p)//3);rise.append(lowest(foot))
+            low=pos[a*3:e*3+3,2];foot=p[low<low.min()+3];cen.append(p.reshape(-1,3,2).reshape(-1,6)[:, :]);own+= [len(rise)]*(len(p)//3);rise.append(lowest(foot));s=np.linalg.svd(p-p.mean(0),compute_uv=False);who.append((int(i),s[1]/len(p)**.5<.3,len(p)))
+    # Omaette tükiks jäänud sein seisab samal kõrgusel nagu maja, mille küljes ta on.
+    whole={}
+    for j,(i,thin,l) in enumerate(who):
+        if not thin and l>whole.get(i,(0,0))[0]:whole[i]=(l,rise[j])
+    rise=[whole[i][1] if thin and i in whole else r for (i,thin,_),r in zip(who,rise)]
     N=cKDTree(np.concatenate(cen));own=np.array(own);rise=np.array(rise)
     b=gzip.decompress(open(os.path.join(PUB,'majad'+no,'majad.bin'),'rb').read());at=0;out=[];worst=0
     for n in L['counts']:

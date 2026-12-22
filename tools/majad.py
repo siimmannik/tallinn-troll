@@ -1,7 +1,9 @@
 # Pakib Maa- ja Ruumiameti tekstuuriga hooned mängu jaoks: python tools/majad.py
 # Enne: python tools/majad_lae.py. Tulemus: public/majad/*.webp ja majad.bin, lisaks kattuvad OSM-i majad.
+# python tools/majad.py 84 lisa: olemasolevad lehed jäävad puutumata ja juurde tehakse ainult seinad, mis varem kaduma läksid
+# (lisa.bin ja lehed viimase järel). Uue linna jaoks ei ole seda vaja: seinad tulevad kohe kaasa.
 import json,os,math,gzip,struct,glob,sys
-NO=sys.argv[1] if len(sys.argv)>1 else '81';LAST='' if NO=='81' else NO # python tools/majad.py 84
+MORE='lisa' in sys.argv;NO=next((a for a in sys.argv[1:] if a.isdigit()),'81');LAST='' if NO=='81' else NO # python tools/majad.py 84
 import numpy as np
 from PIL import Image
 from pyproj import Transformer
@@ -11,7 +13,12 @@ from shapely.strtree import STRtree
 Image.MAX_IMAGE_PIXELS=None
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));SRC=os.path.join(ROOT,'andmed','majad');OUT=os.path.join(ROOT,'public','majad'+LAST)
 os.makedirs(OUT,exist_ok=True)
-for f in glob.glob(OUT+'/*'):os.remove(f)
+if MORE:
+    OLD=json.load(open(os.path.join(OUT,'majad.json')));OLD.pop('more',None)
+    for f in glob.glob(OUT+'/a*.webp'):
+        if int(os.path.basename(f)[1:-5])>=len(OLD['counts']):os.remove(f)
+else:
+    for f in glob.glob(OUT+'/*'):os.remove(f)
 K=json.load(open(os.path.join(ROOT,'public','kaart%s.json'%LAST),encoding='utf8'))
 K.update(json.load(open(os.path.join(ROOT,'public','linn%s.json'%LAST),encoding='utf8')))
 # Pildid jagatakse lehtedeks liini 81 telje järgi; teised liinid leiavad lehed samuti selle kaudu.
@@ -30,32 +37,41 @@ for n in leaves:
         a=np.frombuffer(g,t,V*c if k else F*c,o);o+=a.nbytes;return a
     pos=take('<f4',3,1).reshape(-1,3).astype(float)+np.array(n['obb']['center']);take('<f4',3,1);uv=take('<f4',2,1).reshape(-1,2).astype(float);take('u1',4,1)
     reg=take('<u2',4,1).reshape(-1,4)/65535. if m['geometry']['definition']==1 else np.tile([0,0,1,1.],(V,1))
-    take('<u8',1,0);fr=take('<u4',2,0).reshape(-1,2)
+    ids=take('<u8',1,0);fr=take('<u4',2,0).reshape(-1,2)
     lon,lat=back.transform(pos[:,0],pos[:,1]);P=np.stack([(lon-24.72)*56750,(lat-59.433)*111400,pos[:,2]],1)
     tex=os.path.join(SRC,'t2_%d.jpg'%m['material']['resource']) if 'resource' in m.get('material',{}) else None
     # Fotota hooned jäävad OSM-i kujule, sest seal on vähemalt aknad.
     if not tex or open(tex,'rb').read(2)!=b'\xff\xd8':continue
-    for a,b in fr:
+    for i,(a,b) in zip(ids,fr):
         p=P[a*3:b*3+3]
         if len(p)<3:continue
         c=p[:,:2].mean(0);d=both.distance(Point(c))
         if d>400 and not KESK.contains(Point(c)):continue
-        feats.append(dict(p=p,uv=uv[a*3:b*3+3],reg=reg[a*3:b*3+3],tex=tex,d=d,c=c,lo=p[:,2].min(),hi=p[:,2].max()))
+        feats.append(dict(id=int(i),p=p,uv=uv[a*3:b*3+3],reg=reg[a*3:b*3+3],tex=tex,d=d,c=c,lo=p[:,2].min(),hi=p[:,2].max()))
 print('hooneid',len(feats))
 for f in feats:f['hull']=MultiPoint(f['p'][:,:2]).convex_hull
 # Maapinna kõrgus naabrite järgi, et korstnad ja katuseosad jääksid õigele kõrgusele.
 C=np.array([f['c'] for f in feats]);L=np.array([f['lo'] for f in feats])
 osm=[Polygon(np.array(h['p']).reshape(-1,2)).buffer(0) for h in K['houses']]+[Polygon(np.array(h[:-1]).reshape(-1,2)).buffer(0) for h in K['distant']];ot=STRtree(osm);gone=0
-keep=[]
+keep=[];thin=[]
 for f in feats:
     near=np.hypot(*(C-f['c']).T)<55;base=np.percentile(L[near],20);f['base']=f['lo'] if f['lo']-base<2.6 else base
     f['near']=f['hull'].distance(both)
     if f['hull'].intersection(road).area>max(4,.12*f['hull'].area) and f['hi']-f['base']<40:continue
-    if f['hull'].area<6:continue
+    if f['hull'].area<6:thin.append(f);continue
     # Pärast pildistamist lammutatud majad: värskel kaardil neid enam ei ole.
     if f['hull'].area>40 and sum(osm[j].intersection(f['hull']).area for j in ot.query(f['hull']))<.12*f['hull'].area:gone+=1;continue
     keep.append(f)
-feats=keep;# Tänava kohal olev galerii või ühendus on mudelis maani: jalakäijate ja sõidutee kohalt tõstetakse see üles.
+# Suur sein on vahel omaette tükk ja pealtvaates ainult joon: ta jääb alles, kui sama maja muud osad on alles.
+kin={}
+for f in keep:
+    if f['id'] not in kin or f['hull'].area>kin[f['id']]['hull'].area:kin[f['id']]=f
+walls=[]
+for f in thin:
+    T=f['p'].reshape(-1,3,3);n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);A=np.linalg.norm(n,axis=1)/2
+    if f['id'] in kin and A.sum()>3:f['kin']=kin[f['id']];f['base']=f['kin']['base'];walls.append(f)
+print('eraldi seinu',len(walls),'m²',round(sum(np.linalg.norm(np.cross(*(f['p'].reshape(-1,3,3)[:,k]-f['p'].reshape(-1,3,3)[:,0] for k in(1,2))),axis=1).sum()/2 for f in walls)))
+feats=walls if MORE else keep+walls;# Tänava kohal olev galerii või ühendus on mudelis maani: jalakäijate ja sõidutee kohalt tõstetakse see üles.
 if not KESK.is_empty:
     from shapely.prepared import prep
     net=json.load(open(os.path.join(ROOT,'public','tanavad%s.json'%LAST),encoding='utf8'));lane=prep(unary_union([LineString(np.array(w[5]).reshape(-1,2)).buffer(max(1.2,w[4]/2-.9)) for w in net['ways'] if net['names'][w[0]]]));up=0
@@ -105,7 +121,7 @@ for f in feats:
         try:
             G=np.stack([E1[j],E2[j]],1)@np.linalg.inv(J);mw,mh=np.linalg.norm(G[:,0]),np.linalg.norm(G[:,1])
         except np.linalg.LinAlgError:mw=mh=math.sqrt(area/((hi-lo).prod()+1e-9))
-        charts.append(dict(t=t,u=u,r=r,lo=lo,hi=hi,w=(hi[0]-lo[0])*mw*dens,h=(hi[1]-lo[1])*mh*dens,tex=f['tex'],s=s,up=up))
+        charts.append(dict(t=t,u=u,r=r,lo=lo,hi=hi,w=(hi[0]-lo[0])*mw*dens,h=(hi[1]-lo[1])*mh*dens,tex=f['tex'],s=s,up=up,kin=f.get('kin')))
 print('kaarte',len(charts))
 cache={}
 def image(p):
@@ -145,8 +161,9 @@ for c in charts:bins.setdefault(int(c['s']//span),[]).append(c)
 where=[]
 for b in sorted(bins):
     done=pack(bins[b]);sheets+=done;where+=[round(b*span)]*len(done)
-buf=bytearray();meta=[];X0,Y0=(-4200.,-4200.) if NO=='81' else tuple(min(c['t'][...,i].min() for c in charts)-5 for i in(0,1));Q=.11 if NO=='81' else max(.11,math.ceil(max(c['t'][...,i].max()-o for c in charts for i,o in((0,X0),(1,Y0)))/65500*1000)/1000)
-for i,pg in enumerate(sheets):
+buf=bytearray();meta=[];first=len(OLD['counts']) if MORE else 0;X0,Y0=(-4200.,-4200.) if NO=='81' else tuple(min(c['t'][...,i].min() for c in charts)-5 for i in(0,1));Q=.11 if NO=='81' else max(.11,math.ceil(max(c['t'][...,i].max()-o for c in charts for i,o in((0,X0),(1,Y0)))/65500*1000)/1000)
+if MORE:(X0,Y0),Q=OLD['origin'][:2],OLD['step'];refs=[]
+for i,pg in enumerate(sheets,first):
     h=min(S,2**math.ceil(math.log2(max(64,pg['y']))));pg['im'].crop((0,0,S,h)).save(os.path.join(OUT,'a%d.webp'%i),quality=70 if pg['charts'][0]['s']<AWAY else 56,method=6)
     P=[];U=[]
     for c in pg['charts']:
@@ -154,6 +171,18 @@ for i,pg in enumerate(sheets):
         P.append(c['t'].reshape(-1,3));U.append(q.reshape(-1,2))
     P=np.concatenate(P);U=np.concatenate(U);P[:,2]=np.maximum(P[:,2],-.4)
     p=np.round((P-[X0,Y0,-1])/Q);assert p.min()>=0 and p.max()<65536,(p.min(),p.max());meta.append(len(P));buf+=p.astype('<u2').tobytes()+np.round(np.clip(U,0,1)*65535).astype('<u2').tobytes()
+if MORE:
+    # Iga lisasein seisab samal kõrgusel nagu tema maja: kaasa läheb ühe olemasoleva kolmnurga number.
+    from scipy.spatial import cKDTree
+    raw=gzip.decompress(open(os.path.join(OUT,'majad.bin'),'rb').read());at=0;mid=[]
+    for n in OLD['counts']:mid.append((np.frombuffer(raw,'<u2',n*3,at).reshape(-1,3,3)*Q+[X0,Y0,-1]).mean(1));at+=n*10
+    tree=cKDTree(np.concatenate(mid));far=0
+    for pg in sheets:
+        for c in pg['charts']:
+            k=c['kin'];m=k['p'].reshape(-1,3,3).mean(1)-[0,0,k['base']];d,j=tree.query(m);b=int(np.argmin(d));far=max(far,d[b]);refs+=[int(j[b])]*len(c['t'])
+    open(os.path.join(OUT,'lisa.bin'),'wb').write(gzip.compress(bytes(buf)+np.array(refs,'<u4').tobytes(),9));OLD['more']=dict(counts=meta,at=where)
+    json.dump(OLD,open(os.path.join(OUT,'majad.json'),'w'),separators=(',',':'))
+    print('lisalehti',len(sheets),'tippe',sum(meta),'viide m',round(float(far),2),'MB',sum(os.path.getsize(os.path.join(OUT,'a%d.webp'%i)) for i in range(first,first+len(sheets)))/1e6);raise SystemExit
 open(os.path.join(OUT,'majad.bin'),'wb').write(gzip.compress(bytes(buf),9))
 # OSM-i majad, mida fotomudelites ei ole
 tree=STRtree([f['hull'] for f in feats]);hull=[f['hull'] for f in feats]
