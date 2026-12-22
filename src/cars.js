@@ -99,6 +99,7 @@ export class Traffic{
   })
   const left=c.path.length-c.s,[x,y]=c.path.at(c.s),far=Math.hypot(x-bus.x,y-bus.y)
   if(b.kind!=='on'&&left<60&&far<90)room=Math.min(room,Math.max(0,left-1))
+  if(town==='5'&&b.kind==='on'&&b.path===main)for(const p of this.walkers?.people||[]){const d=left+p.c.s-b.s-1.8;if(p.state==='crossing'&&d>0)room=Math.min(room,d)}
   const curve=Math.max(...[0,4,9].map(d=>Math.abs(Math.sin(c.path.heading(c.s+d+2)-c.path.heading(c.s+d-2)))/4)),want=Math.min(10.5*c.haste*f.pace,Math.sqrt(1.9*Math.min(1,f.grip/6)/Math.max(.012,curve)),Math.sqrt(2*Math.min(2.1,f.grip*.5)*room))
   // Slid over the line and now stands in somebody's way: reverse to it, if there is room behind.
   if(back&&c.stuck>6&&!this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&o.s<c.s&&o.s>back-c.length-1.5)){c.s=Math.max(back,c.s-.8*dt);c.rolled=(c.rolled||0)-.8*dt}

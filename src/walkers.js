@@ -33,7 +33,10 @@ export class Walkers{
  safe(p,g){
   const b=g.bus,d=p.c.s-b.s,clear=(d,v,long)=>d<-long||v<.4&&(d>.5||p.t>10)||d>6+v*3.4
   if(!clear(d,b.way<0?0:b.v,b.length+.5))return false
-  for(const c of g.traffic.cars){if(c.away)continue;if(c.path===main&&!clear(p.c.s-c.s,c.v,c.length+.5)||c.path===opp&&p.c.opp!=null&&!clear(p.c.opp-c.s,c.v,c.length+.5))return false}
+  for(const c of g.traffic.cars){if(c.away)continue
+   // On line 5 a car about to turn in from a side street counts too.
+   if(town==='5'&&c.branch?.kind==='on'&&c.branch.path===main&&!clear(c.path.length-c.s+p.c.s-c.branch.s,c.v,c.length+.5))return false
+   if(c.path===main&&!clear(p.c.s-c.s,c.v,c.length+.5)||c.path===opp&&p.c.opp!=null&&!clear(p.c.opp-c.s,c.v,c.length+.5))return false}
   return true
  }
  // The stop line of the next crossing where somebody needs our half of the street.
