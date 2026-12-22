@@ -1,8 +1,8 @@
-# Tallinna troll
+# Tallinna juht
 
 **Mängi: https://tallinn.cofoundergame.com/**
 
-![Tallinna troll](public/avaleht.webp)
+![Tallinna juht](public/avaleht.webp)
 
 Trolliliinid 81, 83 (Kaubamaja – Mustamäe), 85 (Balti jaam – Mustamäe), 84 (Balti jaam – Keskuse) ja 72 (Kopli – Mustamäe) mõlemas suunas. Majad ja maapinna fotod
 laaditakse sõidu ajal jupikaupa. Troll on Škoda 32Tr,
