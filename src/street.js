@@ -47,7 +47,7 @@ function ground(scene){
   }
  }
  // Tram rails set in the street.
- for(const [kind,line] of city.rails){
+ for(const [kind,line] of [...city.rails,...spans().filter(s=>s.street).map(s=>['tram',[...s.A,...s.B]])]){
   if(kind!=='tram')continue
   for(let i=0;i+3<line.length;i+=2){
    const [ax,ay,bx,by]=line.slice(i,i+4),l=Math.hypot(bx-ax,by-ay);if(l<.05)continue
@@ -387,24 +387,69 @@ function lights(scene){
   if(was!==night.dark.value){was=night.dark.value;for(const k of keys)dim[k].color.setScalar(1-.78*was);for(const a in shown)paint(shown[a],a)}
   for(const {l,set,shine,row} of posts){const a=aspect(l,time);if(set.shown===a)continue;set.shown=a;for(const [k,m] of set)m.material=lit(a,k)?on[k]:dim[k];row.geometry=three(a);const k=a==='redamber'?'red':a;shine.material=halo[k];shine.position.y=lampY[keys.indexOf(k)];standing(shine)}}
 }
-// The railway crosses Paldiski maantee on low concrete bridges.
+// Railway bridges over the streets. Where the street runs along on the same bridge its tracks
+// (`street`) lie on the ground like the others.
+let known
+const spans=()=>known??=city.bridges.map(line=>{
+ const n=line.length,A=[line[0],line[1]],B=[line[n-2],line[n-1]],l=Math.hypot(B[0]-A[0],B[1]-A[1]),u=[(B[0]-A[0])/l,(B[1]-A[1])/l],mid=[(A[0]+B[0])/2,(A[1]+B[1])/2]
+ return {A,B,l,u,mid,street:[main,opp].some(p=>{const q=p.project(...mid),h=p.heading(q.s);return Math.abs(q.off)<p.halfAt(q.s)+14&&Math.abs(Math.cos(h)*u[0]+Math.sin(h)*u[1])>.9})}
+})
+const within=(rings,x,y)=>{let on=false;for(const p of rings)for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if(p[i+1]>y!==p[j+1]>y&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])on=!on;return on}
+// Whether people or cars go here.
+const trodden=(x,y)=>paved(x,y)||city.cells.some(c=>c.i===Math.floor(x/city.cell)&&c.j===Math.floor(y/city.cell)&&[...c.walk,...c.asphalt].some(p=>within(p,x,y)))
+// The track that goes on from the end of a bridge, a point for every six metres.
+function track([x,y],[ux,uy],far=170){
+ const pts=[[x,y]],left=city.rails.filter(r=>r[0]==='rail').map(r=>r[1]);let l=0
+ for(let turn=0;turn<6&&l<far;turn++){
+  const [ex,ey]=pts[pts.length-1],on=left.map(r=>{const n=r.length;for(const back of [false,true]){const i=back?n-2:0;if(Math.hypot(r[i]-ex,r[i+1]-ey)<1){const k=back?n-4:2;if((r[k]-r[i])*ux+(r[k+1]-r[i+1])*uy>0)return [r,back]}}}).find(Boolean);if(!on)break
+  left.splice(left.indexOf(on[0]),1);const p=[];for(let i=0;i<on[0].length;i+=2)p.push([on[0][i],on[0][i+1]]);if(on[1])p.reverse()
+  for(const q of p.slice(1)){const e=pts[pts.length-1];l+=Math.hypot(q[0]-e[0],q[1]-e[1]);pts.push(q)}
+ }
+ const out=[];let at=0,need=0
+ for(let i=0;i+1<pts.length;i++){const [a,b]=[pts[i],pts[i+1]],d=Math.hypot(b[0]-a[0],b[1]-a[1]);while(need<=at+d&&need<=far){const k=(need-at)/d;out.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]);need+=6}at+=d}
+ return out
+}
 function bridges(scene){
- const b=new Batch()
- for(const line of city.bridges){
-  const n=line.length,A=[line[0],line[1]],B=[line[n-2],line[n-1]],l=Math.hypot(B[0]-A[0],B[1]-A[1]),u=[(B[0]-A[0])/l,(B[1]-A[1])/l],at=(f,r)=>[A[0]+u[0]*f+u[1]*r,A[1]+u[1]*f-u[0]*r],W=2.35,mid=at(l/2,0)
+ const b=new Batch(),stone=0x9a978f,W=2.35
+ for(const {A,B,l,u,mid,street} of spans()){
+  const at=(f,r)=>[A[0]+u[0]*f+u[1]*r,A[1]+u[1]*f-u[0]*r],low=height(...mid)
+  if(street)continue
   // A bridge is level, whatever the ground does under it.
-  b.rise=height(...mid)+1
-  b.box(at,-1,l+1,4.75,5.75,-W,W,'plain',0x9a978f);b.box(at,-1,l+1,5.75,5.95,-W-.2,W+.2,'plain',0xb0ada4)
-  for(const r of [-W-.1,W+.1]){b.beam([at(-1,r)[0],6.95,at(-1,r)[1]],[at(l+1,r)[0],6.95,at(l+1,r)[1]],.035,'metal',0x5d6468,5);for(let f=0;f<=l;f+=2)b.beam([at(f,r)[0],5.9,at(f,r)[1]],[at(f,r)[0],6.95,at(f,r)[1]],.025,'metal',0x5d6468,4)}
-  for(const r of [-.76,.76])b.box(at,-30,l+30,5.95,6.1,r-.035,r+.035,'steel',0x9a8f86)
-  for(const [f0,f1] of [[-30,-1],[l+1,l+30]]){b.box(at,f0,f1,-4,5.95,-W-.2,W+.2,'plain',0x8d8a82)}
+  b.rise=low+1
+  b.box(at,-1,l+1,5.4,5.75,-W,W,'plain',stone);b.box(at,-1,l+1,5.75,5.95,-W-.2,W+.2,'plain',0xb0ada4);for(const r of [-1.55,0,1.55])b.box(at,-1,l+1,4.75,5.4,r-.28,r+.28,'plain',0x8f8c84)
+  for(const r of [-W-.1,W+.1]){for(const y of [6.45,6.95])b.beam([at(-1,r)[0],y,at(-1,r)[1]],[at(l+1,r)[0],y,at(l+1,r)[1]],y>6.5?.035:.02,'metal',0x5d6468,5);for(let f=0;f<=l;f+=2)b.beam([at(f,r)[0],5.9,at(f,r)[1]],[at(f,r)[0],6.95,at(f,r)[1]],.025,'metal',0x5d6468,4)}
+  for(const r of [-.76,.76])b.box(at,-1,l+1,5.95,6.1,r-.035,r+.035,'steel',0x9a8f86)
+  b.rise=0
+  // At each end an abutment, and behind it the embankment going down to the lie of the land.
+  // Its sides are grassy slopes, or walls where a street leaves no room for them.
+  for(const [E,w] of [[A,[-u[0],-u[1]]],[B,u]]){
+   const P=track(E,w),n=P.length;if(n<3)continue
+   const rows=P.map(([x,y],i)=>{
+    const p=P[Math.max(0,i-1)],q=P[Math.min(n-1,i+1)],d=Math.hypot(q[0]-p[0],q[1]-p[1]),nx=(q[1]-p[1])/d,ny=-(q[0]-p[0])/d,f=i*6,own=height(x,y),up=Math.max(.12,(low+5.95-Math.max(0,f-6)*.012-own)*Math.min(1,(n-1-i)/6)),top=own+up
+    const point=(r,z)=>{const e=x+nx*r,g=y+ny*r;return [e,z==null?-.1:Math.max(.05,z-height(e,g)),g]}
+    const toe=[-1,1].map(s=>{let t=up*1.5;while(t>.3&&[.25,.6,1].some(k=>{const [e,,g]=point(s*(2.6+t*k+.4*k));return trodden(e,g)}))t-=.6;return Math.max(.15,t)})
+    return {point,top,up,toe}
+   })
+   for(let i=0;i+1<n;i++){
+    const a=rows[i],c=rows[i+1];b.quad(a.point(-2.6,a.top),a.point(2.6,a.top),c.point(2.6,c.top),c.point(-2.6,c.top),'plain',[0,0,1,1],0x77726a)
+    for(const o of [-.76,.76])b.quad(a.point(o-.035,a.top+.15),a.point(o+.035,a.top+.15),c.point(o+.035,c.top+.15),c.point(o-.035,c.top+.15),'steel',[0,0,1,1],0x9a8f86)
+    ;[-1,1].forEach((s,k)=>{
+     const steep=a.toe[k]+c.toe[k]<.6*(a.up+c.up),[x,,y]=a.point(0),cell='grass#'+Math.floor(x/city.cell)+','+Math.floor(y/city.cell),mat=steep?'plain':mats[cell]?cell:'farland',o=a.point(s*2.6,a.top),p=c.point(s*2.6,c.top),q=c.point(s*(2.6+c.toe[k])),r=a.point(s*(2.6+a.toe[k]))
+     b.quad(...(s>0?[r,q,p,o]:[o,p,q,r]),mat,[0,0,1,1],steep?stone:0xffffff)
+    })
+   }
+   // The face towards the street, with its corners cut to the slopes.
+   const a=rows[0],fore=(r,z)=>{const p=a.point(r,z);return [p[0]-w[0]*1,p[1],p[2]-w[1]*1]}
+   b.quad(fore(-2.6),fore(2.6),fore(2.6,a.top),fore(-2.6,a.top),'plain',[0,0,1,1],stone);for(const [s,t] of [[-1,a.toe[0]],[1,a.toe[1]]]){b.quad(fore(s*2.6),fore(s*(2.6+t)),fore(s*2.6,a.top),fore(s*2.6,a.top),'plain',[0,0,1,1],stone);b.quad(fore(s*2.6,a.top),fore(s*(2.6+t)),a.point(s*(2.6+t)),a.point(s*2.6,a.top),'plain',[0,0,1,1],0xb0ada4)}
+   b.quad(fore(-2.6,a.top),fore(2.6,a.top),a.point(2.6,a.top),a.point(-2.6,a.top),'plain',[0,0,1,1],0x77726a)
+  }
  }
  b.finish(scene,{cast:['plain']})
 }
 // How high the outside camera may be here without ending up inside a railway bridge.
 export function headroom(x,z){
  let d=99;const y=-z
- for(const l of city.bridges){const n=l.length,ax=l[0],ay=l[1],ux=l[n-2]-ax,uy=l[n-1]-ay,k=Math.max(0,Math.min(1,((x-ax)*ux+(y-ay)*uy)/(ux*ux+uy*uy)));d=Math.min(d,Math.hypot(ax+ux*k-x,ay+uy*k-y))}
+ for(const {A,u,l,street} of spans()){if(street)continue;const k=Math.max(0,Math.min(l,(x-A[0])*u[0]+(y-A[1])*u[1]));d=Math.min(d,Math.hypot(A[0]+u[0]*k-x,A[1]+u[1]*k-y))}
  return 3.9+Math.max(0,d-4)*.45
 }
 // Called as the trolley moves: shows what is near, fetches ground photographs ahead
@@ -436,4 +481,4 @@ export function street(scene){
  for(const o of [...scene.children])if(!before.has(o)){standing(o);if(o.isGroup&&!o.geometry)for(const c of o.children)still.push(c);else still.push(o)}
  return lamps
 }
-function all(scene){bridges(scene);ground(scene);worn(scene);markings(scene);cycleways(scene);houses(scene);boards(scene);crossingSigns(scene);trees(scene);overhead(scene);sidestreets(scene);signs(scene);return lights(scene)}
+function all(scene){ground(scene);bridges(scene);worn(scene);markings(scene);cycleways(scene);houses(scene);boards(scene);crossingSigns(scene);trees(scene);overhead(scene);sidestreets(scene);signs(scene);return lights(scene)}
