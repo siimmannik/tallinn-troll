@@ -191,7 +191,8 @@ export class Traffic{
     if(Math.min(Math.abs(bus.off-off),Math.abs(bus.tail.off-off),Math.abs(bus.tail.off-then))<2.55){
      see(tail,bus.pace)
      // Pull out around a trolley standing at a stop when the next lane is free.
-     if(bus.pace<2&&!c.lights&&tail-c.s<34&&tail-c.s>6&&c.k<limit&&!this.cars.some(o=>o!==c&&o.path===main&&o.k===c.k+1&&Math.abs(o.s-c.s)<14)){c.k++;c.drift=-1}
+     // On line 5 it also needs the room to get across at the speed it has.
+     if(bus.pace<2&&!c.lights&&tail-c.s<34&&tail-c.s>(town==='5'?6+c.v*2.2:6)&&c.k<limit&&!this.cars.some(o=>o!==c&&o.path===main&&o.k===c.k+1&&Math.abs(o.s-c.s)<14)){c.k++;c.drift=-1}
     }
    }
    const way=this.blocked(c,bus);if(way!=null)see(c.s+way,0)
