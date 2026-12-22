@@ -1,5 +1,5 @@
 @echo off
-title Tallinna troll
+title Tallinna juht
 cd /d "%~dp0dist\client"
 echo Mang avaneb brauseris: http://localhost:8181
 echo Hoia see aken mangimise ajal lahti. Sulgemiseks pane aken kinni.
