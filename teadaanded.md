@@ -1,0 +1,95 @@
+# Liini 5 peatuseteadaanded
+
+Salvestada sama teadustaja häälega ja samas sõnastuses nagu senised (viimased kuus telliti liini 24 jaoks). Faile pole veel tehtud.
+
+Failinimi on `public/haaled/et-next-N.mp3`, `et-stop-N.mp3` ja lõpp-peatusel `et-end-N.mp3`; N on peatuse number failis `src/calls.js`.
+
+Olemasolevad salvestused, mida liin 5 kasutab: Vabaduse väljak (2).
+
+Kokku 42 uut nime, 86 lauset.
+
+| N | Peatus tabloos | et-next-N | et-stop-N |
+|---|---|---|---|
+| 54 | Männiku | Järgmine peatus: Männiku. | Männiku. |
+| 55 | Kauge | Järgmine peatus: Kauge. | Kauge. |
+| 56 | Pihlaka | Järgmine peatus: Pihlaka. | Pihlaka. |
+| 57 | P. Kerese | Järgmine peatus: Paul Kerese. | Paul Kerese. |
+| 58 | Karusmarja | Järgmine peatus: Karusmarja. | Karusmarja. |
+| 59 | Värava | Järgmine peatus: Värava. | Värava. |
+| 60 | Liiva | Järgmine peatus: Liiva. | Liiva. |
+| 61 | Risti | Järgmine peatus: Risti. | Risti. |
+| 62 | Järve | Järgmine peatus: Järve. | Järve. |
+| 63 | Hallivanamehe | Järgmine peatus: Hallivanamehe. | Hallivanamehe. |
+| 64 | Kalev | Järgmine peatus: Kalev. | Kalev. |
+| 65 | Tallinn-Väike | Järgmine peatus: Tallinn-Väike. | Tallinn-Väike. |
+| 66 | Vineeri | Järgmine peatus: Vineeri. | Vineeri. |
+| 67 | Kosmos | Järgmine peatus: Kosmos. | Kosmos. |
+| 68 | Viru | Järgmine peatus: Viru. | Viru. |
+| 69 | Pronksi | Järgmine peatus: Pronksi. | Pronksi. |
+| 70 | L. Koidula | Järgmine peatus: Lydia Koidula. | Lydia Koidula. |
+| 71 | J. Poska | Järgmine peatus: Jaan Poska. | Jaan Poska. |
+| 72 | Reidi tee | Järgmine peatus: Reidi tee. | Reidi tee. |
+| 73 | Lauluväljak | Järgmine peatus: Lauluväljak. | Lauluväljak. |
+| 74 | Lillepaviljon | Järgmine peatus: Lillepaviljon. | Lillepaviljon. |
+| 75 | Maarjamägi | Järgmine peatus: Maarjamägi. | Maarjamägi. |
+| 76 | Mälestusvälja | Järgmine peatus: Mälestusvälja. | Mälestusvälja. |
+| 77 | Saare | Järgmine peatus: Saare. | Saare. |
+| 78 | Tamme | Järgmine peatus: Tamme. | Tamme. |
+| 79 | Urva | Järgmine peatus: Urva. | Urva. |
+| 80 | Sarapuu | Järgmine peatus: Sarapuu. | Sarapuu. |
+| 81 | Haljas tee | Järgmine peatus: Haljas tee. | Haljas tee. |
+| 82 | Lükati tee | Järgmine peatus: Lükati tee. | Lükati tee. |
+| 83 | Kose | Järgmine peatus: Kose. | Kose. |
+| 84 | Nurmiku tee | Järgmine peatus: Nurmiku tee. | Nurmiku tee. |
+| 85 | Metsakooli tee | Järgmine peatus: Metsakooli tee. | Metsakooli tee. |
+| 86 | Puhkekodu tee | Järgmine peatus: Puhkekodu tee. | Puhkekodu tee. |
+| 87 | Helmiku tee | Järgmine peatus: Helmiku tee. | Helmiku tee. |
+| 88 | Kelluka tee | Järgmine peatus: Kelluka tee. | Kelluka tee. |
+| 89 | Kose tee | Järgmine peatus: Kose tee. | Kose tee. |
+| 90 | Lillepi park | Järgmine peatus: Lillepi park. | Lillepi park. |
+| 91 | Lillepi | Järgmine peatus: Lillepi. | Lillepi. |
+| 92 | F. R. Kreutzwaldi | Järgmine peatus: Friedrich Reinhold Kreutzwaldi. | Friedrich Reinhold Kreutzwaldi. |
+| 93 | Hobujaama | Järgmine peatus: Hobujaama. | Hobujaama. |
+| 94 | Virve | Järgmine peatus: Virve. | Virve. |
+| 95 | Leesika | Järgmine peatus: Leesika. | Leesika. |
+
+## Lõpp-peatused
+
+| Fail | Lause |
+|---|---|
+| et-end-85 | Metsakooli tee. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega. |
+| et-end-54 | Männiku. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega. |
+
+## Hääldus
+
+Märkused on minu soovitused, mitte kontrollitud ametlikust allikast. Kuula need nimed üle eriti hoolikalt.
+
+| Peatus | Märkus |
+|---|---|
+| P. Kerese | loe nimi välja; „Kerese“ on omastav, rõhk esimesel silbil |
+| Risti | kolmandavälteline, nagu „risti ette“ |
+| Järve | kolmandavälteline omastav |
+| Hallivanamehe | liitsõna halli-vanamehe, pearõhk esimesel silbil |
+| Tallinn-Väike | kaks sõna, väike paus vahel; vana raudteejaama nimi |
+| Vineeri | rõhk teisel silbil: vi-NEE-ri |
+| Viru | esimene silp lühike |
+| Pronksi | rõhk esimesel silbil, „pronksi“ kolmandas vältes |
+| L. Koidula | loe nimi välja; ei tohi segi minna peatusega Koidu (number 23) |
+| J. Poska | loe nimi välja |
+| Reidi tee | reidi, pika diftongiga |
+| Maarjamägi | liitsõna maarja-mägi |
+| Mälestusvälja | liitsõna mälestus-välja; ära tee pausi enne „välja“ |
+| Urva | lühike u |
+| Haljas tee | peenendatud l |
+| Lükati tee | lühike ü, rõhk esimesel silbil |
+| Kose | lühike o, nagu sõnas „kose kohin“, mitte „koosi“ |
+| Kelluka tee | ll pikk |
+| Kose tee | lühike o |
+| Lillepi park | lille-pi |
+| Lillepi | lille-pi, rõhk esimesel silbil |
+| F. R. Kreutzwaldi | loe nimi välja; „Kreutzwaldi“ = krõitsvaldi, rõhk esimesel silbil |
+| Hobujaama | liitsõna hobu-jaama |
+| Virve | lühike i |
+| Leesika | pikk ee |
+
+Lühendid P., F. R., L. ja J. on loendis välja kirjutatud, et kõnesüntees neid tähtedena ei loeks. Kas Tallinna busside endi teadustus ütleb eesnime täis või ainult perekonnanime, on kontrollimata.
