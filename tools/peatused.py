@@ -8,7 +8,13 @@ from shapely.geometry import Polygon,LineString
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));NO=sys.argv[1] if len(sys.argv)>1 else '81';LAST='' if NO=='81' else NO
 f=lambda *p:os.path.join(ROOT,'public',*p);load=lambda p:json.load(open(p,encoding='utf8'))
 def save(p,d):json.dump(d,open(p,'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
-C=load(f('linn%s.json'%LAST));K=load(f('kaart%s.json'%LAST));L=load(f('majad'+LAST,'majad.json'));raw=bytearray(gzip.decompress(open(f('majad'+LAST,'majad.bin'),'rb').read()))
+C=load(f('linn%s.json'%LAST));K=load(f('kaart%s.json'%LAST));
+if not os.path.exists(f('majad'+LAST,'majad.json')):
+    # Fotomudeleid veel ei ole: tühi pakk, kus kõik majad on kaardi järgi lihtsad kastid.
+    import struct
+    os.makedirs(f('majad'+LAST),exist_ok=True);save(f('majad'+LAST,'majad.json'),dict(origin=[0,0,0],step=.1,counts=[],at=[],span=400.,fill=list(range(len(C['houses']))),far=list(range(len(C['distant'])))))
+    open(f('majad'+LAST,'majad.bin'),'wb').write(gzip.compress(b'',9,mtime=0));open(f('majad'+LAST,'korgus.bin'),'wb').write(gzip.compress(struct.pack('<I',0),9,mtime=0))
+L=load(f('majad'+LAST,'majad.json'));raw=bytearray(gzip.decompress(open(f('majad'+LAST,'majad.bin'),'rb').read()))
 ring=lambda h:Polygon(np.array(h['p']).reshape(-1,2)).buffer(0)
 P={k:(np.array(p['x']),np.array(p['y']),np.array(p['half'])) for k,p in K['paths'].items()}
 # Kaugus äärekivist, koht ja suund, mis viib teelt eemale.

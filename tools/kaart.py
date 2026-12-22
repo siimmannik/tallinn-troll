@@ -1,4 +1,4 @@
-# Koondab OpenStreetMapi andmetest ühe linna liinid mõlemas suunas: python tools/kaart.py [81|84|83|72|24]
+# Koondab OpenStreetMapi andmetest ühe linna liinid mõlemas suunas: python tools/kaart.py [81|84|83|72|24|5]
 # 81 ja 85 jagavad linna, teistel on igaühel oma (public/kaart84.json, linn84.json, majad84).
 # Iga sõit on üks telgjoon: 81v ja 85v Mustamäele, 81t ja 85t tagasi. Linn on kõigil ühine.
 # Koordinaadid on meetrites ida ja põhja suunas punktist 59.433 N, 24.72 E.
@@ -18,7 +18,7 @@ els={(e['type'],e['id']):e for f in BASE for e in load(f)}
 W={i:e for (t,i),e in els.items() if t=='way' and e.get('geometry')};N={i:e for (t,i),e in els.items() if t=='node'};R={i:e for (t,i),e in els.items() if t=='relation'}
 xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
 num=lambda v:float((re.findall(r'[\d.]+',v or '') or [0])[0])
-LANE=3.25;REL={'81':{'81v':18964844,'81t':18964845,'85v':18964843,'85t':18964842},'84':{'84v':18964849,'84t':18964848},'83':{'83v':18964846,'83t':18964847},'72':{'72v':11771578,'72t':11771579},'24':{'24v':9868714,'24t':9868716}}[NO]
+LANE=3.25;REL={'81':{'81v':18964844,'81t':18964845,'85v':18964843,'85t':18964842},'84':{'84v':18964849,'84t':18964848},'83':{'83v':18964846,'83t':18964847},'72':{'72v':11771578,'72t':11771579},'24':{'24v':9868714,'24t':9868716},'5':{'5v':8775402,'5t':1773627}}[NO]
 BALTI=(863797382,1208121522,1545419021) # Balti jaama väljasõit
 def members(rel,first=()):
     # Liini teelõigud õiges järjekorras ja sõidusuunas. Ette võib anda teed, mis kaardil on lõpus või puudu.
@@ -34,7 +34,7 @@ def members(rel,first=()):
 def route(parts,head=0,tail=0):
     pts=[];info=[]
     for w,g,fwd in parts:
-        t=w['tags'];two=t.get('oneway') not in('yes','-1');total=int(num(t.get('lanes')) or 2)
+        t=w['tags'];two=t.get('oneway') not in('yes','-1') and not(NO=='5' and t.get('junction')=='roundabout');total=int(num(t.get('lanes')) or 2)
         turn=t.get('turn:lanes','') if not two else t.get('turn:lanes:'+('forward' if fwd else 'backward'),'')
         if two:
             n=int(num(t.get('lanes:'+('forward' if fwd else 'backward')))) or max(1,len(turn.split('|')) if turn else total//2 or 1);total=max(total,n+1)
@@ -45,6 +45,9 @@ def route(parts,head=0,tail=0):
             if l=='right':skip+=1
             else:break
         if skip>=n:skip=n-1
+        # Eraldatud sõidusuunal lisandub vasakpöörde rada vasakule: äärekivi jääb sirgeks.
+        if NO=='5' and not two:
+            turn=turn or t.get('turn:lanes:forward','');shift=-LANE/2*min(n-1,sum(l in('left','reverse','left;reverse') for l in turn.split('|')))
         new=g[1:] if pts else g;pts+=new;info+=[(n,skip,t.get('name',''),shift,num(t.get('maxspeed')) or 50)]*len(new)
     if head:
         a,b=np.array(pts[0]),np.array(pts[1]);u=(a-b)/np.linalg.norm(a-b);pts.insert(0,tuple(a+u*head));info.insert(0,info[0])
@@ -125,11 +128,20 @@ if NO=='81':
     # Alguses tuleb troll Kaubamaja tänavale samast kohast, kuhu tagasisuund lõpeb.
     tour={'81v':route(ending(M['81t'],95)+M['81v'],tail=45),'81t':route(M['81t']+beginning(M['81v'],60),head=90),'85v':route(M['85v'],tail=45)}
     M['85t']=until(M['85t'],named('85t','Balti jaam')[0],52);tour['85t']=route(M['85t'],head=90)
+elif NO=='5':
+    # Metsakooli tee otsas ei pea buss tagasi keerama: 5t sõidab samast kohast ringiga mööda Rahvakooli teed edasi. Männikul on tänav
+    # peatusest edasi sirge.
+    M['5t']=until(M['5t'],named('5t','Männiku')[0],52);tail=52-(sum(LineString(g).length for _,g,_ in M['5t'])-LineString([q for _,g,_ in M['5t'] for q in g]).project(named('5t','Männiku')[0]))
+    tour={'5v':route(M['5v']+beginning(M['5t'],60),head=92),'5t':route(ending(M['5v'],92)+M['5t'],tail=max(0,tail))}
 else:tour={k:whole(k) for k in REL}
-P={k:finish(tour[k],[p for _,p in halt(REL[k])]) for k in REL};A={k:LineString(np.stack([r['x'],r['y']],1)) for k,r in P.items()}
+P={k:finish(tour[k],[p for _,p in halt(REL[k])]) for k in REL}
+if NO=='5':
+    # Kose kõrvaltänavad on kaardil 6,4 m laiad; 18 m bussi tagarattad vajavad kurvist väljudes veidi rohkem.
+    for r in P.values():r['half']=np.maximum(r['half'],1.9)
+A={k:LineString(np.stack([r['x'],r['y']],1)) for k,r in P.items()}
 # Kitsal tänaval ei tohi vastassuunad kattuda: kumbki nihkub poole puuduvast jagu paremale.
 from scipy.spatial import cKDTree
-for no in sorted({k[:2] for k in P}):
+for no in sorted({k[:-1] for k in P}):
     v,u=P[no+'v'],P[no+'t']
     for _ in range(6):
         push=[];most=0
@@ -167,6 +179,13 @@ if NO=='24':
         P2=np.stack([r['x'],r['y']],1);rx,ry=frame(r);n=np.stack([rx,ry],1);along=(P2-A0)@u;gap=(KERB+.3*np.maximum(0,along-19.5)-(P2-A0)@right)/np.maximum(.3,n@right);close=np.hypot(*(P2-A0).T)<40
         w=np.where(close&(n@right>.6),np.clip(np.minimum(along-0,25-along)/3,0,1),0);r['half']=np.where(w>0,r['half']*(1-w)+np.clip(gap,3.5,7)*w,r['half'])
         for x0,y0,wide in((1819,124,6.3),(1791.5,104.2,8)):w=np.where(np.hypot(P2[:,0]-x0,P2[:,1]-y0)<8,1.,0);r['half']=np.maximum(r['half'],r['smooth'](w*wide,3))
+if NO=='5':
+    for r in P.values():
+        for _ in range(3):
+            d=np.concatenate([[0],np.cumsum(np.hypot(np.diff(r['x']),np.diff(r['y'])))]);t=np.arange(0,d[-1],1.);near=np.clip(np.round(np.interp(t,d,np.arange(len(d)))).astype(int),0,len(d)-1);r['name']=[r['name'][i] for i in near]
+            for k in('lanes','limit'):r[k]=r[k][near]
+            for k in('half','skip','x','y'):r[k]=np.interp(t,d,r[k])
+        r['s']=np.arange(len(r['x']))
 A={k:LineString(np.stack([r['x'],r['y']],1)) for k,r in P.items()}
 ALUS=next(iter(REL));main,axis=P[ALUS],A[ALUS];both=MultiLineString([a.simplify(.3) for a in A.values()])
 # Peaaegu kattuvad jooned puhverdatakse ükshaaval, muidu võtab see igaviku.
@@ -230,10 +249,27 @@ if not KESK.is_empty:paths.append(unary_union(side).buffer(2.4).intersection(KES
 walk=unary_union(paths+[ribbon]).intersection(corridor.buffer(40)).difference(asphalt.buffer(.02)).difference(solid)
 # Ristmik on ka seal, kust teine liin ära pöörab.
 def crossing(no):
-    mine={w['id'] for k in M if k[:2]==no for w,_,_ in M[k]};other=[LineString(g).buffer((num(w['tags'].get('lanes')) or 2)*1.6) for k in M if k[:2]!=no for w,g,_ in M[k] if w['id'] not in mine]
+    mine={w['id'] for k in M if k[:-1]==no for w,_,_ in M[k]};other=[LineString(g).buffer((num(w['tags'].get('lanes')) or 2)*1.6) for k in M if k[:-1]!=no for w,g,_ in M[k] if w['id'] not in mine]
     return prep(unary_union(side+other).buffer(.5))
-junction={no:crossing(no) for no in {k[:2] for k in P}}
+junction={no:crossing(no) for no in {k[:-1] for k in P}}
 water=unary_union([Polygon([xy(p) for p in w['geometry']]).buffer(0) for w in W.values() if w['tags'].get('natural')=='water' and len(w['geometry'])>3])
+if NO=='5':
+    # Tiigid, mis on kaardil relatsioonid, ja meri: rannajoonest paremal on vesi.
+    from shapely.ops import linemerge
+    ponds=[Polygon(p.exterior) for e in load('osm5d.json') if e['tags'].get('natural')=='water' for p in polygonize(unary_union([LineString([xy(q) for q in m['geometry']]) for m in e['members'] if m['type']=='way' and m.get('role')!='inner' and len(m['geometry'])>1]))]
+    shore=[LineString([xy(p) for p in w['geometry']]) for w in W.values() if w['tags'].get('natural')=='coastline'];X=box(*[a+b for a,b in zip(corridor.bounds,(-700,-700,700,2600))]);sea=[]
+    lines=linemerge(shore);lines=[l for l in getattr(lines,'geoms',[lines])]
+    # Lahtised otsad (väljavõtte servas) pikendatakse põhja poole merele.
+    lines=[l if l.is_ring else LineString([(l.coords[0][0],l.coords[0][1]+9e3),*l.coords,(l.coords[-1][0],l.coords[-1][1]+9e3)]) for l in lines]
+    for p in polygonize(unary_union([l.intersection(X) for l in lines]+[X.exterior])):
+        votes=0
+        # rannajoone iga lõigu mõlemal pool üks punkt
+        for l in shore:
+            for a,b in zip(l.coords,l.coords[1:]):
+                d=math.dist(a,b)
+                if d>2:votes+=(1 if p.contains(Point((a[0]+b[0])/2+(b[1]-a[1])/d*.5,(a[1]+b[1])/2-(b[0]-a[0])/d*.5)) else 0)-(1 if p.contains(Point((a[0]+b[0])/2-(b[1]-a[1])/d*.5,(a[1]+b[1])/2+(b[0]-a[0])/d*.5)) else 0)
+        if votes>0:sea.append(p)
+    print('meri',[round(p.area/1e4) for p in sea],'ha, tiike',len(ponds));water=unary_union([water,*ponds,*sea]);OPEN=unary_union(sea).intersection(around(2400))
 def stations(r,ax,kind):
     out=[]
     for e in N.values():
@@ -251,7 +287,7 @@ def pack(r,ax,junction):
     f=lambda v,n=2:[round(float(q),n) for q in v]
     return dict(x=f(r['x']),y=f(r['y']),lanes=[int(v) for v in r['lanes']],half=f(r['half']),skip=f(r['skip']),cross=[int(junction.contains(Point(a,b))) for a,b in zip(r['x'],r['y'])],limit=runs([int(v) for v in r['limit']]),names=runs(r['name']),
         signals=stations(r,ax,lambda t:t.get('highway')=='traffic_signals' or t.get('crossing')=='traffic_signals'),crossings=stations(r,ax,lambda t:t.get('highway')=='crossing'))
-K=dict(source='© OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright',lane=LANE,paths={k:pack(P[k],A[k],junction[k[:2]]) for k in P},stops=stopsAt)
+K=dict(source='© OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright',lane=LANE,paths={k:pack(P[k],A[k],junction[k[:-1]]) for k in P},stops=stopsAt)
 K['wire']={} # täidab tools/juhtmed.py
 trees=[];taken=prep(unary_union([asphalt.buffer(.7),solid.buffer(1.2)]))
 for e in N.values():
@@ -273,7 +309,8 @@ x0,y0,x1,y1=land.bounds
 for i in range(math.floor(x0/CELL),math.ceil(x1/CELL)):
     for j in range(math.floor(y0/CELL),math.ceil(y1/CELL)):
         b=box(i*CELL,j*CELL,(i+1)*CELL,(j+1)*CELL)
-        if not land.intersects(b):continue
+        # Liinil 5 on merd näha kaugele: sinna tulevad ruudud, kus on ainult vesi.
+        if not land.intersects(b) and not(NO=='5' and OPEN.intersection(b).area>5e3):continue
         a=asphalt.intersection(b);w=water.intersection(b).difference(asphalt)
         cells.append(dict(i=i,j=j,asphalt=rings(a,.0),walk=rings(walk.intersection(b),.0),grass=rings(b.difference(asphalt).difference(w),.0),water=rings(w,.3)))
 C=dict(**({} if KESK.is_empty else dict(centre=[KESK.bounds[0],KESK.bounds[1]])),cell=CELL,cells=cells,kerbs=rings(asphalt,.0),houses=houses,distant=distant,trees=trees,omad=len(trees))

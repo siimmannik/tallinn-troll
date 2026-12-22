@@ -1,13 +1,14 @@
 # Lõikab liinide ümbruse OpenStreetMapi Eesti väljavõttest (https://download.geofabrik.de/europe/estonia.html):
 # python tools/osm_lae.py estonia-latest.osm.pbf 84 83 72 24
+# python tools/osm_lae.py estonia-latest.osm.pbf 5
 # Tulemus andmed/osm<liin>a.json (teekond), b (tänavad, majad, puud), c (poed), d (mitmeosalised majad).
 import osmium,json,os,sys
 from shapely.geometry import LineString,Point
 from shapely.ops import unary_union
 from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PBF=sys.argv[1]
-REL={'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
-ids={i for n in want for i in REL[n]}|set(REL['83']);X0,Y0,X1,Y1=24.55,59.37,24.86,59.50
+REL={'5':(8775402,1773627),'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
+ids={i for n in want for i in REL[n]}|set(REL['83']);X0,Y0,X1,Y1=24.55,59.35,24.90,59.50
 PLACE={'fuel','restaurant','cafe','fast_food','pharmacy','bank','bar','school','kindergarten','theatre','cinema','library'}
 routes={};multi={}
 for o in osmium.FileProcessor(PBF,osmium.osm.RELATION):
@@ -28,6 +29,10 @@ if '72' in want:
 if '83' in want:
     m=routes[18964847]['members'];i=next(i for i in range(len(m)-1,-1,-1) if m[i]['type']=='node' and m[i]['role'].startswith('stop'))
     if not any(x['ref']==ESTONIA for x in m):m.insert(i,dict(type='node',ref=ESTONIA,role='stop'))
+if '5' in want:
+    # Kaardi liinil on kesklinna suunas peatus Leesika, sõiduplaanis on see Liiva 160 m edasi (peatus on kaardil olemas).
+    for m in routes[8775402]['members']:
+        if m['ref']==2431469768:m['ref']=5954187440
 if '24' in want:
     # Kaardil käib liin 24 veel Mäepealse kaudu nagu nüüd 24A. 1. augustist 2026 sõidab see Akadeemia teelt otse Kadakale
     # (GTFS-i kuju tallinna-lin_bus_24_*). Estonia ees keerab buss Teatri väljakul ringi: 24v algab sealt, kus 24t lõpeb.
@@ -50,24 +55,41 @@ for o in osmium.FileProcessor(PBF,osmium.osm.NODE|osmium.osm.WAY).with_locations
 print('teid',len(ways),'punkte',len(nodes),'relatsioone',len(multi))
 xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
 line=lambda w:LineString([xy(p) for p in w['geometry']])
+# Mäng tunneb ainult ühte tasandit. Kus liin sõidab sillal üle teiste teede või raudtee, katkevad need silla all: muidu tekiks
+# sinna ristmik, fooriga ülekäik või rööpad sõiduteel. Sild ise on maastikus tamm (tools/korgus.py, `sirged`).
+UNDER=('5',)
+def below(mine):
+    decks=[]
+    for i in mine:
+        w=ways.get(i)
+        if w and w['tags'].get('bridge')=='yes':
+            g=line(w);k=g.length;wide=float(w['tags'].get('lanes','2'))*1.625+7
+            decks.append(LineString([g.interpolate(d) for d in (min(2,k/9),*[k*j/12 for j in range(1,12)],k-min(2,k/9))]).buffer(wide,cap_style=2))
+    return unary_union(decks)
+def cut(w,deck):
+    g=line(w).difference(deck);out=[]
+    for j,q in enumerate(q for q in getattr(g,'geoms',[g]) if q.length>2):out.append(dict(w,id=w['id']+j*10**11,geometry=[dict(lat=round(b/111400+59.433,7),lon=round(a/56750+24.72,7)) for a,b in q.coords]))
+    return out
 shop=lambda t:'shop' in t or t.get('amenity') in PLACE or 'office' in t or 'advertising' in t
 for n in want:
     R=[routes[i] for i in REL[n]];mine={m['ref'] for r in R for m in r['members'] if m['type']=='way' and not m['role'].startswith('platform')};axis=[line(ways[i]).simplify(1) for i in mine if i in ways]
     near={d:prep(unary_union([a.buffer(d) for a in axis])) for d in(30,80,100,120,160,200,420)}
     save=lambda k,e:(json.dump(dict(elements=e),open(os.path.join(ROOT,'andmed','osm%s%s.json'%(n,k)),'w',encoding='utf8'),ensure_ascii=False),print(n,k,len(e)))
     save('a',R+[ways[i] for i in mine if i in ways]+[nodes[m['ref']] for r in R for m in r['members'] if m['type']=='node' and m['ref'] in nodes])
-    B=[];C=[]
+    B=[];C=[];deck=below(mine) if n in UNDER else None;own={(p['lon'],p['lat']) for i in mine if i in ways for p in ways[i]['geometry']}
     for w in ways.values():
         t=w['tags']
         if not t:continue
-        d=420 if 'building' in t else 200 if 'highway' in t or t.get('amenity')=='parking' else 80 if 'railway' in t else 160 if t.get('natural')=='water' else 0
+        d=420 if 'building' in t or n in UNDER and t.get('natural')=='coastline' else 200 if 'highway' in t or t.get('amenity')=='parking' else 80 if 'railway' in t else 160 if t.get('natural')=='water' else 0
         if not d and not shop(t):continue
         g=line(w)
-        if d and near[d].intersects(g):B.append(w)
+        if d and near[d].intersects(g):
+            if deck is not None and w['id'] not in mine and ('highway' in t or 'railway' in t) and deck.intersects(g):B+=cut(w,deck)
+            else:B.append(w)
         if shop(t) and near[100].intersects(g):c=g.centroid;C.append(dict(type='way',id=w['id'],tags=t,center=dict(lon=c.x/56750+24.72,lat=c.y/111400+59.433)))
     for e in nodes.values():
         t=e['tags'];p=Point(xy(e))
-        if t.get('natural')=='tree' and near[120].contains(p) or (t.get('highway') in('traffic_signals','crossing')) and near[30].contains(p):B.append(e)
+        if t.get('natural')=='tree' and near[120].contains(p) or (t.get('highway') in('traffic_signals','crossing')) and near[30].contains(p) and not(deck is not None and deck.contains(p) and (e['lon'],e['lat']) not in own):B.append(e)
         if shop(t) and near[100].contains(p):C.append(e)
     save('b',B);save('c',C);D=[]
     for r in multi.values():

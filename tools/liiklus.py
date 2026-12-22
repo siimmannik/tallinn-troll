@@ -1,5 +1,5 @@
 # Muu liiklus: trammiteed ühes tükis ja kõrvaltänavad, kuhu autod ristmikel pööravad või kust nad tulevad.
-# python tools/liiklus.py [81|84|83|72|24] → public/liiklus{N}.json (pärast kaart.py-d)
+# python tools/liiklus.py [81|84|83|72|24|5] → public/liiklus{N}.json (pärast kaart.py-d)
 import json,math,os,sys,collections
 import numpy as np
 from shapely.geometry import LineString,Polygon,Point,MultiLineString
@@ -41,6 +41,20 @@ for i in sorted(range(len(rail)),key=lambda i:-LineString(rail[i]).length):
         if not opt or min(opt)[0]>.6:break
         j=min(opt)[1];used.add(j);line=rail[j][:-1]+line
     if LineString(line).length>160:chains.append(line)
+if NO=='5':
+    # Pärnu maanteel sõidab tramm liini 5 rajal. Mängu trammid ei oska bussi taga peatuses oodata, seega sõidavad nad siin
+    # ainult seal, kus rööpad liini ristavad või selle kõrval on; rööpad ise joonistab mäng ikka.
+    def apart(l):
+        p=even(l,2);h=np.arctan2(np.gradient(p[:,1]),np.gradient(p[:,0]));own=np.zeros(len(p),bool)
+        for k in A:
+            for i,q in enumerate(p):
+                j,o,d=project(k,q);own[i]|=abs(o)<K['paths'][k]['half'][j]+1.4 and d<9 and abs(math.sin(turn(H[k][j],h[i])))<.5
+        # Ristumine (kuni 40 m) jääb, pikem ühine lõik lõikab trammitee pooleks.
+        cut=np.nonzero(np.diff(np.concatenate([[0],own.astype(int),[0]])))[0];keep=np.ones(len(p),bool)
+        for a,b in zip(cut[::2],cut[1::2]):
+            if b-a>20:keep[max(0,a-8):b+8]=False
+        cut=np.nonzero(np.diff(np.concatenate([[0],keep.astype(int),[0]])))[0];print('  trammitee',len(p)*2,'m, bussirajal',int(own.sum())*2,'m');return [[tuple(q) for q in p[a:b]] for a,b in zip(cut[::2],cut[1::2]) if b-a>80]
+    chains=[c for l in chains if LineString(l).distance(LineString(A['5v'][::5]))<200 for c in apart(l)]
 near=unary_union([LineString(a).simplify(2).buffer(150) for a in A.values()]);trams=[]
 for l in chains:
     g=LineString(l).intersection(near)
