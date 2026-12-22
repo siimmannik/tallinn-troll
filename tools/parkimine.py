@@ -13,7 +13,7 @@ from shapely.strtree import STRtree
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROAD={'primary','secondary','tertiary','residential','unclassified','living_street','service','primary_link','secondary_link','tertiary_link','busway'}
 xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
-def slots(P,kind,rng):
+def slots(P,kind,rng,count=0):
     """Kohad ühe parkimisala sees: (x, y, suund piki ala, risti?)."""
     R=P.minimum_rotated_rectangle
     if R.geom_type!='Polygon':return []
@@ -29,7 +29,8 @@ def slots(P,kind,rng):
     ws=[q[2] for q in (cut(t) for t in np.arange(1,L,1.5)) if q]
     if not ws:return []
     w=float(np.median(ws))
-    if kind is None:kind='parallel' if w<3.7 else 'perpendicular' if w<7.2 else None
+    # Laius üksi petab: kui kohti on vähem kui üks viie ja poole meetri kohta, seisavad autod piki teed (Hariduse tänav).
+    if kind is None:kind='parallel' if w<3.7 or count and L/count>5.5 and w<4.6 else 'perpendicular' if w<7.2 else None
     if kind is None or w<1.7:return []
     step={'parallel':5.9,'diagonal':3.1,'perpendicular':2.62}[kind];n=int((L-.4)//step)
     if n<1:return []
@@ -103,7 +104,12 @@ for NO in sys.argv[1:] or ('81','84','83','72','24'):
             P=Polygon(g).buffer(0)
             if P.geom_type!='Polygon' or P.area<9:continue
             if t.get('parking') in('street_side','lane'):
-                for x,y,h,kind in slots(P,t.get('orientation') if t.get('orientation') in('parallel','diagonal','perpendicular') else None,rng):found.append((x,y,h,kind,rng,.82))
+                for x,y,h,kind in slots(P,t.get('orientation') if t.get('orientation') in('parallel','diagonal','perpendicular') else None,rng,int(t['capacity']) if t.get('capacity','').isdigit() else 0):
+                    # Piki seisev auto on laial ribal äärekivi, mitte tee pool.
+                    if kind=='parallel' and P.area/P.minimum_rotated_rectangle.length*2>3.7:
+                        l=roads[rt.nearest(Point(x,y))][0];q=l.interpolate(l.project(Point(x,y)));nx,ny=-math.sin(h),math.cos(h);k=1 if (x-q.x)*nx+(y-q.y)*ny>0 else -1
+                        side_=LineString([(x,y),(x+nx*k*6,y+ny*k*6)]).intersection(P).length;x+=nx*k*max(0,side_-1.15);y+=ny*k*max(0,side_-1.15)
+                    found.append((x,y,h,kind,rng,.82))
             elif P.area<9000:
                 for x,y,h,kind in rows(P):found.append((x,y,h,kind,rng,.62))
         elif t.get('highway') in ROAD and len(e['geometry'])>1:
