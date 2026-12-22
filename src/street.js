@@ -389,11 +389,13 @@ function lights(scene){
 function bridges(scene){
  const b=new Batch()
  for(const line of city.bridges){
-  const n=line.length,A=[line[0],line[1]],B=[line[n-2],line[n-1]],l=Math.hypot(B[0]-A[0],B[1]-A[1]),u=[(B[0]-A[0])/l,(B[1]-A[1])/l],at=(f,r)=>[A[0]+u[0]*f+u[1]*r,A[1]+u[1]*f-u[0]*r],W=2.35
+  const n=line.length,A=[line[0],line[1]],B=[line[n-2],line[n-1]],l=Math.hypot(B[0]-A[0],B[1]-A[1]),u=[(B[0]-A[0])/l,(B[1]-A[1])/l],at=(f,r)=>[A[0]+u[0]*f+u[1]*r,A[1]+u[1]*f-u[0]*r],W=2.35,mid=at(l/2,0)
+  // A bridge is level, whatever the ground does under it.
+  b.rise=height(...mid)+1
   b.box(at,-1,l+1,4.75,5.75,-W,W,'plain',0x9a978f);b.box(at,-1,l+1,5.75,5.95,-W-.2,W+.2,'plain',0xb0ada4)
   for(const r of [-W-.1,W+.1]){b.beam([at(-1,r)[0],6.95,at(-1,r)[1]],[at(l+1,r)[0],6.95,at(l+1,r)[1]],.035,'metal',0x5d6468,5);for(let f=0;f<=l;f+=2)b.beam([at(f,r)[0],5.9,at(f,r)[1]],[at(f,r)[0],6.95,at(f,r)[1]],.025,'metal',0x5d6468,4)}
   for(const r of [-.76,.76])b.box(at,-30,l+30,5.95,6.1,r-.035,r+.035,'steel',0x9a8f86)
-  for(const [f0,f1] of [[-30,-1],[l+1,l+30]]){b.box(at,f0,f1,0,5.95,-W-.2,W+.2,'plain',0x8d8a82)}
+  for(const [f0,f1] of [[-30,-1],[l+1,l+30]]){b.box(at,f0,f1,-4,5.95,-W-.2,W+.2,'plain',0x8d8a82)}
  }
  b.finish(scene,{cast:['plain']})
 }

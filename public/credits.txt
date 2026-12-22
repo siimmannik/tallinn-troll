@@ -9,7 +9,7 @@ https://www.arcgis.com/home/item.html?id=d9e6a370492f4f99bd431b8f6e77f612
 Maapinna toonid ja osa puude kohti: ortofoto, Maa- ja Ruumiamet 2026
 https://geoportaal.maaruum.ee/
 Fotod on mängu jaoks lõigatud, vähendatud ja ühtlustatud.
-Maapinna kõrgus kesklinnas: 5 m kõrgusmudel, Maa- ja Ruumiamet 2026
+Maapinna kõrgus: 5 m kõrgusmudel, Maa- ja Ruumiamet 2026
 
 Reisijad peatustes ja autod: Mint, CC0 1.0  https://mint.gg/free-3d-models
 Kaubabussid, universaalid, luukpärad ja puksiirauto on tehtud selle mängu jaoks.
