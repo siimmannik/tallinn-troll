@@ -171,7 +171,7 @@ check('people at a crossing are let over, by the trolley and by the cars',()=>{
  console.log('    '+crossed+' crossed, '+refused+' refused, '+close+' too close, '+stuck+' waited long');assert(crossed>15);assert(refused<=2);assert.equal(close,0);assert(stuck<4)
  // Driving on regardless costs points.
  const c=crossings.find(c=>c.s>2900),ride=brake=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.walkers.rnd=()=>.9;g.bus.place(c.s-34);g.bus.v=9;g.i=7
-  g.walkers.people=[{c,s:c.s,look:1,dir:-1,off:c.near+.7,state:'waiting',t:0,fair:true,speed:1.3}];while(g.bus.s<c.s+10&&g.time<40)g.step(dt,{...idle,gas:brake&&g.walkers.ahead(g.bus.s)!=null?0:g.bus.v<9?.4:0,brake:brake&&g.walkers.ahead(g.bus.s)!=null?.45:0});return g}
+  g.walkers.people=[{c,s:c.s,look:1,dir:-1,off:c.near+.7,state:'waiting',t:0,fair:true,speed:1.3}];while(g.bus.s<c.s+10&&g.time<40)g.step(dt,{...idle,gas:brake&&g.walkers.ahead(g.bus.s)!=null?0:g.bus.v<9?.4:0,brake:brake&&g.walkers.ahead(g.bus.s)!=null?.5:0});return g}
  const rude=ride(false),kind=ride(true);assert.equal(rude.faults.yield,1);assert(!kind.faults.yield);assert(kind.bus.s>=c.s+10,'the trolley never got away again')
 })
 check('an announcement helps when it fits, and only then',()=>{
