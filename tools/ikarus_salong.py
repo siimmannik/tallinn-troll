@@ -4,7 +4,7 @@ import math
 from vork import MB,Vector,Euler,Matrix,PI
 def build(obj,mat,M,root,A260,A280,S280,G):
     koll,uksv,must,kklaas,plast,hall,teras,alu,nahk,porand,sein,lagi,beez,valgus,tihend=(M[k] for k in('koll','uksv','must','kklaas','plast','hall','teras','alu','nahk','porand','sein','lagi','beez','valgus','tihend'))
-    HW,FL,wall,W0,W1,AK,UZ=(G[k] for k in('HW','FL','wall','W0','W1','AK','UZ'));punane=mat('Nupp_punane',(.72,.03,.025),.4,0,.3);kol=mat('Kollane',(.80,.46,.03),.6);must2=mat('Toru_must',(.022,.022,.024),.42)
+    HW,FL,wall,W0,W1,AK,UZ=(G[k] for k in('HW','FL','wall','W0','W1','AK','UZ'));punane=mat('Nupp_punane',(.72,.03,.025),.4,0,.3);kol=mat('Kollane',(.80,.46,.03),.6);must2=mat('Toru_must',(.045,.045,.048),.42);must=mat('Kabiin_must',(.036,.036,.038),.5)
     SEATS=[]
     def iste(s,x,y,z,parent,f=1,leg=True):
         n=5

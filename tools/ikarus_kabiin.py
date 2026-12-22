@@ -5,7 +5,7 @@ Yd=-.60;Z0=[(0,0)]*4
 def build(obj,mat,M,root,G):
     must,kklaas,plast,hall,teras,alu,nahk,porand,lagi,beez,koll,tihend,silid,sein=(M[k] for k in('must','kklaas','plast','hall','teras','alu','nahk','porand','lagi','beez','koll','tihend','silid','sein'))
     FL,skin,KU,SX,tahvel=(G[k] for k in('FL','skin','KU','SX','tahvel'));CF=FL+.02
-    moot=mat('Mootur',(1,1,1),.35,0,.10,tex='ikmoot',temit=True);klots=mat('Kabiin_must',(.016,.016,.017),.5);kard=mat('Kardin',(.02,.16,.10),.95);roosa=mat('Paike',(.62,.36,.28),.9);paber=mat('Paber',(1,1,1),.9,tex='soiduplaan');puit=mat('Kaigunupp',(.10,.022,.012),.35)
+    moot=mat('Mootur',(1,1,1),.35,0,.10,tex='ikmoot',temit=True);klots=mat('Kabiin_must',(.036,.036,.038),.5);must=klots;kard=mat('Kardin',(.02,.16,.10),.95);roosa=mat('Paike',(.62,.36,.28),.9);paber=mat('Paber',(1,1,1),.9,tex='soiduplaan');puit=mat('Kaigunupp',(.10,.022,.012),.35)
     V=lambda n,c,e=.35:mat('Nupp_'+n,c,.35,0,e);puna,rohe,sini,valge,oranz=V('punane',(.72,.03,.025)),V('roheline',(.02,.42,.16)),V('sinine',(.05,.22,.62)),V('valge',(.80,.80,.76)),V('oranz',(.85,.26,.02))
     lamp={n:mat('Lamp_'+n,c,.35,0,1.0) for n,c in(('uks',(.05,.75,.25)),('koja',(.15,.5,1)),('kaik',(.95,.95,1)),('hoiatus',(1,.06,.04)),('mikrofon',(.05,.95,.35)))}
     c=MB()
@@ -105,7 +105,7 @@ def build(obj,mat,M,root,G):
     obj(p,'Roolisammas',bevel=.003,parent=root)
     # ---- juhiiste: must mustriline põhi, vedrujalg
     s=MB();kangas=mat('Juhikangas',(.035,.045,.075),.95);z=1.40
-    s.box((.50,.48,.12),(1.60,Yd,z),kangas);s.box((.13,.47,.62),(1.86,Yd,z+.36),kangas,(0,.15,0));s.box((.09,.30,.17),(1.935,Yd,z+.74),nahk,(0,.15,0));s.box((.44,.42,.05),(1.60,Yd,z-.085),plast);s.cyl(.10,z-CF-.10,(1.60,Yd,(z+CF)/2-.05),plast,seg=20);s.box((.40,.36,.03),(1.60,Yd,CF+.015),plast)
+    s.box((.50,.48,.12),(1.60,Yd,z),kangas);s.box((.13,.47,.62),(1.86,Yd,z+.36),kangas,(0,.15,0));s.box((.08,.30,.17),(1.900,Yd,z+.74),kangas,(0,.10,0));s.box((.44,.42,.05),(1.60,Yd,z-.085),plast);s.cyl(.10,z-CF-.10,(1.60,Yd,(z+CF)/2-.05),plast,seg=20);s.box((.40,.36,.03),(1.60,Yd,CF+.015),plast)
     obj(s,'Juhiiste',bevel=.035,parent=root)
     # ---- esiklaasi kohal: must kast, päikesesirm, salongipeegel, kuusk; juhi ventilaator
     s=MB();S=G['S_n'];x=S(0,2.93).x
@@ -116,7 +116,6 @@ def build(obj,mat,M,root,G):
     E=Euler((0,.30,-.42));Cm=Vector((.52,-.16,2.66));Rm=E.to_matrix();I=lambda x,y,z:Cm+Rm@Vector((x,y,z));s.box((.022,.30,.125),Cm,plast,E);s.tube(Cm,Cm+Vector((-.06,0,.20)),.008,plast,8)
     s.box((.03,.10,.10),(.30,-1.02,1.62),plast);s.cyl(.055,.03,(.33,-1.02,1.70),plast,'X',20)
     e=MB();e.quad([I(.0118,-.138,-.052),I(.0118,.138,-.052),I(.0118,.138,.052),I(.0118,-.138,.052)],mat('Ekraan_salongipeegel',(.02,.02,.03),.3));obj(e,'Ekr_salongipeegel',parent=root)
-    s2=MB();x0=skin(.55,1.75)+.10;SGN=((.10,.62),(1.715,1.875));s2.quad([(x0,.72,1.700),(x0,.18,1.700),(x0+.022,.18,1.870),(x0+.022,.72,1.870)],silid,G['TELL']);s2.quad([(x0+.004,.18,1.700),(x0+.004,.72,1.700),(x0+.026,.72,1.870),(x0+.026,.18,1.870)],hall);obj(s2,'Tellitud',parent=root)
     obj(s,'Laeosa',bevel=.003,parent=root)
     # ---- rippuv lõhnakuusk, mida mäng kiigutab
     from kuusk import piir

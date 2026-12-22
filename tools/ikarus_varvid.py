@@ -134,18 +134,18 @@ def moodikud():
 moodikud()
 random.seed(4)
 def nahk():
-    im=Image.new('RGB',(512,512),(104,48,34));p=ImageDraw.Draw(im)
+    im=Image.new('RGB',(512,512),(112,66,46));p=ImageDraw.Draw(im)
     for _ in range(5200):
-        x,y=random.random()*512,random.random()*512;v=random.randint(-10,10);p.line([(x,y),(x+random.uniform(-9,9),y+random.uniform(-9,9))],fill=(104+v,48+v//2,34+v//2),width=1)
+        x,y=random.random()*512,random.random()*512;v=random.randint(-10,10);p.line([(x,y),(x+random.uniform(-9,9),y+random.uniform(-9,9))],fill=(112+v,66+v//2,46+v//2),width=1)
     for _ in range(22):
-        x,y=random.random()*512,random.random()*512;p.line([(x,y),(x+random.uniform(-70,70),y+random.uniform(-30,30))],fill=(132,74,56),width=random.choice((1,2)))
+        x,y=random.random()*512,random.random()*512;p.line([(x,y),(x+random.uniform(-70,70),y+random.uniform(-30,30))],fill=(140,92,68),width=random.choice((1,2)))
     im.filter(ImageFilter.GaussianBlur(.6)).save(os.path.join(OUT,'iknahk.png'))
 nahk()
 def kumm():
     # Must täpiline kummimatt, käidud rajaga
-    im=Image.new('RGB',(512,512),(44,45,46));p=ImageDraw.Draw(im)
+    im=Image.new('RGB',(512,512),(56,57,58));p=ImageDraw.Draw(im)
     for y in range(0,512,16):
-        for x in range(0,512,16):o=8 if y//16%2 else 0;p.ellipse([x+o+3,y+3,x+o+11,y+10],fill=(66,67,68));p.arc([x+o+3,y+3,x+o+11,y+10],20,160,fill=(26,27,28),width=2)
+        for x in range(0,512,16):o=8 if y//16%2 else 0;p.ellipse([x+o+3,y+3,x+o+11,y+10],fill=(80,81,82));p.arc([x+o+3,y+3,x+o+11,y+10],20,160,fill=(26,27,28),width=2)
     for _ in range(900):
         x,y=random.random()*512,random.random()*512;v=random.randint(40,74);r=random.random()*4;p.ellipse([x,y,x+r*2,y+r],fill=(v,v-1,v-3))
     im.filter(ImageFilter.GaussianBlur(.7)).save(os.path.join(OUT,'ikporand.png'))
