@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {main,opp,stops,map,lines,signals,wire,guide,wireOffset,aspect,wired as old,buss,machine,kit} from './src/road.js'
-import {Trolley,size,within} from './src/trolley.js'
+import {Trolley,size,within,hitch} from './src/trolley.js'
 import {Shift,autopilot,waiting,parts} from './src/shift.js'
 import {pick} from './src/talk.js'
 import {heard} from './src/calls.js'
@@ -261,7 +261,8 @@ if(!old)check('off the line the timetable waits, and the ride goes on once back'
  })
 }
 if(buss){
- const long=machine==='s18'
+ const long=!!kit.hitch,diesel=kit.power==='diesel'
+ if(!diesel){
  check('a bus pulls away slower than a trolley, after a moment and without a jerk',()=>{
   const b=new Trolley(O+1000);let t=0,most=0,first=0,gears=[];while(b.v<50/3.6&&t<60){b.step(dt,{...idle,gas:1});t+=dt;most=Math.max(most,b.a);if(!first&&b.a>.1)first=t;if(gears.at(-1)!==b.box.gear)gears.push(b.box.gear)}
   console.log('    50 km/h in '+t.toFixed(1)+' s, most '+most.toFixed(2)+' m/s², answers in '+first.toFixed(2)+' s, gears '+gears.join(' '));assert(t>12&&t<20);assert(most>1.3&&most<1.65);assert(first>.15&&first<.45);assert.deepEqual(gears,[1,2,3])
@@ -279,11 +280,35 @@ if(buss){
   for(const s of at){const c=new Trolley(s),{x,y}=c;c.box.held=false;for(let i=0;i<600;i++)c.step(dt,{...idle,brake:.15});assert(c.v===0&&Math.hypot(c.x-x,c.y-y)<.001,'slips at '+s)}
   console.log('    creeps at 5 km/h, holds on '+steep.map(v=>(v*100).toFixed(1)+' %').join(' up and ')+' down')
  })
- check('nothing moves it with the doors open, and it kneels at a stop only',()=>{
+ }else{
+ check('an old diesel: slow, a gap in the pull at each of its gears, no retarder',()=>{
+  const b=new Trolley(O+1000);let t=0,most=0,first=0,gears=[],gaps=0,gap=0,turns=0;while(b.v<50/3.6&&t<60){b.step(dt,{...idle,gas:1});t+=dt;most=Math.max(most,b.a);turns=Math.max(turns,b.box.rpm);if(!first&&b.a>.1)first=t;if(gears.at(-1)!==b.box.gear)gears.push(b.box.gear);if(t>1){if(b.a<.02)gap+=dt;else{if(gap>.3&&gap<1.1)gaps++;gap=0}}}
+  console.log('    50 km/h in '+t.toFixed(1)+' s, most '+most.toFixed(2)+' m/s², answers in '+first.toFixed(2)+' s, gears '+gears.join(' '))
+  // 141 kW: about 9 W/kg in the long one and 13 in the short one, and four seconds without any pull.
+  assert(long?t>19&&t<27:t>14&&t<22,t+' s');assert(most>1.1&&most<1.5);assert.deepEqual(gears.filter(g=>g),[1,2,3,4,5]);assert(gaps>=4,gaps+' gaps');assert(turns<=2150)
+  let n=0,was=b.box.gear;for(let i=0;i<60*60;i++){b.step(dt,{...idle,gas:b.v<13?.7:0,brake:b.v>13.8?.2:0});if(b.box.gear!==was){n++;was=b.box.gear}}assert(n<4,n+' shifts at a steady speed')
+  for(let i=0;i<60*120;i++)b.step(dt,{...idle,gas:1});assert(b.v*3.6>60&&b.v*3.6<72,'top speed '+b.v*3.6)
+ })
+ check('the flap in the exhaust helps a little, the air brakes do the work',()=>{
+  const b=new Trolley(O+1000);b.v=9;for(let i=0;i<240;i++)b.step(dt,{...idle,gas:.6});let flap=0,least=9;const air=b.box.air;while(b.v>0){b.step(dt,{...idle,brake:.45});flap=Math.max(flap,b.box.retard);if(b.v>1&&b.v<8)least=Math.min(least,b.box.friction)}
+  assert(flap>.15&&flap<.8,flap);assert(least>.2);assert(b.box.air<air);assert.equal(b.box.lever,0);for(let i=0;i<60;i++)b.step(dt,idle);assert.equal(b.box.gear,0)
+ })
+ check('it stays where it is stopped, also on a slope',()=>{
+  let steep=[0,0],at=[0,0];for(let s=20;s<main.length-40;s++){const c=new Trolley(s);c.step(1e-6,idle);for(const [i,k] of [[0,1],[1,-1]])if(c.grade*k>steep[i]){steep[i]=c.grade*k;at[i]=s}}
+  for(const s of [O+1000,...at]){const c=new Trolley(s);for(let i=0;i<120;i++)c.step(dt,{...idle,gas:.7});assert(c.v>.5,'pulls away at '+s);for(let i=0;i<400;i++)c.step(dt,{...idle,brake:.4});assert.equal(c.v,0);const x=c.odo;for(let i=0;i<600;i++)c.step(dt,idle);assert.equal(c.odo,x,'moves at '+s)}
+ })
+ if(long)check('the last axle steers against the bend, and the tail cuts in less',()=>{
+  const inside=k=>{const was=hitch.steer;hitch.steer=k;const b=new Trolley(O+1000);b.assist=false;b.free={off:0};b.locate=()=>{};b.v=4;let most=0;const c=[];for(let i=0;i<60*24;i++){b.step(dt,{...idle,gas:b.v<4?.4:0,turn:.6});c.push(b.point(size.front+size.base));most=Math.max(most,Math.abs(b.bend))}
+   // The circle of the last axle against that of the driven one, once both have settled.
+   const mid=c.slice(-900).reduce((a,p)=>[a[0]+p[0]/900,a[1]+p[1]/900],[0,0]),R=p=>Math.hypot(p[0]-mid[0],p[1]-mid[1]);hitch.steer=was;return [R(c.at(-1))-R(b.point(hitch.at+hitch.base)),most]}
+  const [rigid,b0]=inside(0),[led,b1]=inside(hitch.steer);console.log('    runs '+rigid.toFixed(2)+' m further in with a rigid axle, '+led.toFixed(2)+' m with this one');assert(led<rigid*.6);assert(led>-.6);assert(b1<b0)
+ })
+ }
+ check(diesel?'nothing moves it with the doors open, and it never kneels':'nothing moves it with the doors open, and it kneels at a stop only',()=>{
   for(const stop of [true,false]){
    const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.i=3;g.bus.place(stops[3].s-(stop?0:300));g.bus.box.held=false;g.toggleDoors();const s=g.bus.s,seen=[];let low=0
-   for(let i=0;i<60*4;i++){g.step(dt,{...idle,gas:1});low=Math.max(low,g.kneel);seen.push(...g.events.splice(0).map(e=>e.type))}
-   assert.equal(g.bus.v,0);assert(Math.abs(g.bus.s-s)<.01);assert.equal(low,stop?1:0);assert.equal(seen.includes('kneel'),stop)
+   for(let i=0;i<60*4;i++){g.step(dt,{...idle,gas:1});low=Math.max(low,g.kneel||0);seen.push(...g.events.splice(0).map(e=>e.type))}
+   assert.equal(g.bus.v,0);assert(Math.abs(g.bus.s-s)<.01);assert.equal(low,stop&&!diesel?1:0);assert.equal(seen.includes('kneel'),stop&&!diesel)
    for(let i=0;i<60*60&&g.doors!=='closed';i++){if(g.doors==='open'&&g.board<=0&&g.runner?.state!=='coming')g.toggleDoors();g.step(dt,idle)}
    for(let i=0;i<60*3;i++)g.step(dt,idle);assert(!g.kneel);assert(g.bus.v===0,'waits for the pedal');for(let i=0;i<60*5;i++)g.step(dt,{...idle,gas:.6});assert(g.bus.v>1.5)
   }
@@ -299,5 +324,5 @@ if(buss){
   const [x,y]=main.at(b.s,9);b.x=x;b.y=y;b.h+=.5;b.h2=b.h;b.locate();b.jam={x:b.x,y:b.y,on:1,back:1};assert(stranded(g));g.load=Array(12).fill(g.last);g.callHelp();let n=0;while(g.tow?.stage!=='leave'&&n++<30*200)g.step(1/30,idle)
   assert(n<30*150,'takes too long');assert.equal(g.aboard,0);assert(b.gap>-.2&&b.gap<3,'gap '+b.gap);const from=b.s;for(let i=0;i<30*75&&g.phase==='drive';i++)g.step(1/30,autopilot(g));assert(b.s>from+60,'drives on')
  })
- check(long?'eighteen metres, four doors':'twelve metres, three doors',()=>{const b=new Trolley(O+1000);assert.equal(b.length,long?18:12);assert.equal(kit.doorway.length,long?4:3)})
+ check(long?'four doors, as long as it should be':'three doors, as long as it should be',()=>{const b=new Trolley(O+1000);assert(Math.abs(b.length-{s18:18,s12:12,i280:16.5,i260:11}[machine])<1e-9,b.length);assert.equal(kit.doorway.length,long?4:3)})
 }

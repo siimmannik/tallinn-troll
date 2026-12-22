@@ -1,7 +1,7 @@
 // Every vehicle that can be driven, one record each. No imports, for boot.js and build.js read it too.
 //  kind     'troll' or 'buss': which lines it runs on, and what people call it
-//  power    'wire-battery', 'wire' (no battery, poles worked by hand), 'gas'; later 'diesel', 'electric'
-//  motor    how it sounds: 'inverter', 'thyristor', 'rheostat' or 'gas'
+//  power    'wire-battery', 'wire' (no battery, poles worked by hand), 'gas', 'diesel'; later 'electric'
+//  motor    how it sounds: 'inverter', 'thyristor', 'rheostat', 'gas' or 'diesel'
 //  needles  dials with needles instead of a screen: '14' or '9' tells which set
 //  highFloor three steps up, and the windows and seats that go with it
 //  model    the body file; `hitch` makes a longer one out of it: src/joint.js cuts it at `cut`,
@@ -38,12 +38,14 @@ const trails=(doorway,shift,from)=>[...doorway,...doorway.map(d=>d+shift)].filte
 // the driver without a turn of the head. `sign`: the colour of the letters above the windscreen.
 // 239 kW in 17 or 12-odd tonnes and the people is some 13–14 W/kg at the engine; a quarter of it
 // stays in the gearbox and the fans. The weights are estimates.
-const gasBus={...newer,kind:'buss',power:'gas',motor:'gas',model:'troll/solaris.glb?v=1',outside:true,sign:'#f4f6f2',
+const gasBus={...newer,kind:'buss',power:'gas',motor:'gas',kneels:true,model:'troll/solaris.glb?v=1',outside:true,sign:'#f4f6f2',
  size:{length:12,width:2.55,height:3.5,base:5.90,front:2.70,rear:3.40},axles:[2.70,8.60],doorway:[1.22,5.475,10.31],
  glass:{half:1.16,low:1.05,high:2.42,foot:1.06,hub:.065,arms:[[-.12,.98],[.80,1.04]],deep:(y,z)=>.021+.189*(Math.abs(y)/1.2)**4.8+.043*(z-1.05)},
  poleTime:0,launch:1.55,brakes:3.9,punch:10.6,bite:.55}
-const ikarus={...older,kind:'buss',power:'gas',motor:'gas',needles:'ikarus',shake:.5,model:'troll/ikarus.glb?v=1',outside:true,sign:'#181816',board:'#e6e4d6',drop:['Ainult_280','Saba_280'],
- size:{length:11,width:2.5,height:3.16,base:5.40,front:2.46,rear:3.14},axles:[2.46,7.86],wheel:.492,deck:.94,doorway:[1.12,5.41,9.88],poleTime:0,launch:1.3,brakes:3.9,punch:9.5,bite:.62,
+// Ikarus of the eighties (tools/ikarus.py): 141 kW diesel, five gears by hand (kast.js). `mass`:
+// tonnes with an ordinary load of people. The 280 is 12.5 t empty, the 260 about 9 t.
+const ikarus={...older,kind:'buss',power:'diesel',motor:'diesel',mass:10.8,needles:'ikarus',shake:.5,model:'troll/ikarus.glb?v=1',outside:true,sign:'#181816',board:'#e6e4d6',drop:['Ainult_280','Saba_280'],
+ size:{length:11,width:2.5,height:3.16,base:5.40,front:2.46,rear:3.14},axles:[2.46,7.86],wheel:.492,deck:.94,doorway:[1.12,5.41,9.88],poleTime:0,launch:1.4,brakes:3.9,bite:.62,
  cab:{eye:[1.62,-.61,2.20],aim:[-6,-.54,.42],pilot:[1.52,.60,.60],hands:.245,saloon:[.60,2.62,1.75],mirror:[.42,2.35,206]},inside:[8.9,2.42,1.95],
  aisle:[[5.4,.10],[4.3,.0],[6.9,.0],[3.3,.0],[8.3,.02],[9.9,.30],[10.4,-.1],[7.6,.0]],
  glass:{half:1.17,low:1.66,high:2.90,foot:1.60,hub:.06,arms:[[-.80,.80,-1],[.78,.80]],deep:(y,z)=>.05+.107*(z-1.62)+.33*(1-Math.max(0,1-(Math.abs(y)/1.25)**5)**.2)},
@@ -61,7 +63,7 @@ export const machines={
   aisle:[[5.35,.72],[11.3,.62],[7.15,.05],[6.15,-.1],[13.15,.04],[8.05,.02],[15.55,.62],[16.4,.5],[3.05,.12],[12.15,-.12],[14.25,.05]]},
  s12:{...gasBus,name:'solaris12'},
  i260:{...ikarus,name:'ikarus260'},
- i280:{...ikarus,name:'ikarus280',size:{...ikarus.size,length:10.30,rear:2.44},punch:8.3,bite:.44,hitch:{cut:9.20,at:9.72,from:10.24,shift:6.20,base:4.34,top:3.0,low:.46,rubber:true,own:'Saba_280'},doorway:[1.12,5.41,11.01,15.37],inside:[14.9,2.42,1.95],
+ i280:{...ikarus,name:'ikarus280',size:{...ikarus.size,length:10.30,rear:2.44},mass:15.2,bite:.44,hitch:{steer:.4,cut:9.20,at:9.72,from:10.24,shift:6.20,base:4.34,top:3.0,low:.46,rubber:true,own:'Saba_280'},doorway:[1.12,5.41,11.01,15.37],inside:[14.9,2.42,1.95],
   aisle:[[5.4,.10],[11.0,.30],[6.9,.0],[3.3,.0],[13.0,.0],[8.3,.02],[15.3,.30],[14.2,.0],[4.3,.0],[12.0,-.05]]}
 }
 // The order in the menu, and what each kind of line starts with.

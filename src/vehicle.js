@@ -104,7 +104,7 @@ export async function vehicle(scene){
  const saloon=(()=>{const t=small(512,192),o=get('Ekr_salongipeegel'),cam=new T.PerspectiveCamera(30,512/192,.05,160);t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=pictured(t);return {t,cam}})()
  const dials=kit.needles,monitor=dials?null:screenOf(get('Ekr_uksed')),R=kit.wheel
  // The old dials have needles.
- const needles=dials?Object.fromEntries(['kiirus','vool','pinge','rohk'].map(k=>{const o=get('Osuti_'+k);return [k,{o,rest:o.quaternion.clone(),at:null}]})):null
+ const needles=dials?Object.fromEntries(['kiirus','vool','pinge','rohk','rohk2'].filter(k=>get('Osuti_'+k)).map(k=>{const o=get('Osuti_'+k);return [k,{o,rest:o.quaternion.clone(),at:null}]})):null
  // Turns a needle to its place on a scale that runs from lower left over the top to lower right.
  const point=(k,v,lo,hi,dt)=>{const n=needles[k],to=Math.max(-.02,Math.min(1.03,(v-lo)/(hi-lo)));n.at=n.at==null?to:n.at+(to-n.at)*Math.min(1,dt*9);n.o.quaternion.copy(n.rest).multiply(spin.setFromAxisAngle(axis,(.75-1.5*n.at)*Math.PI))}
  const wheels=['0_P','0_V','1_P','1_V'].map(n=>{const o=get('Ratas_'+n);o.rotation.order='YXZ';return o}),rool=get('Rool'),tilt=rool.quaternion.clone(),spin=new T.Quaternion(),axis=new T.Vector3(0,1,0)
@@ -112,6 +112,8 @@ export async function vehicle(scene){
  let stood=false;const footing=rests(wheels.map(w=>[w.position.x-size.base-size.front,w.position.z])),trail=rests([[0,1.05],[0,-1.05]])
  const behind=long?(pair?['0_P','0_V','1_P','1_V']:own?['2_P','2_V']:['1_P','1_V']).map(n=>rear.getObjectByName('Ratas_'+n)):[]
  const buttons=['uks','sarv','koja','signaal','kaik','mikrofon'].map(n=>get('Vajuta_'+n)).filter(Boolean),tree=get('Lohnakuusk')
+ // The gear lever: how far it leans sideways and along in neutral, in gears 1 to 5 and in reverse.
+ const stick=kit.power==='diesel'?{o:get('Vajuta_kaik'),at:[0,0]}:null,gate=[[0,0],[.13,-.17],[0,.17],[0,-.17],[-.13,.17],[-.13,-.17],[.13,.17]]
  const swing={x:0,vx:0,y:0,vy:0}
  const booms=[['Varras_V',-1],['Varras_P',1]].map(([n,s])=>[get(n),s]),booms2=pair?[['Varras_V',-1],['Varras_P',1]].map(([n,s])=>[rear.getObjectByName(n),s,true]):[]
  const pilot=actor('driver');let cord=null;model.add(pilot.root);let hands;pilot.root.position.set(...kit.cab.pilot);pilot.root.rotation.y=-Math.PI/2
@@ -203,7 +205,7 @@ export async function vehicle(scene){
    indoors.value=mode===0||mode===3?1:0
    const b=g.bus
    // Kneeling lets the air out of the springs on the door side: seven centimetres at the kerb.
-   const kneel=buss?T.MathUtils.smoothstep(g.kneel||0,0,1):0,open=buss||g.doors==='closed'?0:g.door;sag=kneel*.036
+   const kneel=buss?T.MathUtils.smoothstep(g.kneel||0,0,1):0,open=kit.kneels||g.doors==='closed'?0:g.door;sag=kneel*.036
    lean+=(b.lateral*.017-lean)*Math.min(1,dt*4);const roll=lean-kneel*.027;dip+=(-b.a*b.way*.0052-dip)*Math.min(1,dt*5)
    // Unevenness belongs to the place, not to the clock.
    const at=b.odo,bump=g.ride.y+roughness(b.s)*Math.min(1,b.v/8)*(.0065*Math.sin(at*.83)+.004*Math.sin(at*2.17+1)+.0025*Math.sin(at*5.3))-sag+(kit.shake?(kit.shake===1?.0034:.0016)*Math.min(1,.12+b.v/7)*Math.sin(g.time*67):0)
@@ -220,7 +222,7 @@ export async function vehicle(scene){
     const [x,y]=b.point(hitch.at+hitch.base);tail.position.set(x,bump*.8-sag*.2,-y);tail.rotation.set(0,b.h2+Math.PI,0);tail.rotateX(lean*.9-kneel*.027);if(open>0)tail.rotateX(-.018*open)
     const s2=trail((u,z)=>b.point(hitch.at+hitch.base+u,-z),dt||1),joint=seat.y+seat.pitch*(hitch.at-size.base-size.front);tail.position.y+=s2.y;tail.rotateZ((s2.y-joint)/hitch.base);tail.rotateX(s2.roll)
     folds?.bend(-b.bend);tail.updateMatrixWorld(true)
-    for(const w of behind)if(w){w.rotation.z=b.odo/R;w.position.y=(w.userData.y??=w.position.y)-bump*.8+sag*.2+w.position.z*(lean*.9-kneel*.027)}
+    for(const w of behind)if(w){if(hitch.steer){w.rotation.order='YXZ';w.rotation.y=b.rudder}w.rotation.z=b.odo/R;w.position.y=(w.userData.y??=w.position.y)-bump*.8+sag*.2+w.position.z*(lean*.9-kneel*.027)}
    }
    wheels.forEach((w,i)=>{
     // A turned front wheel also moves in under the body, as it does on its real pivot.
@@ -231,10 +233,11 @@ export async function vehicle(scene){
     // The 9Tr's own dials: the speedometer runs from 0 at lower left over 50 at the top to 90, the ammeter has its zero at the top.
     const k=b.v*3.6,left=k<20?120-k*1.5:(50-k)*3;point('kiirus',(135-left)/270,0,1,dt);point('vool',.5+(b.amps||0)/300*40/270,0,1,dt);point('pinge',5.2+(input.brake>.05?2.2*input.brake:0),0,10,dt);point('rohk',7.1-(input.brake>.05?.5*input.brake:0)+.4*Math.sin(g.time*.05),0,10,dt)
    }else if(needles&&dt>0&&mode===0&&dials==='ikarus'){
-    point('kiirus',b.v*3.6,0,120,dt);point('vool',b.box?b.box.rpm:600,0,3000,dt);point('pinge',82,40,120,dt);const air=7.6-(input.brake>.05?.5*input.brake:0)+.3*Math.sin(g.time*.05);point('rohk',air,0,10,dt)
+    point('kiirus',b.v*3.6,0,120,dt);point('vool',b.box.rpm,0,3000,dt);point('pinge',b.box.warm,40,120,dt);point('rohk',b.box.air,0,10,dt);point('rohk2',b.box.air-.15-.6*input.brake,0,10,dt)
    }else if(needles&&dt>0&&mode===0){point('kiirus',b.v*3.6,0,90,dt);point('vool',b.amps||0,-400,400,dt);point('pinge',b.live?590+14*Math.sin(g.time*1.7)-Math.abs(b.amps||0)*.12:0,0,800,dt);point('rohk',7.1-(input.brake>.05?.5*input.brake:0)+.4*Math.sin(g.time*.05),0,10,dt)}
    rool.quaternion.copy(tilt).multiply(spin.setFromAxisAngle(axis,-b.steer*8.5))
    const e=T.MathUtils.smoothstep(g.door,0,1);const cracked=wired&&cord?ajar(b):0;leaves.forEach(([o,s],i)=>{if(o){const r=s*Math.max(e,i<2?cracked:0)*(kit.highFloor?-1.5:1.42),f=o.getObjectByName(o.name+'_volt');o.rotation.y=f?r*.92:r;if(f)f.rotation.y=-2*r*.92}})
+   if(stick&&dt>0){const g=b.way<0?6:b.box.lever,[x,z]=gate[g];stick.at[0]+=(x-stick.at[0])*Math.min(1,dt*9);stick.at[1]+=(z-stick.at[1])*Math.min(1,dt*9);stick.o.rotation.set(stick.at[0],0,stick.at[1])}
    // In the train the second trolley takes the current; the poles of the first stay down.
    for(const [o,s,far] of pair?[...booms,...booms2]:booms){
     if(!o)continue

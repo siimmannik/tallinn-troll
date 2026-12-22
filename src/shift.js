@@ -164,7 +164,7 @@ export class Shift{
    if(this.tow?.stage==='out'&&this.doors==='open'&&this.board<=0&&this.flow.t>this.flow.end+.6){this.doors='closing';this.say('close')}
   }
   // A bus kneels to the kerb at a stop, and has to stand up again before it goes.
-  if(b.box){const down=this.doors!=='closed'&&this.doors!=='closing'&&!this.elsewhere?1:0,was=this.kneel||0;this.kneel=clamp(was+(down?dt/1.3:-dt/1.7),0,1);if(down&&!was)this.say('kneel');if(!down&&was===1)this.say('rise')}
+  if(kit.kneels){const down=this.doors!=='closed'&&this.doors!=='closing'&&!this.elsewhere?1:0,was=this.kneel||0;this.kneel=clamp(was+(down?dt/1.3:-dt/1.7),0,1);if(down&&!was)this.say('kneel');if(!down&&was===1)this.say('rise')}
   const locked=!!this.tow&&this.tow.stage!=='leave'||this.doors!=='closed'||b.poles==='raising'||b.poles==='lowering'||this.kneel>.15
   b.hold=!!this.stop&&!this.away&&this.left<zone.before&&this.left>-zone.after
   const start=b.s,stopped=held(this),use=locked||stopped===1?{...input,gas:0,brake:Math.max(input.brake,b.v>.01?1:0),hold:true}:stopped?{...input,gas:0,brake:Math.max(input.brake,stopped)}:input
