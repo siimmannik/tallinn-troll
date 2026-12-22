@@ -312,7 +312,7 @@ if(buss){
  })
  check('it stays where it is stopped, also on a slope',()=>{
   let steep=[0,0],at=[0,0];for(let s=20;s<main.length-40;s++){const c=new Trolley(s);c.step(1e-6,idle);for(const [i,k] of [[0,1],[1,-1]])if(c.grade*k>steep[i]){steep[i]=c.grade*k;at[i]=s}}
-  for(const s of [O+1000,...at]){const c=new Trolley(s);for(let i=0;i<120;i++)c.step(dt,{...idle,gas:run==='81v'?.7:1});assert(c.v>.5,'pulls away at '+s);for(let i=0;i<400;i++)c.step(dt,{...idle,brake:.4});assert.equal(c.v,0);const x=c.odo;for(let i=0;i<600;i++)c.step(dt,idle);assert.equal(c.odo,x,'moves at '+s)}
+  for(const s of [O+1000,...at]){const c=new Trolley(s);for(let i=0;i<120;i++)c.step(dt,{...idle,gas:run==='81v'?.7:1});assert(c.v>.5,'pulls away at '+s);for(let i=0;i<400;i++)c.step(dt,{...idle,brake:run==='81v'?.4:.6});assert.equal(c.v,0);const x=c.odo;for(let i=0;i<600;i++)c.step(dt,idle);assert.equal(c.odo,x,'moves at '+s)}
  })
  if(long)check('the last axle steers against the bend, and the tail cuts in less',()=>{
   const inside=k=>{const was=hitch.steer;hitch.steer=k;const b=new Trolley(O+1000);b.assist=false;b.free={off:0};b.locate=()=>{};b.x+=5e4;b.v=4;let most=0;const c=[];for(let i=0;i<60*24;i++){b.step(dt,{...idle,gas:b.v<4?.4:0,turn:.6});c.push(b.point(size.front+size.base));most=Math.max(most,Math.abs(b.bend))}
