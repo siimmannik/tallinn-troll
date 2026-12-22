@@ -45,6 +45,9 @@ Liinidel 81 ja 85 on ühine linn, liinidel 84, 83 ja 72 igaühel oma (`public/li
 `tools/osm_lae.py`, siis `kaart.py 84`, `majad_lae.py 135 84`, `majad.py 84`, `maapind.py 84`, `puuliigid.py 84`. `LIIN=85t node liinid.mjs 5` sõidab ühe liini
 ise läbi. Peatuseteadaannete numbrid on failis `src/calls.js`.
 
+Bussiliin 24 (Estonia – Kadaka, sõidud 24v ja 24t) sõidab ilma juhtmeta: `wire` on tühi ja trollide juhtmed tänava kohal on eraldi (`scenery`
+ja `strands`, `tools/juhtmed.py`; mängus `sceneryWire`). `python tools/kuju.py gtfs.zip 24` võrdleb telge ja peatusi ametliku sõiduplaaniga.
+
 Allikad ja litsentsid: `public/credits.txt`.
 
 Laadimine: `src/boot.js` käivitub esimesena, valib liini ja trolli ning küsib nende failid korraga; menüü tekst on juba lehel.

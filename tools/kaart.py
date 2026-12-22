@@ -18,6 +18,15 @@ els={(e['type'],e['id']):e for f in BASE for e in load(f)}
 W={i:e for (t,i),e in els.items() if t=='way' and e.get('geometry')};N={i:e for (t,i),e in els.items() if t=='node'};R={i:e for (t,i),e in els.items() if t=='relation'}
 xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
 num=lambda v:float((re.findall(r'[\d.]+',v or '') or [0])[0])
+# Estonia peatuse ring on nii kitsas, et silumine sööks ära kogu sirge, mille ääres buss peatub: sirge otsad lähevad pisut kaugemale.
+if NO=='24':
+    for e in W.values():
+        for p in e['geometry']:
+            for i in(43734368,720746370):
+                a,b=(W[i]['geometry'][k] for k in((0,-1) if i==43734368 else (-1,0)))
+                if 'corner' not in W[i]:W[i]['corner']=(*xy(a),*[(u-v)/math.dist(xy(a),xy(b))*7 for u,v in zip(xy(a),xy(b))])
+                X,Y,ux,uy=W[i]['corner'];x,y=xy(p)
+                if e.get('tags',{}).get('highway') and math.hypot(x-X,y-Y)<1:p['lon'],p['lat']=24.72+(x+ux)/56750,59.433+(y+uy)/111400;break
 LANE=3.25;REL={'81':{'81v':18964844,'81t':18964845,'85v':18964843,'85t':18964842},'84':{'84v':18964849,'84t':18964848},'83':{'83v':18964846,'83t':18964847},'72':{'72v':11771578,'72t':11771579},'24':{'24v':9868714,'24t':9868716}}[NO]
 BALTI=(863797382,1208121522,1545419021) # Balti jaama väljasõit
 def members(rel,first=()):
