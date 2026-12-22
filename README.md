@@ -92,11 +92,12 @@ Bussiliin 24 (Estonia – Kadaka, sõidud 24v ja 24t) sõidab ilma juhtmeta: `wi
 ja `strands`, `tools/juhtmed.py`; mängus `sceneryWire`). `python tools/kuju.py gtfs.zip 24` võrdleb telge ja peatusi ametliku sõiduplaaniga.
 Pärast `ruudud.py 24` uuendavad `toompea_linn.py 24` ja `tornid_linn.py 24` Toompea ja kõrghoonete pakis linna 24 nimekirja; pildid jäävad samaks.
 
-Bussiliin 5 (Männiku – Viru – Metsakooli tee, sõidud 5v ja 5t) on pooleli: see on nimekirjas `unfinished` (`src/masinad.js`), menüüsse tuleb
-ta ainult nii, et `POOLELI=1 node build.js`. Järjekord: `osm_lae.py eesti.pbf 5`, `kaart.py 5`, `maapind.py 5`, `puuliigid.py 5`, `liiklus.py 5`,
-`tanavad.py 5`, `parkimine.py 5`, `rattateed.py 5`, `juhtmed.py`, `korgus5.py`, `peatused.py 5` (teeb tühja majapaki, kui `majad5` puudub),
-`node tools/nurgad.mjs 5`. Kõrgused on eraldi failis `public/korgus5.bin`, et teiste liinide avafail ei kasvaks. `OSA=jarve LIIN=5v MASIN=s18 node liinid.mjs 3`
-sõidab ühe neljandiku. Salvestamata peatuseteadaanded on failis `teadaanded.md`.
+Bussiliin 5 (Männiku – Viru – Metsakooli tee, sõidud 5v ja 5t) kasutab sama järjekorda, aga `korgus.py 5` asemel on `python tools/korgus5.py`: kõrgused on
+eraldi failis `public/korgus5.bin`, et teiste liinide avafail ei kasvaks (vanade liinide lähedal on need täpselt samad). Pärast `tornid_linn.py 5` käib veel
+`node tools/puud.mjs`. `OSA=jarve LIIN=5v MASIN=s18 ILM=lumi node liinid.mjs 3` sõidab lumega ühe neljandiku. Kose pöörde ja sõiduridade lõpu erireeglid on
+failides `src/cars.js`, `src/walkers.js` ja `src/shift.js` (`town==='5'`).
+
+Pooleli liini saab panna nimekirja `unfinished` (`src/masinad.js`): siis tuleb ta menüüsse ainult nii, et `POOLELI=1 node build.js`.
 
 Allikad ja litsentsid: `public/credits.txt`.
 
