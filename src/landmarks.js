@@ -22,7 +22,7 @@ export function claims(p,n,building=false){
  plots.push([p.slice(0,n*2),at||[0,0,2,0,.8]]);return true
 }
 const near=(x,y,far)=>[main,opp].some(p=>{for(let i=0;i<p.length;i+=40){const [u,v]=p.at(i);if(Math.hypot(u-x,v-y)<far)return true}return false})
-const make=(name,p)=>{const m=mats[name]=Object.assign(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,...p}),{name});weathered(m,'build');m.userData.windows=false;return m}
+const make=(name,p)=>{const m=mats[name]=Object.assign(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,...p}),{name});m.customProgramCacheKey=()=>'beton';weathered(m,'build');m.userData.windows=false;return m}
 export const concrete=()=>mats.beton||make('beton',{})
 const line=(x,y,a)=>{const c=Math.cos(a),s=Math.sin(a);return (f,r)=>[x+c*f+s*r,y+s*f-c*r]}
 function block(scene,[p,[,,storeys,closed,share]]){
