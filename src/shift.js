@@ -279,7 +279,7 @@ export function autopilot(g){
  for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+2.5&&c.s-b.s<90&&(main.value(main.swing,b.s+5)>.35&&c.s-c.length<b.s+3||Math.min(Math.abs(main.drive(c.s,c.k+c.drift)-b.off),Math.abs(main.drive(c.s+6,c.k+c.drift)-guide(c.s+6)-b.off+guide(b.s)))<2.45))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // A car just ahead in a lane that is about to end comes over in front of a bus: cars reckon with the same 28 m. (The trolleys
  // keep the rides they have always had.)
- if(buss)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+3&&c.s-b.s<24&&c.k>main.laneCount(c.s+28)-1&&main.laneCount(c.s+28)>0)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
+ if(buss)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+3&&c.s-b.s<24&&c.k>main.open(c.s+28)-1&&main.open(c.s+28)>0)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // Anything that turns across our half of the street, or a tram on its way over.
  // On line 5 also whoever stands where our turn goes through the oncoming lane.
  const turning=town==='5'&&cuts.some(c=>c[1]-b.s>-6&&c[1]-b.s<40)
@@ -291,6 +291,6 @@ export function autopilot(g){
  const safe=Math.min(top,Math.sqrt(Math.max(0,2*.95*Math.min(1,.45+g.weather.grip/10)*(room-.25))))
  if(b.v<safe-.5)out.gas=b.v<6?.6:.85;else if(b.v>safe)out.brake=clamp((b.v-safe)*.5+.35,0,hard)
  if(room<.4&&b.v<.6)out.brake=.4
- if(g.stop&&g.left<40&&g.left>-2&&b.v>.5&&Math.abs(main.curvature(b.s))<(g.left<12?.02:.012)){const need=b.gap-(main.halfAt(b.s)<2?.46:.24),slide=b.v*Math.sin(main.heading(b.s)-b.h);if(need-slide*.9>.05)out.turn=clamp((need-slide*.9)*.5,.03,.3)}
+ if(g.stop&&g.left<40&&g.left>-2&&b.v>.5&&Math.abs(main.curvature(b.s))<(g.left<12?.02:.012)&&(town!=='2'||Math.abs(Math.sin(b.h-main.heading(b.s)))<.12)){const need=b.gap-(main.halfAt(b.s)<2?.46:.24),slide=b.v*Math.sin(main.heading(b.s)-b.h);if(need-slide*.9>.05)out.turn=clamp((need-slide*.9)*.5,.03,.3)}
  return out
 }

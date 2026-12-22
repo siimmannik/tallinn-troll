@@ -48,7 +48,7 @@ export class Traffic{
   const q=opp.project(...main.at(bus.s,0)).s;let a=0,b=0
   // Nobody starts inside the trolley or right on its tail: from there on they stand ahead of it.
   const gap=15/(this.out/2)
-  for(const c of this.cars){c.branch=c.turn=null;if(c.patrol||c.spare){c.away=true;continue}if(!c.home){c.away=true;c.path=null;c.rest=this.rnd()*4;continue}c.path=c.home;const n=(c.path===main?a++:b++)*gap;c.s=c.path===main?bus.s-150+n*46+(n*46-150>-bus.length-28?bus.length+42:0):q-560+n*50;c.s+=this.rnd()*16;c.k=Math.min(c.k,c.path.laneCount(c.s)-1);c.away=c.s<4||c.s>endOf(c.path)-6;c.drift=0}
+  for(const c of this.cars){c.branch=c.turn=null;if(c.patrol||c.spare){c.away=true;continue}if(!c.home){c.away=true;c.path=null;c.rest=this.rnd()*4;continue}c.path=c.home;const n=(c.path===main?a++:b++)*gap;c.s=c.path===main?bus.s-150+n*46+(n*46-150>-bus.length-28?bus.length+42:0):q-560+n*50;c.s+=this.rnd()*16;c.k=Math.min(c.k,c.path.open(c.s)-1);c.away=c.s<4||c.s>endOf(c.path)-6;c.drift=0}
  }
  // While the trolley is towed its half of the street is closed, and the other one too
  // where the truck has to use it. Cars already past the barrier are gone by then.
@@ -127,7 +127,7 @@ export class Traffic{
   // Come back at the edge of sight: slow streets feed cars in from behind, or from ahead.
   const s=c.path===main?(d>0&&this.rnd()<.55||bus.pace<3?at-200-this.rnd()*30:at+430+this.rnd()*110):at-520-this.rnd()*110
   if(s<5||s>endOf(c.path)-8||Math.hypot(c.path.at(s)[0]-bus.x,c.path.at(s)[1]-bus.y)<75||this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&Math.abs(o.s-s)<15)){c.away=true;return}
-  Object.assign(c,{s,away:false,v:7,drift:0,k:this.rnd()<.45?0:Math.max(0,Math.min(1,c.path.laneCount(s)-1))})
+  Object.assign(c,{s,away:false,v:7,drift:0,k:this.rnd()<.45?0:Math.max(0,Math.min(1,c.path.open(s)-1))})
  }
  pose(c){
   if(!c.path)return {at:[1e5,1e5],h:0}
@@ -146,7 +146,7 @@ export class Traffic{
    if(!c.home&&c.away){this.emerge(c,bus,dt);continue}
    if(c.branch&&!c.away){this.roam(c,dt,bus);continue}
    if(!c.patrol)this.recycle(c,bus);if(c.away)continue
-   const limit=!outward&&c.path===opp&&c.s>edge-320?0:Math.max(0,c.path.laneCount(c.s)-1)
+   const limit=!outward&&c.path===opp&&c.s>edge-320?0:Math.max(0,c.path.open(c.s)-1)
    if(c.k>limit&&c.drift===0){c.drift=c.k-limit;c.k=limit}
    c.drift*=Math.exp(-dt*1.1);if(Math.abs(c.drift)<.01)c.drift=0
    let gap=Infinity,lead=0;const shut=this.shut?.get(c.path)
@@ -167,9 +167,9 @@ export class Traffic{
     if(c.jam<24)for(const o of patient)if(o.branch)for(const m of o.branch.meets.slice(o.go+1))if(m.path===c.path){const d=m.lo-2-c.s;if(d>c.v*c.v/5&&d<60)see(c.s+d+2,0)}
     for(const t of this.trams.list)if(!t.away&&(c.jam<34||t.v>.3))for(const m of t.claims)if(m.path===c.path){const d=m.lo-2.5-c.s;if(d>-1.5&&d<60&&(d>c.v*c.v/6||t.s>m.from-2))see(c.s+Math.max(0,d)+2,0)}}
    // Where a lane ends cars let each other in, one at a time.
-   const less=c.path.laneCount(c.s+14)-1;if(less>=0&&c.k>less)for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.k===less&&(o.s>c.s||o.s===c.s&&o.id<c.id)&&o.s-c.s<o.length+3)see(Math.max(c.s+.2,o.s-o.length),o.v)
+   const less=c.path.open(c.s+14)-1;if(less>=0&&c.k>less)for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.k===less&&(o.s>c.s||o.s===c.s&&o.id<c.id)&&o.s-c.s<o.length+3)see(Math.max(c.s+.2,o.s-o.length),o.v)
    // The queue in the lane it has to join is seen before it moves over, not after: no sudden stop in front of the trolley.
-   const join=c.path.laneCount(c.s+32)-1;if(join>=0&&c.k>join)for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.k===join&&o.s-o.length>c.s+3)see(o.s-o.length,o.v)
+   const join=c.path.open(c.s+32)-1;if(join>=0&&c.k>join)for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.k===join&&o.s-o.length>c.s+3)see(o.s-o.length,o.v)
    // Where the streets cross, the trolley goes first.
    if(c.path===opp&&!bus.free)for(const [at,ours] of cuts){const d=ours-bus.s;if(c.s<at-5&&at-c.s<60&&d>-15&&(d<9||d/Math.max(1.5,bus.v)<Math.max(6,1.5+(at-c.s+c.length+6)/Math.max(3,c.v*.8))))see(at-8,0)}
    // At Kose the line turns left through the oncoming lane: a queue leaves that place open.
@@ -181,7 +181,7 @@ export class Traffic{
     // Beside the trolley: drop back or draw ahead when it moves over.
     // A long vehicle needs the whole width of a tight bend, and a lane that ends beside
     // it is no place to be: wait behind.
-    const tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35,ends=main.laneCount(c.s+28)-1<c.k
+    const tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35,ends=main.open(c.s+28)-1<c.k
     if((tight||ends)&&c.s<bus.s+3&&c.s>tail-14){if(c.s>tail-1){if(!this.room(c,bus))see(c.s+.3,Math.max(0,bus.pace-3.5))}else see(tail,bus.pace)}
     if(!clear&&c.s>tail&&c.s-c.length<bus.s){
      const off=c.path.drive(c.s,c.k+c.drift),
@@ -209,7 +209,7 @@ export class Traffic{
    }
    let want=c.path.limitAt(c.s)/3.6*c.haste*this.weather.pace;for(const d of [0,6,13,22])want=Math.min(want,Math.hypot(c.path.ease[Math.min(c.path.length,Math.round(c.s+d))]*1.12,Math.sqrt(2.4*d)))
    // Beside the trolley's nose where its own lane is about to end: get ahead in time or, with others in the way, let the trolley go first.
-   if(c.path===main&&!bus.free&&bus.v>2&&c.k>0&&main.laneCount(c.s+50)-1<c.k&&c.s>bus.s+2.6&&c.s-c.length<bus.s+6){if(gap>16)want=Math.max(want,bus.v+3);else if(c.s-c.length<bus.s+2)see(c.s+.3,Math.max(0,bus.pace-3.5))}
+   if(c.path===main&&!bus.free&&bus.v>2&&c.k>0&&main.open(c.s+50)-1<c.k&&c.s>bus.s+2.6&&c.s-c.length<bus.s+6){if(gap>16)want=Math.max(want,bus.v+3);else if(c.s-c.length<bus.s+2)see(c.s+.3,Math.max(0,bus.pace-3.5))}
    if(c.slow)want=c.slow
    // With the siren on it closes in on the trolley quickly.
    if(c.siren)want=Math.min(27,Math.max(want,bus.v+9))

@@ -244,6 +244,8 @@ for key,rel in REL.items():
         if ax.distance(p)<14 and 25<s<ax.length-8 and not(stopsAt[key] and stopsAt[key][-1][0]==N[m['ref']]['tags']['name']):
             a=offset(r,r['half']);b=offset(r,r['half']+4.2);back=15 if NO=='24' and N[m['ref']]['tags']['name']=='Estonia' else 24;zone.append(Polygon(np.concatenate([a[s-back:s+6],b[s-back:s+6][::-1]])).buffer(0))
             stopsAt[key].append([N[m['ref']]['tags']['name'],round(float(ax.project(p)),1)])
+            # Platvorm algab kohe pärast pööret: buss peatub selle ülemises otsas, kus ta on juba sirge.
+            if key=='2t' and stopsAt[key][-1][0]=='Kanali tee':stopsAt[key][-1][1]+=17
             if NO=='24' and stopsAt[key][-1][0]=='Estonia':stopsAt[key][-1][1]=round(float(ax.project(Point(A1+u*.5))),1)
     asphalt=asphalt.difference(unary_union(zone).difference(unary_union(carriage)));paths+=zone
 # Siseõuega ja mitmest joonest koosnevad majad (nt Estonia teater) on kaardil relatsioonid.
@@ -345,6 +347,8 @@ if NO=='2':
     C['viaducts']=[[4.9,[3410,-1043,38.7,0],[3480,-1040,40.4,0],[3560,-1030.6,42.7,0],[3657,-1018,45,1],[3694,-1008,45.1,1],[3731,-997,45.1,1],[3802,-975,45,0],[3880,-953.5,43.8,0],[3960,-931,42.1,0],[4042,-909,40.5,0]],
         [4.9,[3409,-1053,38.7,0],[3480,-1048.5,40.4,0],[3560,-1039.5,42.7,0],[3659,-1026,45,1],[3698,-1017,45.1,1],[3735,-1006,45.1,1],[3805,-985,45,0],[3883,-965.5,43.8,0],[3963,-945.5,42.1,0],[4043,-926,40.5,0]],
         [4.2,[3699,-1096,40.2,0],[3768,-1097,43.6,1],[3853,-1098,43.6,0],[3915,-1099,42,0],[3978,-1100,39.8,0]]]
+# Enne vasakpööret Kanali teele jääb üks rida: autod reastuvad varem kui alles kurvis (src/cars.js).
+if NO=='2':s=float(A['2v'].project(Point(4895,-2777)));K['paths']['2v']['early']=[[round(s)-80,round(s)+8,1]]
 json.dump(K,open(os.path.join(ROOT,'public','kaart%s.json'%LAST),'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'));json.dump(C,open(os.path.join(ROOT,'public','linn%s.json'%LAST),'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
 for k in P:print(k,'peatused',stopsAt[k],'foorid',len(K['paths'][k]['signals']),'piirangud',K['paths'][k]['limit'])
 print('majad',len(houses),'kauged',len(distant),'puud',len(trees),'ruute',len(cells))

@@ -20,6 +20,7 @@ export class Way{
  heading(s){const [a,b]=this.at(s-1.2),[c,d]=this.at(s+1.2);return Math.atan2(d-b,c-a)}
  drive(){return 0}
  laneCount(){return 1}
+ open(){return 1}
  // Moves every point to the right by so much, in tenths of a metre.
  shift(list){
   const p=this.x.map((_,i)=>this.at(i*this.step,(list[i]||0)/10));this.x=p.map(q=>q[0]);this.y=p.map(q=>q[1]);return this

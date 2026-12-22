@@ -99,6 +99,11 @@ eraldi failis `public/korgus5.bin`, et teiste liinide avafail ei kasvaks (vanade
 `node tools/puud.mjs`. `OSA=jarve LIIN=5v MASIN=s18 ILM=lumi node liinid.mjs 3` sõidab lumega ühe neljandiku. Kose pöörde ja sõiduridade lõpu erireeglid on
 failides `src/cars.js`, `src/walkers.js` ja `src/shift.js` (`town==='5'`).
 
+Bussiliin 2 (Balti jaam – Mõigu, sõidud 2v ja 2t) käib samamoodi nagu liin 5, aga kõrgused teeb `python tools/korgus5.py 2` faili `public/korgus2.bin`
+(peenem samm, sest Tartu maantee tõuseb Sossimäel 7,4%). Tagasipöörded Balti jaamas ja Mõigus paneb liini otstele külge `kaart.py`. Ülemiste liiklussõlme
+viaduktid on failis `public/kaart2.json` (`viaducts`: poollaius ja punktid kõrgusega) ning neid joonistab `src/street.js` (`viaducts`). Pikkade trammide rööpad
+Tartu maanteel jätab alles `tools/liiklus.py`.
+
 Pooleli liini saab panna nimekirja `unfinished` (`src/masinad.js`): siis tuleb ta menüüsse ainult nii, et `POOLELI=1 node build.js`.
 
 Allikad ja litsentsid: `public/credits.txt`.

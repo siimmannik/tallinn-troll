@@ -485,11 +485,44 @@ function bridges(scene){
    b.quad(fore(-2.6,a.top),fore(2.6,a.top),a.point(2.6,a.top),a.point(-2.6,a.top),'beton',[0,0,1,1],0x77726a)
   }
  }
- b.finish(scene,{cast:['beton']})
+ viaducts(b);b.finish(scene,{cast:['beton']})
 }
-// How high the outside camera may be here without ending up inside a railway bridge.
+// Streets that go over ours (city.viaducts, line 2 at Ülemiste): half the width, then points of the middle with the height of
+// the road above the sea and whether the way on from there is open below. The rest stands on walls down to the ground.
+function viaducts(b){
+ for(const [W,...P] of city.viaducts||[]){
+  const base=P[0][2],n=P.length,DEEP=1.15,road=0x5b5e61,stone=0xa09d95,edge=0xb4b1a8;b.rise=base+1
+  const side=P.map(([x,y],i)=>{const p=P[Math.max(0,i-1)],q=P[Math.min(n-1,i+1)],d=Math.hypot(q[0]-p[0],q[1]-p[1]);return [(q[1]-p[1])/d,-(q[0]-p[0])/d]})
+  const put=(i,k,r,up)=>{const j=Math.min(n-1,i+1),[x,y,z]=P[i],[u,v,w]=P[j],nx=side[i][0]+(side[j][0]-side[i][0])*k,ny=side[i][1]+(side[j][1]-side[i][1])*k;return [x+(u-x)*k+nx*r,z+(w-z)*k+up-base,y+(v-y)*k+ny*r]}
+  const floor=p=>[p[0],height(p[0],p[2])-base-.25,p[2]]
+  for(let i=0;i+1<n;i++){
+   const open=P[i][3],l=Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]),m=Math.max(1,Math.round(l/(open?18:9)))
+   for(let j=0;j<m;j++){
+    const f=j/m,g=(j+1)/m,q=(r,up)=>[put(i,f,r,up),put(i,g,r,up)],[a,c]=q(-W,0),[d,e]=q(W,0);b.quad(a,d,e,c,'beton',[0,0,1,1],road)
+    for(const r of [-.12,W-.45,.45-W]){const [o,p]=q(r,.02),[t,u]=q(r+.12,.02);b.quad(o,t,u,p,'beton',[0,0,1,1],0xd8d8d2)}
+    for(const s of [-1,1]){
+     // Outer face, the kerb with its inner face, and the rail on top.
+     const [o,p]=q(s*W,.55),low=open?q(s*W,-DEEP):q(s*W,0).map(floor),[r,t]=low;b.quad(...(s>0?[r,t,p,o]:[o,p,t,r]),'beton',[0,0,1,1],stone)
+     const [x,y]=q(s*(W-.3),.55),[v,w]=q(s*(W-.3),0);b.quad(...(s>0?[x,o,p,y]:[o,x,y,p]),'beton',[0,0,1,1],edge);b.quad(...(s>0?[x,y,w,v]:[v,w,y,x]),'beton',[0,0,1,1],edge)
+     const [h,k]=q(s*(W-.15),1.1);b.beam(h,k,.045,'metal',0x6a7074,5);for(let z=0;z<1;z+=1/Math.max(1,Math.round(l/m/3)))b.beam(put(i,f+(g-f)*z,s*(W-.15),.5),put(i,f+(g-f)*z,s*(W-.15),1.1),.035,'metal',0x6a7074,4)
+    }
+    if(open){const [o,p]=q(-W,-DEEP),[r,t]=q(W,-DEEP);b.quad(o,p,t,r,'beton',[0,0,1,1],0x7d7a73);for(const r of [-W*.55,0,W*.55])for(const s of [-1,1]){const [u,v]=q(r+s*.3,-DEEP),[x,y]=q(r+s*.3,-DEEP-.45);b.quad(...(s>0?[x,y,v,u]:[u,v,y,x]),'beton',[0,0,1,1],0x86837b)}}
+   }
+   // The walls that close the solid ends below the deck.
+   if(open&&!P[i-1]?.[3]||!open&&P[i-1]?.[3]){const s=open?1:-1,a=put(i,0,-W*s,-.05),d=put(i,0,W*s,-.05);b.quad(floor(a),floor(d),d,a,'beton',[0,0,1,1],0x918e86)}
+   // Posts stand where nobody drives.
+   if(open)for(let f=9,last=-99;f<l-3;f++){
+    const at=[-.6,0,.6].map(r=>put(i,f/l,W*r,-DEEP));if(f-last<14||at.some(([x,,y])=>[0,1,2,3,4,5,6,7].some(k=>paved(x+Math.cos(k*.785)*1.1,y+Math.sin(k*.785)*1.1))))continue
+    last=f;for(const p of at)b.beam(floor(p),p,.45,'beton',0x9a978f,10)
+   }
+  }
+  b.rise=0
+ }
+}
+// How high the outside camera may be here without ending up inside a bridge.
 export function headroom(x,z){
  let d=99;const y=-z
+ for(const [w,...p] of city.viaducts||[])for(let i=0;i+1<p.length;i++){const [a,b]=p[i],u=p[i+1][0]-a,v=p[i+1][1]-b,k=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v)));d=Math.min(d,Math.max(0,Math.hypot(a+u*k-x,b+v*k-y)-w+2))}
  for(const {A,u,l,street} of spans()){if(street)continue;const k=Math.max(0,Math.min(l,(x-A[0])*u[0]+(y-A[1])*u[1]));d=Math.min(d,Math.hypot(A[0]+u[0]*k-x,A[1]+u[1]*k-y))}
  return 3.9+Math.max(0,d-4)*.45
 }
