@@ -124,7 +124,8 @@ for NO in sys.argv[1:] or ('81','84','83','72','24'):
                 for s in np.arange(9,l.length-9,step):
                     a,b=l.interpolate(s-1),l.interpolate(s+1);d=math.atan2(b.y-a.y,b.x-a.x);m=l.interpolate(s)
                     found.append((m.x+math.sin(d)*off*sgn,m.y-math.cos(d)*off*sgn,d,o,rng,.6))
-    out=[];taken=[]
+    out=[];taken=[];walk=[Polygon(np.array(p[0]).reshape(-1,2),[np.array(q).reshape(-1,2) for q in p[1:]]).buffer(0) for c in C['cells'] for p in c['walk']];wt=STRtree(walk);moved=0
+    onwalk=lambda x,y,h,l:sum(walk[j].intersection(B).area for B in [car(x,y,h,l)] for j in wt.query(B))
     for x,y,h,kind,rng,fill in found:
         model=2 if kind=='parallel' and rng.random()<.1 else rng.randrange(2);l=(4.7,4.05,5.9)[model];colour=rng.randrange(11);keep=rng.random()<fill;nose=rng.random()<.75;skew=rng.uniform(-.035,.035);slip=rng.uniform(-.25,.25)
         d,out_=ahead(x,y,h) if kind!='row' else (0,0)
@@ -137,9 +138,14 @@ for NO in sys.argv[1:] or ('81','84','83','72','24'):
             if kind=='diagonal':away=away+(math.pi/4 if math.cos(h-d)>0 else -math.pi/4)*(1 if math.sin(away-h)>0 else -1)
             h=away if nose else away+math.pi
         h+=skew
+        # Parkla auto ei ulatu ninaga kõnniteele: ta seisab kuni 1,8 m tagapool, kui seal on ruumi.
+        if kind=='row' and onwalk(x,y,h,l)>.15:
+            for k in range(1,13):
+                m=.15*k;spot=next(((x+math.cos(h)*m*g,y+math.sin(h)*m*g) for g in(1,-1) if onwalk(x+math.cos(h)*m*g,y+math.sin(h)*m*g,h,l)<=.05 and free(x+math.cos(h)*m*g,y+math.sin(h)*m*g,h,l,90)),None)
+                if spot:x,y=spot;moved+=1;break
         if not keep or not free(x,y,h,l,90 if kind=='row' else 170):continue
         B=car(x,y,h,l+.3)
         if any(B.intersects(q) for q in taken[-400:] if abs(q.centroid.x-x)<8 and abs(q.centroid.y-y)<8):continue
         taken.append(B);out+=[round(x*10),round(y*10),round((h%(2*math.pi))*100),model+4*colour]
     C['parked']=out;json.dump(C,open(F,'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
-    print(NO,'kohti',len(found),'autosid',len(out)//4)
+    print(NO,'kõnniteelt eest',moved,'kohti',len(found),'autosid',len(out)//4)

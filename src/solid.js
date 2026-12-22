@@ -4,6 +4,7 @@ import {hill,walls,near,slopes,posts as stands} from './plats.js'
 import photographed from '../public/toompea/toompea.json' with {type:'json'}
 const CELL=40,cell=(x,y)=>Math.floor(x/CELL)*1e5+Math.floor(y/CELL)
 let cells=null
+const fences=()=>(city.fences||[]).flatMap(([,...p])=>Array.from({length:p.length/2-1},(_,i)=>{const [a,b,c,d]=p.slice(i*2,i*2+4),l=Math.hypot(c-a,d-b),x=(d-b)/l*.12,y=(a-c)/l*.12;return [a+x,b+y,c+x,d+y,c-x,d-y,a-x,b-y]}))
 // Masts, lamp posts and shelters, told by street.js as it puts them up. They stand so near
 // the kerb that they only count for a trolley with a wheel on the pavement.
 const posts=new Map()
@@ -12,7 +13,7 @@ function build(){
  cells=new Map();const put=(k,o)=>{if(!cells.has(k))cells.set(k,[]);cells.get(k).push(o)}
  // Beside the streets of Toompea the walls are those of the photographed houses, not the map's boxes.
  const gone=uphill&&photographed.drop?.[town||'81'],other=(p,i,k)=>gone&&gone[k].includes(i)&&near(p[0],p[1],60)
- for(const p of [...(city.houses||[]).map(h=>h.p).filter((p,i)=>!other(p,i,'fill')),...(city.distant||[]).map(h=>h.slice(0,-1)).filter((p,i)=>!other(p,i,'far')),...uphill?walls:[]]){
+ for(const p of [...(city.houses||[]).map(h=>h.p).filter((p,i)=>!other(p,i,'fill')),...(city.distant||[]).map(h=>h.slice(0,-1)).filter((p,i)=>!other(p,i,'far')),...uphill?walls:[],...fences()]){
   let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<p.length;i+=2){a=Math.min(a,p[i]);c=Math.max(c,p[i]);b=Math.min(b,p[i+1]);d=Math.max(d,p[i+1])}
   for(let x=Math.floor(a/CELL);x<=Math.floor(c/CELL);x++)for(let y=Math.floor(b/CELL);y<=Math.floor(d/CELL);y++)put(x*1e5+y,{p})
  }

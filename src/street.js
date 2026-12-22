@@ -54,6 +54,13 @@ function ground(scene){
    b.quad([ax,kerbH+.01,ay],[bx,kerbH+.01,by],[bx+nx*o,kerbH+.01,by+ny*o],[ax+nx*o,kerbH+.01,ay+ny*o],'kerb',[0,0,l/1.05,1])
   }
  }
+ // Sheet metal fences behind the pavement, on a low concrete foot.
+ for(const [high,...p] of city.fences||[])for(let i=0;i+3<p.length;i+=2){
+  const [ax,ay,bx,by]=p.slice(i,i+4),l=Math.hypot(bx-ax,by-ay),nx=(by-ay)/l,ny=-(bx-ax)/l,wall=(o,u,v,col,s=0,e=1)=>{const x0=ax+(bx-ax)*s+nx*o,y0=ay+(by-ay)*s+ny*o,x1=ax+(bx-ax)*e+nx*o,y1=ay+(by-ay)*e+ny*o;o<0?b.quad([x1,u,y1],[x0,u,y0],[x0,v,y0],[x1,v,y1],'plain',[0,0,1,1],col):b.quad([x0,u,y0],[x1,u,y1],[x1,v,y1],[x0,v,y0],'plain',[0,0,1,1],col)}
+  const cap=(o,y,col)=>b.quad([ax-nx*o,y,ay-ny*o],[ax+nx*o,y,ay+ny*o],[bx+nx*o,y,by+ny*o],[bx-nx*o,y,by-ny*o],'plain',[0,0,1,1],col)
+  for(const o of [-1,1]){wall(o*.11,-.4,.32,0x8d8b84);wall(o*.03,.32,high,0x69727a);for(let k=0,n=Math.round(l/.5);k<n;k++)wall(o*.045,.32,high-.03,0x59626a,(k+.3)/n,(k+.62)/n)}
+  cap(.11,.32,0x9a988f);cap(.06,high,0x7a838a)
+ }
  // Tram rails set in the street.
  for(const [kind,line] of [...city.rails,...spans().filter(s=>s.street).map(s=>['tram',[...s.A,...s.B]])]){
   if(kind!=='tram')continue

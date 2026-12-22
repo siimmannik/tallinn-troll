@@ -92,10 +92,11 @@ def walls(own):
         for i in np.nonzero((l>1e-3)&(np.abs(n[:,2])<.3*l))[0]:t=T[i];o.append((max((LineString([t[k,:2],t[(k+1)%3,:2]]) for k in range(3)),key=lambda q:q.length),t[:,2].min(),t[:,2].max(),g,i))
     return o
 if ALA:
-    from korval import missing
+    from korval import missing,SUNK
     want=missing(NO)
 for f in feats:
     near=np.hypot(*(C-f['c']).T)<55;base=np.percentile(L[near],20);f['base']=f['lo'] if ALA or f['lo']-base<2.6 else base # nõlval on iga maja oma kõrgusel
+    if ALA:f['base']+=max([d for x,y,d in SUNK.get(NO,()) if f['hull'].contains(Point(x,y))],default=0)
     f['near']=f['hull'].distance(both)
     if ALA and not any(q.intersection(f['hull']).area>.3*min(q.area,f['hull'].area) for q in want):continue
     if f['hull'].intersection(road).area>max(4,.12*f['hull'].area) and f['hi']-f['base']<40:continue
