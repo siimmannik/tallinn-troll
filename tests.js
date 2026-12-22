@@ -299,8 +299,8 @@ if(buss){
   for(const s of [O+1000,...at]){const c=new Trolley(s);for(let i=0;i<120;i++)c.step(dt,{...idle,gas:.7});assert(c.v>.5,'pulls away at '+s);for(let i=0;i<400;i++)c.step(dt,{...idle,brake:.4});assert.equal(c.v,0);const x=c.odo;for(let i=0;i<600;i++)c.step(dt,idle);assert.equal(c.odo,x,'moves at '+s)}
  })
  if(long)check('the last axle steers against the bend, and the tail cuts in less',()=>{
-  const inside=k=>{const was=hitch.steer;hitch.steer=k;const b=new Trolley(O+1000);b.assist=false;b.free={off:0};b.locate=()=>{};b.v=4;let most=0;const c=[];for(let i=0;i<60*24;i++){b.step(dt,{...idle,gas:b.v<4?.4:0,turn:.6});c.push(b.point(size.front+size.base));most=Math.max(most,Math.abs(b.bend))}
-   // The circle of the last axle against that of the driven one, once both have settled.
+  const inside=k=>{const was=hitch.steer;hitch.steer=k;const b=new Trolley(O+1000);b.assist=false;b.free={off:0};b.locate=()=>{};b.x+=5e4;b.v=4;let most=0;const c=[];for(let i=0;i<60*24;i++){b.step(dt,{...idle,gas:b.v<4?.4:0,turn:.6});c.push(b.point(size.front+size.base));most=Math.max(most,Math.abs(b.bend))}
+   // Far out of town, where nothing is in the way. The circle of the last axle against that of the driven one, once both have settled.
    const mid=c.slice(-900).reduce((a,p)=>[a[0]+p[0]/900,a[1]+p[1]/900],[0,0]),R=p=>Math.hypot(p[0]-mid[0],p[1]-mid[1]);hitch.steer=was;return [R(c.at(-1))-R(b.point(hitch.at+hitch.base)),most]}
   const [rigid,b0]=inside(0),[led,b1]=inside(hitch.steer);console.log('    runs '+rigid.toFixed(2)+' m further in with a rigid axle, '+led.toFixed(2)+' m with this one');assert(led<rigid*.6);assert(led>-.6);assert(b1<b0)
  })
