@@ -41,6 +41,8 @@ async function hill(){
 export async function buildings(){
  const land=hill(),extra=list.more&&bytes(folder+'lisa.bin');raw=gunzipSync(new Uint8Array(await bytes(folder+'majad.bin')));let o=0
  sheets=list.counts.map((n,i)=>{const s={i,n,o,raw,at:list.at[i],mesh:null};o+=n*10;return s})
+ // Pieces that a later sheet shows better are folded into nothing.
+ for(const i in list.skip)for(const t of list.skip[i])for(const e of [6,12]){const f=sheets[i].o+t*18;raw.copyWithin(f+e,f,f+6)}
  // Walls that came as pieces of their own have sheets after the others. Each of their triangles
  // names one of the same house's, whose ground it shares.
  if(extra){const raw=gunzipSync(new Uint8Array(await extra)),all=list.more.counts.reduce((a,n)=>a+n,0),kin=new Uint32Array(raw.slice(all*10).buffer);let o=0;list.more.counts.forEach((n,j)=>{sheets.push({i:list.counts.length+j,n,o,raw,kin:kin.subarray(o/30),at:list.more.at[j],mesh:null});o+=n*10})}
