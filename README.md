@@ -19,6 +19,7 @@ mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustam
   ja iga maja kõrguse (`public/majad*/korgus.bin`). Mäng ise on tasane; mäe annab `src/relief.js` alles joonistamisel.
 - `python tools/majad_lae.py 0 tornid` ja `tools/tornid.py` teevad kesklinna kõrghooned ja Narva maantee põhjakülje (`public/tornid`),
   mis paistavad liinidele 81, 83 ja 85 kaugele (`src/skyline.js`).
+- `python tools/majad_lae.py 0 toompea` ja siis `python tools/toompea.py` teevad Toompea ja vanalinna tausta (`public/toompea/`, mängus `src/toompea.js`).
 - `python tools/puuliigid.py` (pärast `maapind.py`) lisab puudele kaardi järgi liigi. Puud ise on failis `src/trees.js`,
   vitriinid ja uksed failis `src/fronts.js`.
 - `python tools/peatused.py` (pärast `puuliigid.py`) hoiab peatused ja sõidutee majadest ning puudest vabad;

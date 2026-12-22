@@ -73,7 +73,7 @@ function crisp(m){
 // of its own. `rush` counts the sheets the start is waiting for; then nothing is held back.
 const frame=()=>new Promise(r=>{let once=()=>{once=()=>{};r()};globalThis.requestAnimationFrame?.(()=>once());setTimeout(()=>once(),120)})
 const spare=[],plain={imageOrientation:'none',premultiplyAlpha:'none',colorSpaceConversion:'none'};let line=Promise.resolve(),rush=0
-function send(renderer,map){
+export function send(renderer,map){
  const job=line.then(async()=>{
   const b=map.image,gl=renderer.getContext(),w=b.width,h=b.height
   if(lite||!unpack||!gl.texStorage2D||!globalThis.ImageBitmap||!(b instanceof ImageBitmap)){if(!rush)await frame();renderer.initTexture(map);return map}

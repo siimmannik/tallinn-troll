@@ -1,12 +1,12 @@
 # Maapinna kõrgus kõigi liinide ümber: python tools/korgus.py (pärast majad.py kõigi liinide jaoks)
 # Allikas: Maa- ja Ruumiameti 5 m kõrgusmudel (DTM), kaardilehed (SHEETS) kaustas andmed/korgus.
 # https://geoportaal.maaruum.ee/est/ruumiandmed/korgusandmed/laadi-korgusandmed-alla-p614.html
-import json,os,gzip,struct,numpy as np
+import json,os,sys,gzip,struct,numpy as np
 from PIL import Image
 from pyproj import Transformer
-from scipy.ndimage import map_coordinates,gaussian_filter,gaussian_filter1d
+from scipy.ndimage import map_coordinates,gaussian_filter,gaussian_filter1d,distance_transform_edt,minimum_filter
 from scipy.spatial import cKDTree
-ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));SRC=os.path.join(ROOT,'andmed','majad');PUB=os.path.join(ROOT,'public')
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));SRC=os.path.join(ROOT,'andmed','majad');PUB=os.path.join(ROOT,'public');sys.path.insert(0,os.path.join(ROOT,'tools'))
 to=Transformer.from_crs(4326,3301,always_xy=True);back=Transformer.from_crs(3301,4326,always_xy=True)
 SHEETS=('63841','63843','63832','63834','63941','63931','63932','63933','63942','63943','63944');sheets=[]
 for r in SHEETS:
@@ -45,10 +45,19 @@ z=gaussian_filter(z,2.5)*(1-w)+gaussian_filter(z,11)*w
 q=np.round(z[::STEP//fine,::STEP//fine]*UNIT).astype('<i2') # 2 cm
 d=q.copy();d[:,1:]-=q[:,:-1];dd=d.copy();dd[1:]-=d[:-1] # vahede vahed pakivad paremini
 raw=struct.pack('<4sHHhhHH',b'KORG',q.shape[1],q.shape[0],X0,Y0,STEP,UNIT)+(dd.astype('<i2').view('u1').reshape(-1,2).T.tobytes())
+# Toompea ümbruses lisandub 4 m sammuga vahe tegeliku maapinnaga: nõlv, vallikraav ja kalju. Kalju kohal on maapind all, sest
+# kalju ise on eraldi kujund (tools/toompea.py).
+import kalju as kl
+AX0,AY0=kl.AX0,kl.AY0
+smooth=lambda px,py:map_coordinates(q/float(UNIT),[(np.asarray(py,float)-Y0)/STEP,(np.asarray(px,float)-X0)/STEP],order=3,mode='nearest',prefilter=False)
+near=np.concatenate([at(p,0,None)[::3] for f in('','84','83') for p in cards[f]['paths'].values()]);px,py=np.meshgrid(np.arange(AX0,kl.AX1+1,4.),np.arange(AY0,kl.AY1+1,4.))
+fine1=kl.z1;S=kl.cliffs(near);far=distance_transform_edt(~S);soft=gaussian_filter(fine1,3.5);foot=minimum_filter(fine1,11)-.4
+goal=np.where(far<3.2,foot,np.where(far<9,fine1,soft))[::4,::4];more=np.round((goal-smooth(px,py))*kl.weight(px,py,near)*20).astype(int)
+d=np.diff(more,axis=1,prepend=0);d=np.diff(d,axis=0,prepend=0);raw+=struct.pack('<hhHH',AX0,AY0,more.shape[1],more.shape[0])+d.astype('<i2').view('u1').reshape(-1,2).T.tobytes()
 b=gzip.compress(raw,9);open(os.path.join(PUB,'korgus.bin'),'wb').write(b);print('ruudustik',q.shape,'kõige kõrgem',q.max()/UNIT,'baite',len(b))
 # Sama sujuv pind, mille mäng ruudustikust teeb.
 def height(px,py):
-    return map_coordinates(q/float(UNIT),[(np.asarray(py,float)-Y0)/STEP,(np.asarray(px,float)-X0)/STEP],order=3,mode='nearest',prefilter=False)
+    return smooth(px,py)+map_coordinates(more/20,[(np.asarray(py,float)-AY0)/4,(np.asarray(px,float)-AX0)/4],order=1,cval=0)
 # Maja seisab ühel kõrgusel: selle maapinna järgi, mis tema servas on kõige madalam.
 def lowest(p):
     p=np.asarray(p);return float(height(p[:,0],p[:,1]).min())
