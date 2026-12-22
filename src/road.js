@@ -6,6 +6,7 @@ import near83 from '../public/kaart83.json' with {type:'json'}
 import near72 from '../public/kaart72.json' with {type:'json'}
 import near24 from '../public/kaart24.json' with {type:'json'}
 import {machines,pickMachine,numberOf,wayOf} from './masinad.js'
+import {hill,street,clear,apart} from './plats.js'
 const all=[near81,near84,near83,near72,near24],join=k=>Object.assign({},...all.map(m=>m[k])),map={lane:near81.lane,paths:join('paths'),stops:join('stops'),wire:join('wire'),scenery:join('scenery')}
 // The runs that can be driven: out to Mustamäe (v) and back (t). 81 and 85 share their city,
 // the others have one each.
@@ -111,8 +112,12 @@ export const wireOffset=s=>guide(s)-.5
 // Whether a place is paved for traffic (even-odd rule over the mapped outlines).
 // The surroundings are loaded separately, for the picture only.
 export const city={cells:[]}
-export function setCity(data){Object.assign(city,data);city.at=new Map(data.cells.map(c=>[c.i+','+c.j,c]))}
-export const paved=(x,y)=>within('asphalt',x,y),lawn=(x,y)=>within('grass',x,y)
+// Line 72 never comes near Toompea; the others have its streets and what is parked there too.
+export const uphill=!!hill&&town!=='72'
+export function setCity(data){Object.assign(city,data,clear(data.trees||[],data.liigid,data.omad??1e9,town));if(uphill)city.parked=[...apart(city.parked||[]),...hill.cars.flatMap(([x,y,h,k])=>[Math.round(x*10),Math.round(y*10),h,k])];city.at=new Map(data.cells.map(c=>[c.i+','+c.j,c]))}
+// Ways down from Toompea that this town's map does not go on with: closed by a barrier.
+export const shut=()=>uphill?hill.ends.filter(([a,b,c,d])=>{const x=(a+c)/2,y=(b+d)/2,l=Math.hypot(x-1080,y-250);return !within('asphalt',x+(x-1080)/l*2.5,y+(y-250)/l*2.5)}).map(([a,b,c,d])=>{const x=(a+c)/2,y=(b+d)/2,l=Math.hypot(x-1080,y-250),u=(1080-x)/l*1.6,v=(250-y)/l*1.6;return [a+u,b+v,c+u,d+v]}):[]
+export const paved=(x,y)=>within('asphalt',x,y)||uphill&&street(x,y),lawn=(x,y)=>within('grass',x,y)
 function within(kind,x,y){
  let inside=false
  const c=city.at?.get(Math.floor(x/city.cell)+','+Math.floor(y/city.cell));if(!c)return false

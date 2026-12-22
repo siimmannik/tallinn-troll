@@ -9,6 +9,8 @@ import {puddles,oppPuddles} from './surface.js'
 import {mats,canvas,rand,Batch} from './mesh.js'
 // One set of values shared by every surface shader.
 export const air={wet:{value:0},snow:{value:0},slush:{value:0},rain:{value:0},clock:{value:0},mirror:{value:null},cloudy:{value:null},project:{value:new T.Matrix4()}}
+// Wet ground: left out of the picture it mirrors. Ground that comes later adds itself.
+export const ground=[]
 // Irregular, seamless noise: drifts, slush heaps and damp patches all come from it.
 function cloudy(){
  const n=256,r=rand(101),out=new Float32Array(n*n);let top=0
@@ -294,9 +296,9 @@ export function weatherSystem(scene,renderer,bus,sky,sun,hemi,carCount){
  for(const [k,n] of [...Object.keys(mats).filter(n=>n.includes('#')).map(n=>[{asphalt:'road',walk:'walk',grass:'ground'}[n.split('#')[0]],n]),['ground','farland'],['ground','kerb'],['build','roof'],['build','plain'],...Object.keys(mats).filter(n=>/^(lehed|okkad)_/.test(n)).map(n=>[n[0]==='l'?'leaves':'needles',n]),['track','wheel'],['paint','paint'],...['gutter','patchDark','patchPale','seam','crack0','crack1','crack2','crack3','cover','hole','slab'].map(n=>['decal',n]),...Object.keys(mats).filter(n=>n.startsWith('maja_')).map(n=>['build',n])])weathered(mats[n],k)
  const water=pools(scene),bank=banks(scene),fall=falling(scene),mist=spray(scene),glow=lamps(scene,carCount),pane=windscreen(bus,renderer)
  // A low-resolution picture of the world upside down, for everything wet.
- const target=new T.WebGLRenderTarget(512,288,{type:T.HalfFloatType}),under=new T.PerspectiveCamera(),aim=new T.Vector3(),flat=[];air.mirror.value=target.texture
+ const target=new T.WebGLRenderTarget(512,288,{type:T.HalfFloatType}),under=new T.PerspectiveCamera(),aim=new T.Vector3(),flat=ground;flat.length=0;air.mirror.value=target.texture
  under.layers.enable(2)
- scene.traverse(o=>{if(o.isMesh&&['asphalt','walk','grass','kerb','paint','wheel','gutter','patchDark','patchPale','seam','crack0','crack1','crack2','crack3','cover','hole','slab','steel','farland','water'].includes(o.material.name?.split('#')[0]))flat.push(o)});flat.push(...water.children)
+ scene.traverse(o=>{if(o.isMesh&&(o.material.userData?.flat||['asphalt','walk','grass','kerb','paint','wheel','gutter','patchDark','patchPale','seam','crack0','crack1','crack2','crack3','cover','hole','slab','steel','farland','water'].includes(o.material.name?.split('#')[0])))flat.push(o)});flat.push(...water.children)
  // Rain, snow and spray are only as bright as the hour.
  for(const m of [fall.rain.material,fall.snow.material,mist.o.material]){m.uniforms.dark=night.dark;m.fragmentShader='uniform float dark;\n'+m.fragmentShader.replace(/}\s*$/,'gl_FragColor.rgb*=1.-.74*dark;}')}
  let kind=null,hour=null,frame=0

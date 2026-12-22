@@ -327,3 +327,14 @@ if(buss){
  })
  check(long?'four doors, as long as it should be':'three doors, as long as it should be',()=>{const b=new Trolley(O+1000);assert(Math.abs(b.length-{s18:18,s12:12,i280:16.5,i260:11}[machine])<1e-9,b.length);assert.equal(kit.doorway.length,long?4:3)})
 }
+{
+ const r=await import('./src/road.js'),{hill,street,slopes}=await import('./src/plats.js'),{lanes,project}=await import('./src/byways.js')
+ r.setCity(JSON.parse(readFileSync('public/linn'+(r.town||'')+'.json')))
+ if(r.uphill)check('nothing stands in the streets of the hill',()=>{
+  const slope=JSON.parse(readFileSync('public/toompea/toompea.json')).trees,trees=[...r.city.trees,...slopes(Array.from({length:slope.length/2},(_,i)=>[slope[i*2],slope[i*2+1]]))]
+  assert.deepEqual(trees.filter(([x,y])=>street(x,y)).map(t=>t.slice(0,2)),[])
+  const mine=lanes.filter(l=>{const [x,y]=l.at(l.length/2);return x>915&&x<1240&&y>100&&y<600&&street(x,y)});assert(mine.length>20)
+  // Kohtu is pinched by a house corner for a few metres, and streets end a step short of each other.
+  for(const l of mine){let off=0;for(let s=0;s<l.length;s++){const [x,y]=l.at(s,l.keep);off+=!r.paved(x,y);for(const q of [...hill.lamps,...hill.bollards,...hill.bins,...hill.benches,...hill.signs])assert(Math.hypot(q[0]-x,q[1]-y)>1.5,l.name+' blocked at '+q)}assert(off<=Math.max(2,l.length*.08),l.name+' off the road for '+off+' m')}
+ })
+}
