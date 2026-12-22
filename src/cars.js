@@ -100,12 +100,12 @@ export class Traffic{
   for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.s>c.s)room=Math.min(room,Math.max(0,o.s-o.length-2-c.s))
   b.meets.forEach((m,i)=>{
    // Only a street that was found free is driven onto.
-   const d=m.from-2-c.s;if(c.go>=i||d>45||c.s>m.to)return
-   if(d<-.4)back=Math.max(back,m.from-2)
+   const line=m.wait??m.from-2,d=line-c.s;if(c.go>=i||d>45||c.s>m.to)return
+   if(d<-.4)back=Math.max(back,line)
    // Slid over the line and the trolley already waits for it: with nobody to give way to, it drives on.
    if(town==='2'&&d<-.4&&b.kind==='on'&&b.path===main&&this.waited>5&&c.stuck>5)c.go=i
    // No stopping between two halves that lie close together: both have to be free.
-   const next=b.meets[i+1],both=next&&next.from-m.to<c.length+2?next:null,secs=((both||m).to-m.from+c.length)/5.2+1
+   const next=b.meets[i+1],both=next&&next.from-m.to<c.length+2?next:null,secs=((both||m).to-m.from+c.length+m.from-2-line)/5.2+1
    const slow=c.stuck>5;if(!clear(m,secs,this.seen,c,slow)||both&&!clear(both,secs+1,this.seen,c,slow))room=Math.min(room,Math.max(0,d-1));else if(d<1.2+c.v*c.v/8)c.go=both?i+1:i
   })
   const left=c.path.length-c.s,[x,y]=c.path.at(c.s),far=Math.hypot(x-bus.x,y-bus.y)

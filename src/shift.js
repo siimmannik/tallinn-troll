@@ -274,14 +274,14 @@ export function autopilot(g){
  let room=g.stop?g.left:200,hard=.55
  const l=g.light;if(l){const c=aspect(l,g.time),d=l.s-b.s;
   // On amber: stop if that is easy, or if the line can't be reached in time and the brakes allow it.
-  const late=c==='amber'&&d>b.v*2.5&&d>b.v*b.v/4.4;if(c!=='green'&&(c!=='amber'||d>b.v*b.v/3.4||late||g.halting===l.s)&&d>-.4){room=Math.min(room,d-1);g.halting=l.s;if(d<b.v*b.v/(town==='5'?2.5:3.2))hard=town==='5'&&d<b.v*b.v/3?.85:.68}else if(c==='green')g.halting=0}
+  const late=c==='amber'&&d>b.v*2.5&&d>b.v*b.v/(town==='2'?5.4:4.4);if(c!=='green'&&(c!=='amber'||d>b.v*b.v/3.4||late||g.halting===l.s)&&d>-.4){room=Math.min(room,d-1);g.halting=l.s;const firm=town==='5'||town==='2';if(d<b.v*b.v/(firm?2.5:3.2))hard=firm&&d<b.v*b.v/3?.85:.68}else if(c==='green')g.halting=0}
  const people=g.walkers?.ahead(b.s,b.off);if(people!=null&&(b.v<.5||people-b.s>b.v*b.v/4.2))room=Math.min(room,people-b.s)
  for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+2.5&&c.s-b.s<90&&(main.value(main.swing,b.s+5)>.35&&c.s-c.length<b.s+3||Math.min(Math.abs(main.drive(c.s,c.k+c.drift)-b.off),Math.abs(main.drive(c.s+6,c.k+c.drift)-guide(c.s+6)-b.off+guide(b.s)))<2.45))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // A car just ahead in a lane that is about to end comes over in front of a bus: cars reckon with the same 28 m. (The trolleys
  // keep the rides they have always had.)
  if(buss)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+3&&c.s-b.s<24&&c.k>main.open(c.s+28)-1&&main.open(c.s+28)>0)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // Where 70 is allowed a car can stop too near for the gentle brake (line 2: Järvevana tee, Tartu mnt past the airport).
- if(town==='2'&&g.traffic.cars.some(c=>!c.away&&c.path===main&&c.s>b.s&&Math.abs(c.s-c.length-b.s-3-room)<.01)&&room<b.v*b.v/3.3)hard=.95
+ if(town==='2'&&g.traffic.cars.some(c=>!c.away&&c.v<2&&c.path===main&&c.s>b.s&&Math.abs(c.s-c.length-b.s-3-room)<.01)&&b.v>8&&room<b.v*b.v/3.6)hard=clamp(b.v*b.v/2/Math.max(1,room)/3,.55,.95)
  // Anything that turns across our half of the street, or a tram on its way over.
  // On line 5, and on snow everywhere, also whoever is still where our turn goes through the oncoming lane.
  const turning=(town==='5'||g.weather.grip<5)&&cuts.some(c=>c[1]-b.s>-6&&c[1]-b.s<40)
@@ -290,9 +290,11 @@ export function autopilot(g){
  if(over.length)for(let d=1;d<60;d+=2){const [x,y]=main.at(b.s+d,guide(b.s+d)+(b.off-guide(b.s))*Math.max(0,1-d/25));if(over.some(q=>inside(q,x,y,q.of.v<.2?1.42:1.75))){room=Math.min(room,Math.max(0,d-3.5));break}}
  const slow=g.weather.pace,firm=Math.min(1,.45+g.weather.grip/10);let top=Math.min(g.limit,main.limitAt(b.s+12))/3.6*.95*slow
  for(let d=0;d<48;d+=3){const e=main.ease[Math.min(main.length,Math.round(b.s+d-3))];if(e<top)top=Math.min(top,Math.hypot(e*Math.min(1,.4+g.weather.grip/8),Math.sqrt(2*.8*firm*Math.max(0,d-2))))}
+ // Too near an amber light to stop: over it at the same speed, also where a lower limit begins.
+ if(town==='2'&&l&&!g.halting&&aspect(l,g.time)==='amber'&&l.s-b.s<b.v*3.2)top=Math.max(top,b.v)
  const safe=Math.min(top,Math.sqrt(Math.max(0,2*.95*Math.min(1,.45+g.weather.grip/10)*(room-.25))))
  if(b.v<safe-.5)out.gas=b.v<6?.6:.85;else if(b.v>safe)out.brake=clamp((b.v-safe)*.5+.35,0,hard)
  if(room<.4&&b.v<.6)out.brake=.4
- if(g.stop&&g.left<40&&g.left>-2&&b.v>.5&&Math.abs(main.curvature(b.s))<(g.left<12?.02:.012)&&(town!=='2'||Math.abs(Math.sin(b.h-main.heading(b.s)))<.12)){const need=b.gap-(main.halfAt(b.s)<2?.46:.24),slide=b.v*Math.sin(main.heading(b.s)-b.h);if(need-slide*.9>.05)out.turn=clamp((need-slide*.9)*.5,.03,.3)}
+ if(g.stop&&g.left<40&&g.left>-2&&b.v>.5&&Math.abs(main.curvature(b.s))<(g.left<12?.02:.012)&&(town!=='2'||Math.abs(Math.sin(b.h-main.heading(b.s)))<.12)){const need=b.gap-(main.halfAt(b.s)<2?town==='2'?.36:.46:.24),slide=b.v*Math.sin(main.heading(b.s)-b.h);if(need-slide*.9>.05)out.turn=clamp((need-slide*.9)*.5,.03,.3)}
  return out
 }
