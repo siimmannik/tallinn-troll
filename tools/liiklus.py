@@ -1,5 +1,5 @@
 # Muu liiklus: trammiteed ühes tükis ja kõrvaltänavad, kuhu autod ristmikel pööravad või kust nad tulevad.
-# python tools/liiklus.py [81|84|83|72|24|5] → public/liiklus{N}.json (pärast kaart.py-d)
+# python tools/liiklus.py [81|84|83|72|24|5|2] → public/liiklus{N}.json (pärast kaart.py-d)
 import json,math,os,sys,collections
 import numpy as np
 from shapely.geometry import LineString,Polygon,Point,MultiLineString
@@ -8,7 +8,7 @@ from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NO=sys.argv[1] if len(sys.argv)>1 else '81';LAST='' if NO=='81' else NO
 BASE=('osm_kesk.json','osm85b.json','osm85a.json','osm2.json','osm.json') if NO=='81' else ('osm%sb.json'%NO,'osm%sa.json'%NO)
-W={}
+EXACT=NO in('5','2');W={}
 for f in BASE:
     for e in json.load(open(os.path.join(ROOT,'andmed',f),encoding='utf8'))['elements']:
         if e['type']=='way' and e.get('geometry') and e.get('tags'):W[e['id']]=e
@@ -41,7 +41,7 @@ for i in sorted(range(len(rail)),key=lambda i:-LineString(rail[i]).length):
         if not opt or min(opt)[0]>.6:break
         j=min(opt)[1];used.add(j);line=rail[j][:-1]+line
     if LineString(line).length>160:chains.append(line)
-if NO=='5':
+if EXACT:
     # Pärnu maanteel sõidab tramm liini 5 rajal. Mängu trammid ei oska bussi taga peatuses oodata, seega sõidavad nad siin
     # ainult seal, kus rööpad liini ristavad või selle kõrval on; rööpad ise joonistab mäng ikka.
     def apart(l):
@@ -54,20 +54,21 @@ if NO=='5':
         for a,b in zip(cut[::2],cut[1::2]):
             if b-a>20:keep[max(0,a-8):b+8]=False
         cut=np.nonzero(np.diff(np.concatenate([[0],keep.astype(int),[0]])))[0];print('  trammitee',len(p)*2,'m, bussirajal',int(own.sum())*2,'m');return [[tuple(q) for q in p[a:b]] for a,b in zip(cut[::2],cut[1::2]) if b-a>80]
-    chains=[c for l in chains if LineString(l).distance(LineString(A['5v'][::5]))<200 for c in apart(l)]
+    chains=[c for l in chains if LineString(l).distance(LineString(A[NO+'v'][::5]))<200 for c in apart(l)]
 near=unary_union([LineString(a).simplify(2).buffer(150) for a in A.values()]);trams=[]
 for l in chains:
     g=LineString(l).intersection(near)
     for q in getattr(g,'geoms',[g]):
         if q.geom_type=='LineString' and q.length>160:trams.append([round(float(v),2) for p in even(list(q.coords),4) for v in p])
-if NO=='5':
+if EXACT:
     # Pooleks lõigatud tee otsas kaoks tramm juhi silme all ja kaks ristuvat rööpapaari jäid Hobujaamas teineteise taha kinni:
     # alles jäävad teed, mille mõlemad otsad on liinist eemal ja mis varem valitud teed ei lõika.
     kept=[];roads=MultiLineString([LineString(a[::5]) for a in A.values()])
     for t in sorted(trams,key=lambda t:-sum(LineString(np.reshape(t,(-1,2))).intersects(l) for l in roads.geoms)):
         l=LineString(np.reshape(t,(-1,2)));far=[round(roads.distance(Point(p))) for p in(l.coords[0],l.coords[-1])]
-        ok=min(far)>=60 and l.intersects(roads) and not any(l.intersects(LineString(np.reshape(u,(-1,2)))) for u in kept);print('  tramm',[round(v) for v in l.coords[0]+l.coords[-1]],'otsad liinist',far,'jääb' if ok else 'välja')
+        ok=min(far)>=60 and (l.intersects(roads) or NO=='2' and l.length>600) and not any(l.intersects(LineString(np.reshape(u,(-1,2)))) for u in kept);print('  tramm',[round(v) for v in l.coords[0]+l.coords[-1]],'otsad liinist',far,'jääb' if ok else 'välja')
         if ok:kept.append(t)
+    # Tartu maanteel (liin 2) sõidab tramm tee kõrval omal rööbasteel ega puutu bussi: see jääb ka.
     trams=kept
 print(NO,'trammiteid',len(trams),[len(t)*2 for t in trams])
 # --- Kõrvaltänavad: suunatud graaf kõigist autoteedest.
@@ -123,9 +124,9 @@ for a in list(inside):
             seen.add(key);f=p[min(12,len(p)-1)] if out else p[max(0,len(p)-13)]
             if min(project(k,f)[2] for k in A)<13:continue
             side.append((out,p))
-if NO=='5':
+if EXACT:
     # Hobujaamas sõidab tramm piki sama põiktänavat, millelt autod otse üle läheksid: trammid ja autod jäid seal üksteist ootama.
-    rails=unary_union([LineString(np.reshape(t,(-1,2))) for t in trams]);n=len(side);side=[(o,p) for o,p in side if rails.distance(Point(p[0] if o else p[-1]))>14];print('  trammi kõrvalt haru ära',n-len(side))
+    rails=unary_union([l for t in trams if (l:=LineString(np.reshape(t,(-1,2)))).intersects(roads)]);n=len(side);side=[(o,p) for o,p in side if rails.distance(Point(p[0] if o else p[-1]))>14];print('  trammi kõrvalt haru ära',n-len(side))
 R={}
 for k in A:
     P=K['paths'][k];R[k]=[]
