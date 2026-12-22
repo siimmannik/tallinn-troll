@@ -173,7 +173,7 @@ function houses(scene){
  photographed.fill.forEach(i=>{if(taken.fill.has(i)||gone.fill.has(i))return;const h=city.houses[i];if(claims(h.p,h.p.length/2,h.k==='construction'))return;b.rise=floor(h.p)
 
   const r=rand(i+77),n=h.p.length/2,ccw=area(h.p)>0,A=Math.abs(area(h.p)),lv=Math.max(1,h.l),k=h.k
-  let kind=/retail|commercial|supermarket/.test(k)?(A>900?(r()<.6?'plekk':'klaas'):'kontor'):/industrial|warehouse|garage|hangar|service/.test(k)?'plekk':/office/.test(k)?(r()<.5?'klaas':'kontor'):
+  let kind=/retail|commercial|supermarket/.test(k)?(A>900?(r()<.6?(lv>3?'kontor':'plekk'):'klaas'):'kontor'):/industrial|warehouse|garage|hangar|service/.test(k)?'plekk':/office/.test(k)?(r()<.5?'klaas':'kontor'):
    lv>=4?(r()<.55?'paneel':'tellis'):A<60?'laud':A<420&&lv<=3?(r()<.6?'laud':'krohv'):A>1500?(r()<.5?'plekk':'kontor'):r()<.3?'punatellis':r()<.6?'krohv':'tellis'
   const even=plastered(h.p,n);if(even)kind='krohv'
   const col=even?0xe6e0d2:tints[kind][r()*tints[kind].length|0],small=!even&&A<420&&lv<=3&&n<=10,H=small?Math.min(h.h,lv*3+.6):h.h,floors=Math.max(1,Math.round(H/3)),base=kind==='plekk'||A<60

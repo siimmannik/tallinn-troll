@@ -53,6 +53,7 @@ ise läbi. Peatuseteadaannete numbrid on failis `src/calls.js`.
 
 Bussiliin 24 (Estonia – Kadaka, sõidud 24v ja 24t) sõidab ilma juhtmeta: `wire` on tühi ja trollide juhtmed tänava kohal on eraldi (`scenery`
 ja `strands`, `tools/juhtmed.py`; mängus `sceneryWire`). `python tools/kuju.py gtfs.zip 24` võrdleb telge ja peatusi ametliku sõiduplaaniga.
+Pärast `majad.py 24` uuendavad `toompea_linn.py 24` ja `tornid_linn.py 24` Toompea ja kõrghoonete pakis linna 24 nimekirja; pildid jäävad samaks.
 
 Allikad ja litsentsid: `public/credits.txt`.
 
