@@ -98,7 +98,7 @@ check('the police stop whoever keeps speeding, and let a stopped trolley go on',
  for(const obey of [true,false]){
   const g=new Shift({seed:7}),seen=new Set(),b=g.bus;while(g.time<40)g.step(dt,autopilot(g));assert(!g.police)
   g.strikes=3.5;g.fastest={v:72,over:22,limit:50};const score=g.score
-  while(g.time<600&&g.phase==='drive'&&!seen.has('police-go')){const a=autopilot(g);if(obey&&g.police?.stage==='chase'&&g.police.t>5)Object.assign(a,{gas:0,brake:.5});g.step(dt,a);for(const e of g.events.splice(0))seen.add(e.type)}
+  while(g.time<600&&g.phase!=='over'&&g.phase!=='crash'&&!seen.has('police-go')){const a=autopilot(g);if(obey&&g.police?.stage==='chase'&&g.police.t>5)Object.assign(a,{gas:0,brake:.5});g.step(dt,a);for(const e of g.events.splice(0))seen.add(e.type)}
   assert(seen.has('police')&&seen.has('police-fine')&&seen.has('police-go'),[...seen].join());assert(g.fine>0&&g.score<score);const at=b.s;for(let i=0;i<60*40;i++)g.step(dt,autopilot(g));assert(b.s>at+5)
  }
 })
@@ -152,10 +152,12 @@ check('every spoken line has its recording',()=>{
  for(const k of ['launch','brake','bend','hole','late','saved','smooth'])assert(V[k].length>=9,k)
 })
 check('the trolley backs up slowly and stays on its lane',()=>{
- const b=new Trolley(O+1000);b.v=4;assert.equal(b.toggleWay(),'moving');b.v=0;assert.equal(b.toggleWay(),undefined)
+ // Where the road has been straight for a while.
+ let S=O+1000;while([20,40,60,80,100].some(d=>Math.abs(Math.sin(main.heading(S)-main.heading(S-d)))>.03||Math.abs(guide(S)-guide(S-d))>.1))S+=5
+ const b=new Trolley(S);b.v=4;assert.equal(b.toggleWay(),'moving');b.v=0;assert.equal(b.toggleWay(),undefined)
  const s=b.s;let top=0,far=0;for(let i=0;i<60*40;i++){b.step(dt,{...idle,gas:.6});top=Math.max(top,b.v);far=Math.max(far,Math.abs(b.off-guide(b.s)));assert(!b.curb)}
  console.log('    '+(s-b.s).toFixed(0)+' m back, '+(top*3.6).toFixed(1)+' km/h, '+far.toFixed(2)+' m aside');assert(s-b.s>50&&s-b.s<95&&top<2.5&&far<.8)
- for(const turn of [-1,1]){const c=new Trolley(O+1000),r=c.tail.off;c.toggleWay();for(let i=0;i<60*4;i++)c.step(dt,{gas:.6,brake:0,turn});assert((c.tail.off-r)*turn>.3,'tail '+(c.tail.off-r))}
+ for(const turn of [-1,1]){const c=new Trolley(S),r=c.tail.off;c.toggleWay();for(let i=0;i<60*4;i++)c.step(dt,{gas:.6,brake:0,turn});assert((c.tail.off-r)*turn>.3,'tail '+(c.tail.off-r))}
  // Overshoot a stop, back up to it and open the doors.
  const g=new Shift();g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(stops[0].s+9);g.toggleGear();for(let i=0;i<60*20&&g.left<1;i++)g.step(dt,{...idle,gas:.4});while(g.bus.v>0)g.step(dt,{...idle,brake:.6})
  assert(Math.abs(g.left)<3,'left '+g.left);g.bus.gap=.2;g.toggleDoors();assert.equal(g.doors,'opening');assert.equal(g.bus.way,1)

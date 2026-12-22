@@ -1,7 +1,7 @@
 // Everything that stands still along the section, from the OpenStreetMap extract.
 import {lite} from './lite.js'
 import * as T from 'three'
-import {main,opp,stops,oppStops,oppWired,outward,line,signals,oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,city,uphill} from './road.js'
+import {main,opp,stops,oppStops,oppWired,outward,line,signals,oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,city,uphill,town} from './road.js'
 import {flaws,oppFlaws,slabs} from './surface.js'
 import {Batch,mats,rand,canvas} from './mesh.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -21,9 +21,27 @@ import {claims,concrete,landmarks,plastered} from './landmarks.js'
 import {pave,carve,ours} from './lossiplats.js'
 import {lamplight} from './plats.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
+// Two sheds on a pier off Pirita tee; the pier is not in the map, so they would stand in the sea.
+const afloat=new Set([2601,2602])
 const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}
 // The photographs of the ground, one for each 400 m square, come and go with the trolley.
 const photos=[]
+// Small waves for the bay beside Pirita tee: rows of ripples that fit together at the edges of
+// one picture, laid twice at different sizes so that no pattern shows, and broad darker gusts.
+function waves(m){
+ const N=256,h=new Float32Array(N*N),r=rand(5),W=[];for(let k=0;k<34;k++){const a=.5+(r()-.5)*1.7,f=3+r()*r()*20;W.push([Math.round(Math.cos(a)*f),Math.round(Math.sin(a)*f),r()*6.2832,1/(1+f*.35)])}
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){let v=0;for(const [a,b,p,s] of W)v+=Math.sin((a*i+b*j)/N*6.2832+p)*s;h[j*N+i]=v}
+ const at=(i,j)=>h[((j+N)%N)*N+(i+N)%N],map=canvas(N,N,c=>{const d=c.createImageData(N,N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=(j*N+i)*4;d.data[k]=128+(at(i-1,j)-at(i+1,j))*70;d.data[k+1]=128+(at(i,j-1)-at(i,j+1))*70;d.data[k+2]=128+at(i,j)*22;d.data[k+3]=255}c.putImageData(d,0,0)})
+ map.colorSpace=T.NoColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=8
+ m.roughness=.22;m.map=map
+ m.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
+   vec3 w1=texture2D(map,vMapUv).rgb-.5,w2=texture2D(map,vMapUv.yx*.23+.3).rgb-.5,w3=texture2D(map,vMapUv*.021).rgb-.5;
+   float far=smoothstep(60.,900.,length(vViewPosition));
+   diffuseColor.rgb*=1.+w3.b*.9+(w1.b*.8+w2.b*.9)*(1.-far*.6);`).replace('#include <normal_fragment_maps>',`
+   {vec2 g=(w1.xy*.55+w2.xy*.5+w3.xy*.2)*(1.-far*.5);normal=normalize(normal+(viewMatrix*vec4(g.x,0.,-g.y,0.)).xyz);}`)
+ }
+}
 function ground(scene){
  const b=new Batch(),spots=[main,opp].flatMap(p=>Array.from({length:Math.floor(p.length/12)},(_,i)=>[p.x[i*12],-p.y[i*12]])),close=(x,z)=>spots.some(q=>Math.abs(q[0]-x)<44&&Math.abs(q[1]-z)<44)
  // The wide country beyond the mapped squares, as far as heights are known and then on level
@@ -40,9 +58,12 @@ function ground(scene){
   for(const p of c.grass)b.flat(p,kerbH-.03,'grass'+id,6,0xffffff,()=>false,.07)
   for(const p of c.walk)b.flat(p,kerbH,'walk'+id,3.4,0xffffff,()=>false,.05)
   for(const p of c.water){
-   b.flat(p,-.04,'water')
+   b.flat(p,-.04,'water',town==='5'?9:4)
    // The bank, down to the water and a little below.
-   for(const r of p)for(let i=0,n=r.length;i<n;i+=2)b.quad([r[i],-.35,r[i+1]],[r[(i+2)%n],-.35,r[(i+3)%n]],[r[(i+2)%n],kerbH,r[(i+3)%n]],[r[i],kerbH,r[i+1]],'kerb',[0,0,1,1],0x3d4a2c)
+   // The open sea goes on from square to square: no bank between them, and a second sheet beneath closes the joints.
+   if(town==='5')b.flat(p,-.3,'water',9,0xffffff,()=>false,.2)
+   const S=city.cell,joint=(a,b)=>town==='5'&&Math.abs(a-b)<.05&&Math.abs(a/S-Math.round(a/S))*S<.05
+   for(const r of p)for(let i=0,n=r.length;i<n;i+=2)if(!joint(r[i],r[(i+2)%n])&&!joint(r[i+1],r[(i+3)%n]))b.quad([r[i],-.35,r[i+1]],[r[(i+2)%n],-.35,r[(i+3)%n]],[r[(i+2)%n],kerbH,r[(i+3)%n]],[r[i],kerbH,r[i+1]],'kerb',[0,0,1,1],0x3d4a2c)
   }
  }
  for(const p of city.kerbs)for(const r of p){
@@ -65,6 +86,7 @@ function ground(scene){
    for(const o of [-.54,.54])for(const [w,m,y] of green?[[.035,'steel',.185]]:[[.10,'seam',.0085],[.035,'steel',.0105]])b.quad([ax+nx*(o-w),y,ay+ny*(o-w)],[ax+nx*(o+w),y,ay+ny*(o+w)],[bx+nx*(o+w),y,by+ny*(o+w)],[bx+nx*(o-w),y,by+ny*(o-w)],m,[0,0,1,l/6])
   }
  }
+ if(town==='5')waves(mats.water)
  mats.kerb.side=T.DoubleSide
  b.finish(scene);carve();pave(scene)
 }
@@ -172,7 +194,7 @@ function houses(scene){
   }
   b.flat([h.slice(0,-1)],H,'roof',4,H>12?0x5a5c5e:0x6a4a3f)
  }
- photographed.fill.forEach(i=>{if(taken.fill.has(i)||gone.fill.has(i))return;const h=city.houses[i];if(claims(h.p,h.p.length/2,h.k==='construction'))return;b.rise=floor(h.p)
+ photographed.fill.forEach(i=>{if(taken.fill.has(i)||gone.fill.has(i)||town==='5'&&afloat.has(i))return;const h=city.houses[i];if(claims(h.p,h.p.length/2,h.k==='construction'))return;b.rise=floor(h.p)
 
   const r=rand(i+77),n=h.p.length/2,ccw=area(h.p)>0,A=Math.abs(area(h.p)),lv=Math.max(1,h.l),k=h.k
   let kind=/retail|commercial|supermarket/.test(k)?(A>900?(r()<.6?(lv>3?'kontor':'plekk'):'klaas'):'kontor'):/industrial|warehouse|garage|hangar|service/.test(k)?'plekk':/office/.test(k)?(r()<.5?'klaas':'kontor'):
