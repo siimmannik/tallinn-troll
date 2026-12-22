@@ -71,8 +71,9 @@ if 'maapind' in sys.argv:sys.exit() # ainult maapind, majad jäävad oma kõrgus
 # Sama sujuv pind, mille mäng ruudustikust teeb.
 def height(px,py):
     return smooth(px,py)+map_coordinates(more/FINE,[(np.asarray(py,float)-AY0)/4,(np.asarray(px,float)-AX0)/4],order=1,cval=0)
-# Linnad, mille majad.py pakkis terve maja kaupa.
-WHOLE=set(towns)-{'','84','83','72'}
+# Linnad, mille majad.py pakkis terve maja kaupa: seal on ka kõrgus majal ühine, muidu nihkuksid sein ja katus lahku.
+from kesk import ALAD
+WHOLE=(set(towns)|set(ALAD))-{'','84','83','72'}
 from majakorgus import houses
 for no in ['' if a=='81' else a for a in sys.argv[1:]]:houses(no,height,(X0,Y0,X1,Y1),no in WHOLE)
 for f,K in cards.items():

@@ -11,7 +11,8 @@ from PIL import Image
 from scipy.spatial import cKDTree
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
-ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));STORE=os.path.join(ROOT,'public','majad');OWN=os.path.join(ROOT,'andmed','linnad')
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,os.path.join(ROOT,'tools'));from kesk import ALAD
+STORE=os.path.join(ROOT,'public','majad');OWN=os.path.join(ROOT,'andmed','linnad')
 SPAN=400;GOOD=.85;REPACK=.1;LOAD=1. # teravus parimast; uuesti pakkimise ja ühe liini laadimise hind lehe baitide suhtes
 HIGH=(64,128,256,512,768,1024,1280,1536,1792,2048);AWAY=1e6
 # ---- lugemine
@@ -216,7 +217,7 @@ def merge(towns,where):
     print('uued lehed',len(wrote),'neist uuesti pakitud',len(wrote)-len(keep),'MB',round(again/1e6,1),'hoidla MB',round(sum(os.path.getsize(os.path.join(STORE,f)) for f in os.listdir(STORE))/1e6,1))
     count={i:len(sheet_read(os.path.join(STORE,'a%d.bin'%i))[0]) for i in {*have,*wrote}}
     for g,no in enumerate(towns,1):
-        L=info[no];j=np.nonzero(live&(group==g))[0];k=home[C[j]];assert (k>=0).all();to=fate[k];K=json.load(open(os.path.join(ROOT,'public','kaart%s.json'%('' if no=='81' else no)),encoding='utf8'))['paths'][no+'v'];a=far[j];s=cKDTree(np.stack([K['x'],K['y']],1)).query(P[j][:,:,:2].mean(1),workers=8)[1];s=np.where(a<AWAY,np.clip(s,a,a+SPAN),a);out=[]
+        L=info[no];j=np.nonzero(live&(group==g))[0];k=home[C[j]];assert (k>=0).all();to=fate[k];way=ALAD.get(no,(0,no))[1];K=json.load(open(os.path.join(ROOT,'public','kaart%s.json'%('' if way=='81' else way)),encoding='utf8'))['paths'][way+'v'];a=far[j];s=cKDTree(np.stack([K['x'],K['y']],1)).query(P[j][:,:,:2].mean(1),workers=8)[1];s=np.where(a<AWAY,np.clip(s,a,a+SPAN),a);out=[]
         for i in np.unique(to):
             m=to==i;on=np.zeros(count[i],bool);on[slot[k[m]]]=True;parts=[];r=np.sort(np.unique(s[m]));cut=np.nonzero(np.diff(r)>150)[0]
             for lo,hi in zip(r[np.r_[0,cut+1]],r[np.r_[cut,len(r)-1]]):q=P[j[m&(s>=lo)&(s<=hi)]][:,:,:2].reshape(-1,2);parts.append([int(lo),int(hi),*np.floor(q.min(0)).astype(int).tolist(),*np.ceil(q.max(0)).astype(int).tolist()])
