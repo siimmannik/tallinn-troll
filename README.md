@@ -99,6 +99,10 @@ eraldi failis `public/korgus5.bin`, et teiste liinide avafail ei kasvaks (vanade
 `node tools/puud.mjs`. `OSA=jarve LIIN=5v MASIN=s18 ILM=lumi node liinid.mjs 3` sõidab lumega ühe neljandiku. Kose pöörde ja sõiduridade lõpu erireeglid on
 failides `src/cars.js`, `src/walkers.js` ja `src/shift.js` (`town==='5'`).
 
+Bussiliin 16 (Väike-Õismäe parkla – Estonia – Tallinn-Väike, sõidud 16v ja 16t) käib nagu liin 5: kõrgused teeb `python tools/korgus5.py 16` faili
+`public/korgus16.bin` (varasemate liinide lähedal samad kõrgused, mis neil). Uued majade pildilehed algavad numbrist a900 (`tools/ruudud.py`).
+Bussiparkla plats on failis `tools/kaart.py`, seal puhkavad bussid failis `tools/parkimine.py` (`resting`).
+
 Pooleli liini saab panna nimekirja `unfinished` (`src/masinad.js`): siis tuleb ta menüüsse ainult nii, et `POOLELI=1 node build.js`.
 
 Allikad ja litsentsid: `public/credits.txt`.

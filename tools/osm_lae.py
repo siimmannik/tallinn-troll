@@ -1,13 +1,13 @@
 # Lõikab liinide ümbruse OpenStreetMapi Eesti väljavõttest (https://download.geofabrik.de/europe/estonia.html):
 # python tools/osm_lae.py estonia-latest.osm.pbf 84 83 72 24
-# python tools/osm_lae.py estonia-latest.osm.pbf 5
+# python tools/osm_lae.py estonia-latest.osm.pbf 5 16
 # Tulemus andmed/osm<liin>a.json (teekond), b (tänavad, majad, puud), c (poed), d (mitmeosalised majad).
 import osmium,json,os,sys
 from shapely.geometry import LineString,Point
 from shapely.ops import unary_union
 from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PBF=sys.argv[1]
-REL={'5':(8775402,1773627),'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
+REL={'16':(8678522,2104364),'5':(8775402,1773627),'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
 ids={i for n in want for i in REL[n]}|set(REL['83']);X0,Y0,X1,Y1=24.55,59.35,24.90,59.50
 PLACE={'fuel','restaurant','cafe','fast_food','pharmacy','bank','bar','school','kindergarten','theatre','cinema','library'}
 routes={};multi={}
@@ -33,6 +33,9 @@ if '5' in want:
     # Kaardi liinil on kesklinna suunas peatus Leesika, sõiduplaanis on see Liiva 160 m edasi (peatus on kaardil olemas).
     for m in routes[8775402]['members']:
         if m['ref']==2431469768:m['ref']=5954187440
+if '16' in want:
+    # Väike-Õismäe parklas lõpeb kaardi teekond kohe peatuse juures ja algab teise juurest: bussid keeravad platsil ringi.
+    W=lambda *i:[dict(type='way',ref=k,role='') for k in i];routes[8678522]['members']+=W(1068062209,157320520);routes[2104364]['members'][:0]=W(231838602)
 if '24' in want:
     # Kaardil käib liin 24 veel Mäepealse kaudu nagu nüüd 24A. 1. augustist 2026 sõidab see Akadeemia teelt otse Kadakale
     # (GTFS-i kuju tallinna-lin_bus_24_*). Estonia ees keerab buss Teatri väljakul ringi: 24v algab sealt, kus 24t lõpeb.
@@ -80,7 +83,7 @@ for n in want:
     for w in ways.values():
         t=w['tags']
         if not t:continue
-        d=420 if 'building' in t or n in UNDER and t.get('natural')=='coastline' else 200 if 'highway' in t or t.get('amenity')=='parking' else 80 if 'railway' in t else 160 if t.get('natural')=='water' else 0
+        d=420 if 'building' in t or n in UNDER and t.get('natural')=='coastline' else 200 if 'highway' in t or t.get('amenity')=='parking' else 80 if 'railway' in t else (420 if n=='16' else 160) if t.get('natural')=='water' else 0
         if not d and not shop(t):continue
         g=line(w)
         if d and near[d].intersects(g):

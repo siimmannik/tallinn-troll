@@ -12,12 +12,12 @@ import {step as towing,call as callTow} from './tow.js'
 export const roughness=unevenness
 // Parts of the line that can be driven on their own, as first and last stop.
 const L=stops.findIndex(s=>s.name==='Lille'),W=stops.findIndex(s=>s.name==='Löwenruh'),end=stops.length-1
-// Line 5 is twice as long as the others and comes in quarters of 8 to 16 minutes.
-const quarters=()=>{
- const at=['Järve','Viru','Saare'].map(n=>stops.findIndex(s=>s.name===n)),names=['manniku','jarve','pirita','kose'];if(!outward){at.reverse();names.reverse()}
- return Object.fromEntries([['koik',[0,end]],...names.map((n,i)=>[n,[i?at[i-1]:0,i<3?at[i]:end]])])
+// Line 5 is twice as long as the others and comes in quarters of 8 to 16 minutes, line 16 in thirds.
+const quarters=(ends,names)=>{
+ const at=ends.map(n=>stops.findIndex(s=>s.name===n));if(!outward){at.reverse();names.reverse()}
+ return Object.fromEntries([['koik',[0,end]],...names.map((n,i)=>[n,[i?at[i-1]:0,i<at.length?at[i]:end]])])
 }
-export const parts=town==='5'?quarters():L<0||W<0?{koik:[0,end],algus:[0,end>>1],lopp:[end>>1,end]}:outward?{koik:[0,end],kesklinn:[0,L],kristiine:[L,W],mustamae:[W,end]}:{koik:[0,end],mustamae:[0,W],kristiine:[W,L],kesklinn:[L,end]}
+export const parts=town==='5'?quarters(['Järve','Viru','Saare'],['manniku','jarve','pirita','kose']):town==='16'?quarters(['Estonia','Löwenruh'],['vaike','tehnika','oismae']):L<0||W<0?{koik:[0,end],algus:[0,end>>1],lopp:[end>>1,end]}:outward?{koik:[0,end],kesklinn:[0,L],kristiine:[L,W],mustamae:[W,end]}:{koik:[0,end],mustamae:[0,W],kristiine:[W,L],kesklinn:[L,end]}
 // Metres of wire left ahead of the collectors.
 export const wireLeft=b=>(wireAt(b.poleAt)?.[1]??b.poleAt)-b.poleAt
 // Anywhere along the waiting area will do: metres short of the marker and past it.
@@ -279,7 +279,9 @@ export function autopilot(g){
  for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+2.5&&c.s-b.s<90&&(main.value(main.swing,b.s+5)>.35&&c.s-c.length<b.s+3||Math.min(Math.abs(main.drive(c.s,c.k+c.drift)-b.off),Math.abs(main.drive(c.s+6,c.k+c.drift)-guide(c.s+6)-b.off+guide(b.s)))<2.45))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // A car just ahead in a lane that is about to end comes over in front of a bus: cars reckon with the same 28 m. (The trolleys
  // keep the rides they have always had.)
- if(buss)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+3&&c.s-b.s<24&&c.k>main.laneCount(c.s+28)-1&&main.laneCount(c.s+28)>0)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
+ if(buss)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+3&&c.s-b.s<24&&!(town==='16'&&c.turn)&&c.k>main.laneCount(c.s+28)-1&&main.laneCount(c.s+28)>0)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
+ // On line 16 it does not go alongside a car that has stopped in a tight bend: there is no room for both.
+ if(town==='16')for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.v<1&&c.k+c.drift>.3&&c.s-c.length>b.s+1&&c.s-b.s<45&&main.value(main.swing,c.s-c.length/2)>.6)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // Anything that turns across our half of the street, or a tram on its way over.
  // On line 5 also whoever stands where our turn goes through the oncoming lane.
  const turning=town==='5'&&cuts.some(c=>c[1]-b.s>-6&&c[1]-b.s<40)

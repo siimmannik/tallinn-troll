@@ -9,7 +9,7 @@ import {leave as kerbCars} from './solid.js'
 import {buildings,stretch,clearView,foresee} from './city.js'
 import {vehicle,doorway,doors,deck} from './vehicle.js'
 import {loadActors,vehicle as car,human} from './actors.js'
-import {dressCar,cityBus,ownCar} from './fleet.js'
+import {dressCar,cityBus,restingBuses,ownCar} from './fleet.js'
 import {patrolCar,constableOf,beat} from './patrol.js'
 import {dodging} from './dodge.js'
 import {tramcars} from './rails.js'
@@ -167,6 +167,7 @@ async function load(){
   const m=car(c.shade);m.traverse(o=>{if(o.isMesh&&o.geometry.type!=='PlaneGeometry')o.castShadow=true});m.userData.update=dressCar(m,c)
   scene.add(m);cars.push(m)
  }
+ if(city.resting)later.push(async bare=>{for(const m of restingBuses(bare,line,city.resting)){await ready2(m);settled(scene,m)}})
  stops.forEach((st,i)=>{
   for(let k=0;k<waiting(i);k++){
    const p=human(i*5+k*3,(i*.37+k*.23)%1),s=st.s-1.5-k*1.75-k%2*.4,o=main.halfAt(s)+1.1+(k*7+i*3)%5*.36
@@ -264,7 +265,7 @@ $('openDiary').onclick=diary;$('diary').querySelector('button').onclick=()=>{$('
 showBest()
 $('turn').onclick=()=>take(line.no+(outward?'t':'v'))
 // The map beside the menu: both lines, the chosen run with its stops.
-const tone={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c',24:'#c4e538',5:'#8f9bff'},shape=k=>{const p=map.paths[k],o=[];for(let i=0;i<p.x.length;i+=p.lite?1:12)o.push([p.x[i],p.y[i]]);return o}
+const tone={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c',24:'#c4e538',5:'#8f9bff',16:'#35d6d0'},shape=k=>{const p=map.paths[k],o=[];for(let i=0;i<p.x.length;i+=p.lite?1:12)o.push([p.x[i],p.y[i]]);return o}
 let drawn=[]
 function plan(){
  const c=$('plan'),w=c.clientWidth,h=c.clientHeight;if(!w||state!=='menu')return

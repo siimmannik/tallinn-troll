@@ -1,4 +1,5 @@
-# Maapinna kõrgus liini 5 ümber: python tools/korgus5.py (pärast kaart.py 5 ja korgus.py-d) → public/korgus5.bin
+# Maapinna kõrgus liini ümber, mis läheb vana ruudustiku servast üle: python tools/korgus5.py [5|16] (pärast kaart.py-d ja korgus.py-d)
+# → public/korgus5.bin, korgus16.bin …
 # Sama kuju ja sama ruudustiku samm nagu korgus.bin (tools/korgus.py), aga oma ala: vanade liinide avafail ei kasva ega muutu.
 # Seal, kus lähedal on mõni varasem liin, on kõrgused samad mis korgus.bin-is, et ühised majad jääksid paika.
 import gzip,json,os,struct,sys,numpy as np
@@ -8,7 +9,10 @@ from scipy.ndimage import map_coordinates,gaussian_filter,gaussian_filter1d
 from scipy.spatial import cKDTree
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PUB=os.path.join(ROOT,'public');sys.path.insert(0,os.path.join(ROOT,'tools'));import kalju as kl
 to=Transformer.from_crs(4326,3301,always_xy=True);load=lambda *p:json.load(open(os.path.join(ROOT,*p),encoding='utf8'))
-X0,Y0,X1,Y1,STEP,UNIT,fine=-1504,-8912,10496,4560,16,50,4
+NO=sys.argv[1] if len(sys.argv)>1 else '5';STEP,UNIT,fine=16,50,4
+# Ala peab klappima vana ruudustikuga (-4800, -5200, samm 16). EARLIER: varasemad ruudustikud ja nende liinid, viimane on kõige tähtsam.
+X0,Y0,X1,Y1={'5':(-1504,-8912,10496,4560),'16':(-6400,-4000,4000,2000)}[NO]
+EARLIER=(('korgus5.bin',('5',)),)*(NO!='5')+(('korgus.bin',('','84','83','72','24')),)
 sheets=[]
 for f in sorted(os.listdir(os.path.join(ROOT,'andmed','korgus'))):
     if len(f)!=9:continue
@@ -18,9 +22,9 @@ def dtm(x,y):
     for a,x0,y1 in sheets:
         u=(X-x0)/5-.5;v=(y1-Y)/5-.5;k=(u>=-.5)&(u<999.5)&(v>=-.5)&(v<999.5);o[k]=map_coordinates(a,[v[k],u[k]],order=1,mode='nearest')
     return o
-K=load('public','kaart5.json')['paths'];xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
+K=load('public','kaart%s.json'%NO)['paths'];xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
 # Kahe viadukti (Järve ja Tallinn-Väike) kohal on tee sirge ühest otsast teise: maastikus on sild tamm, alt läbi midagi ei käi.
-els={(e['type'],e['id']):e for e in load('andmed','osm5a.json')['elements']}
+els={(e['type'],e['id']):e for e in load('andmed','osm%sa.json'%NO)['elements']}
 decks=[np.array([xy(g) for g in e['geometry']]) for (t,_),e in els.items() if t=='way' and e.get('tags',{}).get('bridge')=='yes' and e['tags'].get('highway') in('trunk','primary','secondary','tertiary')]
 road=[];level=[]
 for k,p in K.items():
@@ -42,24 +46,26 @@ for a in range(0,len(z),200):
 d,_=T.query(np.stack([gx[::8,::8].ravel(),gy[::8,::8].ravel()],1),workers=8);d=d.reshape(gx[::8,::8].shape);up=lambda v:map_coordinates(v,[(gy-Y0)/32,(gx-X0)/32],order=1,mode='nearest')
 # Liini lähedal täpselt, kaugemal kahes astmes pehmemalt: nii on fail väike.
 w=up(np.clip((d-160)/350,0,1));v=up(np.clip((d-600)/500,0,1));z=np.maximum(z,0);z=gaussian_filter(z,2.5)*(1-w)+(gaussian_filter(z,11)*(1-v)+gaussian_filter(z,34)*v)*w
-new=z[::STEP//fine,::STEP//fine]*UNIT
-# Vana ruudustik samades punktides.
-b=gzip.decompress(open(os.path.join(PUB,'korgus.bin'),'rb').read());_,ow,oh,ox,oy,_,_=struct.unpack('<4sHHhhHH',b[:16]);n=ow*oh;q=(np.frombuffer(b,'u1',n,16).astype(int)|np.frombuffer(b,'u1',n,16+n).astype(int)<<8).astype('<i2').reshape(oh,ow);q=np.cumsum(np.cumsum(q,0,dtype='<i2'),1,dtype='<i2')
-px,py=np.meshgrid(np.arange(X0,X1+1,STEP),np.arange(Y0,Y1+1,STEP));ci,cj=(px-ox)//STEP,(py-oy)//STEP;inside=(ci>=0)&(ci<ow)&(cj>=0)&(cj<oh);old=np.where(inside,q[cj.clip(0,oh-1),ci.clip(0,ow-1)],0)
-lines=np.concatenate([np.stack([p['x'],p['y']],1)[::5] for f in('','84','83','72','24') for p in load('public','kaart%s.json'%f)['paths'].values()]);o=cKDTree(lines).query(np.stack([px.ravel(),py.ravel()],1),workers=8)[0].reshape(px.shape)
-# Vana ruudustiku servas läheb üle uuele sujuvalt.
-rim=np.minimum(np.minimum(px-ox,ox+(ow-1)*STEP-px),np.minimum(py-oy,oy+(oh-1)*STEP-py));keep=np.clip((320-o)/120,0,1)*np.clip((rim-32)/160,0,1);hill=(px>kl.AX0-64)&(px<kl.AX1+64)&(py>kl.AY0-64)&(py<kl.AY1+64);keep=np.maximum(keep,hill*1.);keep[~inside]=0
-out=np.round(new*(1-keep)+old*keep).astype('<i2');e=np.abs(out-old)[inside&(o<200)&(rim>192)];print('erinevus vanade liinide ääres (kuni 200 m), suurim m',e.max()/UNIT)
+new=z[::STEP//fine,::STEP//fine]*UNIT;px,py=np.meshgrid(np.arange(X0,X1+1,STEP),np.arange(Y0,Y1+1,STEP));sure=[]
+for file,towns in EARLIER:
+    # Vana ruudustik samades punktides.
+    b=gzip.decompress(open(os.path.join(PUB,file),'rb').read());_,ow,oh,ox,oy,_,_=struct.unpack('<4sHHhhHH',b[:16]);n=ow*oh;q=(np.frombuffer(b,'u1',n,16).astype(int)|np.frombuffer(b,'u1',n,16+n).astype(int)<<8).astype('<i2').reshape(oh,ow);q=np.cumsum(np.cumsum(q,0,dtype='<i2'),1,dtype='<i2')
+    ci,cj=(px-ox)//STEP,(py-oy)//STEP;inside=(ci>=0)&(ci<ow)&(cj>=0)&(cj<oh);old=np.where(inside,q[cj.clip(0,oh-1),ci.clip(0,ow-1)],0)
+    lines=np.concatenate([np.stack([p['x'],p['y']],1)[::5] for f in towns for p in load('public','kaart%s.json'%f)['paths'].values()]);o=cKDTree(lines).query(np.stack([px.ravel(),py.ravel()],1),workers=8)[0].reshape(px.shape)
+    # Vana ruudustiku servas läheb üle uuele sujuvalt.
+    rim=np.minimum(np.minimum(px-ox,ox+(ow-1)*STEP-px),np.minimum(py-oy,oy+(oh-1)*STEP-py));keep=np.clip((320-o)/120,0,1)*np.clip((rim-32)/160,0,1);hill=(px>kl.AX0-64)&(px<kl.AX1+64)&(py>kl.AY0-64)&(py<kl.AY1+64);keep=np.maximum(keep,hill*1.);keep[~inside]=0;new=new*(1-keep)+old*keep;sure.append((file,old,inside&(o<200)&(rim>192)))
+out=np.round(new).astype('<i2')
+for file,old,k in sure:print('erinevus vanade liinide ääres (kuni 200 m)',file,'suurim m',np.abs(out-old)[k].max()/UNIT if k.any() else '-')
 d=out.copy();d[:,1:]-=out[:,:-1];dd=d.copy();dd[1:]-=d[:-1];raw=struct.pack('<4sHHhhHH',b'KORG',out.shape[1],out.shape[0],X0,Y0,STEP,UNIT)+dd.astype('<i2').view('u1').reshape(-1,2).T.tobytes()+b[16+2*n:]
-f=os.path.join(PUB,'korgus5.bin');was=open(f,'rb').read() if os.path.exists(f) else b''
+f=os.path.join(PUB,'korgus%s.bin'%NO);was=open(f,'rb').read() if os.path.exists(f) else b''
 if not was or gzip.decompress(was)!=raw:was=gzip.compress(raw,9,mtime=0);open(f,'wb').write(was)
 print('ruudustik',out.shape,'kõige kõrgem',out.max()/UNIT,'baite',len(was),'(korgus.bin',os.path.getsize(os.path.join(PUB,'korgus.bin')),')')
 for k,p in K.items():
     h=map_coordinates(out/float(UNIT),[(np.array(p['y'])-Y0)/STEP,(np.array(p['x'])-X0)/STEP],order=3,mode='nearest',prefilter=False);s=np.gradient(gaussian_filter(h,2));print(k,'kõrgus %.1f–%.1f'%(h.min(),h.max()),'järsim %.1f%%'%(100*np.abs(s).max()),'kohas',int(np.abs(s).argmax()))
-# Majade kõrgused liini 5 pakis samal pinnal, mille mäng ruudustikust teeb (Toompea nõlval koos sealse täpsema vahega).
-if os.path.exists(os.path.join(ROOT,'andmed','linnad','majad5','majad.json')):
+# Majade kõrgused liini pakis samal pinnal, mille mäng ruudustikust teeb (Toompea nõlval koos sealse täpsema vahega).
+if os.path.exists(os.path.join(ROOT,'andmed','linnad','majad'+NO,'majad.json')):
     from majakorgus import houses
     t=b[16+2*n:];ax,ay,mw,mh=struct.unpack('<hhHH',t[:8]);m=mw*mh;more=np.frombuffer(t,'u1',m,8).astype(int)|np.frombuffer(t,'u1',m,8+m).astype(int)<<8;more=np.cumsum(np.cumsum(more.astype('<i2').reshape(mh,mw),0,dtype='<i2'),1,dtype='<i2')/float(struct.unpack('<H',t[8+2*m:10+2*m])[0])
     def height(px,py):
         px=np.asarray(px,float);py=np.asarray(py,float);return map_coordinates(out/float(UNIT),[(py-Y0)/STEP,(px-X0)/STEP],order=3,mode='nearest',prefilter=False)+map_coordinates(more,[(py-ay)/4,(px-ax)/4],order=1,cval=0)
-    houses('5',height,(X0,Y0,X1,Y1),True)
+    houses(NO,height,(X0,Y0,X1,Y1),True)
