@@ -24,6 +24,8 @@ mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustam
   teevad trolli mudeli (juhikabiin on failis `tools/kabiin.py`); kopeeri `troll3d/troll.glb` kausta `public/troll`.
 - `python tools/varvid14.py` ja `blender --background --python tools/troll14.py -- troll3d` teevad vana Škoda 14Tr mudeli
   (`tools/kabiin14.py` on selle kabiin); kopeeri `troll3d/troll14.glb` kausta `public/troll`. Kerepinna läige ja mustus: `src/paint.js`.
+- `python tools/solaris_varvid.py` ja `blender --background --python tools/solaris.py -- troll3d` teevad gaasibussi Solaris Urbino 12 CNG mudeli
+  (salong `tools/solaris_salong.py`, kabiin `tools/solaris_kabiin.py`; `--pildid kaust` teeb kontrollpildid); kopeeri `troll3d/solaris.glb` kausta `public/troll`.
 - `blender --background --python tools/puksiir.py -- public/street/puksiir.glb` teeb puksiirauto. Abi kutsumine ja vedamine on failis `src/tow.js`,
   joonistamine failis `src/wrecker.js`.
 - `python tools/soiduplaan.py gtfs.zip` teeb Tallinna avaandmetest (https://transport.tallinn.ee/data/gtfs.zip)
