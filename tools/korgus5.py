@@ -56,3 +56,10 @@ if not was or gzip.decompress(was)!=raw:was=gzip.compress(raw,9,mtime=0);open(f,
 print('ruudustik',out.shape,'kõige kõrgem',out.max()/UNIT,'baite',len(was),'(korgus.bin',os.path.getsize(os.path.join(PUB,'korgus.bin')),')')
 for k,p in K.items():
     h=map_coordinates(out/float(UNIT),[(np.array(p['y'])-Y0)/STEP,(np.array(p['x'])-X0)/STEP],order=3,mode='nearest',prefilter=False);s=np.gradient(gaussian_filter(h,2));print(k,'kõrgus %.1f–%.1f'%(h.min(),h.max()),'järsim %.1f%%'%(100*np.abs(s).max()),'kohas',int(np.abs(s).argmax()))
+# Majade kõrgused liini 5 pakis samal pinnal, mille mäng ruudustikust teeb (Toompea nõlval koos sealse täpsema vahega).
+if os.path.exists(os.path.join(ROOT,'andmed','linnad','majad5','majad.json')):
+    from majakorgus import houses
+    t=b[16+2*n:];ax,ay,mw,mh=struct.unpack('<hhHH',t[:8]);m=mw*mh;more=np.frombuffer(t,'u1',m,8).astype(int)|np.frombuffer(t,'u1',m,8+m).astype(int)<<8;more=np.cumsum(np.cumsum(more.astype('<i2').reshape(mh,mw),0,dtype='<i2'),1,dtype='<i2')/float(struct.unpack('<H',t[8+2*m:10+2*m])[0])
+    def height(px,py):
+        px=np.asarray(px,float);py=np.asarray(py,float);return map_coordinates(out/float(UNIT),[(py-Y0)/STEP,(px-X0)/STEP],order=3,mode='nearest',prefilter=False)+map_coordinates(more,[(py-ay)/4,(px-ax)/4],order=1,cval=0)
+    houses('5',height,(X0,Y0,X1,Y1),True)
