@@ -1,9 +1,11 @@
 // People on foot who want to cross where there are no lights. Anyone waiting at the kerb
 // has the right of way: the trolley and the cars should stop for them.
-import {main,opp,signals} from './road.js'
+import {main,opp,signals,town} from './road.js'
 // Unsignalled crossings of our carriageway, each with how far the opposite kerb is.
+// At Kose (line 5) the oncoming lane cuts across ours by a crossing: it has nothing to do with it.
+const across=(s,o)=>town==='5'&&Math.abs(Math.sin(main.heading(s)-opp.heading(o)))>.5
 export const crossings=main.crossings.filter(s=>s>150&&s<main.length-60&&!signals.some(l=>s-l.s<48&&s-l.s>-18)).map(s=>{
- const near=main.halfAt(s),q=opp.project(...main.at(s,-near-1)),both=Math.abs(q.off)<opp.halfAt(q.s)+9
+ const near=main.halfAt(s),q=opp.project(...main.at(s,-near-1)),both=Math.abs(q.off)<opp.halfAt(q.s)+9&&!across(s,q.s)
  return {s,near,opp:both?q.s:null,far:-near-(both?Math.max(0,opp.halfAt(q.s)+Math.abs(q.off)-.5):.6)}
 })
 const pace=1.35
