@@ -30,18 +30,24 @@
 <section id="title" class="panel">
  <h1 data-t="title"></h1>
  <div id="lines" role="group"></div>
- <p class="route"><span id="route"></span><button id="turn" data-t="turn"></button></p>
- <div class="row"><button id="start" class="go" data-t="start"></button><button id="demo" data-t="demo"></button></div>
- <div class="skies" id="parts" role="group"><span data-t="which"></span></div>
+ <p class="route"><span id="route"></span><button id="turn" data-title="turn">⇄</button></p>
+ <button id="start" class="go" data-t="start"></button>
+ <button id="demo" data-t="demo"></button>
+ <div class="choice"><label for="machine" data-t="size"></label><select id="machine"><option value="12" data-t="short"></option><option value="18" data-t="longer"></option><option value="14" data-t="retro"></option><option value="9" data-t="retro9"></option><option value="99" data-t="retro99"></option></select></div>
+ <button id="openSetup" class="choice"><b data-t="setup"></b><span><span id="nowSky" data-t="kuiv"></span> · <span id="nowHour" data-t="byClock"></span> · <span id="nowPart" data-t="koik"></span><span id="nowTrip"></span></span><i aria-hidden="true">›</i></button>
+ <p id="best"></p>
+ <div class="foot"><button id="openDiary" data-t="diary"></button><button id="lang"></button><a href="credits.txt" target="_blank" data-t="credits"></a><span data-t="trial"></span></div>
+</section>
+<section id="setup" class="panel" hidden>
+ <h1 data-t="setup"></h1>
  <div class="skies" role="group"><span data-t="weather"></span><button data-sky="kuiv" data-t="kuiv"></button><button data-sky="vihm" data-t="vihm"></button><button data-sky="lumi" data-t="lumi"></button><button data-sky="lorts" data-t="lorts"></button></div>
- <div class="skies" role="group"><span data-t="size"></span><button data-size="12" data-t="short"></button><button data-size="18" data-t="longer"></button><button data-size="14" data-t="retro"></button><button data-size="9" data-t="retro9"></button><button data-size="99" data-t="retro99"></button></div>
- <div class="skies"><label for="trip" data-t="leavesAt"></label><select id="trip"></select><span id="tripEnds" class="soft"></span><small id="tripDay"></small></div>
  <div class="skies" role="group"><span data-t="hour"></span><button data-hour="kell" data-t="byClock"></button><button data-hour="paev" data-t="paev"></button><button data-hour="hamar" data-t="hamar"></button><button data-hour="oo" data-t="oo"></button></div>
+ <div class="skies" id="parts" role="group"><span data-t="which"></span></div>
+ <div class="skies"><label for="trip" data-t="leavesAt"></label><select id="trip"></select><span id="tripEnds" class="soft"></span><small id="tripDay"></small></div>
  <label class="switch"><input type="checkbox" id="assist" checked><span><b data-t="assist"></b><small data-t="assistHint"></small></span></label>
  <label class="switch"><input type="checkbox" id="parking" checked><span><b data-t="parking"></b><small data-t="parkingHint"></small></span></label>
  <p class="keys" data-t="keys"></p>
- <p id="best"></p>
- <div class="foot"><span data-t="trial"></span><a href="credits.txt" target="_blank" data-t="credits"></a><button id="openDiary" data-t="diary"></button><button id="lang"></button></div>
+ <button class="go" data-t="done"></button>
 </section>
 <section id="end" class="panel" hidden><h1 id="endTitle"></h1><p id="endText"></p><p id="record"></p><ol id="marks"></ol><div class="row"><button id="again" class="go"></button><button id="back" data-t="back" hidden></button><button id="quit" data-t="quit" hidden></button></div></section>
 <section id="diary" class="panel" hidden><h1 data-t="diary"></h1><ol></ol><button class="go" data-t="close"></button></section>

@@ -186,7 +186,7 @@ function spray(scene){
  const n=1100,pos=new Float32Array(n*3),life=new Float32Array(n),vel=new Float32Array(n*3),g=new T.BufferGeometry();let next=0
  g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('life',new T.BufferAttribute(life,1))
  const u={tall:{value:500},brown:air.slush},m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:u,
-  vertexShader:'attribute float life;uniform float tall;varying float a;void main(){vec4 v=viewMatrix*vec4(position,1.);a=clamp(life,0.,1.);gl_Position=projectionMatrix*v;gl_PointSize=life>0.?min(60.,tall*(.13+.5*(1.-a))/max(.5,-v.z)):0.;}',
+  vertexShader:'attribute float life;uniform float tall;varying float a;void main(){vec4 v=viewMatrix*vec4(position.x,position.y+raised(position.xz),position.z,1.);a=clamp(life,0.,1.);gl_Position=projectionMatrix*v;gl_PointSize=life>0.?min(60.,tall*(.13+.5*(1.-a))/max(.5,-v.z)):0.;}',
   fragmentShader:'varying float a;uniform float brown;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(mix(vec3(.90,.93,.96),vec3(.42,.40,.37),brown),(1.-smoothstep(.08,.5,d))*a*mix(.55,.62,brown));}'})
  const o=new T.Points(g,m);o.frustumCulled=false;o.renderOrder=19;scene.add(o)
  return {u,o,add(x,y,z,vx,vy,vz,l=1){const i=next;next=(next+1)%n;pos.set([x,y,z],i*3);vel.set([vx,vy,vz],i*3);life[i]=l},
@@ -219,7 +219,7 @@ function windscreen(bus,renderer){
  // drawn so far and shown out of focus. `veil` says how thick the film is where.
  const vw=256,vh=160,film=canvas(vw,vh,()=>{},true),f=film.image.getContext('2d'),buffer=new T.Vector2()
  const blur=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,uniforms:{seen:{value:null},film:{value:film},cloudy:air.cloudy,clock:air.clock,snow:air.snow,slush:air.slush,dark:night.dark,size:{value:buffer}},
-  vertexShader:'varying vec2 vPane;void main(){vPane=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  vertexShader:'varying vec2 vPane;void main(){vPane=uv;vec4 at=modelMatrix*vec4(position,1.);at.y+=raised(at.xz);gl_Position=projectionMatrix*viewMatrix*at;}',
   fragmentShader:`uniform sampler2D seen,film,cloudy;uniform float clock,snow,slush,dark;uniform vec2 size;varying vec2 vPane;
    void main(){
     float m=texture2D(film,vPane).a;if(m<.015)discard;

@@ -4,12 +4,12 @@ import * as T from 'three'
 const P=new T.Vector3()
 // One geometry from many, each already given with its place.
 export function join(list){
- const keys=['position','normal','uv','color'].filter(k=>list.every(([g])=>g.attributes[k])),size={position:3,normal:3,uv:2,color:3}
+ const keys=['position','normal','uv','color','rise'].filter(k=>list.every(([g])=>g.attributes[k])),size={position:3,normal:3,uv:2,color:3,rise:1}
  let n=0,l=0;for(const [g] of list){n+=g.attributes.position.count;l+=g.index?g.index.count:g.attributes.position.count}
  const out=Object.fromEntries(keys.map(k=>[k,new Float32Array(n*size[k])])),idx=n>65535?new Uint32Array(l):new Uint16Array(l),N=new T.Matrix3();let at=0,e=0
  for(const [g,m] of list){
   const c=g.attributes.position.count,flip=m.determinant()<0;N.getNormalMatrix(m)
-  for(const k of keys){const a=g.attributes[k],s=size[k],o=out[k];for(let i=0;i<c;i++){const j=(at+i)*s;if(s===2){o[j]=a.getX(i);o[j+1]=a.getY(i);continue}P.fromBufferAttribute(a,i);if(k==='position')P.applyMatrix4(m);else if(k==='normal')P.applyMatrix3(N).normalize();o[j]=P.x;o[j+1]=P.y;o[j+2]=P.z}}
+  for(const k of keys){const a=g.attributes[k],s=size[k],o=out[k];for(let i=0;i<c;i++){const j=(at+i)*s;if(s===1){o[j]=a.getX(i);continue}if(s===2){o[j]=a.getX(i);o[j+1]=a.getY(i);continue}P.fromBufferAttribute(a,i);if(k==='position')P.applyMatrix4(m);else if(k==='normal')P.applyMatrix3(N).normalize();o[j]=P.x;o[j+1]=P.y;o[j+2]=P.z}}
   const q=g.index?g.index.count:c,v=i=>at+(g.index?g.index.getX(i):i)
   for(let i=0;i<q;i+=3){idx[e++]=v(i);idx[e++]=v(flip?i+2:i+1);idx[e++]=v(flip?i+1:i+2)}
   at+=c

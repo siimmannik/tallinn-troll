@@ -29,6 +29,7 @@ import {Sound} from './sound.js'
 import {weatherSystem,air} from './weather.js'
 import {kinds} from './conditions.js'
 import {hours} from './night.js'
+import {look,level,flatten} from './relief.js'
 import {departures,dayKind,next as following,now,hhmm,lightAt,kinds as dayNames} from './timetable.js'
 import voices from './voices.json' with {type:'json'}
 import {t,say,setLanguage,language} from './text.js'
@@ -97,7 +98,7 @@ const LOAD=globalThis.LOAD;let ready=false
 // together before the driver's eyes: the street, and the pictures of the rear-view cameras.
 function draw0(){
  bus.update(game,0,0,input,game.aboard);view(0,0);cam.updateMatrixWorld();sun.position.copy(sun.target.position).add(w.set(70,105,82));for(const p of [...walkers,...cars])p.visible=true
- renderer.render(scene,cam);for(const m of [bus.mirrors[0],bus.saloon])if(m){bus.world(.3,-1.4,2.6,m.cam.position);bus.world(12,-2.5,.6,v);m.cam.lookAt(v);renderer.setRenderTarget(m.t);renderer.render(scene,m.cam)}
+ renderer.render(scene,cam);for(const m of [bus.mirrors[0],bus.saloon])if(m){bus.world(.3,-1.4,2.6,m.cam.position);bus.world(12,-2.5,.6,v);look(m.cam,v);renderer.setRenderTarget(m.t);renderer.render(scene,m.cam)}
  renderer.setRenderTarget(null);view(0,mode);for(const p of walkers)p.visible=false
 }
 // Cars left by the kerb can be switched off on the first page.
@@ -205,28 +206,30 @@ async function begin(demo){
 // Choosing the weather changes the view behind the menu at once.
 for(const k in parts){const b=document.createElement('button');b.dataset.part=b.dataset.t=k;b.textContent=t(k);$('parts').append(b)}
 function pickPart(k){
- part=k;try{localStorage.setItem('troll-osa',k)}catch{}
+ part=k;$('nowPart').dataset.t=k;$('nowPart').textContent=t(k);try{localStorage.setItem('troll-osa',k)}catch{}
  for(const b of document.querySelectorAll('[data-part]'))b.setAttribute('aria-pressed',b.dataset.part===k)
  if(state==='menu'){game=new Shift({weather:sort,part,trip});light();if(lights)around()}
 }
 for(const b of document.querySelectorAll('[data-part]'))b.onclick=()=>pickPart(b.dataset.part)
 pickPart(part)
 function pick(k){
- sort=k;try{localStorage.setItem('troll-ilm',k)}catch{}
+ sort=k;$('nowSky').dataset.t=k;$('nowSky').textContent=t(k);try{localStorage.setItem('troll-ilm',k)}catch{}
  for(const b of document.querySelectorAll('[data-sky]'))b.setAttribute('aria-pressed',b.dataset.sky===k)
  if(state==='menu'&&game.kind!==k)game=new Shift({weather:k,part,trip})
 }
 for(const b of document.querySelectorAll('[data-sky]'))b.onclick=()=>pick(b.dataset.sky)
 pick(sort)
-function pickHour(k){hour=k;light();try{localStorage.setItem('troll-aeg',k)}catch{}for(const b of document.querySelectorAll('[data-hour]'))b.setAttribute('aria-pressed',b.dataset.hour===k)}
+function pickHour(k){hour=k;light();$('nowHour').dataset.t=k==='kell'?'byClock':k;$('nowHour').textContent=t($('nowHour').dataset.t);try{localStorage.setItem('troll-aeg',k)}catch{}for(const b of document.querySelectorAll('[data-hour]'))b.setAttribute('aria-pressed',b.dataset.hour===k)}
 for(const b of document.querySelectorAll('[data-hour]'))b.onclick=()=>pickHour(b.dataset.hour)
 pickHour(hour)
 // Which departure to drive; the next one of the day stands ready.
-function pickTrip(d){trip=d;$('trip').value=d.at;$('tripEnds').textContent='→ '+hhmm(d.at+d.stops.at(-1));if(state==='menu'){game=new Shift({weather:sort,part,trip});light()}}
+function pickTrip(d){trip=d;$('trip').value=d.at;$('nowTrip').textContent=' · '+hhmm(d.at);$('tripEnds').textContent='→ '+hhmm(d.at+d.stops.at(-1));if(state==='menu'){game=new Shift({weather:sort,part,trip});light()}}
 $('tripDay').dataset.t=dayNames[today];$('tripDay').textContent=t(dayNames[today])
 if(plans.length){$('trip').replaceChildren(...plans.map(d=>new Option(hhmm(d.at),d.at)));$('trip').onchange=()=>pickTrip(plans.find(d=>d.at==$('trip').value));pickTrip(trip)}else $('trip').parentNode.hidden=true
 // Another vehicle means another model: the page loads again.
-for(const b of document.querySelectorAll('[data-size]')){const on=b.dataset.size===machine;b.setAttribute('aria-pressed',on);b.onclick=()=>{if(on)return;try{localStorage.setItem('troll-masin',b.dataset.size)}catch{return}location.reload()}}
+$('machine').value=machine;$('machine').onchange=()=>{try{localStorage.setItem('troll-masin',$('machine').value)}catch{return}location.reload()}
+// Everything that seldom changes has a page of its own behind the first one.
+$('openSetup').onclick=()=>{$('title').hidden=true;$('setup').hidden=false;$('setup').scrollTop=0};$('setup').querySelector('.go').onclick=()=>{$('setup').hidden=true;$('title').hidden=false}
 for(const [id,demo] of [['start',false],['demo',true]])$(id).onclick=()=>{if(ready)return begin(demo);if(LOAD){LOAD.want=id;for(const k of ['start','demo'])$(k).classList.toggle('wanted',k===id);LOAD.show()}}
 // ---- Which line to drive. The street is built for one run, so another one loads the page anew.
 const first=k=>map.stops[k][0][0]
@@ -242,7 +245,7 @@ function take(k,go=false){
 }
 $('lines').replaceChildren()
 for(const no of numbers){
- const b=document.createElement('button'),way=run[2];b.innerHTML='<b></b><span></span>';b.firstChild.textContent=no;b.lastChild.textContent=runs[no+'t'].to+' – '+runs[no+'v'].to
+ const b=document.createElement('button'),way=run[2];b.innerHTML='<b></b><span></span>';b.firstChild.textContent=no;b.title=b.lastChild.textContent=runs[no+'t'].to+' – '+runs[no+'v'].to
  b.setAttribute('aria-pressed',no===line.no);b.onclick=()=>take(no+way);$('lines').append(b)
 }
 function showBest(){const b=best(run);$('best').replaceChildren(...(b?[t('bestHere')+': ',Object.assign(document.createElement('b'),{textContent:Math.round(b.score)+' '+t('points')+' · '+clock(b.time)})]:[]))}
@@ -370,7 +373,7 @@ let drag=null
 const finger=new T.Raycaster(),spot=new T.Vector2();finger.layers.enableAll()
 function pressed(e){
  if(state!=='run'||mode!==0||!bus?.buttons.length)return null
- spot.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);finger.setFromCamera(spot,cam);finger.far=1.8
+ spot.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);finger.setFromCamera(spot,cam);flatten(finger.ray);finger.far=1.8
  let o=finger.intersectObjects(bus.buttons,true)[0]?.object;while(o&&!o.name.startsWith('Vajuta_'))o=o.parent
  return o?{uks:'doors',sarv:'poles',koja:'wiper',kaik:'gear',signaal:'horn',mikrofon:'mic'}[o.name.slice(7).split('_')[0]]:null
 }
@@ -562,22 +565,22 @@ function people(dt){
  }
 }
 function view(dt,chosen){
- const b=game.bus,portrait=cam.aspect<1;let fov
+ const b=game.bus;level(b.x,-b.y);const portrait=cam.aspect<1;let fov
  // The driver's and passengers' heads lag behind the vehicle.
  lurch.x+=(b.a*b.way-lurch.x)*Math.min(1,dt*7);lurch.y+=(b.lateral-lurch.y)*Math.min(1,dt*7)
  cam.up.copy(up)
  // A collision is shown from in front, with the car in the picture.
  const mode=game.crash?2:chosen
  if(mode===0){
-  bus.world((nine?1.22:old?1.62:1.74)+lurch.x*.022,(nine?-.52:-.61)-lurch.y*.018,nine?2.36:old?2.17:1.86,cam.position);bus.world(-6,nine?-.46:-.54,nine?.62:old?.30:-.04,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan-b.steer*.3);fov=portrait?84:66
+  bus.world((nine?1.22:old?1.62:1.74)+lurch.x*.022,(nine?-.52:-.61)-lurch.y*.018,nine?2.36:old?2.17:1.86,cam.position);bus.world(-6,nine?-.46:-.54,nine?.62:old?.30:-.04,v);look(cam,v);cam.rotateOnWorldAxis(up,-pan-b.steer*.3);fov=portrait?84:66
   // An old trolley shakes its driver: a hum standing still, and everything at speed.
   if(old&&state==='run'){const k=(nine?1:.5)*(.0016+.0075*Math.min(1,b.v/9)),u=game.time;cam.position.y+=k*(Math.sin(u*71)+.6*Math.sin(u*113+1));cam.position.x+=k*.45*Math.sin(u*89+2);cam.rotateZ(k*.35*Math.sin(u*97))}
  }else if(mode===1){
   if(long)bus.world(pair?33.5:28.5,pair?-4.6:-4.2,pair?7:6.3,goal);else bus.world(21,-3.4,5.4,goal);if(eye.distanceTo(goal)>30)eye.copy(goal);eye.lerp(goal,1-Math.exp(-dt*5))
-  bus.world(pair?10:long?8:3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));cam.lookAt(v);fov=portrait?74:52
+  bus.world(pair?10:long?8:3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));look(cam,v);fov=portrait?74:52
  }else if(mode===2){
-  bus.world(-9,5.2,2.1,w);bus.world(4.5,.2,1.7,v);cam.position.copy(w.sub(v).applyAxisAngle(up,pan).add(v));bus.world(-1.2,1.5,2,w);clearView(w,cam.position);cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));cam.lookAt(v);fov=portrait?78:50
- }else{bus.world((pair?20.4:long?15.85:old?8.5:9.2)+lurch.x*.05,.1-lurch.y*.04,old?2.40:1.95,cam.position);bus.world(0,.15,old?1.95:1.55,v);cam.lookAt(v);cam.rotateOnWorldAxis(up,-pan);fov=portrait?86:68}
+  bus.world(-9,5.2,2.1,w);bus.world(4.5,.2,1.7,v);cam.position.copy(w.sub(v).applyAxisAngle(up,pan).add(v));bus.world(-1.2,1.5,2,w);clearView(w,cam.position);cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));look(cam,v);fov=portrait?78:50
+ }else{bus.world((pair?20.4:long?15.85:old?8.5:9.2)+lurch.x*.05,.1-lurch.y*.04,old?2.40:1.95,cam.position);bus.world(0,.15,old?1.95:1.55,v);look(cam,v);cam.rotateOnWorldAxis(up,-pan);fov=portrait?86:68}
  clearing.value=mode===1||mode===2?1:0
  if(game.crash){const k=Math.max(0,1-(game.time-game.crash.time)*1.6);cam.rotateZ(Math.sin(game.time*38)*.03*k)}
  // A view from outside stays the way it was turned.
@@ -611,8 +614,8 @@ function loop(now,once){
  if(seen){
   const inside=seen===bus.saloon||seen===bus.monitor&&game.doors!=='closed'
   if(inside)bus.show(true,game.aboard)
-  if(seen===bus.saloon){bus.world(old?.62:.75,.05,old?2.44:2.22,seen.cam.position);bus.world(8,.02,old?1.62:1.28,v);seen.cam.up.set(0,1,0);seen.cam.lookAt(v)}
-  else if(seen===bus.monitor){seen.aim(game,bus.world);seen.label(game)}else{bus.world(old?.05:.28,seen.side*1.4,old?2.04:2.6,seen.cam.position);bus.world(12,seen.side*2.5,.6,v);seen.cam.lookAt(v)}
+  if(seen===bus.saloon){bus.world(old?.62:.75,.05,old?2.44:2.22,seen.cam.position);bus.world(8,.02,old?1.62:1.28,v);seen.cam.up.set(0,1,0);look(seen.cam,v)}
+  else if(seen===bus.monitor){seen.aim(game,bus.world);seen.label(game)}else{bus.world(old?.05:.28,seen.side*1.4,old?2.04:2.6,seen.cam.position);bus.world(12,seen.side*2.5,.6,v);look(seen.cam,v)}
   renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(seen.t);if(inside)renderer.setClearColor(0xaab6be);renderer.render(scene,seen.cam);renderer.setRenderTarget(null);renderer.setClearColor(0);renderer.shadowMap.autoUpdate=true
   if(inside)bus.show(false)
  }

@@ -2,6 +2,7 @@
 import {rests} from './ride.js'
 import {ropes,lifted,ajar} from './ropes.js'
 import * as T from 'three'
+import {look} from './relief.js'
 import {model as loadModel} from './assets.js'
 import {canvas,rand} from './mesh.js'
 import {size,hitch,mount,LENGTH} from './trolley.js'
@@ -39,7 +40,7 @@ function screenOf(mesh){
     t.viewport.set(0,0,W,H);t.scissor.copy(t.viewport);cam.aspect=W/H
     if(kind==='back'){cam.fov=62;world(LENGTH-.05,0,2.75,eye);world(LENGTH+5.5,0,.1,v)}else{cam.fov=40;world(.28,1.42,2.6,eye);world(10,2.35,.55,v)}
    }
-   cam.position.copy(eye);cam.up.set(0,1,0);cam.updateProjectionMatrix();cam.lookAt(v)
+   cam.position.copy(eye);cam.up.set(0,1,0);cam.updateProjectionMatrix();look(cam,v)
   },
   label(g){
    const key=kind+g.doors+Math.floor(g.time)+Math.floor(g.door*4);if(key===said)return;said=key

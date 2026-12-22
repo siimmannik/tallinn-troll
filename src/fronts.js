@@ -2,6 +2,7 @@
 // front doors along the street. All of them share one picture and become one mesh for
 // each stretch of the line.
 import * as T from 'three'
+import {rises} from './relief.js'
 import {canvas,rand} from './mesh.js'
 import {weathered} from './weather.js'
 const W=2048,H=1024,SHOP=[1024,384]
@@ -51,8 +52,8 @@ function material(){
 // Gathers the fronts of one stretch. `on` gives the wall: a point on it, the direction
 // along it and the direction out of it.
 export class Fronts{
- constructor(){this.p=[];this.uv=[];this.c=[];this.i=[];this.places=[]}
- face(q,uv,col){const n=this.p.length/3,k=new T.Color(col);for(const v of q){this.p.push(v.x,v.y,v.z);this.c.push(k.r,k.g,k.b)}this.uv.push(uv[0],uv[1],uv[2],uv[1],uv[2],uv[3],uv[0],uv[3]);this.i.push(n,n+1,n+2,n,n+2,n+3)}
+ constructor(){this.p=[];this.uv=[];this.c=[];this.i=[];this.places=[];this.r=[]}
+ face(q,uv,col){const n=this.p.length/3,k=new T.Color(col),o=this.places.at(-1),h=1+rises(o.x,o.z);for(const v of q){this.r.push(h);this.p.push(v.x,v.y,v.z);this.c.push(k.r,k.g,k.b)}this.uv.push(uv[0],uv[1],uv[2],uv[1],uv[2],uv[3],uv[0],uv[3]);this.i.push(n,n+1,n+2,n,n+2,n+3)}
  frame(o,along,out){return (a,y,d)=>new T.Vector3(o.x+along.x*a+out.x*d,y,o.z+along.z*a+out.z*d)}
  // A solid block on the wall; plain faces take their colour from a white corner.
  block(f,a0,a1,y0,y1,d,col){const w=[.9972,.003,.9985,.005],P=f;this.face([P(a0,y0,d),P(a1,y0,d),P(a1,y1,d),P(a0,y1,d)],w,col);this.face([P(a0,y1,d),P(a1,y1,d),P(a1,y1,0),P(a0,y1,0)],w,col);this.face([P(a0,y0,0),P(a1,y0,0),P(a1,y0,d),P(a0,y0,d)],w,col);this.face([P(a0,y0,0),P(a0,y0,d),P(a0,y1,d),P(a0,y1,0)],w,col);this.face([P(a1,y0,d),P(a1,y0,0),P(a1,y1,0),P(a1,y1,d)],w,col)}
@@ -69,7 +70,7 @@ export class Fronts{
  far(o,d){return this.places.every(p=>Math.hypot(p.x-o.x,p.z-o.z)>d)}
  finish(scene){
   if(!this.i.length)return null
-  const g=new T.BufferGeometry();g.setIndex(this.i);g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2));g.setAttribute('color',new T.Float32BufferAttribute(this.c,3));g.computeVertexNormals()
+  const g=new T.BufferGeometry();g.setIndex(this.i);g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2));g.setAttribute('color',new T.Float32BufferAttribute(this.c,3));g.setAttribute('rise',new T.Float32BufferAttribute(this.r,1));g.computeVertexNormals()
   const m=new T.Mesh(g,material());m.userData.shared=true;m.castShadow=m.receiveShadow=true;scene.add(m);return m
  }
 }

@@ -4,6 +4,7 @@
 import * as T from 'three'
 import {canvas} from './mesh.js'
 import {old} from './road.js'
+import {raise} from './relief.js'
 export const hours=['kell','paev','hamar','oo']
 const N=512,reach=230,sheet=canvas(N,N,()=>{},true),c=sheet.image.getContext('2d')
 sheet.flipY=false;sheet.wrapS=sheet.wrapT=T.ClampToEdgeWrapping;sheet.generateMipmaps=false;sheet.minFilter=T.LinearFilter
@@ -48,7 +49,7 @@ ${/^(paint|dark)$/.test(m.userData.coat||'')?'  ':`  if(abs(q.z)<1.2&&q.y>${old?
 }
 // Every material gets this on top of whatever shader of its own it has.
 Object.defineProperty(T.Material.prototype,'onBeforeCompile',{configurable:true,
- get(){const own=this.shading;return (s,r)=>{own?.call(this,s,r);light(this,s)}},
+ get(){const own=this.shading;return (s,r)=>{own?.call(this,s,r);light(this,s);raise(s)}},
  set(f){this.shading=f}})
 T.Material.prototype.customProgramCacheKey=function(){return String(this.shading||'')}
 // ---- Drawing the light.

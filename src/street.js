@@ -13,19 +13,22 @@ import {standing,gather} from './merge.js'
 import {lanes as byways} from './byways.js'
 import {post as fixed} from './solid.js'
 import {parked} from './cyclists.js'
+import {height} from './relief.js'
 import {list as photographed,boards,crossingSigns} from './city.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}
 // The photographs of the ground, one for each 400 m square, come and go with the trolley.
 const photos=[]
 function ground(scene){
- const b=new Batch()
- b.flat([[-9e3,-9e3,8e3,-9e3,8e3,7e3,-9e3,7e3]],-.08,'farland',6)
+ const b=new Batch(),spots=[main,opp].flatMap(p=>Array.from({length:Math.floor(p.length/12)},(_,i)=>[p.x[i*12],-p.y[i*12]])),beside=near=>(x,z)=>spots.some(q=>Math.abs(q[0]-x)<44&&Math.abs(q[1]-z)<44)?near:16,close=beside(4),by=beside(8)
+ b.flat([[-9e3,-9e3,8e3,-9e3,8e3,7e3,-9e3,7e3]],-.08,'farland',6,0xffffff,null)
+ // Under the hill the wide country beyond the mapped squares rises with it.
+ b.flat([[-120,-960,2520,-960,2520,1160,-120,1160]],-.9,'farland',6)
  for(const c of city.cells){
   const id='#'+c.i+','+c.j;const photo=squares.make(c.i,c.j,city.cell,c.tone);photos.push({c,photo,flat:photo.value,state:0})
-  for(const p of c.asphalt)b.flat(p,0,'asphalt'+id,5)
-  for(const p of c.grass)b.flat(p,kerbH-.03,'grass'+id,6)
-  for(const p of c.walk)b.flat(p,kerbH,'walk'+id,3.4)
+  for(const p of c.asphalt)b.flat(p,0,'asphalt'+id,5,0xffffff,close)
+  for(const p of c.grass)b.flat(p,kerbH-.03,'grass'+id,6,0xffffff,by)
+  for(const p of c.walk)b.flat(p,kerbH,'walk'+id,3.4,0xffffff,by)
   for(const p of c.water)b.flat(p,-.04,'water')
  }
  for(const p of city.kerbs)for(const r of p){
@@ -140,19 +143,21 @@ function worn(scene){
  const g=b.finish(new T.Group());for(const m of g.children){m.renderOrder=m.material.userData.order;m.userData.fine=true}scene.add(g)
 }
 const tints={laud:[0xe9d9a8,0xb9cdb2,0xd6b39a,0xc7d3dc,0xe4e0d4,0xd9a27d,0xa9bfae],krohv:[0xf0dfb8,0xe7d3c2,0xd8dccb,0xe9e6dc,0xf2d4a4],paneel:[0xffffff,0xf1e9da,0xe6ebee],tellis:[0xffffff,0xf3ead9],punatellis:[0xffffff,0xf0dcd0],plekk:[0xffffff,0xd9e3ea,0xb8c4cc,0xe8e2d6],klaas:[0xffffff],kontor:[0xffffff,0xece4d8]}
+// A house stands at the height of the lowest ground along its walls.
+function floor(p,n=p.length>>1){let low=99;for(let i=0;i<n;i++){const j=(i+1)%n,ax=p[i*2],ay=p[i*2+1],bx=p[j*2],by=p[j*2+1],k=Math.ceil(Math.hypot(bx-ax,by-ay)/8);for(let e=0;e<k;e++)low=Math.min(low,height(ax+(bx-ax)*e/k,ay+(by-ay)*e/k))}return 1+(low===99?0:low)}
 function houses(scene){
  const b=new Batch(false,800)
  // Buildings the city has photographed are drawn in city.js; these fill the gaps.
  for(const i of photographed.far){
   const h=city.distant[i]
-  const n=h.length/2-.5,H=h[h.length-1],o=area(h.slice(0,-1))>0
+  const n=h.length/2-.5,H=h[h.length-1],o=area(h.slice(0,-1))>0;b.rise=floor(h,n)
   for(let j=0;j<n;j++){
    const a=o?j:(j+1)%n,c=o?(j+1)%n:j,p=[h[a*2],h[a*2+1]],q=[h[c*2],h[c*2+1]],l=Math.hypot(q[0]-p[0],q[1]-p[1])
    b.quad([p[0],0,p[1]],[q[0],0,q[1]],[q[0],H,q[1]],[p[0],H,p[1]],H>12?'maja_paneel':'maja_krohv',[0,0,Math.max(1,Math.round(l/3)),Math.max(1,Math.round(H/3))],H>12?0xe9e6df:0xe6ddca)
   }
   b.flat([h.slice(0,-1)],H,'roof',4,H>12?0x5a5c5e:0x6a4a3f)
  }
- photographed.fill.forEach(i=>{const h=city.houses[i]
+ photographed.fill.forEach(i=>{const h=city.houses[i];b.rise=floor(h.p)
 
   const r=rand(i+77),n=h.p.length/2,ccw=area(h.p)>0,A=Math.abs(area(h.p)),lv=Math.max(1,h.l),k=h.k
   let kind=/retail|commercial|supermarket/.test(k)?(A>900?(r()<.6?'plekk':'klaas'):'kontor'):/industrial|warehouse|garage|hangar|service/.test(k)?'plekk':/office/.test(k)?(r()<.5?'klaas':'kontor'):

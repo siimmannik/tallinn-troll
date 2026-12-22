@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {bends,drape} from './relief.js'
 export function rand(seed){let v=(seed*49295+1994841)|0;return ()=>{v=Math.imul(v^v>>>16,0x45d9f3b)+14822|0;return (v>>>0)/4294967296}}
 // `live` is for pictures that are drawn again and again: they stay in ordinary memory, since
 // fetching them back from the graphics card each time stalls the whole frame.
@@ -11,20 +12,26 @@ export const mats={}
 const sight={paint:520,kerb:560,steel:480,seam:300,gutter:300,wheel:500,slab:420,bike:200,patchDark:300,patchPale:300,crack0:180,crack1:180,crack2:180,crack3:180,hole:200,cover:200,pane:420,wire:520}
 // Collects triangles by material, in east / up / north metres.
 export class Batch{
- constructor(whole=false,cell=400){this.parts={};this.whole=whole;this.cell=cell}
+ constructor(whole=false,cell=400){this.parts={};this.rise=0;this.whole=whole;this.cell=cell}
  // Everything is kept in 400 m squares, so that only the surroundings need drawing.
- part(mat,x=0,n=0){const key=this.whole||mat.includes('#')?mat:mat+'@'+Math.floor(x/this.cell)+','+Math.floor(n/this.cell);return this.parts[key]??={mat,p:[],uv:[],c:[],i:[]}}
+ part(mat,x=0,n=0){const key=this.whole||mat.includes('#')?mat:mat+'@'+Math.floor(x/this.cell)+','+Math.floor(n/this.cell);return this.parts[key]??={mat,p:[],uv:[],c:[],i:[],r:[]}}
  quad(a,b,c,d,mat,uv=[0,0,1,1],col=0xffffff){
+  // Over the hill long pieces are laid in shorter ones; `rise` marks what stands level.
+  if(!this.rise){
+   const m=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2]
+   if(bends(b[0],-b[2],c[0],-c[2],.004)||bends(a[0],-a[2],d[0],-d[2],.004)){const p=m(a,d),q=m(b,c),v=(uv[1]+uv[3])/2;this.quad(a,b,q,p,mat,[uv[0],uv[1],uv[2],v],col);this.quad(p,q,c,d,mat,[uv[0],v,uv[2],uv[3]],col);return}
+   if(bends(a[0],-a[2],b[0],-b[2],.004)||bends(d[0],-d[2],c[0],-c[2],.004)){const p=m(a,b),q=m(d,c),u=(uv[0]+uv[2])/2;this.quad(a,p,q,d,mat,[uv[0],uv[1],u,uv[3]],col);this.quad(p,b,c,q,mat,[u,uv[1],uv[2],uv[3]],col);return}
+  }
   const z=this.part(mat,a[0],a[2]),n=z.p.length/3,k=new T.Color(col)
-  for(const q of [a,b,c,d]){z.p.push(q[0],q[1],-q[2]);z.c.push(k.r,k.g,k.b)}
+  for(const q of [a,b,c,d]){z.p.push(q[0],q[1],-q[2]);z.c.push(k.r,k.g,k.b);z.r.push(this.rise)}
   z.uv.push(uv[0],uv[1],uv[2],uv[1],uv[2],uv[3],uv[0],uv[3]);z.i.push(n,n+1,n+2,n,n+2,n+3)
  }
  // A flat polygon with holes; rings are flat lists of east, north.
- flat(rings,y,mat,scale=4,col=0xffffff){
+ flat(rings,y,mat,scale=4,col=0xffffff,fine=()=>16){
   const V=rings.map(r=>{const o=[];for(let i=0;i<r.length;i+=2)o.push(new T.Vector2(r[i],r[i+1]));return o})
-  const tri=T.ShapeUtils.triangulateShape(V[0],V.slice(1)),z=this.part(mat,rings[0][0],rings[0][1]),n=z.p.length/3,k=new T.Color(col)
-  for(const v of V.flat()){z.p.push(v.x,y,-v.y);z.uv.push(v.x/scale,v.y/scale);z.c.push(k.r,k.g,k.b)}
-  const all=V.flat()
+  let tri=T.ShapeUtils.triangulateShape(V[0],V.slice(1));const z=this.part(mat,rings[0][0],rings[0][1]),n=z.p.length/3,k=new T.Color(col)
+  let all=V.flat();if(!this.rise&&fine){const c=all.map(v=>[v.x,-v.y]);tri=drape(c,tri,fine);all=c.map(([x,z])=>({x,y:-z}))}
+  for(const v of all){z.p.push(v.x,y,-v.y);z.uv.push(v.x/scale,v.y/scale);z.c.push(k.r,k.g,k.b);z.r.push(this.rise)}
   for(const [a,b,c] of tri){
    const A=all[a],B=all[b],C=all[c],up=(B.x-A.x)*(C.y-A.y)-(B.y-A.y)*(C.x-A.x)>0
    z.i.push(n+a,n+(up?b:c),n+(up?c:b))
@@ -39,7 +46,7 @@ export class Batch{
  // corners, so it looks smooth.
  post(x,y,rings,mat,col=0xffffff,n=16){
   const z=this.part(mat,x,y),k=new T.Color(col),at=z.p.length/3
-  for(const [h,r] of rings)for(let i=0;i<=n;i++){const a=i/n*Math.PI*2;z.p.push(x+Math.cos(a)*r,h,-(y+Math.sin(a)*r));z.uv.push(i/n,h);z.c.push(k.r,k.g,k.b)}
+  for(const [h,r] of rings)for(let i=0;i<=n;i++){const a=i/n*Math.PI*2;z.p.push(x+Math.cos(a)*r,h,-(y+Math.sin(a)*r));z.uv.push(i/n,h);z.c.push(k.r,k.g,k.b);z.r.push(this.rise)}
   for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++){const a=at+j*(n+1)+i,b=a+n+1;z.i.push(a,a+1,b+1,a,b+1,b)}
  }
  // A box standing on a street frame: `at` gives east, north for (forward, right).
@@ -52,7 +59,7 @@ export class Batch{
   for(const z of Object.values(this.parts)){
    const key=z.mat
    const g=new T.BufferGeometry();g.setIndex(z.i)
-   g.setAttribute('position',new T.Float32BufferAttribute(z.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(z.uv,2));g.setAttribute('color',new T.Float32BufferAttribute(z.c,3));g.computeVertexNormals()
+   g.setAttribute('position',new T.Float32BufferAttribute(z.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(z.uv,2));g.setAttribute('color',new T.Float32BufferAttribute(z.c,3));if(z.r.some(v=>v))g.setAttribute('rise',new T.Float32BufferAttribute(z.r,1));g.computeVertexNormals()
    const m=new T.Mesh(g,mats[key]);m.castShadow=cast.includes(key);m.receiveShadow=receive;g.computeBoundingSphere();m.userData.reach=reach||sight[key]||900;group.add(m)
   }
   this.parts={};return group

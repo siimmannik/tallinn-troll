@@ -13,6 +13,7 @@ import {lite} from './lite.js'
 import {weathered} from './weather.js'
 import {Fronts} from './fronts.js'
 import {standing,join,gather} from './merge.js'
+import {setRelief,rises} from './relief.js'
 export const list={84:list84,83:list83,72:list72}[town]||list81
 const folder='majad'+town+'/'
 // Sheets numbered from here on hold houses away from the line; they come with the trolley's place.
@@ -28,14 +29,22 @@ export function clearView(from,to){
 }
 export const walls=[]
 // Sheets are fetched some way ahead of the trolley and let go behind it.
-let raw,sheets=[],names
+let raw,sheets=[],names,floors=null
+// The height of the ground, and that of every house: runs of triangles with one height.
+async function hill(){
+ if(town==='72')return
+ const [land,base]=await Promise.all([bytes('korgus.bin'),bytes(folder+'korgus.bin')]);setRelief(gunzipSync(new Uint8Array(land)))
+ const b=gunzipSync(new Uint8Array(base)),n=b[0]|b[1]<<8|b[2]<<16,at=(k,i)=>b[4+k*n+i]|b[4+(k+1)*n+i]<<8;let l=0;for(let i=0;i<n;i++)l+=at(0,i)
+ floors=new Uint16Array(l);for(let i=0,o=0;i<n;i++){const e=o+at(0,i);floors.fill(at(2,i),o,e);o=e}
+}
 export async function buildings(){
- raw=gunzipSync(new Uint8Array(await bytes(folder+'majad.bin')));let o=0
+ const land=hill();raw=gunzipSync(new Uint8Array(await bytes(folder+'majad.bin')));let o=0
  sheets=list.counts.map((n,i)=>{const s={i,n,o,at:list.at[i],mesh:null};o+=n*10;return s})
  // The ground each sheet covers: where the line turns back on itself, houses of a much
  // earlier stretch can stand right beside it.
  const [x0,y0]=list.origin,q=list.step
  for(const s of sheets){const v=new Uint16Array(raw.buffer.slice(raw.byteOffset+s.o,raw.byteOffset+s.o+s.n*6)),b=s.box=[1e9,1e9,-1e9,-1e9];for(let k=0;k<v.length;k+=3){const x=x0+v[k]*q,y=y0+v[k+1]*q;b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],y)}}
+ await land
 }
 const load=new T.TextureLoader()
 // The photographs were taken from the air and are soft from close by. Their edges are
@@ -94,6 +103,7 @@ async function rise(scene,renderer,s,turn){
  if(!s.wanted||s.turn!==turn){map.dispose();return}
  for(let k=0;k<n;k++){pos[k*3]=x0+view[k*3]*q;pos[k*3+1]=z0+view[k*3+2]*q;pos[k*3+2]=-(y0+view[k*3+1]*q)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(view.slice(n*3),2,true));g.computeVertexNormals()
+ if(floors){const f=s.o/30,r=new Float32Array(n);for(let k=0;k<n;k++)r[k]=1+floors[f+(k/3|0)]/20;g.setAttribute('rise',new T.BufferAttribute(r,1))}
  const m=new T.Mesh(g,crisp(new T.MeshLambertMaterial({name:'linnamaja',map,side:T.DoubleSide,color:new T.Color(1.28,1.25,1.2)})));weathered(m.material,'build')
  m.castShadow=m.receiveShadow=true;m.updateMatrixWorld();scene.add(standing(m));walls.push(m);s.mesh=m
 }
@@ -158,7 +168,7 @@ function* shopSigns(scene,bin){
   // Both ends need wall behind them too.
   for(const e of [-.5,-.25,.25,.5]){from.set(x+Math.sin(a)*w*e+n.x,3.3,-(y-Math.cos(a)*w*e)+n.z);ray.set(from,dir.copy(n).negate());ray.far=2;const b=ray.intersectObjects(walls,false)[0];if(!b||Math.abs(b.distance-1.17)>.3)return}
   const h=Math.min(.95,w/6.4),g=new T.PlaneGeometry(w,h),draw=(c,W,H)=>{const dark=i%3!==1;c.fillStyle=dark?ink[i%ink.length]:'#f4f1e8';c.fillRect(0,0,W,H);c.fillStyle=dark?'#fff':ink[i%ink.length];c.font='700 '+Math.round(H*.66)+'px Barlow, Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(name,W/2,H*.54,W*.92)}
-  const up=Math.min(top-.6,3.55),s=new T.Object3D(),b=new T.Object3D(),box=new T.BoxGeometry(w+.06,h+.06,.14);s.position.set(x,up,-y);s.rotation.y=a+Math.PI/2;b.position.copy(s.position);b.rotation.copy(s.rotation);b.translateZ(-.075);s.updateMatrix();b.updateMatrix();put.push({g,box,s:s.matrix,b:b.matrix,draw,tall:Math.round(512*h/w)})
+  const up=Math.min(top-.6,3.55),s=new T.Object3D(),b=new T.Object3D(),box=new T.BoxGeometry(w+.06,h+.06,.14);s.position.set(x,up,-y);s.rotation.y=a+Math.PI/2;b.position.copy(s.position);b.rotation.copy(s.rotation);b.translateZ(-.075);s.updateMatrix();b.updateMatrix();for(const q of [g,box])q.setAttribute('rise',new T.BufferAttribute(new Float32Array(q.attributes.position.count).fill(1+rises(x,-y)),1));put.push({g,box,s:s.matrix,b:b.matrix,draw,tall:Math.round(512*h/w)})
   const out=new T.Vector3(Math.cos(a),0,-Math.sin(a)),along=new T.Vector3(-out.z,0,out.x).negate(),o=new T.Vector3(x,0,-y).addScaledVector(out,-.15);if(flat(o,along,out,w/2,1.3))fronts.shop(o,along,out,w*.97,i)
  }
  // Two columns of names on one picture, and one mesh for all of them.

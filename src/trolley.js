@@ -3,6 +3,7 @@
 import {main,guide,wireAt,wireOffset,shared,clamp,long,old,nine,pair,paved,city} from './road.js'
 import {locate as street,ahead} from './byways.js'
 import {bump} from './solid.js'
+import {height} from './relief.js'
 export const size=nine?{length:10.97,width:2.5,height:3.4,base:5.38,front:2.27,rear:3.32}:old?{length:11.34,width:2.5,height:3.4,base:5.42,front:2.64,rear:3.28}:{length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3}
 // Where on the roof the poles stand, metres back from the nose.
 export const mount=nine?4.98:old?5.75:7.4
@@ -128,7 +129,11 @@ export class Trolley{
   this.spin=Math.max(0,pull-drive);if(this.spin)pull=drive*.72
   this.slide=this.v>.6?Math.max(0,stop-hold):0;if(this.slide)stop=hold*.8
   const drag=this.v>.02?.055+.00042*this.v*this.v+(gas||input.brake?0:.13):0
-  let a=pull-stop-drag
+  // Uphill the trolley is pulled back and downhill it runs on by itself. Standing still it is
+  // held by its own brake until the driver asks for power.
+  const [fx,fy]=this.point(size.front);this.grade=(height(fx,fy)-height(this.x,this.y))/size.base
+  let a=pull-stop-drag-9.81*this.grade*this.way
+  if(this.v<.02&&!gas&&a>0)a=0
   if(this.v<=0&&a<0){a=0;this.v=0}
   this.a+=(a-this.a)*(1-Math.exp(-dt*(input.emergency?16:9)))
   if(this.v+this.a*dt<=0&&a<=0){this.v=0;this.a=Math.max(0,this.a)}

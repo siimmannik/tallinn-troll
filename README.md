@@ -14,6 +14,8 @@ mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustam
   (päringud `andmed/q.txt`, `q2.txt`, Overpass API; vajab shapely't ja matplotlibi).
 - `python tools/majad_lae.py 135`, `tools/majad.py` ja `tools/maapind.py` (selles järjekorras pärast
   `kaart.py`) lisavad Maa- ja Ruumiameti majad, maapinna toonid, puud ja poesildid.
+- `python tools/korgus.py` (pärast `majad.py` kõigi liinide jaoks) teeb kõrguskaardi Kaarli kiriku ümber (`public/korgus.bin`)
+  ja iga maja kõrguse (`public/majad*/korgus.bin`). Mäng ise on tasane; mäe annab `src/relief.js` alles joonistamisel.
 - `python tools/puuliigid.py` (pärast `maapind.py`) lisab puudele kaardi järgi liigi. Puud ise on failis `src/trees.js`,
   vitriinid ja uksed failis `src/fronts.js`.
 - `python tools/peatused.py` (pärast `puuliigid.py`) hoiab peatused ja sõidutee majadest ning puudest vabad;

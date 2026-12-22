@@ -7,6 +7,9 @@ import {heard} from './src/calls.js'
 import {crossings} from './src/walkers.js'
 import {announce,fitting,listen} from './src/intercom.js'
 import {readFileSync,existsSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {setRelief} from './src/relief.js'
+setRelief(gunzipSync(readFileSync('public/korgus.bin')))
 import {flaws,oppFlaws} from './src/surface.js'
 // Places in the older tests are counted from the beginning of the first trial section.
 const O=3094
@@ -37,6 +40,14 @@ check('the road is worn, and a pothole is felt only when a wheel meets it',()=>{
  const drive=(f,miss)=>{const g=new Shift();g.traffic.cars=[];g.bus.place(f.s-30);g.bus.v=12;let low=0,hit=0;while(g.bus.s<f.s+14){g.bus.aim=f.off+(f.off>main.lane(f.s,0)?-1.02:1.02)-guide(g.bus.s)+miss;g.step(dt,{...idle,gas:.2});low=Math.min(low,g.ride.y);hit+=g.events.splice(0).filter(e=>e.type==='pothole').length}return [hit,low]}
  const felt=holes.map(f=>drive(f,0)),missed=holes.map(f=>drive(f,-.65));console.log('    sinks '+felt.map(f=>(f[1]*-100).toFixed(1)+' cm').join(', '))
  assert(felt.filter(f=>f[0]).length>=holes.length-1);assert(missed.filter(f=>f[0]).length<holes.length/2);for(const f of felt)assert(f[1]>-.09)
+})
+check('uphill is slower, downhill runs on by itself, and a standing trolley stays put',()=>{
+ const steep=k=>{let best=0,at=0;for(let s=20;s<main.length-40;s++){const b=new Trolley(s);b.step(1e-6,idle);if(b.grade*k>best){best=b.grade*k;at=s}}return [best,at]}
+ const pull=s=>{const b=new Trolley(s);for(let i=0;i<180;i++)b.step(dt,{...idle,gas:.6});return b.v}
+ const [up,a]=steep(1),[down,z]=steep(-1);if(up<.03)return
+ assert(up<.09&&down<.09);assert(pull(a)<pull(O+1000)-.3);assert(pull(z)>pull(O+1000)+.3)
+ for(const s of [a,z]){const b=new Trolley(s),{x,y}=b;for(let i=0;i<300;i++)b.step(dt,idle);assert(b.v===0&&Math.hypot(b.x-x,b.y-y)<.001)}
+ const b=new Trolley(z);b.v=3;for(let i=0;i<120;i++)b.step(dt,idle);assert(b.v>3)
 })
 check('the aid holds the lane',()=>{
  const alone=b=>({traffic:{cars:[],trams:{list:[]},boxes:()=>[]},weather:{pace:1,grip:7.8},limit:main.limitAt(b.s),doors:'closed',time:0,bus:b})
