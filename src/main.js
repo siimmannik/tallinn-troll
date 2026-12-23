@@ -35,6 +35,7 @@ import {look,lift,level,flatten} from './relief.js'
 import {hill} from './toompea.js'
 import {looking} from './kaunistus.js'
 import {stand} from './trammitee.js'
+import {sunk} from './tunnel.js'
 import {departures,serviceDay,next as following,now,hhmm,lightAt,kinds as dayNames} from './timetable.js'
 import voices from './voices.json' with {type:'json'}
 import {t,say,setLanguage,language} from './text.js'
@@ -575,7 +576,7 @@ function view(dt,chosen){
   if(railed)bus.world(43,-5.2,7.6,goal);else if(long)bus.world(pair?33.5:28.5,pair?-4.6:-4.2,pair?7:6.3,goal);else bus.world(21,-3.4,5.4,goal);if(eye.distanceTo(goal)>(railed?46:30))eye.copy(goal);eye.lerp(goal,1-Math.exp(-dt*5))
   bus.world(railed?14:pair?10:long?8:3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));look(cam,v);fov=portrait?74:52
  }else if(mode===2){
-  bus.world(-9,5.2,2.1,w);bus.world(4.5,.2,1.7,v);cam.position.copy(w.sub(v).applyAxisAngle(up,pan).add(v));{const d=Math.min(9,...shelters.map(([x,y])=>Math.hypot(x-cam.position.x,y+cam.position.z))),k=clamp((7.5-d)/3.5,0,1);cam.position.y+=2.3*k*k*(3-2*k)}bus.world(-1.2,1.5,2,w);clearView(w,cam.position);cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));look(cam,v);fov=portrait?78:50
+  bus.world(-9,railed&&sunk(game.bus.x,game.bus.y)?-3.9:5.2,2.1,w);bus.world(4.5,.2,1.7,v);cam.position.copy(w.sub(v).applyAxisAngle(up,pan).add(v));{const d=Math.min(9,...shelters.map(([x,y])=>Math.hypot(x-cam.position.x,y+cam.position.z))),k=clamp((7.5-d)/3.5,0,1);cam.position.y+=2.3*k*k*(3-2*k)}bus.world(-1.2,1.5,2,w);clearView(w,cam.position);cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));look(cam,v);fov=portrait?78:50
  }else{const [x,y,z]=kit.inside;bus.world(x+lurch.x*.05,.1-lurch.y*.04,y,cam.position);bus.world(0,.15,z,v);look(cam,v);cam.rotateOnWorldAxis(up,-pan);fov=portrait?86:68}
  clearing.value=mode===1||mode===2?1:0
  if(game.crash){const k=Math.max(0,1-(game.time-game.crash.time)*1.6);cam.rotateZ(Math.sin(game.time*38)*.03*k)}

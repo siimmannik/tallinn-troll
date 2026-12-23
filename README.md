@@ -4,7 +4,7 @@
 
 ![Tallinna juht](public/avaleht.webp)
 
-Trolliliinid 81, 83 (Kaubamaja – Mustamäe), 85 (Balti jaam – Mustamäe), 84 (Balti jaam – Keskuse) ja 72 (Kopli – Mustamäe) mõlemas suunas, bussiliinid ja trammiliin 3 (Tondi – Kadriorg). Majad ja maapinna fotod
+Trolliliinid 81, 83 (Kaubamaja – Mustamäe), 85 (Balti jaam – Mustamäe), 84 (Balti jaam – Keskuse) ja 72 (Kopli – Mustamäe) mõlemas suunas, bussiliinid ja trammiliinid 3 (Tondi – Kadriorg) ja 4 (Tondi – Lennujaam). Majad ja maapinna fotod
 laaditakse sõidu ajal jupikaupa. Troll on Škoda 32Tr,
 mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustamäe teel kontaktliiniga.
 
@@ -130,6 +130,12 @@ rööpad paneb vajaliku vahega paika `tools/roopad.py`. Rööpaäärsed tänaval
 Trammi osad: `src/tramm.js` (sõit rööbastel, haare, liiv), `src/roobas.js` (foorid ja lõikumised teega), `src/trammijuht.js` (automaatjuht), `src/vastutrammid.js`,
 `src/trammimudel.js`, `src/trammitee.js` (platvormid, kontaktliin, mastid), `src/trammiheli.js` ja `src/trammitekst.js`. Mudeli `public/troll/urbos.glb` teeb `tools/tramm_glb.py`.
 Katsed on failis `tests_tramm.js` (`LIIN=T3v node tests.js`).
+
+Trammiliin 4 (Tondi – Lennujaam, sõidud T4v ja T4t) käib nagu liin 3. Kõrgused teeb `python tools/korgus5.py T4` faili `public/korgusT4.bin`; sama käsk vajutab Ülemistel maapinna
+tunneli põrandani, paneb järsud seinad 4 m ruudustikku ja kirjutab tunneli read faili `linnT4.json` (`tunnel`). Tunneli lae, seinad ja selle peal kulgeva Suur-Sõjamäe tänava joonistab
+`src/tunnel.js`. Kui `kaart.py T4` uuesti käib, tuleb ka `korgus5.py T4` uuesti teha. Uued majade lehed algavad numbrist a2050, teadaanded numbrist 340.
+Maja- ja maapinnafotosid ei laaditud selle liini jaoks juurde: `KOHALIK=<kaustad>` ütleb käskudele `majad_lae.py` ja `maapind.py`, kust kohalikke koopiaid võtta, ja mida seal ei ole, jääb OSM-i
+põhjal tehtud majaks või ilma fotota maapinnaks.
 
 Pooleli liini saab panna nimekirja `unfinished` (`src/masinad.js`): siis tuleb ta menüüsse ainult nii, et `POOLELI=1 node build.js`.
 

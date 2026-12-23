@@ -2,6 +2,7 @@
 import {lite} from './lite.js'
 import * as T from 'three'
 import {street as main,across as opp,stops,oppStops,oppWired,outward,line,streetSignals as signals,acrossSignals as oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,city,uphill,town,railed} from './road.js'
+import {tunnel,vault} from './tunnel.js'
 import {tramway,laid,halts,own,beside,roomy} from './trammitee.js'
 import {shown as number} from './masinad.js'
 import {flaws,oppFlaws,slabs} from './surface.js'
@@ -530,7 +531,7 @@ function viaducts(b){
 }
 // How high the outside camera may be here without ending up inside a bridge.
 export function headroom(x,z){
- let d=99;const y=-z
+ const y=-z;let d=vault(x,y)
  for(const [w,...p] of city.viaducts||[])for(let i=0;i+1<p.length;i++){const [a,b]=p[i],u=p[i+1][0]-a,v=p[i+1][1]-b,k=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v)));d=Math.min(d,Math.max(0,Math.hypot(a+u*k-x,b+v*k-y)-w+2))}
  for(const {A,u,l,street} of spans()){if(street)continue;const k=Math.max(0,Math.min(l,(x-A[0])*u[0]+(y-A[1])*u[1]));d=Math.min(d,Math.hypot(A[0]+u[0]*k-x,A[1]+u[1]*k-y))}
  return 3.9+Math.max(0,d-4)*.45
@@ -549,7 +550,7 @@ export function surroundings(x,z,part=-1){
  const wait=[]
  for(const p of photos){
   const S=city.cell,d=Math.hypot(Math.max(p.c.i*S-x,0,x-(p.c.i+1)*S),Math.max(p.c.j*S+z,0,-z-(p.c.j+1)*S))
-  if(d<(lite?260:420)&&!p.state){p.state=1;const turn=p.turn=(p.turn||0)+1;p.ready=fetched(loader,'street/maa_'+p.c.i+'_'+p.c.j+'.webp').then(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(p.state&&p.turn===turn)p.photo.value=p.image=t;else t.dispose()}).catch(()=>{if(p.turn===turn)p.state=0})}
+  if(d<(lite?260:420)&&!p.state&&!p.c.nofoto){p.state=1;const turn=p.turn=(p.turn||0)+1;p.ready=fetched(loader,'street/maa_'+p.c.i+'_'+p.c.j+'.webp').then(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(p.state&&p.turn===turn)p.photo.value=p.image=t;else t.dispose()}).catch(()=>{if(p.turn===turn)p.state=0})}
   else if(d>(lite?420:760)&&p.state){p.state=0;if(p.image){p.photo.value=p.flat;p.image.dispose();p.image=null}}
   if(p.state&&d<250)wait.push(p.ready)
  }
@@ -558,10 +559,10 @@ export function surroundings(x,z,part=-1){
 // For what is put on the street after it has been built.
 export function settled(scene,o){if(o.geometry&&!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();scene.add(standing(o));still.push(o)}
 // The ground photographs the start will wait for, asked for early.
-export function nearby(x,z){const S=city.cell;for(const c of city.cells)if(Math.hypot(Math.max(c.i*S-x,0,x-(c.i+1)*S),Math.max(c.j*S+z,0,-z-(c.j+1)*S))<250)warm('street/maa_'+c.i+'_'+c.j+'.webp')}
+export function nearby(x,z){const S=city.cell;for(const c of city.cells)if(Math.hypot(Math.max(c.i*S-x,0,x-(c.i+1)*S),Math.max(c.j*S+z,0,-z-(c.j+1)*S))<250&&!c.nofoto)warm('street/maa_'+c.i+'_'+c.j+'.webp')}
 export function street(scene){
  const before=new Set(scene.children),lamps=all(scene)
  for(const o of [...scene.children])if(!before.has(o)){standing(o);if(o.isGroup&&!o.geometry)for(const c of o.children)still.push(c);else still.push(o)}
  return lamps
 }
-function all(scene){ground(scene);bridges(scene);worn(scene);markings(scene);cycleways(scene);houses(scene);landmarks(scene);boards(scene);crossingSigns(scene);trees(scene);overhead(scene);sidestreets(scene);if(railed)tramway(scene);signs(scene);const l=lights(scene);if(uphill)lamplight(hanging);return l}
+function all(scene){ground(scene);bridges(scene);worn(scene);markings(scene);cycleways(scene);houses(scene);landmarks(scene);boards(scene);crossingSigns(scene);trees(scene);overhead(scene);sidestreets(scene);if(railed){tunnel(scene);tramway(scene)}signs(scene);const l=lights(scene);if(uphill)lamplight(hanging);return l}

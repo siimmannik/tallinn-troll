@@ -15,6 +15,8 @@ for(const [i,n] of ['Maneeži','Oru','Oruvärava','Lasnamägi','Paevälja','Meel
 for(const [i,n] of ['Kitseküla','Mere puiestee','Linnahall','Kalarand','Lennusadam','Noblessneri','Miinisadam','Erika','Karjamaa','Tööstuse','Neeme','Kopli liinid','Võllamägi'].entries())names[230+i]=n
 // Tram line T3; its other stops have been called before.
 for(const [i,n] of ['Kadriorg','Tondi','Tallinna Ülikool'].entries())names[330+i]=n
+// Tram line T4.
+for(const [i,n] of ['Paberi','Majaka','Sikupilli','Majaka põik','Ülemiste jaam','Ülemiste linnak'].entries())names[340+i]=n
 // [kind, number]. At the end of the line everyone is asked to get off; The first
 // recording of Mustamäe already does, so its plain name is kept apart.
 export const heard=(name,last=false)=>{const n=names.indexOf(name);return [name==='Mustamäe'?last?'stop':'here':last?'end':'stop',n]}
