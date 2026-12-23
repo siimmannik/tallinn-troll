@@ -28,7 +28,7 @@
  <div id="pedals"><button data-hold="brake" data-t="brake"></button><button data-hold="gas" data-t="gas"></button></div>
 </section>
 <section id="title" class="panel">
- <h1 data-t="title"></h1>
+ <div class="head"><h1 data-t="title"></h1><button id="openMap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20"/></svg><span data-t="mapOpen"></span></button></div>
  <div id="lines" role="group"></div>
  <p class="route"><span id="route"></span><button id="turn" data-title="turn">⇄</button></p>
  <button id="start" class="go" data-t="start"></button>
@@ -51,6 +51,10 @@
 </section>
 <section id="end" class="panel" hidden><h1 id="endTitle"></h1><p id="endText"></p><p id="record"></p><ol id="marks"></ol><div class="row"><button id="again" class="go"></button><button id="back" data-t="back" hidden></button><button id="quit" data-t="quit" hidden></button></div></section>
 <section id="diary" class="panel" hidden><h1 data-t="diary"></h1><ol></ol><button class="go" data-t="close"></button></section>
-<canvas id="plan" aria-hidden="true"></canvas>
+<section id="citymap" hidden>
+ <canvas></canvas>
+ <div class="top"><h2 data-t="mapTitle"></h2><button class="shut" data-title="close">✕</button></div>
+ <div class="card"><div class="zoom"><button id="mapIn" data-title="closer">+</button><button id="mapOut" data-title="farther">−</button></div><div class="chips" role="group"></div><p class="route"><span><b id="mapRoute"></b><small id="mapFacts"></small></span><button id="mapTurn" data-title="turn">⇄</button></p><button id="mapGo" class="go" data-t="start"></button></div>
+</section>
 <script src="game.js"></script>
 </body></html>

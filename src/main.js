@@ -5,6 +5,7 @@ import {materials} from './materials.js'
 import {clearing} from './trees.js'
 import {street,surroundings,headroom,nearby,settled,shelters} from './street.js'
 import {parked,distant} from './parked.js'
+import {cityMap} from './kaart.js'
 import {leave as kerbCars} from './solid.js'
 import {buildings,stretch,clearView,foresee} from './city.js'
 import {vehicle,doorway,doors,deck} from './vehicle.js'
@@ -264,33 +265,9 @@ function diary(){
 $('openDiary').onclick=diary;$('diary').querySelector('button').onclick=()=>{$('diary').hidden=true;$('title').hidden=false}
 showBest()
 $('turn').onclick=()=>take(line.no+(outward?'t':'v'))
-// The map beside the menu: both lines, the chosen run with its stops.
-const tone={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c',24:'#c4e538',5:'#8f9bff',2:'#2fe0dc',16:'#e9eef5',36:'#ff9db8'},shape=k=>{const p=map.paths[k],o=[];for(let i=0;i<p.x.length;i+=p.lite?1:12)o.push([p.x[i],p.y[i]]);return o}
-let drawn=[]
-function plan(){
- const c=$('plan'),w=c.clientWidth,h=c.clientHeight;if(!w||state!=='menu')return
- const r=Math.min(2,devicePixelRatio||1);c.width=w*r;c.height=h*r;const g=c.getContext('2d');g.scale(r,r)
- const all=numbers.flatMap(no=>shape(no+'v')),x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1])),k=Math.min((w-190)/(x1-x0),(h-70)/(y1-y0)),left=numbers.includes('2')?Math.min(24,(w-(x1-x0)*k)/2-12):(w-(x1-x0)*k)/2-12,at=([x,y])=>[left+(x-x0)*k,h-36-(y-y0)*k]
- g.lineCap=g.lineJoin='round';drawn=[]
- for(const no of [...numbers].sort((a,b)=>(a===line.no)-(b===line.no))){
-  const pts=shape(no+wayOf(run)).map(at),mine=no===line.no;drawn.push({no,pts});g.beginPath();pts.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y));g.strokeStyle=mine?tone[no]:tone[no]+'70';g.lineWidth=mine?7:4;g.stroke()
- }
- // Names step aside for one another; the ends are written first.
- const p=map.paths[run],list=map.stops[run],taken=[[w-250,h-16,w,h-28-numbers.length*34]],order=[0,list.length-1,...list.keys()].filter((v,i,a)=>a.indexOf(v)===i)
- const dots=list.map(([,s])=>at([p.x[Math.round(s)],p.y[Math.round(s)]]));dots.forEach(([x,y],i)=>{const end=!i||i===list.length-1;g.beginPath();g.arc(x,y,end?7:4.5,0,7);g.fillStyle='#fff';g.fill();g.lineWidth=end?4:2.5;g.strokeStyle='#0d1a22';g.stroke()})
- for(const i of order){
-  const [name]=list[i],[x,y]=dots[i],end=!i||i===list.length-1
-  g.font=(end?'700 15px':'600 12.5px')+' Inter,Arial';const l=g.measureText(name).width,spots=[[12,4],[-l-12,4],[-l/2,-12],[-l/2,21],...(line.no==='2'&&end?[[4-l,24]]:line.no==='16'&&end?[[-8,26],[-8,36]]:[])].map(([a,b])=>[x+a,y+b,x+a+l,y+b-12]).filter(b=>b[0]>8&&b[2]<w-8&&!dots.some(([a,c])=>a>b[0]-6&&a<b[2]+6&&c>b[3]-5&&c<b[1]+6)&&!taken.some(t=>b[0]<t[2]+4&&b[2]>t[0]-4&&b[3]<t[1]+3&&b[1]>t[3]-3))
-  if(!spots.length)continue
-  // Not across the line itself.
-  const free=spots.map(b=>[drawn.at(-1).pts.filter(([a,c])=>a>b[0]-3&&a<b[2]+3&&c>b[3]-3&&c<b[1]+4).length,b]).sort((a,b)=>a[0]-b[0])[0][1]
-  taken.push(free);g.fillStyle=end?'#fff':'#c6d6df';g.fillText(name,free[0],free[1])
- }
- // Which line is which, in the empty corner.
- numbers.forEach((no,i)=>{const x=w-248,y=h-28-(numbers.length-1-i)*34,mine=no===line.no;g.globalAlpha=mine?1:.6;g.fillStyle=tone[no];g.beginPath();g.roundRect(x,y-14,42,29,6);g.fill();g.fillStyle='#0d1a22';g.font='800 24px Barlow';g.textAlign='center';g.fillText(no,x+21,y+9);g.textAlign='left';g.fillStyle='#fff';g.font=(mine?'700':'500')+' 15px Inter,Arial';g.fillText(runs[no+'t'].to+' – '+runs[no+'v'].to,x+54,y+6,186);g.globalAlpha=1})
-}
-$('plan').onclick=e=>{const b=$('plan').getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,far=d=>Math.min(...d.pts.map(([a,c])=>Math.hypot(a-x,c-y)));const [d]=drawn.slice().sort((a,b)=>far(a)-far(b));if(d&&far(d)<60)take(d.no+wayOf(run))}
-addEventListener('resize',plan);document.fonts?.ready.then(plan);plan()
+// The map of the city: any line can be chosen there and driven at once.
+const atlas=cityMap({map,runs,numbers,run,t,take,first,start:()=>$('start').click()})
+$('openMap').onclick=()=>atlas.show()
 // ---- The stops of this run and where the trolley is among them.
 function stopList(){
  $('list').querySelector('b').textContent=line.no+' '+first(run)+' → '+line.to
@@ -596,6 +573,8 @@ function view(dt,chosen){
 }
 function loop(now,once){
  if(once!==true)requestAnimationFrame(loop)
+ // Behind the map of the lines nothing is seen.
+ if(once!==true&&ready&&state==='menu'&&atlas.open){last=now;return}
  if(hour==='kell'&&frame%600===0&&state==='run')light()
  const took=now-last,dt=clamp(took/1000,0,.05);last=now;frame++
  if(state==='run'&&once!==true&&took<120){slow+=(took-slow)*.03;if(frame%180===0)ease()}
