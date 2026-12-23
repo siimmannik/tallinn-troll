@@ -6,8 +6,16 @@ from shapely.geometry import LineString,Polygon
 NO=sys.argv[2] if len(sys.argv)>2 else '81';LAST='' if NO=='81' else NO # python tools/majad_lae.py 135 84
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));OUT=os.path.join(ROOT,'andmed','majad');os.makedirs(OUT,exist_ok=True)
 B='https://tiles.arcgis.com/tiles/ZYGCYltwz5ExeoGm/arcgis/rest/services/hooned_lod%d_tallinn_slpk/SceneServer/layers/0/'
+# KOHALIK=kaust1;kaust2 python tools/majad_lae.py 135 T4: võrku ei minda, lehed võetakse nendest andmed/majad kaustadest ja puuduvad jäetakse vahele
+# (nende majad jäävad kaardi järgi).
+LOCAL=[d for d in os.environ.get('KOHALIK','').split(';') if d];lost=set()
 def get(u,f=None):
     if f and os.path.exists(f):return open(f,'rb').read()
+    if LOCAL:
+        for d in LOCAL:
+            g=os.path.join(d,os.path.basename(f))
+            if os.path.exists(g):b=open(g,'rb').read();open(f,'wb').write(b);return b
+        lost.add(os.path.basename(f));raise FileNotFoundError(f)
     for k in range(4):
         try:
             r=urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'map-research','Accept-Encoding':'gzip'}),timeout=90);b=r.read();break
@@ -37,12 +45,16 @@ for lod in(2,3):
         p=i//64
         if p not in pages:pages[p]=json.loads(get(B%lod+'nodepages/%d?f=json'%p,os.path.join(OUT,'p%d_%d.json'%(lod,p))))['nodes']
         return pages[p][i%64]
+    def known(i):
+        try:return node(i)
+        except FileNotFoundError:return None
     todo=[0];leaf=[]
     while todo:
-        with ThreadPoolExecutor(12) as ex:list(ex.map(lambda p:node(p*64),sorted({i//64 for i in todo}-set(pages))))
+        with ThreadPoolExecutor(12) as ex:list(ex.map(lambda p:known(p*64),sorted({i//64 for i in todo}-set(pages))))
         nxt=[]
         for i in todo:
-            n=node(i)
+            n=known(i)
+            if not n:continue
             if i and not foot(n['obb']).intersects(area):continue
             ch=n.get('children') or []
             if ch:nxt+=ch
@@ -53,8 +65,16 @@ for lod in(2,3):
         m=n['mesh'].get('material',{})
         if 'resource' in m:
             try:t=get(B%lod+'nodes/%d/textures/0'%m['resource'],os.path.join(OUT,'t%d_%d.jpg'%(lod,m['resource'])))
-            except Exception as e:print('t',r,e)
+            except Exception as e:
+                if LOCAL:raise
+                print('t',r,e)
         return len(g),len(t)
+    if LOCAL:
+        have=[]
+        for n in leaf:
+            try:fetch(n);have.append(n)
+            except FileNotFoundError:pass
+        print('LOD',lod,'kohapeal',len(have),'/',len(leaf),'puudu',sorted(lost)[:8]);leaf=have
     with ThreadPoolExecutor(12) as ex:s=list(ex.map(fetch,leaf))
     json.dump(leaf,open(os.path.join(OUT,'lehed%d%s.json'%(lod,LAST and '_'+LAST)),'w'))
     print('LOD',lod,'lehti',len(leaf),'geom MB',sum(a for a,_ in s)/1e6,'pilt MB',sum(b for _,b in s)/1e6,'tippe',sum(n['mesh']['geometry']['vertexCount'] for n in leaf),'hooneid',sum(n['mesh']['geometry']['featureCount'] for n in leaf),flush=True)

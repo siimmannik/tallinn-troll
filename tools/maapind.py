@@ -12,9 +12,16 @@ to=Transformer.from_crs(4326,3301,always_xy=True)
 sys.path.insert(0,os.path.join(ROOT,'tools'));from kesk import kesk
 KESK=kesk(NO)
 def lest(x,y):return to.transform(24.72+np.asarray(x)/56750,59.433+np.asarray(y)/111400)
+# KOHALIK=kaust1;kaust2: võrku ei minda, fotod võetakse nendest andmed/foto kaustadest; ruut, millele fotot ei ole, jääb ühetooniliseks (nofoto).
+LOCAL=[d for d in os.environ.get('KOHALIK','').split(';') if d]
 Z=13;R=4000/2**Z;S=C['cell'];N=800
 def tile(c):
     x,y=c;f=os.path.join(T,'%d_%d_%d.jpg'%(Z,x,y))
+    if not os.path.exists(f) and LOCAL:
+        for d in LOCAL:
+            g=os.path.join(d,os.path.basename(f))
+            if os.path.exists(g):open(f,'wb').write(open(g,'rb').read());break
+        else:return c,None
     if not os.path.exists(f):
         for k in range(4):
             try:open(f,'wb').write(urllib.request.urlopen(urllib.request.Request('https://tiles.maaamet.ee/tm/tms/1.0.0/foto@LEST/%d/%d/%d.jpg'%(Z,x,y),headers={'User-Agent':'map-research'}),timeout=60).read());break
@@ -36,12 +43,15 @@ size=0
 from scipy.spatial import cKDTree;thick=cKDTree(np.array([t[:2] for t in real]))
 for c in C['cells']:
     X0,Y1=c['i']*S,(c['j']+1)*S;gx,gy=np.meshgrid((np.arange(N)+.5)/N*S+X0,Y1-(np.arange(N)+.5)/N*S);E,M=lest(gx,gy);px=(E-40500)/R;py=(M-5993000)/R;tx=(px//256).astype(int);ty=(py//256).astype(int)
-    out=np.full((N,N,3),120,'u1')
+    out=np.full((N,N,3),120,'u1');miss=0;f=os.path.join(ROOT,'public','street','maa_%d_%d.webp'%(c['i'],c['j']))
     with ThreadPoolExecutor(10) as ex:got=list(ex.map(tile,sorted(set(zip(tx.ravel()[::7].tolist(),ty.ravel()[::7].tolist())))))
     for (u,v),a in got:
-        if a is None:continue
+        if a is None:miss+=1;continue
         k=(tx==u)&(ty==v);out[k]=a[255-(py[k]%256).astype(int).clip(0,255),(px[k]%256).astype(int).clip(0,255)]
-    f=os.path.join(ROOT,'public','street','maa_%d_%d.webp'%(c['i'],c['j']));# Ruudud on liinidel ühised: olemasolevat pilti ei tehta üle (uue foto jaoks kustuta fail).
+    if LOCAL and miss:
+        if os.path.exists(f):out=np.asarray(Image.open(f).convert('RGB').resize((N,N)))
+        else:c['nofoto']=1;c['tone']=[98,104,82];print('foto puudub',c['i'],c['j'],miss,'/',len(got));continue
+    # Ruudud on liinidel ühised: olemasolevat pilti ei tehta üle (uue foto jaoks kustuta fail).
     if not os.path.exists(f):Image.fromarray(out).save(f,quality=70,method=6)
     size+=os.path.getsize(f);c['tone']=[int(v) for v in np.median(out.reshape(-1,3),0)]
     # Kaardistamata puud sinna, kus fotol on võra: rohekas või pruun ja ebaühtlane pind.
