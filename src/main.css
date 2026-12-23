@@ -1,6 +1,6 @@
 @font-face{font-family:Inter;src:url(text.woff2);font-weight:100 900}
 @font-face{font-family:Barlow;src:url(normal.woff2);font-weight:800}
-:root{--blue:#1b7fce;--amber:#b87606;--ok:#3fd68c;--warn:#ffb13d;--bad:#ff5b45;--low:max(14px,env(safe-area-inset-bottom));--left:max(14px,env(safe-area-inset-left));--right:max(14px,env(safe-area-inset-right))}
+:root{--blue:#1b7fce;--amber:#b87606;--red:#d2342c;--ok:#3fd68c;--warn:#ffb13d;--bad:#ff5b45;--low:max(14px,env(safe-area-inset-bottom));--left:max(14px,env(safe-area-inset-left));--right:max(14px,env(safe-area-inset-right))}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 html,body{height:100%;overflow:hidden;background:#9fb4c2;color:#fff;font:500 15px/1.4 Inter,Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -13,6 +13,10 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;
 #next{left:var(--left);top:14px;display:flex;gap:12px;align-items:center}
 #next .line{font:800 30px/1 Barlow;background:var(--blue);padding:7px 10px;border-radius:6px}
 .buss #next .line{background:var(--amber)}
+.tramm #next .line{background:var(--red)}
+#diary li b.buss{background:var(--amber)}#diary li b.tramm{background:var(--red)}
+/* The rails steer. */
+.tramm #steer{display:none!important}
 #next small,#dock small,#wire small{display:block;font-size:12px;color:#b5c8d3}
 #next strong{font-size:19px}
 .far{text-align:right;font-variant-numeric:tabular-nums;min-width:62px}
@@ -83,12 +87,15 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;
 #lines button{background:#1b7fce94;border-radius:9px;min-height:50px}
 #lines button b{font:800 25px/1 Barlow}
 #lines button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-/* Trolleys blue, buses amber, as on the picture that is shared. */
+/* Trolleys blue, buses amber, trams red, as on the picture that is shared. */
 #lines button.buss{background:#b8760694}
+#lines button.tramm{background:#d2342c94}
 #lines button:hover{background:#1b7fcecc}
 #lines button.buss:hover{background:#b87606cc}
+#lines button.tramm:hover{background:#d2342ccc}
 #lines button[aria-pressed=true]{background:var(--blue);box-shadow:0 0 0 2px #fff}
 #lines button.buss[aria-pressed=true]{background:var(--amber)}
+#lines button.tramm[aria-pressed=true]{background:var(--red)}
 .route{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:650}
 #turn{background:#ffffff1a;border-radius:9px;width:48px;height:44px;flex:none;font-size:20px}
 #turn:hover{background:#ffffff33}
@@ -351,6 +358,8 @@ button:disabled{opacity:.45;cursor:wait}
 #citymap .card{position:absolute;left:var(--left);bottom:var(--low);width:360px;background:#0d1a22ed;border-radius:14px;padding:18px}
 #citymap .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:7px}
 #citymap .chips button{min-height:44px;border-radius:9px;background:#ffffff14;font:800 23px/1 Barlow;box-shadow:inset 0 -4px 0 var(--tone)}
+#citymap .chips button.tramm{border-radius:22px}
+#citymap .chips span.tramm::before{background:repeating-linear-gradient(90deg,#d5e1e8 0 5px,#5d7280 5px 9px)}
 #citymap .chips button:hover{background:#ffffff2e}
 #citymap .chips span{grid-column:1/-1;display:flex;align-items:center;gap:9px;font-size:13px;font-weight:650;color:#b9c9d2;line-height:1;margin-top:2px}
 /* The same two strokes as on the map: two wires for a trolley, one road for a bus. */
@@ -365,4 +374,6 @@ button:disabled{opacity:.45;cursor:wait}
 #mapTurn:hover{background:#ffffff33}
 #citymap .go{width:100%;margin:0}
 @media(max-width:560px){#citymap .zoom{left:auto;right:0}#citymap .card{width:auto;right:var(--right);padding:14px}#citymap .chips{grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}#citymap .chips button{min-height:42px}#citymap .route{margin:10px 0}#citymap h2{font-size:29px}}
+/* Small screens: only the sign of each kind, in the row with its numbers, and the map stays visible. */
+@media(max-width:560px),(max-height:460px){#citymap .chips{max-height:40vh;overflow-y:auto;touch-action:pan-y}#citymap .chips span{grid-column:auto;font-size:0;gap:0;justify-content:center;margin:0}}
 @media(max-height:460px) and (min-width:561px){#citymap .zoom{left:calc(100% + 10px);right:auto;top:auto;bottom:0}#citymap .card{width:320px;padding:12px}#citymap .chips{grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px 5px}#citymap .chips button{min-height:36px;font-size:20px}#citymap .route{margin:8px 0}#citymap .go{min-height:44px;padding:8px}}

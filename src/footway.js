@@ -1,6 +1,6 @@
 // People walking along the pavements, and those at the crossings (walkers.js decides when
 // they go). They keep to the surroundings of the trolley.
-import {main,opp,stops,paved} from './road.js'
+import {street as main,across as opp,beside as stops,paved} from './road.js'
 import {human} from './actors.js'
 import {rand} from './mesh.js'
 export function footway(scene){

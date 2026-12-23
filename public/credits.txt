@@ -1,4 +1,4 @@
-Tallinna juht · trolli- ja bussisõidumäng
+Tallinna juht · trolli-, bussi- ja trammisõidumäng
 
 Tänavad, majad, puud, foorid ja peatused: © OpenStreetMap contributors, ODbL 1.0
 https://www.openstreetmap.org/copyright   Töödeldud andmebaas: kaart.json ja linn.json
@@ -23,6 +23,9 @@ Google Street View'd. Neid fotosid mängus ei ole.
 Škoda 9Tr mudel: "Skoda 9tr", autor Randonavt, CC Attribution 4.0, mängu jaoks kohandatud
 https://sketchfab.com/3d-models/skoda-9tr-91832c52b6214966a5c8385b4514d720
 Osa tehnikast pärineb mängust Tallinn Tram (krattus).
+Trammi sõiduomadused (haare, liiv, magnetpidur) ja helide valik on samuti mängust Tallinn Tram, autor krattus,
+kasutatud tema nõusolekul: https://github.com/krattus/tallinn-tram
+Trammi mudel CAF Urbos AXL on tehtud selle mängu jaoks avalike fotode järgi; neid fotosid mängus ei ole.
 
 See on sõltumatu simulatsioon. Poesildid (nimed OpenStreetMapist), reklaamid, liiklus ja
 foorirütmid on väljamõeldud.
@@ -35,6 +38,8 @@ Trolli sõiduheli, uksed ja uksesignaal: be_a_hero_not_a_patriot, „trolleybus,
 Tänavamüra: rionka (CC0 1.0)  https://freesound.org/s/475867/   Mööduvad autod: IENBA (CC0 1.0)
 https://freesound.org/s/828205/   Peatusenupp: Aleksanterisuuri (CC0 1.0)  https://freesound.org/s/674352/
 Solarise mootor ja uksed: salvestis lõõtsaga bussi tagaukse juurest Kosmose ja Vabaduse väljaku vahel, mängijalt.
+Trammisõit: soundandmelodies, „AMB-TramRide“, Põhja puiestee – Hobujaam (CC0 1.0)  https://freesound.org/s/850381/
+Trammikell: AmazingRolo (CC0 1.0)  https://freesound.org/s/448366/   Trammi uksesignaal: chiliwau (CC0 1.0)  https://freesound.org/s/772492/
 Helid on mängu jaoks lõigatud ja puhastatud.
 
 Reisijate hääled ja peatuste teadaanded on tehtud ElevenLabsi kõnesünteesiga ja osaliselt pärit trammimängust.

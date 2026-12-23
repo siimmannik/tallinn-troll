@@ -2,7 +2,7 @@
 // being built, tall chimneys, the mast at Ädala street and the steam engine at Balti jaam.
 // All of it is drawn here; places and heights are from OpenStreetMap, looks are kept plain.
 import * as T from 'three'
-import {main,opp} from './road.js'
+import {street as main,across as opp} from './road.js'
 import {Batch,mats} from './mesh.js'
 import {height} from './relief.js'
 import {weathered} from './weather.js'

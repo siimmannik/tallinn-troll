@@ -7,7 +7,7 @@ import {model as loadModel} from './assets.js'
 import {canvas,rand} from './mesh.js'
 import {size,hitch,mount,LENGTH} from './trolley.js'
 import {slice,bellows} from './joint.js'
-import {long,kit,wired,poled,buss,pair,wire,main,wireOffset,line,run,stops} from './road.js'
+import {long,kit,wired,poled,buss,pair,wire,main,wireOffset,line,run,stops,railed} from './road.js'
 import {destination} from './fleet.js'
 import {roughness} from './shift.js'
 import {actor,seated,settle} from './cast.js'
@@ -17,13 +17,14 @@ import {hhmm} from './timetable.js'
 import {fuse,join} from './merge.js'
 import {coat,indoors} from './paint.js'
 import {machines} from './masinad.js'
+import {tramVehicle} from './trammimudel.js'
 // The pictures of the small cameras are drawn just like the one on the screen, tones and all,
 // so that both share their shaders; here they are shown as they are.
 const small=(w,h)=>{const t=new T.WebGLRenderTarget(w,h);t.isXRRenderTarget=true;t.texture.colorSpace=T.SRGBColorSpace;t.texture.wrapS=t.texture.wrapT=T.RepeatWrapping;return t}
 const pictured=t=>{const m=new T.MeshBasicMaterial({map:t.texture,toneMapped:false});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=sRGBTransferEOTF(vec4(diffuseColor.rgb,1.)).rgb;')};m.customProgramCacheKey=()=>'peegel';return m}
 // The monitor beside the driver. With the doors open it shows all three doorways, in
 // reverse gear the road behind, and otherwise the kerb side.
-function screenOf(mesh){
+export function screenOf(mesh){
  const W=720,H=360,t=small(W,H),o=canvas(W,H,()=>{},true),c=o.image.getContext('2d'),cam=new T.PerspectiveCamera(60,2,.08,900)
  t.scissorTest=true;o.flipY=false
  if(mesh){mesh.material=pictured(t);const over=new T.Mesh(mesh.geometry,new T.MeshBasicMaterial({map:o,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));over.renderOrder=1;mesh.add(over)}
@@ -64,6 +65,7 @@ export const deck=kit.deck
 const stand=deck+.012
 export const doorway=kit.doorway,doors=doorway.length
 export async function vehicle(scene){
+ if(railed)return tramVehicle(scene)
  const gltf=await loadModel(kit.model),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
  // One file with two buses in it: what the other one has goes.
  if(kit.drop)for(const n of long?['Ainult_260']:kit.drop)get(n)?.removeFromParent()

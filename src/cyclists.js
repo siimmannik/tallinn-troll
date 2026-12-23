@@ -1,6 +1,6 @@
 // People on bicycles along the pavements. In snow hardly anyone rides.
 import * as T from 'three'
-import {main,opp,stops,paved,city} from './road.js'
+import {street as main,across as opp,beside as stops,paved,city} from './road.js'
 import {human} from './actors.js'
 import {mats,rand} from './mesh.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'

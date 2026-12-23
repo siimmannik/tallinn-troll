@@ -8,16 +8,18 @@ from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NO=sys.argv[1] if len(sys.argv)>1 else '81';LAST='' if NO=='81' else NO
 BASE=('osm_kesk.json','osm85b.json','osm85a.json','osm2.json','osm.json') if NO=='81' else ('osm%sb.json'%NO,'osm%sa.json'%NO)
-EXACT=NO in('5','2','36','63','11','73');W={}
+EXACT=NO in('5','2','36','63','11','73','T3');W={}
 for f in BASE:
     for e in json.load(open(os.path.join(ROOT,'andmed',f),encoding='utf8'))['elements']:
         if e['type']=='way' and e.get('geometry') and e.get('tags'):W[e['id']]=e
 xy=lambda p:(round((p['lon']-24.72)*56750,2),round((p['lat']-59.433)*111400,2))
 K=json.load(open(os.path.join(ROOT,'public','kaart%s.json'%LAST),encoding='utf8'));C=json.load(open(os.path.join(ROOT,'public','linn%s.json'%LAST),encoding='utf8'))
-A={k:np.stack([p['x'],p['y']],1) for k,p in K['paths'].items()};H={k:np.arctan2(np.gradient(a[:,1]),np.gradient(a[:,0])) for k,a in A.items()}
+A={k:np.stack([p['x'],p['y']],1) for k,p in K['paths'].items()};OWN=K.get('streets',{});H={k:np.arctan2(np.gradient(a[:,1]),np.gradient(a[:,0])) for k,a in A.items()}
 turn=lambda a,b:math.atan2(math.sin(b-a),math.cos(b-a));ang=lambda a,b:math.atan2(b[1]-a[1],b[0]-a[0])
 def project(k,p):
     d=np.hypot(A[k][:,0]-p[0],A[k][:,1]-p[1]);i=int(d.argmin());h=H[k][i];return i,float((p[0]-A[k][i,0])*math.sin(h)-(p[1]-A[k][i,1])*math.cos(h)),float(d[i])
+# Trammiliinil on teljed rööpad (OWN); harud ja autod käivad kõrval olevate sõiduteede järgi.
+RAILS={k:A.pop(k) for k in OWN}
 def even(pts,step):
     d=[0]
     for a,b in zip(pts,pts[1:]):d.append(d[-1]+math.dist(a,b))
@@ -44,6 +46,7 @@ for i in sorted(range(len(rail)),key=lambda i:-LineString(rail[i]).length):
 if EXACT:
     # Pärnu maanteel sõidab tramm liini 5 rajal. Mängu trammid ei oska bussi taga peatuses oodata, seega sõidavad nad siin
     # ainult seal, kus rööpad liini ristavad või selle kõrval on; rööpad ise joonistab mäng ikka.
+    if RAILS:A.update(RAILS)
     def apart(l):
         p=even(l,2);h=np.arctan2(np.gradient(p[:,1]),np.gradient(p[:,0]));own=np.zeros(len(p),bool)
         for k in A:
@@ -55,6 +58,7 @@ if EXACT:
             if b-a>20:keep[max(0,a-8):b+8]=False
         cut=np.nonzero(np.diff(np.concatenate([[0],keep.astype(int),[0]])))[0];print('  trammitee',len(p)*2,'m, bussirajal',int(own.sum())*2,'m');return [[tuple(q) for q in p[a:b]] for a,b in zip(cut[::2],cut[1::2]) if b-a>80]
     chains=[c for l in chains if LineString(l).distance(LineString(A[NO+'v'][::5]))<200 for c in apart(l)]
+    for k in RAILS:del A[k]
 near=unary_union([LineString(a).simplify(2).buffer(150) for a in A.values()]);trams=[]
 for l in chains:
     g=LineString(l).intersection(near)

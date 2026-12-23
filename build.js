@@ -5,7 +5,7 @@ import {gzipSync} from 'node:zlib'
 import {resolve} from 'node:path'
 import {quicker} from './three-patch.js'
 import {createHash} from 'node:crypto'
-import {machines,unfinished} from './src/masinad.js'
+import {machines,unfinished,shown,kindOf} from './src/masinad.js'
 // Lines still being made come along only when asked for: POOLELI=1 npm run build.
 const ready=no=>!!process.env.POOLELI||!unfinished.includes(no)
 const out='dist/client/',from='node_modules/'
@@ -22,7 +22,7 @@ writeFileSync(out+'index.html',page)
 // The same game for hosts that don't serve binary models (see src/assets.js). Everything
 // that can be is compressed, and only what the chosen line and vehicle need is fetched
 // before the start (src/boot.js).
-const packed='dist/leht/',gz=b=>gzipSync(b,{level:9}).toString('base64'),b64=f=>readFileSync(packed+f).toString('base64'),public_=f=>JSON.parse(readFileSync('public/'+f,'utf8')),towns=readdirSync('public').map(f=>/^kaart(\d*)\.json$/.exec(f)?.[1]).filter(n=>n!=null&&ready(n))
+const packed='dist/leht/',gz=b=>gzipSync(b,{level:9}).toString('base64'),b64=f=>readFileSync(packed+f).toString('base64'),public_=f=>JSON.parse(readFileSync('public/'+f,'utf8')),towns=readdirSync('public').map(f=>/^kaart(T?\d*)\.json$/.exec(f)?.[1]).filter(n=>n!=null&&ready(n))
 rmSync(packed,{recursive:true,force:true});cpSync(out,packed,{recursive:true})
 for(const no of unfinished)if(!ready(no))for(const f of ['linn'+no+'.json','korgus'+no+'.bin'])rmSync(packed+f,{force:true})
 // The houses and the ground go as they are, a file for each sheet and square: every line takes
@@ -47,8 +47,8 @@ const shut=()=>{if(weight)writeFileSync(packed+'haaled'+count+++'.json',JSON.str
 for(const f of spoken){const n=f.replace('.mp3',''),b=readFileSync('public/haaled/'+f).toString('base64');if(weight+b.length>1.2e6)shut();pack[n]=b;weight+=b.length;VOICES[n]=count}shut();rmSync(packed+'haaled',{recursive:true})
 // One program for each city, with its own streets inside and only outlines of the others.
 const outline=d=>({lane:d.lane,stops:d.stops,wire:d.wire,paths:Object.fromEntries(Object.entries(d.paths).map(([k,p])=>[k,{lite:true,x:p.x.filter((_,i)=>i%12===0).map(Math.round),y:p.y.filter((_,i)=>i%12===0).map(Math.round)}]))})
-const only=no=>({name:'only',setup(b){b.onLoad({filter:/soiduplaan\.json$/},({path})=>{const d=JSON.parse(readFileSync(path,'utf8'));for(const k in d.runs)if(!ready(k.slice(0,-1)))delete d.runs[k];return {contents:JSON.stringify(d),loader:'json'}});for(const f of ['tornid','toompea'])if(!public_(f+'/'+f+'.json').drop[no||'81'])b.onLoad({filter:f==='toompea'?/(toompea|lossiplats|fassaadid)\.json$/:/tornid\.json$/},()=>({contents:'{}',loader:'json'}));b.onLoad({filter:/public[\\/](kaart|liiklus|tanavad|majad[\\/]liin)\d*\.json$/},({path})=>{
- const [,kind,n]=/(kaart|liiklus|tanavad|liin)(\d*)\.json$/.exec(path),of=n==='81'?'':n;let d=JSON.parse(readFileSync(path,'utf8'))
+const only=no=>({name:'only',setup(b){b.onLoad({filter:/soiduplaan\.json$/},({path})=>{const d=JSON.parse(readFileSync(path,'utf8'));for(const k in d.runs)if(!ready(k.slice(0,-1)))delete d.runs[k];return {contents:JSON.stringify(d),loader:'json'}});for(const f of ['tornid','toompea'])if(!public_(f+'/'+f+'.json').drop[no||'81'])b.onLoad({filter:f==='toompea'?/(toompea|lossiplats|fassaadid)\.json$/:/tornid\.json$/},()=>({contents:'{}',loader:'json'}));b.onLoad({filter:/public[\\/](kaart|liiklus|tanavad|majad[\\/]liin)T?\d*\.json$/},({path})=>{
+ const [,kind,n]=/(kaart|liiklus|tanavad|liin)(T?\d*)\.json$/.exec(path),of=n==='81'?'':n;let d=JSON.parse(readFileSync(path,'utf8'))
  if(of!==no)d=kind==='kaart'&&ready(of)?outline(d):{}
  return {contents:'import {open} from '+JSON.stringify(resolve('src/open.js'))+';export default open("'+gz(JSON.stringify(d))+'")',loader:'js',resolveDir:'.'}
 })}})
@@ -60,7 +60,7 @@ await build({entryPoints:['src/boot.js'],outfile:packed+'boot.js',bundle:true,mi
 // The menu is readable before any program has run.
 const {t}=await import('./src/text.js'),{numbers}=await import('./src/road.js')
 let html=readFileSync('src/index.html','utf8').replace(/data-t="(\w+)"([^>]*)><\/(\w+)>/g,(m,k,rest,tag)=>'data-t="'+k+'"'+rest+'>'+(typeof t(k)==='string'?t(k).replace(/&/g,'&amp;').replace(/</g,'&lt;'):'')+'</'+tag+'>')
-html=html.replace('<div id="lines" role="group"></div>','<div id="lines" role="group">'+numbers.filter(ready).map(n=>'<button><b>'+n+'</b><span>'+lines[n+'t'].to+' – '+lines[n+'v'].to+'</span></button>').join('')+'</div>').replace('<script src="game.js"></script>','<script src="boot.js"></script>')
+html=html.replace('<div id="lines" role="group"></div>','<div id="lines" role="group">'+numbers.filter(ready).map(n=>'<button class="'+kindOf(n+'v')+'"><b>'+shown(n)+'</b><span>'+lines[n+'t'].to+' – '+lines[n+'v'].to+'</span></button>').join('')+'</div>').replace('<script src="game.js"></script>','<script src="boot.js"></script>')
 // Named by what is in them, so that a browser never runs an old program with a new page.
 for(const f of ['main.css','boot.js'])html=html.replace('"'+f+'"','"'+f+'?v='+createHash('sha1').update(readFileSync(packed+f)).digest('hex').slice(0,10)+'"')
 writeFileSync(packed+'index.html',html)

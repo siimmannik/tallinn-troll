@@ -6,6 +6,7 @@ export class Trams{
  constructor(rnd){
   this.rnd=rnd;this.list=[]
   for(const t of tracks)for(let i=0;i<(t.way.length>900?3:1);i++)this.list.push({...t,s:0,v:0,length:LONG,tram:true,away:true,rest:i*14+rnd()*12,slowing:0,first:true})
+ this.over=this.list
  }
  // The middle and direction of each of the three cars.
  parts(t){return [0,1,2].map(i=>{const a=t.way.at(t.s-joints[i]),b=t.way.at(t.s-joints[i+1]);return {at:[(a[0]+b[0])/2,(a[1]+b[1])/2],h:Math.atan2(a[1]-b[1],a[0]-b[0]),half:(joints[i+1]-joints[i])/2,wide:1.2}})}

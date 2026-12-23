@@ -1,7 +1,8 @@
 import {lite} from './lite.js'
 import {speech} from './assets.js'
-import {wired,buss,kit} from './road.js'
+import {wired,buss,kit,railed} from './road.js'
 import {BusEngine,DieselEngine} from './bussiheli.js'
+import {TramRide} from './trammiheli.js'
 const nine=kit.motor==='rheostat'
 // The ride itself is a recording of a Škoda trolleybus, cut into loops at five steady
 // speeds. Each plays at the pitch that fits the present speed, and neighbours blend.
@@ -21,10 +22,10 @@ export class Sound{
   this.rain=this.voice('noise',5200);this.hiss=this.voice('noise',3000);this.crunch=this.voice('noise',430)
   for(const n of short)fetch('sfx/'+n+'.mp3').then(r=>r.arrayBuffer()).then(r=>ac.decodeAudioData(r)).then(x=>{this.clips[n]=x}).catch(()=>{})
   this.inside=ac.createBiquadFilter();this.inside.type='lowpass';this.inside.frequency.value=6000;this.inside.connect(this.out)
-  this.layers=[];if(buss){this.engine=new (kit.motor==='diesel'?DieselEngine:BusEngine)(ac,this.inside,this.noise);this.loop('linn',30.4,this.out).then(l=>{this.town=l}).catch(()=>{})}else{for(const [n,speed,period] of ride)this.loop(n,period,this.inside).then(l=>l&&this.layers.push({...l,speed})).catch(()=>{})
+  this.layers=[];if(buss||railed){this.engine=railed?new TramRide(ac,this.inside,this):new (kit.motor==='diesel'?DieselEngine:BusEngine)(ac,this.inside,this.noise);this.loop('linn',30.4,this.out).then(l=>{this.town=l}).catch(()=>{})}else{for(const [n,speed,period] of ride)this.loop(n,period,this.inside).then(l=>l&&this.layers.push({...l,speed})).catch(()=>{})
   this.loop('seisak',4.7,this.inside).then(l=>{this.idle=l}).catch(()=>{});this.loop('linn',30.4,this.out).then(l=>{this.town=l}).catch(()=>{})}
   // The inverter sings at two kilohertz; its side tones spread out as the motor turns faster.
-  this.inverter=buss?[]:[-.44,-.2,.2,.44].map(k=>({...this.voice('sine',2000),k}));for(const v of this.inverter)v.f.frequency.value=9000
+  this.inverter=buss||railed?[]:[-.44,-.2,.2,.44].map(k=>({...this.voice('sine',2000),k}));for(const v of this.inverter)v.f.frequency.value=9000
   this.tyres=this.voice('noise',420);this.scrape=this.voice('noise',2600)
  }
  // A seamless loop. The file holds the loop more than twice, so that the silence which
@@ -79,7 +80,7 @@ export class Sound{
  }
  splash(f){this.tone('noise',1500,.55,.55*f,0,.02);this.tone('noise',3600,.7,.3*f,.04,.05)}
  bump(force){this.tone('triangle',62,.16,.5*Math.min(1,force),0,.003);this.tone('noise',240,.13,.45*Math.min(1,force),0,.003)}
- horn(){for(const h of [392,494])this.tone('sawtooth',h,.55,.12,0,.02)}
+ horn(){if(this.engine?.horn)return this.engine.horn();for(const h of [392,494])this.tone('sawtooth',h,.55,.12,0,.02)}
  play(e){
   if(!this.ac)return
   if(this.engine?.play(e))return

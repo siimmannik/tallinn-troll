@@ -1,10 +1,12 @@
 // One run of the line, independent of the screen: stops, doors, signals,
 // rules and the final mark.
-import {wired,poled,buss,kit,axles,main,opp,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide,town,narrow} from './road.js'
+import {wired,poled,buss,kit,axles,main,opp,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide,town,narrow,railed} from './road.js'
 import {conditions} from './conditions.js'
 import {caught,step as police,held,drop} from './police.js'
 import {blows,unevenness,splash,hazard} from './surface.js'
 import {Trolley} from './trolley.js'
+import {Tram} from './tramm.js'
+import {drive} from './trammijuht.js'
 import {inside} from './trams.js'
 import {Traffic,busyAt,cuts,both} from './cars.js'
 import {Walkers,crossings} from './walkers.js'
@@ -17,7 +19,7 @@ const quarters=(ends,names)=>{
  const at=ends.map(n=>stops.findIndex(s=>s.name===n));if(!outward){at.reverse();names.reverse()}
  return Object.fromEntries([['koik',[0,end]],...names.map((n,i)=>[n,[i?at[i-1]:0,i<at.length?at[i]:end]])])
 }
-export const parts=town==='5'?quarters(['Järve','Viru','Saare'],['manniku','jarve','pirita','kose']):town==='16'?quarters(['Estonia','Löwenruh'],['vaike','tehnika','oismae']):town==='36'?quarters(['Järve','Tehnikaülikool'],['linn','nomme','mustoismae']):town==='63'?quarters(['Oru','Katleri'],['kadriorg','lasnamae','priisle']):town==='73'?quarters(['Viru','Lennusadam'],['vanalouna','kalamaja','kopliliinid']):L<0||W<0?{koik:[0,end],algus:[0,end>>1],lopp:[end>>1,end]}:outward?{koik:[0,end],kesklinn:[0,L],kristiine:[L,W],mustamae:[W,end]}:{koik:[0,end],mustamae:[0,W],kristiine:[W,L],kesklinn:[L,end]}
+export const parts=town==='5'?quarters(['Järve','Viru','Saare'],['manniku','jarve','pirita','kose']):town==='16'?quarters(['Estonia','Löwenruh'],['vaike','tehnika','oismae']):town==='36'?quarters(['Järve','Tehnikaülikool'],['linn','nomme','mustoismae']):town==='63'?quarters(['Oru','Katleri'],['kadriorg','lasnamae','priisle']):town==='73'?quarters(['Viru','Lennusadam'],['vanalouna','kalamaja','kopliliinid']):town==='T3'?quarters(['Vabaduse väljak'],['tondi','kadriorg']):L<0||W<0?{koik:[0,end],algus:[0,end>>1],lopp:[end>>1,end]}:outward?{koik:[0,end],kesklinn:[0,L],kristiine:[L,W],mustamae:[W,end]}:{koik:[0,end],mustamae:[0,W],kristiine:[W,L],kesklinn:[L,end]}
 // Metres of wire left ahead of the collectors.
 export const wireLeft=b=>(wireAt(b.poleAt)?.[1]??b.poleAt)-b.poleAt
 // Anywhere along the waiting area will do: metres short of the marker and past it.
@@ -32,15 +34,19 @@ class Flow{
  inAt(k){return this.turn+Math.floor(k/DOORS)*this.beat+k%DOORS*.1}
  get aboard(){let n=this.base;for(let j=0;j<this.out;j++)if(this.t>=this.outAt(j))n--;for(let k=0;k<this.into;k++)if(this.t>=this.inAt(k)+this.walk)n++;return n}
 }
-const slow=kit.power==='diesel'&&kit.hitch,slack=town==='5'?slow?.16:.12:town==='16'?outward?.08:slow?.15:.1:town==='36'?.08:town==='63'?outward&&slow?.08:.03:town==='73'?outward?.045:slow?.1:.085:0
+const slow=kit.power==='diesel'&&kit.hitch,slack=town==='5'?slow?.16:.12:town==='16'?outward?.08:slow?.15:.1:town==='36'?.08:town==='63'?outward&&slow?.08:.03:town==='73'?outward?.045:slow?.1:.085:town==='T3'?.035:0
+// What the cars, the walkers and the police go by: the tram as it lies along the street beside its rails.
+const onStreet=b=>b.shade||b
+// Rail joints and points: a light knock as each axle goes over.
+const seams=(from,to)=>Math.floor(from/24)!==Math.floor(to/24)?{hit:.16,kind:'joint'}:{}
 export class Shift{
  constructor({assist=true,seed=7,weather='kuiv',part='koik',trip=null}={}){
   const [from,to]=parts[part];this.last=to
   // A real departure: the run begins a minute before it is due to leave its first stop.
   this.trip=trip;this.from=from;this.clock0=trip?(trip.at+trip.stops[from]-1)*60:12*3600
   this.kind=weather;this.weather=conditions[weather];this.wiper=0
-  const at=Math.max(78,stops[from].s-78);this.bus=new Trolley(at);this.bus.charge=from||!outward?46:27;this.bus.heat=this.weather.heat;this.bus.assist=assist;this.bus.grip=this.weather.grip
-  this.traffic=new Traffic(seed,30,this.weather,trip?busyAt(this.clock0/3600,trip.day):1);this.traffic.spread(this.bus)
+  const at=Math.max(78,stops[from].s-78);this.bus=new (railed?Tram:Trolley)(at);this.bus.charge=from||!outward?46:27;this.bus.heat=this.weather.heat;this.bus.assist=assist;this.bus.grip=this.weather.grip
+  this.traffic=new Traffic(seed,30,this.weather,trip?busyAt(this.clock0/3600,trip.day):1);this.traffic.spread(onStreet(this.bus))
   this.time=0;this.i=this.first=from;this.door=0;this.doors='closed';this.phase='drive';this.log=[];this.score=100;this.board=0
   this.faults={red:0,speed:0,curb:0,dewired:0,rough:0,crash:0,missed:0,yield:0,wall:0,tree:0,oneway:0,post:0,parked:0,person:0,scare:0};this.marks=[];this.events=[];this.ride={y:0,v:0,pitch:0,pv:0};this.sway=0;this.calm=0;this.mood=100;this.over=0
   // Everyone on board knows where they are going: a list of stop numbers.
@@ -102,13 +108,14 @@ export class Shift{
   const before=this.load.length,ends=this.i===this.last,into=ends?0:waiting(this.i)
   this.load=ends?[]:this.load.filter(d=>d>this.i);const out=before-this.load.length
   for(let k=0;k<into;k++)this.load.push(this.goal(this.i));this.carried+=into
-  this.flow=new Flow(before,out,into,gap>.6?1.35:1,Math.abs(this.left));this.board=this.flow.end
+  this.flow=new Flow(before,out,into,gap>.6?1.35:1,Math.abs(this.left)+(railed?Math.max(0,this.stop.kerb-2):0));this.board=this.flow.end
   this.runner=!ends&&this.random()<.4?{state:'coming',at:this.flow.end+1.5+this.random()*3.5}:null
   if(late>60&&this.i-this.grumble>2){this.grumble=this.i;this.mood=Math.max(0,this.mood-6);this.say('late')}
   this.say('flow',{stop:this.i,out,into})
  }
  toggleGear(){
   if(this.phase!=='drive')return
+  if(railed)return this.say('gear-rail')
   if(this.doors!=='closed')return this.say('gear-doors')
   this.say(this.bus.toggleWay()?'gear-moving':this.bus.way<0?'reverse':'forward')
  }
@@ -149,7 +156,10 @@ export class Shift{
   this.flow=new Flow(n,n,0,1);this.board=this.flow.end;if(this.doors!=='open'){this.doors='opening';this.say('open')}
   this.say('flow',{stop:-1,out:n,into:0})
  }
+ // The tram has sand where the trolley has poles.
+ sand(){if(this.phase!=='drive'||!railed)return;const why=this.bus.sand();this.say(why?'sand-'+why:'sand')}
  togglePoles(){
+  if(railed)return this.sand()
   if(this.phase!=='drive'||!poled)return
   if(this.tow&&this.tow.stage!=='leave')return this.say('tow-wait')
   const why=this.bus.togglePoles()
@@ -157,16 +167,24 @@ export class Shift{
  }
  // After a collision the trolley is replaced on the road a little further back.
  recover(){
+  if(railed)return this.rerail()
   const b=this.bus,s=clamp(b.s-25,40,main.length-40),astray=this.away
   for(const c of this.traffic.cars)if(c.path===main&&Math.abs(c.s-s)<45){c.s=s+50+c.id*9;c.v=0}else if(c===this.crash?.car)this.traffic.leave(c)
   if(this.crash?.car.tram)Object.assign(this.crash.car,{away:true,rest:30})
   drop(this);this.tow=null;b.place(s);if(poled&&!wired){b.poles='down';b.lift=0}this.phase='drive';this.crash=null;if(astray)this.rejoin()
  }
+ // The same for a tram: back a little, with the rails and the street beside them cleared.
+ rerail(){
+  const b=this.bus;b.place(clamp(b.s-22,78,main.length-10));const [x,y]=b.point(8)
+  for(const c of this.traffic.cars)if(!c.away&&(c===this.crash?.car||c.path&&Math.hypot(c.path.at(c.s)[0]-x,c.path.at(c.s)[1]-y)<42))this.traffic.leave(c)
+  if(this.crash?.car.tram)Object.assign(this.crash.car,{away:true,claims:[],rest:30})
+  this.sway=0;this.calm=this.time+4;this.phase='drive';this.crash=null
+ }
  step(dt,input){
   if(this.phase==='over')return
   this.time+=dt
   const b=this.bus
-  if(this.phase==='crash'){this.traffic.step(dt,this.time,b);return}
+  if(this.phase==='crash'){this.traffic.step(dt,this.time,onStreet(b));return}
   if(this.tow){
    if(towing(this,dt))return
    if(this.tow?.stage==='out'&&this.doors==='open'&&this.board<=0&&this.flow.t>this.flow.end+.6){this.doors='closing';this.say('close')}
@@ -177,7 +195,10 @@ export class Shift{
   b.hold=!!this.stop&&!this.away&&this.left<zone.before&&this.left>-zone.after
   const start=b.s,stopped=held(this),use=locked||stopped===1?{...input,gas:0,brake:Math.max(input.brake,b.v>.01?1:0),hold:true}:stopped?{...input,gas:0,brake:Math.max(input.brake,stopped)}:input
   if(b.box&&this.atStop)b.box.held=true
+  if(railed){b.opened=this.doors!=='closed';if(input.sand)this.sand()}
+  let off=false
   for(const e of b.step(dt,use)){
+   if(e==='derail'){off=true;continue}
    if(e==='curb')this.lose('curb',this.away?1:3)
    else if(e==='dewired')this.lose('dewired',8)
    else if(e==='wall'||e==='tree'||e==='post'||e==='parked'){this.mood=Math.max(0,this.mood-8);this.lose(e,e==='wall'||e==='parked'?8:5)}
@@ -191,19 +212,19 @@ export class Shift{
   // The springs answer each wheel that meets a joint, a cover or a hole.
   const R=this.ride
   for(const [back,sign] of [[axles[0],-1],[axles[1],1]]){
-   const {hit,kind}=this.away?{}:blows(before-back,b.s-back,b.off)
+   const {hit,kind}=this.away?{}:railed?seams(before-back,b.s-back):blows(before-back,b.s-back,b.off)
    if(hit&&b.v>.6){
     const force=hit*Math.min(1,b.v/11);R.v-=force*.3;R.pv+=sign*force*.045;this.say('bump',{force})
     if(kind==='hole'&&sign<0&&b.v>7){this.mood=Math.max(0,this.mood-5);this.say('pothole')}
    }
   }
   // A pothole is pointed out early enough to steer around it without a jerk.
-  if(b.way>0&&b.v>6&&!this.away){
+  if(b.way>0&&b.v>6&&!this.away&&!railed){
    const h=hazard(b.s+8,b.s+clamp(b.v*6.5,50,110),s=>guide(s)+b.off-guide(b.s))
    if(h&&!(h.s<=this.warnedAt)){this.warnedAt=h.s;this.say('hole-ahead',{side:h.side})}
   }
   // Water thrown up by the front wheels, and whoever is waiting beside it.
-  if(this.weather.wet>.5&&b.v>1.5){
+  if(this.weather.wet>.5&&b.v>1.5&&!railed){
    const p=splash(before-2.75,b.s-2.75,b.off)
    if(p){
     const force=p.size*Math.min(1,b.v/10);this.say('splash',{side:p.side,force})
@@ -239,7 +260,7 @@ export class Shift{
   }
   if(this.stop&&this.left<-32&&!this.tow&&!this.away){this.lose('missed',6);this.i++;if(!this.stop){this.phase='over';this.say('over');return}this.plan(this.i)}
   // Rules of the road.
-  this.walkers.step(dt,this);if(!this.away&&this.walkers.passed(before,b.s,b.off))this.lose('yield',5)
+  this.walkers.step(dt,railed?{bus:b.shade,traffic:this.traffic}:this);if(railed){const u=b.shade,was=this.along??u.s;if(Math.abs(u.off)<12&&this.walkers.passed(was,u.s,u.off))this.lose('yield',5);this.along=u.s}else if(!this.away&&this.walkers.passed(before,b.s,b.off))this.lose('yield',5)
   if(!this.away)for(const l of signals)if(before<=l.s&&b.s>l.s&&aspect(l,this.time)==='red'&&aspect(l,this.time-.7)==='red')this.lose('red',15)
   if(b.v*3.6>(this.away?this.limit:Math.max(this.limit,main.limitAt(b.s-25)))+5){this.over+=dt;if(this.over>2){this.over=-6;caught(this,b.v*3.6-this.limit);this.lose('speed',3)}}else this.over=Math.max(0,this.over-dt)
   // What the passengers feel. Everyone can brace for a steady push below about 2.1 m/s², or 2.6 when braking;
@@ -255,13 +276,15 @@ export class Shift{
   const along=Math.abs(this.thrown)/2.3>Math.abs(b.lateral)/2.1
   if(along&&this.aboard>1&&this.sway>(this.thrown>0?1.04:1.4)&&this.time>(this.braced??-1)&&!(this.time-this.fall?.time<7)){this.fall={time:this.time,ahead:(this.thrown>0?-1:1)*b.way};this.mood=Math.max(0,this.mood-6)}
   this.mood=Math.min(100,this.mood+dt*.35)
-  police(this,dt);this.traffic.step(dt,this.time,b)
-  const hit=this.tow?null:this.traffic.hit(b)
+  // Nobody chases a tram: a fast one only loses points.
+  if(!railed)police(this,dt);this.traffic.step(dt,this.time,onStreet(b))
+  const hit=this.tow?null:off?{car:{derail:true,v:0,length:0},along:0,side:Math.sign(b.lateral)}:this.traffic.hit(onStreet(b))
   if(hit){this.phase='crash';this.crash={...hit,speed:Math.max(b.v,hit.car.v),time:this.time};b.v=0;hit.car.v=0;this.lose('crash',25)}
  }
 }
 // Drives the section by itself: used by the tests and by the demonstration mode.
 export function autopilot(g){
+ if(railed)return drive(g)
  const b=g.bus,out={gas:0,brake:0,turn:0}
  if(g.doors==='open'&&g.board<=0){if(!g.elsewhere&&g.ahead>25)return out;if(g.runner?.state!=='coming')g.toggleDoors();return out}
  if(g.doors!=='closed')return {...out,brake:1}

@@ -1,7 +1,9 @@
 // What is wrong with the road: patches, joints, covers and potholes. The same list is
 // drawn in street.js and felt in shift.js. Kinds and spacing follow what the street
 // really looks like; the exact places are invented.
-import {main,opp,wire,stops,signals,LANE,clamp} from './road.js'
+import {street as main,across as opp,wire,beside,streetSignals as signals,LANE,clamp,railed} from './road.js'
+// The carriageway beside a tram line has no stops of its own.
+const stops=railed?[]:beside
 const track=1.02
 function wear(path,seed){
  let v=seed
