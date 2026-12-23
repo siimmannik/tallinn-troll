@@ -10,7 +10,8 @@ export function drive(g){
  if(g.stop&&g.atStop&&Math.abs(g.left)<1.5){g.toggleDoors();return {...out,brake:1}}
  const f=b.hold2,firm=Math.min(1.15,rail.brake*f*.8),soft=Math.min(.82,firm);let room=g.stop&&g.left>-2?Math.max(0,g.left):250,hard=.72
  const near=d=>{if(d<room)room=Math.max(0,d);if(d<b.v*b.v/1.7)hard=.9}
- const l=g.light;if(l){const c=aspect(l,g.time),d=l.s-b.s;if(c!=='green'&&d>-.4&&(c!=='amber'||d>b.v*b.v/(2*firm)||g.halting===l.s)){near(d-1);g.halting=l.s}else if(c==='green')g.halting=0}
+ // On amber it goes on only if it cannot stop, or gets there before the red even when it slows for a stop behind the light.
+ const l=g.light;if(l){const c=aspect(l,g.time),d=l.s-b.s,late=c==='amber'&&d/Math.max(.5,b.v*.72)>l.green+(l.amber||3)-(g.time+l.shift)%l.cycle&&d>b.v*b.v/(3*f);if(c!=='green'&&d>-.4&&(c!=='amber'||late||d>b.v*b.v/(2*firm)||g.halting===l.s)){near(d-1);g.halting=l.s}else if(c==='green')g.halting=0}
  const u=b.shade,folk=Math.abs(u.off)<12?g.walkers.ahead(u.s,u.off):null;if(folk!=null&&(b.v<.5||folk-u.s>b.v*b.v/(2.2*firm)))near(folk-u.s-.5)
  // Whatever stands or drives on the rails, with the way that somebody driving ahead needs to stop himself; from further off the faster the tram goes.
  const reach=Math.min(110,14+b.v*b.v/(2*soft)+b.v*2),[x0,y0]=main.at(b.s+reach/2),boxes=g.traffic.boxes(x0,y0,reach/2+18).filter(q=>q.of!==u&&!q.of.tram)
