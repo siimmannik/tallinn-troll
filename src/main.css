@@ -229,10 +229,11 @@ button:disabled{opacity:.45;cursor:wait}
 .skies .soft{min-width:0;margin:0 4px 0 2px;font-weight:500;font-variant-numeric:tabular-nums;color:#b5c8d3}
 .skies small{color:#b5c8d3}
 
-/* Until the street stands there is a still picture of it behind the menu. */
-.menu #world{background:#9fb4c2 url(avaleht.webp) center/cover}
+/* Until the street stands and a first choice is made there is a still picture behind the menu. */
+.menu #world{background:#8c7480 url(avaleht.webp) center/cover}
+@media(max-aspect-ratio:3/4){.menu #world{background-image:url(avaleht-pysti.webp);background-position:bottom}}
 .menu #world canvas{opacity:0}
-.menu.ready #world canvas{opacity:1;transition:opacity .5s}
+.menu.ready:not(.cover) #world canvas{opacity:1;transition:opacity .5s}
 #start.loading,#demo.loading.wanted{background-image:linear-gradient(#ffffff3d,#ffffff3d);background-size:var(--done,0%) 100%;background-repeat:no-repeat;transition:background-size .3s}
 .wanted{outline:2px solid #fff}
 

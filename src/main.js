@@ -240,6 +240,12 @@ $('machine').value=machine;$('machine').onchange=()=>{try{localStorage.setItem(s
 // Everything that seldom changes has a page of its own behind the first one.
 $('openSetup').onclick=()=>{$('title').hidden=true;$('setup').hidden=false;$('setup').scrollTop=0};$('setup').querySelector('.go').onclick=()=>{$('setup').hidden=true;$('title').hidden=false}
 for(const [id,demo] of [['start',false],['demo',true]])$(id).onclick=()=>{if(ready)return begin(demo);if(LOAD){LOAD.want=id;for(const k of ['start','demo'])$(k).classList.toggle('wanted',k===id);LOAD.show()}}
+// The start page opens with a picture of a trolley and a bus. The first choice of a line, a
+// vehicle or the weather shows the street itself, and so does everything after it in this tab.
+function covered(){return document.body.classList.contains('cover')}
+function uncover(){document.body.classList.remove('cover');try{sessionStorage.setItem('troll-valitud','1')}catch{}}
+try{if(sessionStorage.getItem('troll-valitud'))uncover()}catch{}
+for(const kind of ['click','change'])document.addEventListener(kind,e=>{if(covered()&&e.target.closest?.(kind==='click'?'#lines button,#turn,#mapTurn,#citymap .chips button,#setup .skies button,#start,#demo':'#machine,#setup'))uncover()},true)
 // ---- Which line to drive. The street is built for one run, so another one loads the page anew.
 const first=k=>map.stops[k][0][0]
 $('route').replaceChildren(...[first(run)+' →',line.to].flatMap((n,i)=>{const e=document.createElement('span');e.style.display='inline-block';e.textContent=n;return i?[' ',e]:[e]}));document.querySelector('#next .line').textContent=line.no
@@ -577,7 +583,7 @@ function view(dt,chosen){
 function loop(now,once){
  if(once!==true)requestAnimationFrame(loop)
  // Behind the map of the lines nothing is seen.
- if(once!==true&&ready&&state==='menu'&&atlas.open){last=now;return}
+ if(once!==true&&ready&&state==='menu'&&(atlas.open||covered())){last=now;return}
  if(hour==='kell'&&frame%600===0&&state==='run')light()
  const took=now-last,dt=clamp(took/1000,0,.05);last=now;frame++
  if(state==='run'&&once!==true&&took<120){slow+=(took-slow)*.03;if(frame%180===0)ease()}
