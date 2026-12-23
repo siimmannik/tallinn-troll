@@ -12,7 +12,7 @@ export function drive(g){
  const f=b.hold2,dip=clamp(-9.81*b.grade-.15,0,.45),firm=Math.min(1.15,rail.brake*f*.8)-dip*.7,soft=Math.min(.82,firm);let room=g.stop&&g.left>-2?Math.max(0,g.left):250,hard=.72
  const near=d=>{if(d<room)room=Math.max(0,d);if(d<b.v*b.v/1.7)hard=.9}
  // On amber it goes on only if it cannot stop, or gets there before the red even when it slows for a stop behind the light.
- const l=g.light;if(l){const c=aspect(l,g.time),d=l.s-b.s,late=c==='amber'&&d/Math.max(.5,b.v*.72)>l.green+(l.amber||3)-(g.time+l.shift)%l.cycle&&d>b.v*b.v/(3*f-2*dip);if(c!=='green'&&d>-.4&&(c!=='amber'||late||d>b.v*b.v/(1.8*firm)||g.halting===l.s)){near(d-1);if(hard>.8)hard=1;g.halting=l.s}else if(c==='green')g.halting=0}
+ const l=g.light;if(l){const c=aspect(l,g.time),d=l.s-b.s,late=c==='amber'&&d/Math.max(.5,b.v*.72)>l.green+(l.amber||3)-(g.time+l.shift)%l.cycle&&d>b.v*b.v/(3*f-5.5*dip);if(c!=='green'&&d>-.4&&(c!=='amber'||late||d>b.v*b.v/(1.8*firm)||g.halting===l.s)){near(d-1);if(hard>.8)hard=1;g.halting=l.s}else if(c==='green')g.halting=0}
  const u=b.shade,folk=Math.abs(u.off)<12?g.walkers.ahead(u.s,u.off):null;if(folk!=null&&(b.v<.5||folk-u.s>b.v*b.v/(2.2*firm)))near(folk-u.s-.5)
  // Whatever stands or drives on the rails, with the way that somebody driving ahead needs to stop himself; from further off the faster the tram goes.
  const reach=Math.min(110,14+b.v*b.v/(2*soft)+b.v*2),[x0,y0]=main.at(b.s+reach/2),boxes=g.traffic.boxes(x0,y0,reach/2+18).filter(q=>q.of!==u&&!q.of.tram)
@@ -31,7 +31,7 @@ export function drive(g){
  // The brake that takes it just to the place, with what the slope adds or takes away.
  const need=(room<240?b.v*b.v/(2*Math.max(.4,room-.15)):0)-9.81*Math.min(0,b.grade)*(b.v>.3?1:0);if(b.v>top+.1)out.brake=clamp((b.v-top)*.45+.3,0,hard)
  if(need>.62*soft&&room<120){out.gas=0;out.brake=Math.max(out.brake,clamp((need/kit.brakes)**(1/1.2)*1.02,.1,Math.max(hard,.9*f)))}else if(room<4&&b.v>.4)out.gas=0
- if(room<.5&&b.v<.7)out.brake=.5
+ if(room<.5&&b.v<.7)out.brake=.5+dip
  // On snow or wet leaves up a slope the wheels need sand; so they do when it has to stop at once.
  out.sand=!b.sanded&&b.sands>0&&(b.spin>.05&&b.v<2.5||b.slide>.2&&room<b.v*b.v/2+4)
  if(room<b.v*b.v/(2.6-2*dip)-1&&b.v>3)out.emergency=true
