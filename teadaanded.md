@@ -207,3 +207,15 @@ Salvestatud 23.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvest
 | 242 | Võllamägi | Järgmine peatus: Võllamägi. | Võllamägi. |
 
 Lõpp-peatused: `et-end-241.mp3` „Kopli liinid. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“ ja `et-end-230.mp3` „Kitseküla. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“
+
+# Trammiliini 3 peatuseteadaanded
+
+Salvestatud 23.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvestused olid juba olemas.
+
+| N | Peatus tabloos | et-next-N | et-stop-N |
+|---|---|---|---|
+| 330 | Kadriorg | Järgmine peatus: Kadriorg. | Kadriorg. |
+| 331 | Tondi | Järgmine peatus: Tondi. | Tondi. |
+| 332 | Tallinna Ülikool | Järgmine peatus: Tallinna Ülikool. | Tallinna Ülikool. |
+
+Lõpp-peatused: `et-end-330.mp3` „Kadriorg. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“ ja `et-end-331.mp3` „Tondi. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“
