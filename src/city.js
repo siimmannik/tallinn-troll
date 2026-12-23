@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {gunzipSync} from 'three/addons/libs/fflate.module.js'
 import {towns} from './linnad.js'
-import {main,opp,paved,city,refAt,refOf,outward,town,ground} from './road.js'
+import {main as way,street as main,across as opp,paved,city,refAt,refOf,outward,town,ground} from './road.js'
 import {Batch,canvas,rand} from './mesh.js'
 import {bytes,photo,warm,unpack} from './assets.js'
 import {lite} from './lite.js'
@@ -106,11 +106,11 @@ async function rise(scene,renderer,s,turn){
 }
 // Asks for the pictures the start will wait for, while everything else is still on its way.
 export function foresee(place){
- const at=refAt(place),[x,y]=main.at(place);for(const s of sheets)if(reach(s.parts,at,x,y).close){warm(folder+'a'+s.i+'.webp');warm(folder+'a'+s.i+'.bin')}
+ const at=refAt(place),[x,y]=way.at(place);for(const s of sheets)if(reach(s.parts,at,x,y).close){warm(folder+'a'+s.i+'.webp');warm(folder+'a'+s.i+'.bin')}
 }
 // Resolves once everything beside the given place is standing.
 export function stretch(scene,renderer,place,x=null,y=null){
- const at=refAt(place),[px,py]=x==null?main.at(place):[x,y]
+ const at=refAt(place),[px,py]=x==null?way.at(place):[x,y]
  const near=[]
  for(const s of sheets){
   const r=reach(s.parts,at,px,py)

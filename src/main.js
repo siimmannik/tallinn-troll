@@ -23,8 +23,8 @@ import {model as modelFile,data} from './assets.js'
 import {footway} from './footway.js'
 import {pick as topic} from './talk.js'
 import {Shift,autopilot,parts,waiting,wireLeft} from './shift.js'
-import {main,stops,wire,wireAt,endsEarly,clamp,guide,paved,setCity,city,map,lines as runs,numbers,town,run,line,outward,long,kit,wired,poled,buss,pair,machine} from './road.js'
-import {kindOf,choices,store,machines,numberOf,wayOf} from './masinad.js'
+import {main,stops,wire,wireAt,endsEarly,clamp,guide,paved,setCity,city,map,lines as runs,numbers,town,run,line,outward,long,kit,wired,poled,buss,pair,machine,railed,edgeAt} from './road.js'
+import {kindOf,choices,store,machines,numberOf,wayOf,shown} from './masinad.js'
 import {heard as recording} from './calls.js'
 import {record,history,best} from './log.js'
 import {Sound} from './sound.js'
@@ -34,6 +34,7 @@ import {hours} from './night.js'
 import {look,lift,level,flatten} from './relief.js'
 import {hill} from './toompea.js'
 import {looking} from './kaunistus.js'
+import {stand} from './trammitee.js'
 import {departures,serviceDay,next as following,now,hhmm,lightAt,kinds as dayNames} from './timetable.js'
 import voices from './voices.json' with {type:'json'}
 import {t,say,setLanguage,language} from './text.js'
@@ -171,7 +172,7 @@ async function load(){
  if(city.resting)later.push(async bare=>{for(const m of restingBuses(bare,line,city.resting)){await ready2(m);settled(scene,m)}})
  stops.forEach((st,i)=>{
   for(let k=0;k<waiting(i);k++){
-   const p=human(i*5+k*3,(i*.37+k*.23)%1),s=st.s-1.5-k*1.75-k%2*.4,o=main.halfAt(s)+1.1+(k*7+i*3)%5*.36
+   const p=human(i*5+k*3,(i*.37+k*.23)%1),s=st.s-1.5-k*1.75-k%2*.4,o=edgeAt(s)+(railed?.55:1.1)+(k*7+i*3)%5*.36
    p.userData.home={stop:i,k,s,o};scene.add(p);crowd.push(p)
   }
  })
@@ -232,7 +233,7 @@ function pickTrip(d){trip=d;$('trip').value=d.at;$('nowTrip').textContent=' · '
 $('tripDay').dataset.t=dayNames[today];$('tripDay').textContent=t(dayNames[today])
 if(plans.length){$('trip').replaceChildren(...plans.map(d=>new Option(hhmm(d.at),d.at)));$('trip').onchange=()=>pickTrip(plans.find(d=>d.at==$('trip').value));pickTrip(trip)}else $('trip').parentNode.hidden=true
 // A line that does not run today says so, and which day is driven instead.
-function rest(){$('rest').hidden=!service.ahead;if(service.ahead)$('rest').textContent=t('restDay').replace('#',line.no).replace('%',service.date.toLocaleDateString(language()==='et'?'et-EE':'en-GB',{day:'numeric',month:'long'}))}
+function rest(){$('rest').hidden=!service.ahead;if(service.ahead)$('rest').textContent=t('restDay').replace('#',shown(line.no)).replace('%',service.date.toLocaleDateString(language()==='et'?'et-EE':'en-GB',{day:'numeric',month:'long'}))}
 rest()
 // Another vehicle means another model: the page loads again.
 $('machine').replaceChildren(...[...new Set([...choices(run),machine])].map(k=>{const o=new Option(t(machines[k].name),k);o.dataset.t=machines[k].name;return o}))
@@ -248,7 +249,8 @@ try{if(sessionStorage.getItem('troll-valitud'))uncover()}catch{}
 for(const kind of ['click','change'])document.addEventListener(kind,e=>{if(covered()&&e.target.closest?.(kind==='click'?'#lines button,#turn,#mapTurn,#citymap .chips button,#setup .skies button,#start,#demo':'#machine,#setup'))uncover()},true)
 // ---- Which line to drive. The street is built for one run, so another one loads the page anew.
 const first=k=>map.stops[k][0][0]
-$('route').replaceChildren(...[first(run)+' →',line.to].flatMap((n,i)=>{const e=document.createElement('span');e.style.display='inline-block';e.textContent=n;return i?[' ',e]:[e]}));document.querySelector('#next .line').textContent=line.no;document.body.classList.toggle('buss',buss)
+$('route').replaceChildren(...[first(run)+' →',line.to].flatMap((n,i)=>{const e=document.createElement('span');e.style.display='inline-block';e.textContent=n;return i?[' ',e]:[e]}));document.querySelector('#next .line').textContent=shown(line.no);document.body.classList.toggle('buss',buss);document.body.classList.toggle('tramm',railed)
+if(railed)$('assist').closest('label').hidden=true
 // `go` starts driving as soon as the other street is there; the battery comes along.
 function take(k,go=false){
  if(k===run||state!=='menu'&&!go||$('start').disabled&&lights&&!go)return
@@ -260,7 +262,7 @@ function take(k,go=false){
 }
 $('lines').replaceChildren();$('lines').style.setProperty('--half',Math.ceil(numbers.length/2));$('lines').classList.toggle('two',numbers.length>8)
 for(const no of numbers){
- const b=document.createElement('button'),way=wayOf(run);b.innerHTML='<b></b><span></span>';b.firstChild.textContent=no;b.title=b.lastChild.textContent=runs[no+'t'].to+' – '+runs[no+'v'].to
+ const b=document.createElement('button'),way=wayOf(run);b.innerHTML='<b></b><span></span>';b.firstChild.textContent=shown(no);b.title=b.lastChild.textContent=runs[no+'t'].to+' – '+runs[no+'v'].to
  b.className=kindOf(no+way);b.setAttribute('aria-pressed',no===line.no);b.onclick=()=>take(no+way);$('lines').append(b)
 }
 function showBest(){const b=best(run);$('best').replaceChildren(...(b?[t('bestHere')+': ',Object.assign(document.createElement('b'),{textContent:Math.round(b.score)+' '+t('points')+' · '+clock(b.time)})]:[]))}
@@ -268,7 +270,7 @@ const clock=s=>Math.floor(s/60)+':'+String(Math.round(s)%60).padStart(2,'0')
 // The log: what was driven, when and how well.
 function diary(){
  const rides=history().rides,ol=$('diary').querySelector('ol')
- ol.replaceChildren(...(rides.length?rides.map(r=>{const li=document.createElement('li'),no=document.createElement('b'),a=document.createElement('div'),s=document.createElement('small'),p=document.createElement('strong');no.textContent=numberOf(r.run);a.textContent=runs[r.run]?first(r.run)+' → '+runs[r.run].to:'';s.textContent=new Date(r.at).toLocaleDateString(language()==='et'?'et-EE':'en-GB',{day:'numeric',month:'short'})+' · '+t(r.sky)+(r.when&&r.when!=='paev'?', '+t(r.when).toLowerCase():'')+' · '+t(r.part)+' · '+clock(r.time)+' · '+r.carried+' '+t('people');a.append(s);p.textContent=Math.round(r.score);li.append(no,a,p);return li}):[Object.assign(document.createElement('li'),{textContent:t('noRides')})]))
+ ol.replaceChildren(...(rides.length?rides.map(r=>{const li=document.createElement('li'),no=document.createElement('b'),a=document.createElement('div'),s=document.createElement('small'),p=document.createElement('strong');no.textContent=shown(numberOf(r.run));no.className=kindOf(r.run);a.textContent=runs[r.run]?first(r.run)+' → '+runs[r.run].to:'';s.textContent=new Date(r.at).toLocaleDateString(language()==='et'?'et-EE':'en-GB',{day:'numeric',month:'short'})+' · '+t(r.sky)+(r.when&&r.when!=='paev'?', '+t(r.when).toLowerCase():'')+' · '+t(r.part)+' · '+clock(r.time)+' · '+r.carried+' '+t('people');a.append(s);p.textContent=Math.round(r.score);li.append(no,a,p);return li}):[Object.assign(document.createElement('li'),{textContent:t('noRides')})]))
  $('title').hidden=true;$('diary').hidden=false
 }
 $('openDiary').onclick=diary;$('diary').querySelector('button').onclick=()=>{$('diary').hidden=true;$('title').hidden=false}
@@ -279,7 +281,7 @@ const atlas=cityMap({map,runs,numbers,run,t,take,first,start:()=>$('start').clic
 $('openMap').onclick=()=>atlas.show()
 // ---- The stops of this run and where the trolley is among them.
 function stopList(){
- $('list').querySelector('b').textContent=line.no+' '+first(run)+' → '+line.to
+ $('list').querySelector('b').textContent=shown(line.no)+' '+first(run)+' → '+line.to
  $('list').querySelector('ol').replaceChildren(...stops.slice(game.first,game.last+1).map((s,j)=>{
   const i=j+game.first,li=document.createElement('li'),a=document.createElement('div'),b=document.createElement('span'),d=s.s-game.bus.s,at=game.leaves(i);a.textContent=s.name;if(at!=null)a.prepend(Object.assign(document.createElement('small'),{textContent:hhmm(at)}));li.className=i<game.i?'past':i===game.i?'now':''
   b.textContent=i<game.i?'✓':game.doors!=='closed'&&i===game.i&&!game.elsewhere?t('here'):d>950?(d/1000).toFixed(1).replace('.',language()==='et'?',':'.')+' km':Math.max(0,Math.round(d/10)*10)+' m';li.append(a,b);return li
@@ -300,7 +302,7 @@ function advice(dt){
  if(b.poles==='up'&&ends&&left<330)return b.v<.1?'lowerNow':'lower'
  if(game.atStop)return 'open'
  if(b.v<.1&&b.poles==='down'&&b.underWire&&(!ends||left>700))return 'raise'
- const l=game.light;if(idle>5&&!(l&&l.s-b.s<14)&&game.walkers.ahead(b.s,b.off)==null&&!game.traffic.cars.some(c=>!c.away&&c.path===main&&c.s-c.length>b.s-1&&c.s-c.length-b.s<9))return 'go'
+ const l=game.light;if(idle>5&&!(l&&l.s-b.s<14)&&game.walkers.ahead((b.shade||b).s,(b.shade||b).off)==null&&!game.traffic.cars.some(c=>!c.away&&(railed?Math.hypot(...c.path.at(c.s-c.length).map((q,i)=>q-b.point(-4)[i]))<8:c.path===main&&c.s-c.length>b.s-1&&c.s-c.length-b.s<9)))return 'go'
  return null
 }
 let advised=null
@@ -327,7 +329,7 @@ function message(k,kind='',seconds=3.4,...fill){
 }
 const act={
  doors(){game.toggleDoors()},poles(){game.togglePoles()},gear(){if(!auto)game.toggleGear()},camera(){mode=(mode+1)%4;pan=0;backTo=null},horn(){sound.horn()},
- assist(){const b=game.bus;b.assist=!b.assist;b.aim=b.off-guide(b.s);message(b.assist?'assistOn':'assistOff')},
+ assist(){if(railed)return;const b=game.bus;b.assist=!b.assist;b.aim=b.off-guide(b.s);message(b.assist?'assistOn':'assistOff')},
  wiper(){game.wiper=(game.wiper+1)%3;message('wiper'+game.wiper,'',1.6)},
  mute(){sound.mute=!sound.mute;document.querySelector('[data-tool=mute]').classList.toggle('off',sound.mute)},tow(){game.callHelp()},mic(){talk()},list(){tool.list()}
 }
@@ -464,16 +466,16 @@ function handle(){
   if(e.type==='flow'){leave(e);if(e.stop>=0&&e.stop!==game.last&&e.out&&game.mood>80&&Math.random()<.4){chat.lines=[['talk',22+Math.round(Math.random())]];chat.busy=Math.max(chat.busy,game.time+2.4)}continue}
   if(e.type==='depart'){chat.pa={kind:'next',i:e.to,at:game.time+1.6};continue}
   sound.play(e.type);if(reply[e.type]&&(e.type!=='pothole'||Math.random()<.6))passenger(reply[e.type]);if(e.type==='jolt'){passenger(e.kind);message('jolt-'+e.kind,'bad',2.2);continue}
-  message(e.type==='ready'&&game.i===game.last?'empty':e.type,bad.has(e.type)?'bad':good.has(e.type)?'good':'')
+  message(e.type==='crash'&&game.crash?.car.derail?'derail':e.type==='ready'&&game.i===game.last?'empty':e.type,bad.has(e.type)?'bad':good.has(e.type)?'good':'')
   if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points')+' · '+clock(game.time)+' · '+game.carried+' '+t('carried')+(game.fine?' · '+say('fined').replace('%',game.fine):''),t('again'),()=>begin(false),game.marks);$('back').hidden=part!=='koik';if(!watched)$('record').textContent=record({run,part,sky:sort,when,long,machine,score:Math.round(game.score),time:Math.round(game.time),carried:game.carried,at:Date.now()})?t('newBest'):''}
   if(e.type==='crash')setTimeout(()=>{if(state==='run'&&game.phase==='crash')panel(t('crashed'),t('crashText'),t('replace'),()=>{game.recover();$('end').hidden=true;$('again').blur();around()})},1500)
  }
  // Told once on each device: a battery or an engine also takes one off the line.
- if(state==='run'&&!wired&&!auto&&game.time>45&&game.bus.v>3&&(buss||game.bus.poles==='down')&&!game.police&&performance.now()>messageUntil&&!freely){freely=true;try{localStorage.setItem('troll-vabalt','1')}catch{}message('tip-free','',7)}
- if(state==='run'&&!tipped&&wire.from<100&&game.time>9&&game.bus.underWire&&game.bus.poles==='down'){tipped=true;message('tip3','',6)}
- if(state==='run'&&!tipped&&wire.from>=100&&wire.runs.some(([a])=>game.bus.s>a-180&&game.bus.s<a+300)&&game.bus.poles==='down'){tipped=true;message('tip2','',7)}
+ if(state==='run'&&!wired&&!railed&&!auto&&game.time>45&&game.bus.v>3&&(buss||game.bus.poles==='down')&&!game.police&&performance.now()>messageUntil&&!freely){freely=true;try{localStorage.setItem('troll-vabalt','1')}catch{}message('tip-free','',7)}
+ if(state==='run'&&!railed&&!tipped&&wire.from<100&&game.time>9&&game.bus.underWire&&game.bus.poles==='down'){tipped=true;message('tip3','',6)}
+ if(state==='run'&&!railed&&!tipped&&wire.from>=100&&wire.runs.some(([a])=>game.bus.s>a-180&&game.bus.s<a+300)&&game.bus.poles==='down'){tipped=true;message('tip2','',7)}
 }
-document.querySelector('[data-do=poles]').hidden=!poled
+document.querySelector('[data-do=poles]').hidden=!poled&&!railed;document.querySelector('[data-do=gear]').hidden=railed
 const call=Object.fromEntries(['doors','poles','wiper','gear','tow'].map(n=>[n,document.querySelector('[data-do='+n+']')]))
 const ear=()=>{const i=listen(game);if(i!=null){captionUntil=0;speak('reply',voices.reply.find(v=>v[0]===i),3)}}
 let astray=false,freely=(()=>{try{return localStorage.getItem('troll-vabalt')==='1'}catch{return true}})()
@@ -483,6 +485,7 @@ function hud(dt){
  const b=game.bus,k=b.v*3.6,p=$('power'),o=b.box;document.body.classList.toggle('cab',mode===0)
  $('kmh').textContent=(b.way<0?'R ':'')+Math.round(k);call.gear.classList.toggle('call',b.way<0);$('kmh').className=k>game.limit+2?'fast':'';$('limit').textContent=game.limit
  if(o){if(frame%8===0||!p.textContent)p.textContent=t('gears')+' '+(b.way<0?'R':b.v<.1&&o.held?'N':o.gear||'N')+' · '+Math.round(o.rpm/50)*50+' '+t('rpm');p.className='live'}
+ else if(railed){p.textContent='600 V · '+t('poles')+' '+b.sands;p.className=b.sanded||b.sands?'live':'low'}
  else{p.textContent=wired?(b.live?'600 V':t('noPower')):(b.live?'600 V · ':t('battery')+' ')+Math.round(b.charge)+' %';p.className=b.live?'live':b.poles==='off'||wired?'off':b.charge<10?'low':''}
  $('aboard').textContent=game.aboard;$('points').textContent=Math.round(game.score)
  if(game.stop){
@@ -498,13 +501,13 @@ function hud(dt){
  call.tow.hidden=!stranded(game);call.tow.classList.add('call')
  hint(dt);if(!$('list').hidden&&frame%20===0)stopList()
  ear();if(!$('mic').hidden){const now=fitting(game),busy=speaking(game);lines.forEach((b,i)=>{b.classList.toggle('fits',now[i]);b.disabled=busy});if(auto||game.phase!=='drive')talk(false)}
- const near=game.stop&&!game.away&&game.left<48&&game.left>-11;$('dock').className=near?'on':''
+ const near=!railed&&game.stop&&!game.away&&game.left<48&&game.left>-11;$('dock').className=near?'on':''
  if(near){const g=b.gap,i=marker('dock');i.style.left=clamp(96-g/1.2*90,2,99)+'%';i.className=g<0?'bad':g>.6?'warn':'';$('gap').textContent=Math.round(g*100)+' cm'}
  const w=poled&&(b.live||b.underWire&&b.poles!=='down');$('wire').className=w&&(!lite||Math.abs(b.reach)>1.7)?'on':''
  if(w){const i=marker('wire'),r=Math.abs(b.reach);i.style.left=clamp(50+b.reach/4.4*48,1,99)+'%';i.className=r>3.5?'bad':r>2.4?'warn':''}
  call.wiper.classList.toggle('call',game.kind!=='kuiv'&&!game.wiper);call.wiper.hidden=game.kind==='kuiv'
  call.doors.classList.toggle('call',game.doors==='closed'?game.atStop:game.doors==='open'&&game.board<=0)
- call.poles.classList.toggle('call',b.v<.1&&(b.poles==='off'||b.poles==='down'&&b.underWire&&Math.abs(b.reach)<2))
+ if(railed)call.poles.classList.toggle('call',b.slipping>.25&&b.sands>0&&!b.sanded);else call.poles.classList.toggle('call',b.v<.1&&(b.poles==='off'||b.poles==='down'&&b.underWire&&Math.abs(b.reach)<2))
  const feel=$('push'),q=Math.min(1.25,game.sway);feel.style.width=q/1.25*100+'%';feel.className=q>1?'bad':q>.75?'warn':''
  $('mood').style.width=game.mood+'%';$('mood').className=game.mood<35?'bad':game.mood<70?'warn':''
  if(weather.veil()>.55&&!game.wiper&&performance.now()>messageUntil&&mode===0)message('blurry','bad',2.5)
@@ -527,7 +530,7 @@ function strollers(){
   const w=p.userData.way;p.visible=false;if(!w)continue
   if(!w.from){if(w.flow.t<w.at)continue;w.from=game.time;w.s=b.s-doorway[w.j%doors];w.a=bus.world(doorway[w.j%doors],.5,deck).clone()}
   const q=game.time-w.from,dir=w.j%2?-1:1,far=Math.max(0,q-1.1)*1.25;if(q>24||Math.abs(w.s-b.s)>160){p.userData.way=null;continue}
-  const s=w.s+dir*far,o=main.halfAt(s)+1.25+(w.j%4)*.12,[x,y]=main.at(s,o);v.set(x,.14,-y);const g=clamp(q/1.1,0,1)
+  const s=w.s+dir*far,o=edgeAt(s)+(railed?.6:1.25)+(w.j%4)*.12,[x,y]=main.at(s,o);v.set(x,.14+stand(s),-y);const g=clamp(q/1.1,0,1)
   if(paved(x,y)){p.userData.way=null;continue}
   const h=main.heading(s);p.rotation.y=g<1?Math.atan2(v.x-w.a.x,v.z-w.a.z):Math.atan2(dir*Math.cos(h),-dir*Math.sin(h))
   p.position.copy(w.a).lerp(v,g);p.visible=true;p.userData.calm=g<1;p.userData.pose(game.time,q*1.25*p.userData.rate,1,cam.position.distanceTo(p.position))
@@ -536,7 +539,7 @@ function strollers(){
  if(!r||!game.flow&&r.state!=='left'||r.state==='in')return
  if(game.flow&&r.state==='coming'){r.rest=r.at-game.flow.t;r.ahead??=game.i%3!==0;r.s=b.s-doorway[r.ahead?0:doors-1]+(r.ahead?1:-1)*Math.max(0,r.rest-.7)*3.3}
  if(!(r.rest<10)||Math.abs(r.s-b.s)>140)return
- const [x,y]=main.at(r.s,main.halfAt(r.s)+1.35),h=main.heading(r.s),go=r.state==='coming';runner.position.set(x,.14,-y)
+ const [x,y]=main.at(r.s,edgeAt(r.s)+(railed?.7:1.35)),h=main.heading(r.s),go=r.state==='coming';runner.position.set(x,.14+stand(r.s),-y)
  const way=r.ahead?-1:1;let face=Math.atan2(way*Math.cos(h),-way*Math.sin(h));if(go&&r.rest<.7){bus.world(doorway[r.ahead?0:doors-1],.5,deck,v);face=Math.atan2(v.x-x,v.z+y);runner.position.lerp(v,1-r.rest/.7)}
  if(!go)r.sulk??=game.time
  runner.rotation.y=face;runner.visible=!!game.flow||!within(b,x,y);runner.userData.pose(game.time,go?-r.rest*11:0,go?1.35:0,cam.position.distanceTo(runner.position),0,go?-1:game.time-r.sulk)
@@ -551,7 +554,7 @@ function people(dt){
   // A quick step back from the kerb, and a slower one forward again.
   const back=since>0?.75*T.MathUtils.smoothstep(since,0,.28)*(1-.5*T.MathUtils.smoothstep(since,2.5,4)):0
   const g=clamp(u.gone||0,0,1),[x,y]=main.at(s,o+back),h=main.heading(s);u.calm=g>0
-  p.position.set(x,.14+(since>0&&since<.3?Math.sin(since/.3*Math.PI)*.13:0),-y);let face
+  p.position.set(x,.14+stand(s)+(since>0&&since<.3?Math.sin(since/.3*Math.PI)*.13:0),-y);let face
   if(g>0){bus.world(doorway.reduce((a,d)=>Math.abs(d-b.s+s)<Math.abs(a-b.s+s)?d:a),.5,deck,v);face=Math.atan2(v.x-x,v.z+y);p.position.lerp(v,g)}
   else face=Math.atan2(Math.cos(h+2.2+k*.5),-Math.sin(h+2.2+k*.5))
   p.rotation.y=face;u.pose(game.time,g*9*(game.flow?.walk||1.6),g>0?1:0,cam.position.distanceTo(p.position),0,since>0&&since<5?since:-1)
@@ -569,8 +572,8 @@ function view(dt,chosen){
   // An old trolley shakes its driver: a hum standing still, and everything at speed.
   if(kit.shake&&state==='run'){const k=kit.shake*(.0016+.0075*Math.min(1,b.v/9)),u=game.time;cam.position.y+=k*(Math.sin(u*71)+.6*Math.sin(u*113+1));cam.position.x+=k*.45*Math.sin(u*89+2);cam.rotateZ(k*.35*Math.sin(u*97))}
  }else if(mode===1){
-  if(long)bus.world(pair?33.5:28.5,pair?-4.6:-4.2,pair?7:6.3,goal);else bus.world(21,-3.4,5.4,goal);if(eye.distanceTo(goal)>30)eye.copy(goal);eye.lerp(goal,1-Math.exp(-dt*5))
-  bus.world(pair?10:long?8:3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));look(cam,v);fov=portrait?74:52
+  if(railed)bus.world(43,-5.2,7.6,goal);else if(long)bus.world(pair?33.5:28.5,pair?-4.6:-4.2,pair?7:6.3,goal);else bus.world(21,-3.4,5.4,goal);if(eye.distanceTo(goal)>(railed?46:30))eye.copy(goal);eye.lerp(goal,1-Math.exp(-dt*5))
+  bus.world(railed?14:pair?10:long?8:3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));look(cam,v);fov=portrait?74:52
  }else if(mode===2){
   bus.world(-9,5.2,2.1,w);bus.world(4.5,.2,1.7,v);cam.position.copy(w.sub(v).applyAxisAngle(up,pan).add(v));{const d=Math.min(9,...shelters.map(([x,y])=>Math.hypot(x-cam.position.x,y+cam.position.z))),k=clamp((7.5-d)/3.5,0,1);cam.position.y+=2.3*k*k*(3-2*k)}bus.world(-1.2,1.5,2,w);clearView(w,cam.position);cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));look(cam,v);fov=portrait?78:50
  }else{const [x,y,z]=kit.inside;bus.world(x+lurch.x*.05,.1-lurch.y*.04,y,cam.position);bus.world(0,.15,z,v);look(cam,v);cam.rotateOnWorldAxis(up,-pan);fov=portrait?86:68}

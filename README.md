@@ -4,7 +4,7 @@
 
 ![Tallinna juht](public/avaleht.webp)
 
-Trolliliinid 81, 83 (Kaubamaja – Mustamäe), 85 (Balti jaam – Mustamäe), 84 (Balti jaam – Keskuse) ja 72 (Kopli – Mustamäe) mõlemas suunas. Majad ja maapinna fotod
+Trolliliinid 81, 83 (Kaubamaja – Mustamäe), 85 (Balti jaam – Mustamäe), 84 (Balti jaam – Keskuse) ja 72 (Kopli – Mustamäe) mõlemas suunas, bussiliinid ja trammiliin 3 (Tondi – Kadriorg). Majad ja maapinna fotod
 laaditakse sõidu ajal jupikaupa. Troll on Škoda 32Tr,
 mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustamäe teel kontaktliiniga.
 
@@ -122,6 +122,14 @@ Bussiliin 11 (Kaubamaja – Kadaka, sõidud 11v ja 11t) on kiirliin, mis sõidab
 Bussiliin 73 (Vana-Lõuna – Kopli liinid, sõidud 73v ja 73t) käib nagu liin 63: kõrgused teeb `python tools/korgus5.py 73` faili `public/korgus73.bin`,
 uued majade pildilehed algavad numbrist a1500 ja peatuste teadaanded numbrist 230 (`src/calls.js`). 73t algab samast peatusest, kuhu 73v jõuab, ja teeb
 ringi ümber Sepa tänava saare; Kitsekülas läheb Pärnu maantee viadukt üle tee (`viaducts` failis `tools/kaart.py`). Meri on siin sama mis liinil 5.
+
+Trammiliin 3 (Tondi – Kadriorg) on koodis `T3`, et teda ei aetaks segi bussiliiniga 3: sõidud T3v ja T3t, failid `kaartT3.json`, `linnT3.json` jne. Inimestele
+näitab numbrit `shown` (`src/masinad.js`). Tee on siin rööbastee: `main` ja `opp` on kaks rööpapaari (T3v, T3t), autode sõiduteed on eraldi teljed T3a ja T3b
+(`street` ja `across` failis `src/road.js`; teistel liinidel on need samad mis `main` ja `opp`). Andmed teeb sama käskude jada mis bussiliinil, kõrgused `python tools/korgus5.py T3`;
+rööpad paneb vajaliku vahega paika `tools/roopad.py`. Majade uued lehed algavad numbrist a2000, teadaanded numbrist 330.
+Trammi osad: `src/tramm.js` (sõit rööbastel, haare, liiv), `src/roobas.js` (foorid ja lõikumised teega), `src/trammijuht.js` (automaatjuht), `src/vastutrammid.js`,
+`src/trammimudel.js`, `src/trammitee.js` (platvormid, kontaktliin, mastid), `src/trammiheli.js` ja `src/trammitekst.js`. Mudeli `public/troll/urbos.glb` teeb `tools/tramm_glb.py`.
+Katsed on failis `tests_tramm.js` (`LIIN=T3v node tests.js`).
 
 Pooleli liini saab panna nimekirja `unfinished` (`src/masinad.js`): siis tuleb ta menüüsse ainult nii, et `POOLELI=1 node build.js`.
 

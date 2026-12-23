@@ -1,7 +1,9 @@
 // Everything that stands still along the section, from the OpenStreetMap extract.
 import {lite} from './lite.js'
 import * as T from 'three'
-import {main,opp,stops,oppStops,oppWired,outward,line,signals,oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,city,uphill,town} from './road.js'
+import {street as main,across as opp,stops,oppStops,oppWired,outward,line,streetSignals as signals,acrossSignals as oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,city,uphill,town,railed} from './road.js'
+import {tramway,laid,halts,own,beside,roomy} from './trammitee.js'
+import {shown as number} from './masinad.js'
 import {flaws,oppFlaws,slabs} from './surface.js'
 import {Batch,mats,rand,canvas} from './mesh.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -85,7 +87,7 @@ function ground(scene){
   cap(.11,.32,0x9a988f);cap(.06,high,0x7a838a)
  }
  // Tram rails set in the street.
- for(const [kind,line] of [...city.rails,...spans().filter(s=>s.street).map(s=>['tram',[...s.A,...s.B]])]){
+ for(const [kind,line] of [...railed?laid(city.rails):city.rails,...spans().filter(s=>s.street).map(s=>['tram',[...s.A,...s.B]])]){
   if(kind!=='tram')continue
   for(let i=0;i+3<line.length;i+=2){
    const [ax,ay,bx,by]=line.slice(i,i+4),l=Math.hypot(bx-ax,by-ay);if(l<.05)continue
@@ -321,15 +323,15 @@ function signs(scene){
   b.box(at,-1.5,1.4,.55,.61,.28,.6,'plain',0x8a6a4a);for(const x of [-1.3,1.2])b.box(at,x-.04,x+.04,.14,.55,.3,.56,'metal',ink)
   b.box(at,w+.5,w+.95,.14,.95,.2,.62,'plain',0x2e3336)
  }
- for(const [path,list] of [[main,stops],[opp,oppStops]])list.forEach((st,n)=>{
+ for(const [path,list] of halts||[[main,stops],[opp,oppStops]])list.forEach((st,n)=>{
   // The other way's stops stand there too, unless both ways share that very street.
   if(path===opp){const q=main.project(...opp.at(st.s,opp.halfAt(st.s)));if(st.s>opp.length-12||q.s>0&&q.s<main.length&&Math.abs(q.off)<main.halfAt(q.s)+3&&Math.cos(main.heading(q.s)-opp.heading(st.s))>0)return}
   // Dark glass shelter with a lit poster at one end and the tall stop marker beside it.
   // Where a house comes close to the pavement it stands a little further along, or not at all.
-  const spot=[9,11,13,15,7].find(d=>![-2.6,-1.3,0,1.3,2.6].some(a=>[1.6,2.6,3.7,4.5].some(o=>built(...path.at(st.s-d+a,path.halfAt(st.s-d+a)+o))))),ink=0x24292c
+  const spot=[9,11,13,15,7].find(d=>(!railed||roomy(path,st.s-d))&&![-2.6,-1.3,0,1.3,2.6].some(a=>[1.6,2.6,3.7,4.5].some(o=>built(...path.at(st.s-d+a,path.halfAt(st.s-d+a)+o))))),ink=0x24292c
   if(spot)shelter(path,st.s-spot,n,ink)
   const pole=frame(path,st.s+.4,path.halfAt(st.s)+.75);fixed(...pole(0,0));b.box(pole,-.07,.07,.1,3.0,-.21,.21,'plain',ink)
-  const art=plate(128,912,c=>{c.fillStyle='#22282b';c.fillRect(0,0,128,912);c.fillStyle='#fff';c.beginPath();c.arc(64,70,50,0,7);c.fill();c.fillStyle='#1b7fce';c.beginPath();c.arc(64,70,42,0,7);c.fill();c.fillStyle='#fff';c.fillRect(42,48,44,38);c.fillStyle='#1b7fce';c.fillRect(47,54,34,14);c.fillStyle='#fff';for(const x of [48,74])c.fillRect(x,86,7,7);c.textAlign='center';c.font='bold 58px Arial';c.fillText(line.no,64,196);c.save();c.translate(64,470);c.rotate(-Math.PI/2);c.font='bold 50px Arial';c.textBaseline='middle';c.fillText(st.name,0,0,400);c.restore();c.fillStyle='#e9eef0';c.fillRect(16,700,96,140)})
+  const art=plate(128,912,c=>{c.fillStyle='#22282b';c.fillRect(0,0,128,912);c.fillStyle='#fff';c.beginPath();c.arc(64,70,50,0,7);c.fill();c.fillStyle=railed?'#d2342c':'#1b7fce';c.beginPath();c.arc(64,70,42,0,7);c.fill();c.fillStyle='#fff';if(railed){c.lineWidth=4;c.strokeStyle='#fff';c.beginPath();c.moveTo(52,34);c.lineTo(64,42);c.lineTo(76,34);c.stroke()}c.fillRect(42,48,44,38);c.fillStyle=railed?'#d2342c':'#1b7fce';c.fillRect(47,54,34,14);c.fillStyle='#fff';for(const x of [48,74])c.fillRect(x,86,7,7);c.textAlign='center';c.font='bold 58px Arial';c.fillText(number(line.no),64,196);c.save();c.translate(64,470);c.rotate(-Math.PI/2);c.font='bold 50px Arial';c.textBaseline='middle';c.fillText(st.name,0,0,400);c.restore();c.fillStyle='#e9eef0';c.fillRect(16,700,96,140)})
   for(const d of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(.4,2.85),lit(art,.42)),[u,v]=pole(-.078*d,0);m.position.set(u,1.56,-v);m.rotation.y=path.heading(st.s)-d*Math.PI/2;all.push(m)}
   // Only Hipodroom has its kerb painted.
   if(st.name==='Hipodroom')for(let s=st.s-16;s<st.s+3;s+=2){const P=(t,o,y)=>{const [x,n]=path.at(t,path.halfAt(t)+o);return [x,y,n]};b.quad(P(s,-.004,0),P(s+2,-.004,0),P(s+2,-.004,kerbH+.02),P(s,-.004,kerbH+.02),'plain',[0,0,1,1],0xc99a35);b.quad(P(s,0,kerbH+.02),P(s,.17,kerbH+.02),P(s+2,.17,kerbH+.02),P(s+2,0,kerbH+.02),'plain',[0,0,1,1],0xc99a35)}
@@ -344,7 +346,7 @@ function signs(scene){
   b.beam(pole,[pole[0],2.5,pole[2]],.03,'metal',steel,6)
   for(const d of [1,-1]){const g=new T.Mesh(new T.PlaneGeometry(.5,.5),lit(mark,.35)),[x,z]=at(-2.15-.035*d,0);g.position.set(x,2.2,-z);g.rotation.y=main.heading(s)+d*Math.PI/2+Math.PI;all.push(g)}
  }
- const room=stops.find(st=>[-2.6,-1.3,0,1.3,2.6].every(a=>[3.6,4.7,5.8].every(o=>{const [x,y]=main.at(st.s+8+a,main.halfAt(st.s+8+a)+o);return !built(x,y)&&dry(x,y)})))
+ const room=!railed&&stops.find(st=>[-2.6,-1.3,0,1.3,2.6].every(a=>[3.6,4.7,5.8].every(o=>{const [x,y]=main.at(st.s+8+a,main.halfAt(st.s+8+a)+o);return !built(x,y)&&dry(x,y)})))
  if(room)rack(room.s+8)
  gather(scene,all)
  b.finish(scene,{cast:['plain','metal']})
@@ -414,17 +416,20 @@ function lights(scene){
  const halo=Object.fromEntries(keys.map(k=>[k,basic({map:soft,color:glow[k],transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false})])),veil=new T.PlaneGeometry(.62,.62)
  // From further off the three lamps are one piece, in the colours their pictures come to.
  const mean=t=>{const {width:w,height:h}=t.image,d=t.image.getContext('2d').getImageData(0,0,w,h).data,c=new T.Color(),s=new T.Color(0,0,0);let n=0;for(let i=0;i<d.length;i+=64){s.add(c.setRGB(d[i]/255,d[i+1]/255,d[i+2]/255,T.SRGBColorSpace));n++}return s.multiplyScalar(1/n)}
+ const T4=railed&&basic({map:canvas(64,64,c=>{c.fillStyle='#10181d';c.fillRect(0,0,64,64);c.strokeStyle='#e9eef0';c.lineWidth=4;c.strokeRect(3,3,58,58);c.fillStyle='#fff';c.fillRect(15,15,34,9);c.fillRect(27.5,15,9,36)})})
  const tone=keys.map(k=>[mean(dim[k].map),mean(on[k].map)]),lit=(a,k)=>a===k||a==='redamber'&&k!=='green',P=plain(),bulbs=basic({vertexColors:true}),shown={}
  const paint=(g,a)=>{const c=g.attributes.color,n=c.count/3;keys.forEach((k,j)=>{const t=tone[j][lit(a,k)?1:0],q=lit(a,k)?1:1-.78*night.dark.value;for(let i=0;i<n;i++)c.setXYZ(j*n+i,t.r*q,t.g*q,t.b*q)});c.needsUpdate=true;return g}
  const three=a=>shown[a]??=paint(mergeGeometries(lampY.map(y=>tinted(new T.CircleGeometry(.108,12).rotateY(-Math.PI/2).translate(face,y,0),0xffffff))),a)
- for(const [path,list] of [[main,signals],[opp,oppSignals]])for(const l of list)for(const side of [1,-1]){
+ for(const [path,list,tram] of [[main,signals],[opp,oppSignals],...own.map(p=>[...p,true])])for(const l of list)for(const side of tram?[1]:[1,-1]){
   // On the pavement nearest to the stop line; where there is none on the left, one is enough.
-  const spot=post(path,l.s,side);if(!spot)continue
+  const spot=tram?beside(path,l.s):post(path,l.s,side);if(!spot)continue
   const [s,o]=spot,at=frame(path,s,o),[x,y]=at(0,0)
   const turn=path.heading(l.s),ball=new T.Sphere(new T.Vector3(x,2,-y),3),add=(g,m,f,up)=>{const q=new T.Mesh(g,m),[u,v]=at(f,0);q.position.set(u,up,-v);q.userData.ball=ball;q.userData.reach=APART;scene.add(q);return q}
   for(const [g,m] of [[H,mats.plain],[M,mats.metal]]){const q=add(g,m,0,0);q.rotation.y=turn;q.castShadow=q.receiveShadow=true}
   const set=keys.map((k,i)=>{const m=add(lens,dim[k],face,lampY[i]);m.rotation.y=turn-Math.PI/2;return [k,m]}),shine=add(veil,halo.red,face-.16,lampY[0]);shine.rotation.y=turn-Math.PI/2;shine.userData.reach=300
   const small=add(P,mats.plain,0,0),row=add(three('red'),bulbs,0,0);for(const q of [small,row]){q.rotation.y=turn;q.userData.from=APART;q.userData.reach=300}small.receiveShadow=true
+  // Above the lamps that are only for trams stands a T.
+  if(tram){const p=add(new T.PlaneGeometry(.34,.34),T4,-.21,3.86);p.rotation.y=turn-Math.PI/2;const back=add(new T.BoxGeometry(.02,.36,.36),mats.plain,-.19,3.86);back.rotation.y=turn}
   posts.push({l,set,shine,row})
  }
  let was=0
@@ -559,4 +564,4 @@ export function street(scene){
  for(const o of [...scene.children])if(!before.has(o)){standing(o);if(o.isGroup&&!o.geometry)for(const c of o.children)still.push(c);else still.push(o)}
  return lamps
 }
-function all(scene){ground(scene);bridges(scene);worn(scene);markings(scene);cycleways(scene);houses(scene);landmarks(scene);boards(scene);crossingSigns(scene);trees(scene);overhead(scene);sidestreets(scene);signs(scene);const l=lights(scene);if(uphill)lamplight(hanging);return l}
+function all(scene){ground(scene);bridges(scene);worn(scene);markings(scene);cycleways(scene);houses(scene);landmarks(scene);boards(scene);crossingSigns(scene);trees(scene);overhead(scene);sidestreets(scene);if(railed)tramway(scene);signs(scene);const l=lights(scene);if(uphill)lamplight(hanging);return l}

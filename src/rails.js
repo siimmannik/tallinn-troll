@@ -2,9 +2,9 @@
 import * as T from 'three'
 import {canvas,mats} from './mesh.js'
 import {joints} from './trams.js'
-import {town,paved} from './road.js'
+import {town,paved,railed,outward} from './road.js'
 import {night} from './night.js'
-const numbers=town==='72'?[['1','KOPLI'],['2','KOPLI'],['1','KADRIORG']]:town==='73'?[['2','KOPLI'],['1','KADRIORG'],['4','TONDI'],['1','KOPLI']]:[['2','ÜLEMISTE'],['4','LENNUJAAM'],['3','KADRIORG'],['4','TONDI']]
+const numbers=town==='T3'?(outward?[['3','TONDI'],['4','TONDI'],['3','TONDI']]:[['3','KADRIORG'],['4','LENNUJAAM'],['3','KADRIORG']]):town==='72'?[['1','KOPLI'],['2','KOPLI'],['1','KADRIORG']]:town==='73'?[['2','KOPLI'],['1','KADRIORG'],['4','TONDI'],['1','KOPLI']]:[['2','ÜLEMISTE'],['4','LENNUJAAM'],['3','KADRIORG'],['4','TONDI']]
 export function tramcars(scene,model,list){
  const get=n=>model.getObjectByName('Osa_'+n),shade=new T.MeshBasicMaterial({map:mats.shadow.map,depthWrite:false,transparent:true,opacity:.9}),panes=[]
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material.name==='tramm_klaas'&&!panes.includes(o.material)){panes.push(o.material);o.material.emissive.set(0xffd9a0);o.material.emissiveIntensity=0}}})
@@ -15,7 +15,7 @@ export function tramcars(scene,model,list){
    const b=new T.Mesh(new T.PlaneGeometry(1,1),shade);b.rotation.x=-Math.PI/2;b.scale.set(joints[k+1]-joints[k]+1.6,3.9,1);b.position.y=.022;g.add(b);if(k<2){const f=new T.Mesh(fold,rubber);f.position.set((joints[k+1]-joints[k])/2,1.72,0);f.castShadow=true;g.add(f)}g.visible=false;scene.add(g);return g})
  })
  // The contact wire over the tracks.
- const thread=new T.LineBasicMaterial({color:0x2a2d30});for(const way of new Set(list.map(t=>t.way))){const p=[];for(let s=0;s<=way.length;s+=6){const [x,y]=way.at(s);p.push(new T.Vector3(x,5.36,-y))}scene.add(new T.Line(new T.BufferGeometry().setFromPoints(p),thread))}
+ const thread=new T.LineBasicMaterial({color:0x2a2d30});for(const way of railed?[]:new Set(list.map(t=>t.way))){const p=[];for(let s=0;s<=way.length;s+=6){const [x,y]=way.at(s);p.push(new T.Vector3(x,5.36,-y))}scene.add(new T.Line(new T.BufferGeometry().setFromPoints(p),thread))}
  return (trams,bus)=>{
   for(const m of panes)m.emissiveIntensity=night.dark.value*.36
   trams.list.forEach((t,i)=>{

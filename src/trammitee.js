@@ -1,0 +1,84 @@
+// What a tram line needs beside the street: its own rails, the wire on its masts, platforms, and the
+// places for the stops and the signals that street.js puts up.
+import {main,opp,stops,oppStops,street,across,signals,oppSignals,edgeAt,paved,railed} from './road.js'
+import {Batch} from './mesh.js'
+import {post as fixed} from './solid.js'
+const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
+const pair=[[main,opp],[opp,main]],step=4
+// How far a spot is from the nearer of the two tracks.
+const off=(x,y,path=null)=>Math.min(...[main,opp].filter(p=>p!==path).map(p=>{const q=p.project(x,y);return q.s<1||q.s>p.length-1?99:Math.abs(q.off)}))
+// The map's rails, without those that lie where the trams of this line go: these are drawn from their
+// own way, so that the wheels stand on the steel.
+export function laid(rails){
+ const out=rails.filter(r=>r[0]!=='tram')
+ for(const [kind,l] of rails){
+  if(kind!=='tram')continue
+  let part=[]
+  const end=()=>{if(part.length>3)out.push(['tram',part]);part=[]}
+  for(let i=0;i+3<l.length;i+=2){
+   const mx=(l[i]+l[i+2])/2,my=(l[i+1]+l[i+3])/2,h=Math.atan2(l[i+3]-l[i+1],l[i+2]-l[i])
+   if([main,opp].some(p=>{const q=p.project(mx,my);return Math.abs(q.off)<.95&&Math.abs(Math.cos(p.heading(q.s)-h))>.985})){end();continue}
+   if(!part.length)part.push(l[i],l[i+1]);part.push(l[i+2],l[i+3])
+  }
+  end()
+ }
+ for(const p of [main,opp]){const l=[];let s=0;while(s<p.length){l.push(p.x[Math.round(s)],p.y[Math.round(s)]);s+=Math.abs(p.curvature(s))>.004?2:step}l.push(p.x[p.length],p.y[p.length]);out.push(['tram',l])}
+ return out
+}
+// On grass and gravel the track lies on a bed of its own, above the street (street.js): the tram, its wire
+// and its platforms go up with it, over a few metres.
+const beds=railed?new Map([main,opp].map(p=>{const n=p.length+1,a=Array.from({length:n},(_,i)=>paved(p.x[i],p.y[i])?0:.17),o=new Float32Array(n);for(let i=0;i<n;i++){let v=0,w=0;for(let k=-6;k<=6;k++){v+=a[Math.max(0,Math.min(n-1,i+k))];w++}o[i]=v/w}return [p,o]})):null
+export const bed=(s,path=main)=>{const l=beds?.get(path);return l?l[Math.max(0,Math.min(l.length-1,Math.round(s)))]:0}
+// How high the people stand who wait right beside the rail.
+export const stand=s=>railed&&edgeAt(s)<2?bed(s):0
+// A platform of its own where the map has one or where people wait right beside the rail.
+const plats=path=>(path===main?stops:oppStops).filter(p=>p.kerb<2).map(p=>({...p,from:Math.max(3,p.from??p.s-34),to:Math.min(path.length-2,p.to??p.s+2)}))
+// Paths as signs() of street.js wants them: the edge of the pavement is where the people stand.
+const edges=(path,list)=>s=>{let e=2.2,d=70;for(const p of list){const k=Math.abs(p.s-14-s);if(k<d){d=k;e=p.kerb<2?p.kerb+.1:p.kerb}}return e}
+const seen=(path,list)=>{const e=edges(path,list);return {at:(s,o)=>path.at(s,o),heading:s=>path.heading(s),project:(x,y)=>path.project(x,y),halfAt:e,length:path.length}}
+// At the loops both ways share a platform, and one post is enough.
+const others=oppStops.filter(p=>{const [x,y]=opp.at(p.s);return !stops.some(q=>{const [u,v]=main.at(q.s);return Math.hypot(u-x,v-y)<25&&Math.cos(main.heading(q.s)-opp.heading(p.s))>.5})})
+export const halts=railed?[[seen(main,stops),stops],[seen(opp,others),others]]:null
+// Whether a shelter has room there: not on a carriageway nor on the other track.
+export const roomy=(path,s)=>[-2.3,0,2.3].every(a=>[1.7,3.4].every(o=>{const [x,y]=path.at(s+a,path.halfAt(s+a)+o);return !paved(x,y)&&off(x,y)>1.75}))
+// The signals of the trams, each beside its own track.
+export const own=railed?[[main,signals],[opp,oppSignals]]:[]
+export function beside(path,s0){
+ for(const side of [1,-1])for(const o of [1.75,2.1,2.6,3.2,4,5,6])for(const d of [1.2,.2,-1,2.5,-2.5,4,-4,6,-6]){const [x,y]=path.at(s0+d,side*o);if(!paved(x,y)&&off(x,y,path)>1.6)return [s0+d,side*o]}
+ for(const o of [7,8,9,10,12])for(const d of [1.2,-1,4,-4]){const [x,y]=path.at(s0+d,o);if(!paved(x,y))return [s0+d,o]}
+ return [s0+1,1.75]
+}
+export function tramway(scene){
+ const b=new Batch(),near=new Batch(false,100)
+ for(const [path] of pair){
+  for(const p of plats(path)){
+   // As wide as there is room, and never over the carriageway or the other track.
+   const wide=s=>{let w=.6;while(w<3.4){const [x,y]=path.at(s,p.kerb+w+.3);if(paved(x,y)||off(x,y,path)<1.55)break;w+=.35}return w}
+   let a=p.from,wa=wide(a);const P=(s,o,h)=>{const [x,y]=path.at(s,o);return [x,h,y]}
+   for(;a<p.to;){
+    const e=Math.min(p.to,a+3),we=wide(e),k=p.kerb,Y=.15+bed(a,path),Z=.15+bed(e,path);b.quad(P(a,k+.3,Y),P(a,k+wa,Y),P(e,k+we,Z),P(e,k+.3,Z),'plain',[0,0,1,1],0x8f8f8b);b.quad(P(a,k,Y),P(a,k+.3,Y),P(e,k+.3,Z),P(e,k,Z),'plain',[0,0,1,1],0xc4c2ba)
+    b.quad(P(a,k+.42,Y+.004),P(a,k+.56,Y+.004),P(e,k+.56,Z+.004),P(e,k+.42,Z+.004),'plain',[0,0,1,1],0xe0c044)
+    b.quad(P(a,k,0),P(e,k,0),P(e,k,Z),P(a,k,Y),'plain',[0,0,1,1],0xb3b1a9);b.quad(P(a,k+wa,0),P(e,k+we,0),P(e,k+we,Z),P(a,k+wa,Y),'plain',[0,0,1,1],0xa3a19a);a=e;wa=we
+   }
+  }
+ }
+ // Where a tram has to stop at its signal: a short bar across the track.
+ for(const [path,list] of own)for(const l of list){const P=(s,o)=>{const [x,y]=path.at(s,o);return [x,.0145,y]};b.quad(P(l.s+.7,-1.15),P(l.s+.7,1.15),P(l.s+1,1.15),P(l.s+1,-1.15),'paint')}
+ // Masts: on the right of the outward track, or between the two, with an arm over both wires.
+ const W0=5.5
+ const place=(path,s)=>{for(const o of [2.35,2.9,3.6,4.6,5.8,7.2,-2.35,-2.9,-3.6]){const [x,y]=path.at(s,o);if([[0,0],[.35,0],[-.35,0],[0,.35],[0,-.35]].every(([a,c])=>!paved(x+a,y+c))&&off(x,y,path)>1.5&&Math.abs(path.project(x,y).off)>1.5&&!stops.concat().some(p=>Math.abs(p.s-14-s)<22&&path===main&&o>0&&o<p.kerb+3.2))return o}return null}
+ for(let s=14;s<main.length-8;s+=30){
+  let q=null,o=null;for(const d of [0,4,-4,8,-8,12,-12]){o=place(main,s+d);if(o!=null){q=s+d;break}}if(q==null)continue
+  const up=bed(q),W=W0+up
+  const at=frame(main,q,o),[x,y]=at(0,0),mid=main.project(x,y);fixed(x,y)
+  b.post(x,y,[[0,.125],[7.4,.085]],'plain',0x5d6568);near.post(x,y,[[0,.2],[.12,.2],[.14,.13]],'plain',0x7d8386)
+  // The arm goes over each wire within reach, square to the track.
+  const over=[main.at(q,0),(()=>{const [u,v]=main.at(q,0),p=opp.project(u,v);return Math.abs(p.off)<5?opp.at(p.s,0):null})()].filter(Boolean).sort((a,c)=>Math.hypot(c[0]-x,c[1]-y)-Math.hypot(a[0]-x,a[1]-y))
+  const far=over[0],l=Math.hypot(far[0]-x,far[1]-y);if(l>9)continue
+  b.beam([x,6.35+up,y],[far[0],6.25+up,far[1]],.03,'plain',0x5d6568,5);b.beam([x,7.3,y],[x+(far[0]-x)*.8,6.33+up,y+(far[1]-y)*.8],.012,'wire',0xffffff,3)
+  for(const [u,v] of over){near.beam([u,6.27+up,v],[u,W,v],.012,'wire',0xffffff,3);near.beam([u,6+up,v],[u+(x-u)/l*.55,6.27+up,v+(y-v)/l*.55],.014,'plain',0x5d6568,3)}
+ }
+ // The wire itself, and the one that carries it.
+ for(const [path] of pair)for(let s=0;s<path.length;s+=6){const e=Math.min(path.length,s+6),[x,y]=path.at(s),[u,v]=path.at(e);b.beam([x,W0-.12+bed(s,path),y],[u,W0-.12+bed(e,path),v],.009,'wire',0xffffff,3)}
+ b.finish(scene,{cast:['plain']});near.finish(scene,{reach:110})
+}
