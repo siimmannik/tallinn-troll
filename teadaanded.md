@@ -219,3 +219,18 @@ Salvestatud 23.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvest
 | 332 | Tallinna Ülikool | Järgmine peatus: Tallinna Ülikool. | Tallinna Ülikool. |
 
 Lõpp-peatused: `et-end-330.mp3` „Kadriorg. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“ ja `et-end-331.mp3` „Tondi. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“
+
+# Trammiliini 4 peatuseteadaanded
+
+Salvestatud 24.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvestused olid juba olemas.
+
+| N | Peatus tabloos | et-next-N | et-stop-N |
+|---|---|---|---|
+| 340 | Paberi | Järgmine peatus: Paberi. | Paberi. |
+| 341 | Majaka | Järgmine peatus: Majaka. | Majaka. |
+| 342 | Sikupilli | Järgmine peatus: Sikupilli. | Sikupilli. |
+| 343 | Majaka põik | Järgmine peatus: Majaka põik. | Majaka põik. |
+| 344 | Ülemiste jaam | Järgmine peatus: Ülemiste jaam. | Ülemiste jaam. |
+| 345 | Ülemiste linnak | Järgmine peatus: Ülemiste linnak. | Ülemiste linnak. |
+
+Lõpp-peatus: `et-end-105.mp3` „Lennujaam. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“
