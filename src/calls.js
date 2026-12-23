@@ -7,6 +7,8 @@ const names=['Kaubamaja','Estonia','Vabaduse väljak','Tõnismägi','Hotell Tall
  'Tornimäe','Keskturg','Bussijaam','Sossimägi','Lindakivi','Pühamägi','Kanali tee','Kaabli','Mõigu','Lennujaam',
  // Line 16.
  'Auru','Luite','Viadukti','Veskiposti','Varre','Õilme','Veerenni','Liivalaia','Hotell Olümpia','Laki','Joostimägi','Kadaka Selver','Autobussikoondis','Meistri','Karikakra','Sinilille','Meelespea','Rukkilille','Väike-Õismäe','Väike-Õismäe parkla','Mooni','Keskhaigla','Veduri']
+// Line 63 starts at 200, the numbers before it are kept for line 36.
+for(const [i,n] of ['Maneeži','Oru','Oruvärava','Lasnamägi','Paevälja','Meeliku','Loopealse','Katleri','Jussi','Tondi mägi','Reidumägi','Ussimäe tee','Priisle'].entries())names[200+i]=n
 // [kind, number]. At the end of the line everyone is asked to get off; The first
 // recording of Mustamäe already does, so its plain name is kept apart.
 export const heard=(name,last=false)=>{const n=names.indexOf(name);return [name==='Mustamäe'?last?'stop':'here':last?'end':'stop',n]}

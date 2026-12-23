@@ -49,8 +49,8 @@ check('the road is worn, and a pothole is felt only when a wheel meets it',()=>{
  for(const [p,list] of [[main,flaws],[opp,oppFlaws]])for(const f of list)if(f.off!=null)assert(Math.abs(f.off)<p.halfAt(f.s)+.6,f.kind+' off the road at '+f.s)
  const holes=flaws.filter(f=>f.kind==='hole');assert(holes.length>4)
  const drive=(f,miss)=>{const g=new Shift();g.traffic.cars=[];g.bus.place(f.s-30);g.bus.v=12;let low=0,hit=0;while(g.bus.s<f.s+14){g.bus.aim=f.off+(f.off>main.lane(f.s,0)?-1.02:1.02)-guide(g.bus.s)+miss;g.step(dt,{...idle,gas:.2});low=Math.min(low,g.ride.y);hit+=g.events.splice(0).filter(e=>e.type==='pothole').length}return [hit,low]}
- const felt=holes.map(f=>drive(f,0)),missed=holes.map(f=>drive(f,-.65));console.log('    sinks '+felt.map(f=>(f[1]*-100).toFixed(1)+' cm').join(', '))
- assert(felt.filter(f=>f[0]).length>=holes.length-1);assert(missed.filter(f=>f[0]).length<holes.length/2);for(const f of felt)assert(f[1]>-.09)
+ const felt=holes.map(f=>drive(f,0)),wide=run[0]==='6'?holes.filter(f=>main.halfAt(f.s)>2.5):holes,missed=wide.map(f=>drive(f,-.65)) // no room to go round in a single lane;console.log('    sinks '+felt.map(f=>(f[1]*-100).toFixed(1)+' cm').join(', '))
+ assert(felt.filter(f=>f[0]).length>=holes.length-1);assert(missed.filter(f=>f[0]).length<wide.length/2);for(const f of felt)assert(f[1]>-.09)
 })
 check('uphill is slower, downhill runs on by itself, and a standing trolley stays put',()=>{
  const steep=k=>{let best=0,at=0;for(let s=20;s<main.length-40;s++){const b=new Trolley(s);b.step(1e-6,idle);if(b.grade*k>best){best=b.grade*k;at=s}}return [best,at]}
@@ -58,6 +58,7 @@ check('uphill is slower, downhill runs on by itself, and a standing trolley stay
  const [up,a]=steep(1),[down,z]=steep(-1);if(up<.03)return
  assert(up<.09&&down<.09);assert(pull(a)<pull(O+1000)-.3);assert(pull(z)>pull(O+1000)+.3)
  for(const s of [a,z]){const b=new Trolley(s),{x,y}=b;for(let i=0;i<300;i++)b.step(dt,idle);assert(b.v===0&&Math.hypot(b.x-x,b.y-y)<.001)}
+ if(down<.03)return // the way out of town on line 63 only climbs
  const b=new Trolley(z);b.v=3;for(let i=0;i<120;i++)b.step(dt,idle);assert(b.v>3)
 })
 check('the aid holds the lane',()=>{
@@ -197,7 +198,7 @@ check('people at a crossing are let over, by the trolley and by the cars',()=>{
  const rude=ride(false),kind=ride(true);assert.equal(rude.faults.yield,1);assert(!kind.faults.yield);assert(kind.bus.s>=c.s+10,'the trolley never got away again')
 })
 check('an announcement helps when it fits, and only then',()=>{
- const fresh=(o={})=>{const g=new Shift({seed:5});g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(O+706);g.mood=60;g.random=()=>.9;return Object.assign(g,o)},wait=(g,s)=>{let r=null;for(let i=0;i<s*60;i++){g.time+=dt;r??=listen(g)}return r}
+ const fresh=(o={})=>{const g=new Shift({seed:5});g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(run==='63t'?O+1000:O+706);g.mood=60;g.random=()=>.9;return Object.assign(g,o)},wait=(g,s)=>{let r=null;for(let i=0;i<s*60;i++){g.time+=dt;r??=listen(g)}return r}
  {const g=fresh();g.due=g.time-60;assert(fitting(g)[0]);assert(announce(g,0));assert(!announce(g,0),'one at a time');assert(g.mood>=70);assert.equal(wait(g,5),0);announce(g,0);assert(g.mood<71,'the same apology helps once')}
  {const g=fresh();g.due=g.time+90;announce(g,0);assert.equal(g.mood,60);assert.equal(wait(g,5),2);for(let k=0;k<3;k++){announce(g,0);wait(g,4)}assert(g.mood<60,'chatter annoys')}
  // A warning keeps people on their feet.

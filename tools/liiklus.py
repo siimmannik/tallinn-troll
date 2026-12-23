@@ -8,7 +8,7 @@ from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NO=sys.argv[1] if len(sys.argv)>1 else '81';LAST='' if NO=='81' else NO
 BASE=('osm_kesk.json','osm85b.json','osm85a.json','osm2.json','osm.json') if NO=='81' else ('osm%sb.json'%NO,'osm%sa.json'%NO)
-EXACT=NO in('5','2');W={}
+EXACT=NO in('5','2','63');W={}
 for f in BASE:
     for e in json.load(open(os.path.join(ROOT,'andmed',f),encoding='utf8'))['elements']:
         if e['type']=='way' and e.get('geometry') and e.get('tags'):W[e['id']]=e
@@ -126,13 +126,15 @@ for a in list(inside):
             side.append((out,p))
 if EXACT:
     # Hobujaamas sõidab tramm piki sama põiktänavat, millelt autod otse üle läheksid: trammid ja autod jäid seal üksteist ootama.
-    rails=unary_union([l for t in trams if (l:=LineString(np.reshape(t,(-1,2)))).intersects(roads)]);n=len(side);side=[(o,p) for o,p in side if rails.distance(Point(p[0] if o else p[-1]))>14];print('  trammi kõrvalt haru ära',n-len(side))
+    rails=unary_union([l for t in trams if (l:=LineString(np.reshape(t,(-1,2)))).intersects(roads)]);n=len(side);side=[(o,p) for o,p in side if rails.is_empty or rails.distance(Point(p[0] if o else p[-1]))>14];print('  trammi kõrvalt haru ära',n-len(side))
 R={}
 for k in A:
     P=K['paths'][k];R[k]=[]
     for out,p in side:
         tip,nxt=(p[0],p[3]) if out else (p[-1],p[-4]);i,o,d=project(k,tip)
         if d>40 or not 60<i<len(P['x'])-60:continue
+        # Paevälja ringristmikul läheks vasakpööre otse üle saare: seal sõidavad autod ainult paremale ja paremalt.
+        if NO=='63' and o<0 and math.dist((P['x'][i],P['y'][i]),(5905,1614))<60:continue
         h=ang(nxt,tip) if not out else ang(tip,nxt);t=turn(H[k][i],h)
         R[k].append(dict(s=i,out=int(out),off=round(o,1),turn=round(t,2),xy=[round(float(v),2) for q in p for v in q]))
     R[k].sort(key=lambda r:r['s']);print(k,'harusid',len(R[k]),'välja paremale',sum(r['out'] and -2.2<r['turn']<-.7 and r['off']>0 for r in R[k]),'välja vasakule',sum(r['out'] and .7<r['turn']<2.2 and r['off']<0 for r in R[k]),'sisse paremalt',sum(not r['out'] and .7<r['turn']<2.2 and r['off']>0 for r in R[k]),'sisse vasakult',sum(not r['out'] and -2.2<r['turn']<-.7 and r['off']<0 for r in R[k]))

@@ -108,6 +108,10 @@ Bussiliin 16 (Väike-Õismäe parkla – Estonia – Tallinn-Väike, sõidud 16v
 `public/korgus16.bin` (varasemate liinide lähedal samad kõrgused, mis neil). Uued majade pildilehed algavad numbrist a900 (`tools/ruudud.py`).
 Bussiparkla plats on failis `tools/kaart.py`, seal puhkavad bussid failis `tools/parkimine.py` (`resting`).
 
+Bussiliin 63 (Maneeži – Priisle, sõidud 63v ja 63t) käib nagu liin 16: kõrgused teeb `python tools/korgus5.py 63` faili `public/korgus63.bin`,
+uued majade pildilehed algavad numbrist a1300 ja peatuste teadaanded numbrist 200 (`src/calls.js`). Pärast viimast peatust sõidab buss Priislel edasi
+Kärberi tänavat ja tuleb kvartali tagant esimesse peatusse; ringi paneb kokku `tools/osm_lae.py`.
+
 Pooleli liini saab panna nimekirja `unfinished` (`src/masinad.js`): siis tuleb ta menüüsse ainult nii, et `POOLELI=1 node build.js`.
 
 Allikad ja litsentsid: `public/credits.txt`.

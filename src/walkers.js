@@ -31,11 +31,11 @@ export class Walkers{
  }
  // Whether everyone on wheels has stopped or is far enough off to stop in comfort.
  safe(p,g){
-  const b=g.bus,d=p.c.s-b.s,clear=(d,v,long)=>d<-long||v<.4&&(d>.5||p.t>(town==='16'?30:10))||d>6+v*3.4
+  const b=g.bus,d=p.c.s-b.s,clear=(d,v,long)=>d<-long||v<.4&&(d>.5||p.t>(town==='16'||town==='63'?30:10))||d>6+v*3.4
   if(!clear(d,b.way<0?0:b.v,b.length+.5))return false
   for(const c of g.traffic.cars){if(c.away)continue
-   // On lines 5 and 16 a car about to turn in from a side street counts too.
-   if((town==='5'||town==='16')&&c.branch?.kind==='on'&&c.branch.path===main&&!clear(c.path.length-c.s+p.c.s-c.branch.s,c.v,c.length+.5))return false
+   // On lines 5, 16 and 63 a car about to turn in from a side street counts too.
+   if((town==='5'||town==='16'||town==='63')&&c.branch?.kind==='on'&&c.branch.path===main&&!clear(c.path.length-c.s+p.c.s-c.branch.s,c.v,c.length+.5))return false
    if(c.path===main&&!clear(p.c.s-c.s,c.v,c.length+.5)||c.path===opp&&p.c.opp!=null&&!clear(p.c.opp-c.s,c.v,c.length+.5))return false}
   return true
  }

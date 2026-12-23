@@ -10,6 +10,7 @@ import map24 from '../public/kaart24.json' with {type:'json'}
 import map5 from '../public/kaart5.json' with {type:'json'}
 import map2 from '../public/kaart2.json' with {type:'json'}
 import map16 from '../public/kaart16.json' with {type:'json'}
+import map63 from '../public/kaart63.json' with {type:'json'}
 import flow81 from '../public/liiklus.json' with {type:'json'}
 import flow84 from '../public/liiklus84.json' with {type:'json'}
 import flow83 from '../public/liiklus83.json' with {type:'json'}
@@ -18,6 +19,7 @@ import flow24 from '../public/liiklus24.json' with {type:'json'}
 import flow5 from '../public/liiklus5.json' with {type:'json'}
 import flow2 from '../public/liiklus2.json' with {type:'json'}
 import flow16 from '../public/liiklus16.json' with {type:'json'}
+import flow63 from '../public/liiklus63.json' with {type:'json'}
 import net81 from '../public/tanavad.json' with {type:'json'}
 import net84 from '../public/tanavad84.json' with {type:'json'}
 import net83 from '../public/tanavad83.json' with {type:'json'}
@@ -26,6 +28,7 @@ import net24 from '../public/tanavad24.json' with {type:'json'}
 import net5 from '../public/tanavad5.json' with {type:'json'}
 import net2 from '../public/tanavad2.json' with {type:'json'}
 import net16 from '../public/tanavad16.json' with {type:'json'}
+import net63 from '../public/tanavad63.json' with {type:'json'}
 import homes81 from '../public/majad/liin81.json' with {type:'json'}
 import homes84 from '../public/majad/liin84.json' with {type:'json'}
 import homes83 from '../public/majad/liin83.json' with {type:'json'}
@@ -34,5 +37,6 @@ import homes24 from '../public/majad/liin24.json' with {type:'json'}
 import homes5 from '../public/majad/liin5.json' with {type:'json'}
 import homes2 from '../public/majad/liin2.json' with {type:'json'}
 import homes16 from '../public/majad/liin16.json' with {type:'json'}
+import homes63 from '../public/majad/liin63.json' with {type:'json'}
 // '' is the town of 81 and 85.
-export const towns={'':{map:map81,flow:flow81,net:net81,homes:homes81},84:{map:map84,flow:flow84,net:net84,homes:homes84},83:{map:map83,flow:flow83,net:net83,homes:homes83},72:{map:map72,flow:flow72,net:net72,homes:homes72},24:{map:map24,flow:flow24,net:net24,homes:homes24},5:{map:map5,flow:flow5,net:net5,homes:homes5},2:{map:map2,flow:flow2,net:net2,homes:homes2},16:{map:map16,flow:flow16,net:net16,homes:homes16}}
+export const towns={'':{map:map81,flow:flow81,net:net81,homes:homes81},84:{map:map84,flow:flow84,net:net84,homes:homes84},83:{map:map83,flow:flow83,net:net83,homes:homes83},72:{map:map72,flow:flow72,net:net72,homes:homes72},24:{map:map24,flow:flow24,net:net24,homes:homes24},5:{map:map5,flow:flow5,net:net5,homes:homes5},2:{map:map2,flow:flow2,net:net2,homes:homes2},16:{map:map16,flow:flow16,net:net16,homes:homes16},63:{map:map63,flow:flow63,net:net63,homes:homes63}}

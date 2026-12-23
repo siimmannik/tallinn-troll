@@ -1,14 +1,14 @@
 # Lõikab liinide ümbruse OpenStreetMapi Eesti väljavõttest (https://download.geofabrik.de/europe/estonia.html):
 # python tools/osm_lae.py estonia-latest.osm.pbf 84 83 72 24
-# python tools/osm_lae.py estonia-latest.osm.pbf 5 2 16
+# python tools/osm_lae.py estonia-latest.osm.pbf 5 2 16 63
 # Tulemus andmed/osm<liin>a.json (teekond), b (tänavad, majad, puud), c (poed), d (mitmeosalised majad).
 import osmium,json,os,sys
 from shapely.geometry import LineString,Point
 from shapely.ops import unary_union
 from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PBF=sys.argv[1]
-REL={'16':(8678522,2104364),'2':(1774479,1781098),'5':(8775402,1773627),'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
-ids={i for n in want for i in REL[n]}|set(REL['83']);X0,Y0,X1,Y1=24.55,59.35,24.90,59.50
+REL={'63':(11776227,11776228),'16':(8678522,2104364),'2':(1774479,1781098),'5':(8775402,1773627),'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
+ids={i for n in want for i in REL[n]}|set(REL['83']);X0,Y0,X1,Y1=24.55,59.35,24.93 if want==['63'] else 24.90,59.50
 PLACE={'fuel','restaurant','cafe','fast_food','pharmacy','bank','bar','school','kindergarten','theatre','cinema','library'}
 routes={};multi={}
 for o in osmium.FileProcessor(PBF,osmium.osm.RELATION):
@@ -39,6 +39,9 @@ if '2' in want:
 if '16' in want:
     # Väike-Õismäe parklas lõpeb kaardi teekond kohe peatuse juures ja algab teise juurest: bussid keeravad platsil ringi.
     W=lambda *i:[dict(type='way',ref=k,role='') for k in i];routes[8678522]['members']+=W(1068062209,157320520);routes[2104364]['members'][:0]=W(231838602)
+if '63' in want:
+    # Priislel keerab buss Kärberi tänavalt läbi kvartali tagasi: 63v sõidab peatusest edasi ja 63t tuleb esimesse peatusse sealt poolt.
+    W=lambda *i:[dict(type='way',ref=k,role='') for k in i];routes[11776227]['members']+=W(859741798,227173848,227173847);routes[11776228]['members'][:0]=W(1346160415,37371344,1344430324)
 if '24' in want:
     # Kaardil käib liin 24 veel Mäepealse kaudu nagu nüüd 24A. 1. augustist 2026 sõidab see Akadeemia teelt otse Kadakale
     # (GTFS-i kuju tallinna-lin_bus_24_*). Estonia ees keerab buss Teatri väljakul ringi: 24v algab sealt, kus 24t lõpeb.
@@ -63,7 +66,7 @@ xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
 line=lambda w:LineString([xy(p) for p in w['geometry']])
 # Mäng tunneb ainult ühte tasandit. Kus liin sõidab sillal üle teiste teede või raudtee, katkevad need silla all: muidu tekiks
 # sinna ristmik, fooriga ülekäik või rööpad sõiduteel. Sild ise on maastikus tamm (tools/korgus.py, `sirged`).
-UNDER=('5',)
+UNDER=('5','63') # ja kus paistab meri
 def below(mine):
     decks=[]
     for i in mine:
@@ -82,14 +85,14 @@ for n in want:
     if n=='2':
         # Peterburi tee ja Järvevana tee viaduktide pealesõidud Ülemistel: tee ei ole seal maapinnal ja mäng joonistab need koos sillaga (kaart.py).
         for i in(118873815,194583514,194583516,316067405,39978157,85704806):ways[i]['tags']['bridge']='yes'
-    near={d:prep(unary_union([a.buffer(d) for a in axis])) for d in(30,80,100,120,160,200,420)}
+    near={d:prep(unary_union([a.buffer(d) for a in axis])) for d in(30,80,100,120,160,200,420,900)}
     save=lambda k,e:(json.dump(dict(elements=e),open(os.path.join(ROOT,'andmed','osm%s%s.json'%(n,k)),'w',encoding='utf8'),ensure_ascii=False),print(n,k,len(e)))
     save('a',R+[ways[i] for i in mine if i in ways]+[nodes[m['ref']] for r in R for m in r['members'] if m['type']=='node' and m['ref'] in nodes])
     B=[];C=[];deck=below(mine) if n in UNDER else None;own={(p['lon'],p['lat']) for i in mine if i in ways for p in ways[i]['geometry']}
     for w in ways.values():
         t=w['tags']
         if not t:continue
-        d=420 if 'building' in t or n in UNDER and t.get('natural')=='coastline' else 200 if 'highway' in t or t.get('amenity')=='parking' else 80 if 'railway' in t else (420 if n=='16' else 160) if t.get('natural')=='water' else 0
+        d=900 if n=='63' and t.get('natural')=='coastline' else 420 if 'building' in t or n in UNDER and t.get('natural')=='coastline' else 200 if 'highway' in t or t.get('amenity')=='parking' else 80 if 'railway' in t else (420 if n in('16','63') else 160) if t.get('natural')=='water' else 0
         if not d and not shop(t):continue
         g=line(w)
         if d and near[d].intersects(g):

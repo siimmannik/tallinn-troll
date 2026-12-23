@@ -44,12 +44,16 @@ for c in C['cells']:
     if not os.path.exists(f):Image.fromarray(out).save(f,quality=70,method=6)
     size+=os.path.getsize(f);c['tone']=[int(v) for v in np.median(out.reshape(-1,3),0)]
     # Kaardistamata puud sinna, kus fotol on võra: rohekas või pruun ja ebaühtlane pind.
-    q=10;g=out.astype('f4');L=g.mean(2);bx=lambda a:a.reshape(N//q,q,N//q,q).mean((1,3));mean=bx(L);var=np.sqrt(np.maximum(0,bx(L*L)-mean**2));green=bx(g[...,1]-g[...,2]);cand=np.argwhere((var>19)&(green>12)&(mean<150));rng.shuffle(cand);n=0
+    q=10;g=out.astype('f4');L=g.mean(2);bx=lambda a:a.reshape(N//q,q,N//q,q).mean((1,3));mean=bx(L);var=np.sqrt(np.maximum(0,bx(L*L)-mean**2));green=bx(g[...,1]-g[...,2]);cand=np.argwhere((var>19)&(green>12)&(mean<150));rng.shuffle(cand);n=0;near=0
     for j,i in cand:
         x=X0+(i+.5)*q/N*S+rng.uniform(-1,1);y=Y1-(j+.5)*q/N*S+rng.uniform(-1,1);p=Point(x,y);d=both.distance(p)
         if d<11 or d>270 or KESK.contains(p) and d>60 or not free(x,y,5.8) or blocked(p):continue
+        # Liin 63 sõidab Kadrioru pargi ja klindimetsa servas: tee ääres on puid tihedamalt.
+        if NO=='63':
+            if d<110:near+=1;n-=near<=190
+            elif n>=110:continue
         grid.setdefault((int(x//6),int(y//6)),[]).append((x,y));add.append([round(x,1),round(y,1)]);n+=1
-        if n>=110:break
+        if n>=110 and(NO!='63' or near>=190):break
 C['trees']=real+add;print('puid',len(real),'+',len(add),'maapind MB',size/1e6)
 asphalt=[]
 el=[e for f in(('osm3.json','osm85c.json') if NO=='81' else ('osm%sc.json'%NO,)) for e in json.load(open(os.path.join(ROOT,'andmed',f),encoding='utf8'))['elements']];hp=[Polygon(np.array(h['p']).reshape(-1,2)).buffer(0) for h in C['houses']]

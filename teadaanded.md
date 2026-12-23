@@ -144,3 +144,25 @@ Salvestatud 23.12.2026 sama häälega nagu liin 5. Numbrid 96–105 on liini 2 p
 | 128 | Veduri | Järgmine peatus: Veduri. | Veduri. |
 
 Lõpp-peatused: `et-end-125.mp3` „Väike-Õismäe parkla. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“ ja `et-end-65.mp3` „Tallinn-Väike. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“
+
+# Liini 63 peatuseteadaanded
+
+Salvestatud 23.12.2026 sama häälega nagu liin 5. Numbrid 129–199 on liini 36 päralt. Ülejäänud peatuste salvestused olid juba olemas.
+
+| N | Peatus tabloos | et-next-N | et-stop-N |
+|---|---|---|---|
+| 200 | Maneeži | Järgmine peatus: Maneeži. | Maneeži. |
+| 201 | Oru | Järgmine peatus: Oru. | Oru. |
+| 202 | Oruvärava | Järgmine peatus: Oruvärava. | Oruvärava. |
+| 203 | Lasnamägi | Järgmine peatus: Lasnamägi. | Lasnamägi. |
+| 204 | Paevälja | Järgmine peatus: Paevälja. | Paevälja. |
+| 205 | Meeliku | Järgmine peatus: Meeliku. | Meeliku. |
+| 206 | Loopealse | Järgmine peatus: Loopealse. | Loopealse. |
+| 207 | Katleri | Järgmine peatus: Katleri. | Katleri. |
+| 208 | Jussi | Järgmine peatus: Jussi. | Jussi. |
+| 209 | Tondi mägi | Järgmine peatus: Tondi mägi. | Tondi mägi. |
+| 210 | Reidumägi | Järgmine peatus: Reidumägi. | Reidumägi. |
+| 211 | Ussimäe tee | Järgmine peatus: Ussimäe tee. | Ussimäe tee. |
+| 212 | Priisle | Järgmine peatus: Priisle. | Priisle. |
+
+Lõpp-peatused: `et-end-212.mp3` „Priisle. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“ ja `et-end-200.mp3` „Maneeži. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“
