@@ -166,7 +166,9 @@ export class Traffic{
  pose(c){
   if(!c.path)return {at:[1e5,1e5],h:0}
   if(c.tram){const p=this.trams.parts(c);return {at:p[1].at,h:p[0].h}}
-  const off=c.path.drive(c.s,c.k+c.drift)
+  let off=c.path.drive(c.s,c.k+c.drift)
+  // Line 36: a long bus in the other lane keeps away from us in a bend, where the corners of both swing out.
+  if(town==='36'&&c.length>7&&c.path===main&&c.k>0)off-=Math.min(.35,3*Math.max(0,main.value(main.swing,c.s-c.length/2)))
   return {at:c.path.at(c.s-c.length/2,off),h:c.path.heading(c.s-c.length/2)}
  }
  step(dt,time,bus){
@@ -215,7 +217,7 @@ export class Traffic{
    // Where the streets cross, the trolley goes first.
    if(c.path===opp&&!bus.free)for(const [at,ours] of cuts){const d=ours-bus.s;if(c.s<at-5&&at-c.s<60&&d>-15&&(d<9||d/Math.max(1.5,bus.v)<Math.max(6,1.5+(at-c.s+c.length+6)/Math.max(3,c.v*.8))))see(at-8,0)}
    // Out of the bus park at Väike-Õismäe the street is let free for us.
-   if(both&&!outward&&c.path===opp&&!bus.free&&c.s<both.from-8&&both.from-c.s<70&&bus.s>both.ours-24&&bus.s<both.ours+20)see(both.from-9,0)
+   if(both&&!outward&&c.path===opp&&!bus.free&&c.s<both.from-5&&both.from-c.s<70&&bus.s>both.ours-(bus.v>.3?36:24)&&bus.s<both.ours+20)see(Math.max(both.from-9,c.s+.2),0)
    // At Kose the line turns left through the oncoming lane: a queue leaves that place open.
    if(town==='5'&&c.path===opp&&!bus.free)for(const [at] of cuts)if(c.s<at-5&&at-c.s<60&&this.cars.some(o=>o!==c&&!o.away&&o.path===opp&&o.s>c.s&&o.s-o.length<at+c.length+7&&o.v<3))see(at-8,0)
    if(c.path===main&&!bus.free){
@@ -225,10 +227,10 @@ export class Traffic{
     // Beside the trolley: drop back or draw ahead when it moves over.
     // A long vehicle needs the whole width of a tight bend, and a lane that ends beside
     // it is no place to be: wait behind.
-    const tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35
+    const long=town==='36'&&c.length>7&&[4,14,24,40,60,80].some(d=>main.value(main.swing,bus.s+d)>.09),tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35
      // Two long buses do not fit side by side in a gentler bend either (line 36, Kaarli pst).
-     ||town==='36'&&c.length>7&&[4,14,24].some(d=>main.value(main.swing,bus.s+d)>.09),ends=main.open(c.s+28)-1<c.k
-    if((tight||ends)&&c.s<bus.s+3&&c.s>tail-14){if(c.s>tail-1){if(!this.room(c,bus))see(c.s+.3,Math.max(0,bus.pace-3.5))}else see(tail,bus.pace)}
+     ||long,ends=main.open(c.s+28)-1<c.k
+    if((tight||ends)&&c.s<bus.s+(long?c.length:3)&&c.s>tail-14){if(c.s>tail-1){if(!this.room(c,bus))see(c.s+.3,Math.max(0,bus.pace-3.5))}else see(tail,bus.pace)}
     if(!clear&&c.s>tail&&c.s-c.length<bus.s){
      const off=c.path.drive(c.s,c.k+c.drift),
       // Where its lane is about to lead it counts too.
