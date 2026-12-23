@@ -124,7 +124,8 @@ const fresh=m=>{const c=m.clone();delete c.userData.coat;return gloss(c)}
 // Buses at rest at a terminus: one city bus, drawn many times over. `places` as in the map: x, y, heading.
 export function restingBuses(model,line,places){
  const {root}=cityBus(model,line),o=new T.Object3D(),out=[];root.updateMatrixWorld(true)
- root.traverse(q=>{if(!q.isMesh)return;const m=new T.InstancedMesh(q.geometry,q.material,places.length);places.forEach(([x,y,h],i)=>{o.position.set(x,0,-y);o.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h));o.updateMatrix();m.setMatrixAt(i,o.matrix.clone().multiply(q.matrixWorld))});m.castShadow=q.castShadow;m.receiveShadow=q.receiveShadow;m.renderOrder=q.renderOrder;m.computeBoundingSphere();m.userData.reach=300;out.push(m)})
+ // Nobody looks inside a bus that rests: the seats and the wheel stay out, and the body alone casts the shadow.
+ root.traverse(q=>{const n=q.material?.name||'';if(!q.isMesh||/^(Kangas|Omblus|Puit|Rooli|Kabiin|Vahe$|Hall$)/.test(n))return;let paint=q.material;if(/^Klaas/.test(n)){paint=paint.clone();paint.opacity=.985}const m=new T.InstancedMesh(q.geometry,paint,places.length);places.forEach(([x,y,h],i)=>{o.position.set(x,0,-y);o.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h));o.updateMatrix();m.setMatrixAt(i,o.matrix.clone().multiply(q.matrixWorld))});m.castShadow=/^(Valge|Kulg|Velg)/.test(n);m.receiveShadow=q.receiveShadow;m.renderOrder=q.renderOrder;m.computeBoundingSphere();m.userData.reach=300;out.push(m)})
  return out
 }
 export function cityBus(model,line){
