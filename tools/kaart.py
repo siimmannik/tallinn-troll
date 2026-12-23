@@ -428,7 +428,7 @@ def pack(r,ax,junction):
     return dict(x=f(r['x']),y=f(r['y']),lanes=[int(v) for v in r['lanes']],half=f(r['half']),skip=f(r['skip']),cross=[int(junction.contains(Point(a,b))) for a,b in zip(r['x'],r['y'])],limit=runs([int(v) for v in r['limit']]),names=runs(r['name']),
         signals=(lambda l:upright(l,r) if NO in('16','63','73') else l)(stations(r,ax,lambda t:t.get('highway')=='traffic_signals' or t.get('crossing')=='traffic_signals')),crossings=stations(r,ax,lambda t:t.get('highway')=='crossing'))
 K=dict(source='© OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright',lane=LANE,paths={k:pack(P[k],A[k],junction[k[:-1]]) for k in P},stops=stopsAt)
-K['wire']={} # täidab tools/juhtmed.py
+K['wire']={k:[] for k in K['stops'] if k[0]=='T'} # täidab tools/juhtmed.py; trammil pole trollijuhet
 if RAIL:
     for k,r in T.items():
         i=[];o=[]
