@@ -222,7 +222,7 @@ check('a red light and a collision are noticed',()=>{
  const {departures,dayKind,hhmm,lightAt,next}=await import('./src/timetable.js')
  check('every run has its real departures, one time for each stop, never going back',()=>{
   const all=JSON.parse(readFileSync('public/soiduplaan.json','utf8'))
-  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);assert(l.length>(numberOf(k)==='2'?40:45),k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<(numberOf(k)==='5'?60:45))}}
+  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);assert(l.length>(numberOf(k)==='2'?40:45),k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<(['5','36'].includes(numberOf(k))?60:45))}}
   assert.equal(dayKind(new Date(2026,11,17)),'T');assert.equal(dayKind(new Date(2026,11,19)),'L');assert.equal(dayKind(new Date(2026,11,24)),'P')
   assert.equal(next(departures('T'),0).at,departures('T')[0].at);assert.equal(next(departures('T'),1e4).at,departures('T')[0].at)
   const w=new Date(2026,11,17),s=new Date(2026,5,21);assert.equal(lightAt(720,w),'paev');assert.equal(lightAt(1200,w),'oo');assert.equal(lightAt(1260,s),'paev')

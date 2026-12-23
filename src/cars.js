@@ -96,6 +96,11 @@ export class Traffic{
  // A street that begins this near the corner is looked at before turning: further on there is no stopping. On snow that is longer for
  // those who turn across the trolley; one that waited so in front of it could hold it up for good.
  brink(c){return this.weather.grip<5&&c.path===opp?9:4}
+ // Line 36: it stopped for the trolley and slid only a little over the place where it turns. It still waits before our lane.
+ late(c,b){
+  const m=b.meets[0],from=m.from;if(town!=='36'||c.path!==opp||c.v>2.5||from<4||from-3<c.v*c.v/this.weather.grip)return false
+  return !clear(m,(m.to-from+c.length)/5.2+1.2,this.seen,c,c.jam>5)
+ }
  // On a slippery road: will it be clear of the trolley's nose by the time its lane ends?
  first(c,bus){
   if(this.weather.grip>=5)return true
@@ -192,7 +197,7 @@ export class Traffic{
    if(c.path.early)for(const [from,,n,line] of c.path.early)if(line&&c.k>=n&&c.s>from-15&&c.s<line+.5&&!(this.waited>4&&c.s-c.length>bus.s+1))see(line,0)
    // Some turn off: right from the kerb lane, left from the other one.
    if(!c.turn&&!c.patrol&&c.length<6.3&&c.drift===0&&c.v>2&&(this.round+c.id)%12===0)for(const b of ways.get(c.path)){if(b.k!==c.k||b.id===c.asked)continue;const d=b.s-c.s;if(d<32||d>62)continue;c.asked=b.id;if(this.rnd()<(b.side>0?.30:.22)){c.turn=b;break}}
-   if(c.turn){const d=c.turn.s-c.s;if(c.k!==c.turn.k||d<-3)c.turn=null;else if(d<=0){const b=c.turn;Object.assign(c,{branch:b,go:b.meets[0]?.from<this.brink(c)?0:-1,path:b.way,s:-d,k:0,drift:0,turn:null,stuck:0});this.roam(c,dt,bus);continue}}
+   if(c.turn){const d=c.turn.s-c.s;if(c.k!==c.turn.k||d<-3)c.turn=null;else if(d<=0){const b=c.turn;Object.assign(c,{branch:b,go:b.meets[0]?.from<this.brink(c)&&!this.late(c,b)?0:-1,path:b.way,s:-d,k:0,drift:0,turn:null,stuck:0});this.roam(c,dt,bus);continue}}
    // A turn across the other half waits in its own lane.
    if(c.turn){const m=c.turn.meets[0],d=c.turn.s-c.s;if(m&&m.from<this.brink(c)&&d<25&&!clear(m,(m.to-m.from+c.length)/5.2+1.2,this.seen,c,c.jam>5))see(c.turn.s+.6,0)}
    // Turning swings the tail out: not while the trolley goes past in the next lane.
@@ -220,7 +225,9 @@ export class Traffic{
     // Beside the trolley: drop back or draw ahead when it moves over.
     // A long vehicle needs the whole width of a tight bend, and a lane that ends beside
     // it is no place to be: wait behind.
-    const tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35,ends=main.open(c.s+28)-1<c.k
+    const tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35
+     // Two long buses do not fit side by side in a gentler bend either (line 36, Kaarli pst).
+     ||town==='36'&&c.length>7&&[4,14,24].some(d=>main.value(main.swing,bus.s+d)>.09),ends=main.open(c.s+28)-1<c.k
     if((tight||ends)&&c.s<bus.s+3&&c.s>tail-14){if(c.s>tail-1){if(!this.room(c,bus))see(c.s+.3,Math.max(0,bus.pace-3.5))}else see(tail,bus.pace)}
     if(!clear&&c.s>tail&&c.s-c.length<bus.s){
      const off=c.path.drive(c.s,c.k+c.drift),

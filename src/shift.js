@@ -6,7 +6,7 @@ import {caught,step as police,held,drop} from './police.js'
 import {blows,unevenness,splash,hazard} from './surface.js'
 import {Trolley} from './trolley.js'
 import {inside} from './trams.js'
-import {Traffic,busyAt,cuts} from './cars.js'
+import {Traffic,busyAt,cuts,both} from './cars.js'
 import {Walkers,crossings} from './walkers.js'
 import {step as towing,call as callTow} from './tow.js'
 export const roughness=unevenness
@@ -285,6 +285,8 @@ export function autopilot(g){
  // Anything that turns across our half of the street, or a tram on its way over.
  // On line 5, and on snow everywhere, also whoever is still where our turn goes through the oncoming lane.
  const turning=(town==='5'||g.weather.grip<5)&&cuts.some(c=>c[1]-b.s>-6&&c[1]-b.s<40)
+  // On line 36 also the queue to the lights in the lane that we leave for the bus park.
+  ||both&&outward&&b.s>both.end-60
  const over=g.traffic.boxes(b.x,b.y,75).filter(q=>q.of.branch||q.of.tram||turning&&q.of.path===opp);for(const t of g.traffic.trams.list)if(!t.away)for(const m of t.going)if(m.path===main){const d=m.lo-3.5-b.s;if(d>-3)room=Math.min(room,Math.max(0,d))}
  for(const q of over)if(q.of.branch)q.of.branch.meets.forEach((m,i)=>{const c=q.of,d=m.lo-2.5-b.s;if(m.path===main&&c.go>=i&&c.s>m.from-3&&c.s<m.to+c.length&&d>-2)room=Math.min(room,Math.max(0,d))})
  if(over.length)for(let d=1;d<60;d+=2){const [x,y]=main.at(b.s+d,guide(b.s+d)+(b.off-guide(b.s))*Math.max(0,1-d/25));if(over.some(q=>inside(q,x,y,q.of.v<.2?1.42:1.75))){room=Math.min(room,Math.max(0,d-3.5));break}}
