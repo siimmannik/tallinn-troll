@@ -2,7 +2,7 @@
 import {lite} from './lite.js'
 import * as T from 'three'
 import {street as main,across as opp,stops,oppStops,oppWired,outward,line,streetSignals as signals,acrossSignals as oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,city,uphill,town,railed} from './road.js'
-import {tunnel,vault} from './tunnel.js'
+import {tunnel,vault,roofed} from './tunnel.js'
 import {tramway,laid,halts,own,beside,roomy} from './trammitee.js'
 import {shown as number} from './masinad.js'
 import {flaws,oppFlaws,slabs} from './surface.js'
@@ -94,7 +94,7 @@ function ground(scene){
    const [ax,ay,bx,by]=line.slice(i,i+4),l=Math.hypot(bx-ax,by-ay);if(l<.05)continue
    const nx=(by-ay)/l,ny=-(bx-ax)/l,green=!paved((ax+bx)/2,(ay+by)/2)
    // On grass the track lies on its own bed.
-   if(green)b.quad([ax+nx*-1.15,.158,ay+ny*-1.15],[ax+nx*1.15,.158,ay+ny*1.15],[bx+nx*1.15,.158,by+ny*1.15],[bx+nx*-1.15,.158,by+ny*-1.15],'plain',[0,0,1,1],0x5f5a52)
+   if(green)b.quad([ax+nx*-1.15,.158,ay+ny*-1.15],[ax+nx*1.15,.158,ay+ny*1.15],[bx+nx*1.15,.158,by+ny*1.15],[bx+nx*-1.15,.158,by+ny*-1.15],roofed((ax+bx)/2,(ay+by)/2)||'plain',[0,0,1,1],0x5f5a52)
    for(const o of [-.54,.54])for(const [w,m,y] of green?[[.035,'steel',.185]]:[[.10,'seam',.0085],[.035,'steel',.0105]])b.quad([ax+nx*(o-w),y,ay+ny*(o-w)],[ax+nx*(o+w),y,ay+ny*(o+w)],[bx+nx*(o+w),y,by+ny*(o+w)],[bx+nx*(o-w),y,by+ny*(o-w)],m,[0,0,1,l/6])
   }
  }

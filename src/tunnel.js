@@ -1,6 +1,7 @@
 // The way of tram 4 below the railway and Suur-Sõjamäe street at Ülemiste (city.tunnel, tools/korgus5.py).
 // The ground is sunk there to the floor of the tunnel; what lies above, the walls and the portals are built here
 // at heights of their own. Rows go from north to south: [y, floor, ground in the west, ground in the east].
+import * as T from 'three'
 import {main,opp,city} from './road.js'
 import {Batch,mats} from './mesh.js'
 import {concrete} from './landmarks.js'
@@ -10,9 +11,11 @@ const WEST=4496,EAST=4526,ROOM=2.75,CLEAR=6.15,road=0x5b5e61,wall=0xa9a69d,edge=
 export const vault=(x,y)=>{const t=city.tunnel;return t?Math.hypot(Math.max(WEST-x,0,x-EAST),Math.max(t.south-y,0,y-t.north)):99}
 // Whether a place lies under the lid or in the open cutting beside it.
 export const sunk=(x,y)=>{const t=city.tunnel;return !!t&&x>WEST&&x<EAST&&y<t.north+3&&y>t.end-2}
+// Under the lid nothing gets wet or white: there a material that the weather does not reach.
+export const roofed=(x,y)=>vault(x,y)>0?null:(mats.kuiv||=Object.assign(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),{name:'kuiv'})).name
 export function tunnel(scene){
  const t=city.tunnel;if(!t)return
- concrete();const b=new Batch(),low=new Batch(),base=t.rows[0][1],at=v=>v-base
+ concrete();roofed(4510,t.north);const b=new Batch(),low=new Batch(),base=t.rows[0][1],at=v=>v-base
  // Where both tracks lie at each row, and so the walls beside them.
  const across=y=>{const x=[main,opp].map(p=>{let best=0,d=1e9;for(let i=0;i<=p.length;i++){const e=Math.abs(p.x[i]-4510)<60?Math.abs(p.y[i]-y):1e9;if(e<d){d=e;best=i}}const wide=ROOM/Math.max(.6,Math.abs(Math.sin(p.heading(best))));return [p.x[best]-wide,p.x[best]+wide]}).flat();return [Math.min(...x),Math.max(...x)]}
  const rows=t.rows.map(([y,floor,w,e])=>{const [l,r]=across(y);return {y,floor,w,e,l,r,over:x=>w+(e-w)*Math.max(0,Math.min(1,(x-WEST)/(EAST-WEST)))}})
@@ -28,10 +31,10 @@ export function tunnel(scene){
  strip(4502.6,-1111,4508.4,t.south+3,.05,road);strip(WEST-.5,-1106.4,EAST+.5,-1115.6,.07,road);strip(WEST-.5,-1110.9,EAST+.5,-1111.05,.09,0xd8d8d2)
  for(const y of new Set(city.rails.filter(r=>r[0]==='rail').flatMap(([,l])=>[[l[0],l[1]],[l.at(-2),l.at(-1)]]).filter(([x,y])=>Math.abs(x-WEST)<2&&y<t.north&&y>t.south).map(p=>p[1]))){strip(WEST-.5,y+1.7,EAST+.5,y-1.7,.09,0x77726a);for(const o of [-.76,.76])strip(WEST-.5,y+o+.035,EAST+.5,y+o-.035,.22,0x9a8f86)}
  // Inside: walls, ceiling with beams, a floor of ballast.
- const side=(list,high)=>each(list,(a,c)=>{for(const [k,s] of [['l',1],['r',-1]]){const p=[[a[k],at(a.floor)-.4,a.y],[c[k],at(c.floor)-.4,c.y],[c[k],high(c,c[k]),c.y],[a[k],high(a,a[k]),a.y]];b.quad(...(s<0?p:p.reverse()),'beton',[0,0,1,1],wall)}})
- side(lid,(r,x)=>at(top(r,x))-.4);side(open,(r,x)=>at(Math.max(r.over(x),r.floor+.25)))
- each(lid,(a,c)=>{b.quad([a.l,at(top(a,a.l))-.4,a.y],[a.r,at(top(a,a.r))-.4,a.y],[c.r,at(top(c,c.r))-.4,c.y],[c.l,at(top(c,c.l))-.4,c.y],'beton',[0,0,1,1],0x8b887f)})
- each(rows,(a,c)=>low.quad([c.l,.135,c.y],[c.r,.135,c.y],[a.r,.135,a.y],[a.l,.135,a.y],'beton',[0,0,1,1],0x6d6962))
+ const side=(list,high,mat='beton')=>each(list,(a,c)=>{for(const [k,s] of [['l',1],['r',-1]]){const p=[[a[k],at(a.floor)-.4,a.y],[c[k],at(c.floor)-.4,c.y],[c[k],high(c,c[k]),c.y],[a[k],high(a,a[k]),a.y]];b.quad(...(s<0?p:p.reverse()),mat,[0,0,1,1],wall)}})
+ side(lid,(r,x)=>at(top(r,x))-.4,'kuiv');side(open,(r,x)=>at(Math.max(r.over(x),r.floor+.25)))
+ each(lid,(a,c)=>{b.quad([a.l,at(top(a,a.l))-.4,a.y],[a.r,at(top(a,a.r))-.4,a.y],[c.r,at(top(c,c.r))-.4,c.y],[c.l,at(top(c,c.l))-.4,c.y],'kuiv',[0,0,1,1],0x8b887f)})
+ each(rows,(a,c)=>low.quad([c.l,.135,c.y],[c.r,.135,c.y],[a.r,.135,a.y],[a.l,.135,a.y],c.y>=t.south-1?'kuiv':'beton',[0,0,1,1],0x6d6962))
  // Beside the open way up the ground goes on level behind the wall, with a railing on top of it.
  each(open,(a,c)=>{for(const [k,s] of [['l',-1],['r',1]]){const p=r=>[r[k],at(Math.max(r.over(r[k]),r.floor+.25)),r.y],q=(r,d,up=0)=>{const [x,h,y]=p(r);return [x+s*d,h+up,y]},m=[q(a,0),q(a,.35),q(c,.35),q(c,0)],far=[q(a,.35),q(a,8.4),q(c,8.4),q(c,.35)],deep=a.over(a[k])-a.floor
   b.quad(...(s<0?m:m.reverse()),'beton',[0,0,1,1],edge);if(deep>.5)b.quad(...(s<0?far:far.reverse()),grass(a.y),[0,a.y/6,1.4,c.y/6])
