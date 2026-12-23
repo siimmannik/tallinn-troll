@@ -194,7 +194,7 @@ def merge(towns,where):
     k=np.nonzero(ok&(own<first))[0];home[C[k]]=k # mis hoidlas juba on
     need=(aud>0)&(home<0);cl=[np.unique(C[(own==i)&ok]) if i>=first else np.zeros(0,int) for i in range(N)];cl=[c[need[c]] for c in cl];keep=choose(cl,cost,size,aud,n)
     print('kolmnurki',int(live.sum()),'erinevaid',int((aud>0).sum()),'hoidlas olemas',int(((aud>0)&(home>=0)).sum()),'terveid lehti',len(keep),'MB',round(sum(size[i] for i in keep)/1e6,1))
-    free=max(max(have,default=-1)+1,1100 if '36' in towns else 1300 if '63' in towns else 900 if '16' in towns else 0);fate=np.full(len(P),-1);slot=np.full(len(P),-1);wrote=[]
+    free=max(max(have,default=-1)+1,1400 if '11' in towns else 1100 if '36' in towns else 1300 if '63' in towns else 900 if '16' in towns else 0);fate=np.full(len(P),-1);slot=np.full(len(P),-1);wrote=[]
     for i in range(first):j=np.nonzero(own==i)[0];fate[j]=sheets[i]['id'];slot[j]=np.arange(len(j))
     for i in sorted(keep):
         s=sheets[i];j=np.nonzero((own==i)&ok)[0];j=j[np.isin(C[j],keep[i])];_,u=np.unique(C[j],return_index=True);j=j[np.sort(u)];home[C[j]]=j;at=j-np.nonzero(own==i)[0][0]

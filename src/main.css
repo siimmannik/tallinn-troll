@@ -307,6 +307,7 @@ button:disabled{opacity:.45;cursor:wait}
 @media(pointer:coarse) and (max-height:460px){
  #hud #message,#hud #caption,#hud #hint{top:14px;left:calc(var(--left) + 344px);max-width:calc(100vw - 500px)}
 }
+#rest{margin:-8px 0 14px;font-size:14.5px;line-height:1.35;color:#ffd98a}
 #openSetup{padding:0}
 #setup .skies button{padding:9px 13px}
 @media(max-width:560px){
@@ -324,7 +325,9 @@ button:disabled{opacity:.45;cursor:wait}
 #lines.two{grid-template-columns:repeat(var(--half),1fr)}
 @media(max-width:560px){#lines{grid-template-columns:repeat(var(--half),1fr)}}
 /* A phone on its side has no height for a second row. */
-@media(max-height:460px) and (min-width:561px){#lines,#lines.two{grid-template-columns:repeat(auto-fit,minmax(28px,1fr));gap:6px}#lines button{padding-left:0;padding-right:0}}
+@media(max-height:460px) and (min-width:561px){#lines,#lines.two{grid-template-columns:repeat(auto-fit,minmax(28px,1fr));gap:6px}#lines button{padding-left:0;padding-right:0}
+ #title{padding:12px 22px 10px;max-height:calc(100vh - 12px)}#title #lines{margin-top:8px}#title #lines button{min-height:44px}#title .route{margin:4px 0 6px}#title #turn{height:40px}#title .go,#title #demo{min-height:44px}#title #demo{margin:0 0 2px}
+ #title .choice{min-height:40px}#title .choice select{min-height:38px}#rest{margin:-4px 0 6px;font-size:13px}#title #best{padding:4px 0 0;margin:0;line-height:1.3}#title .foot{margin-top:0}}
 
 /* The map of the lines. */
 .head{display:flex;align-items:center;justify-content:space-between;gap:12px}

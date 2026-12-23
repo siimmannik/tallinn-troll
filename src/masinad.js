@@ -70,6 +70,8 @@ export const machines={
 // The order in the menu, and what each kind of line starts with.
 export const order=['12','18','14','9','99','s18','s12','i280','i260']
 const usual={troll:'12',buss:'s18'},stored={troll:'troll-masin',buss:'buss-masin'}
+// Lines that the city runs with a shorter bus.
+const own={11:'s12'}
 // The number and the direction of a run such as 81v, 5t or 24Av.
 export const numberOf=run=>run.slice(0,-1),wayOf=run=>run.at(-1)
 // Lines that are still being made: they run in the tests, and on the page only when it was built
@@ -86,5 +88,5 @@ export function pickMachine(run,g=globalThis){
  const free=g.process?.env?.MASIN||(g.location?.hostname==='localhost'?new URLSearchParams(g.location.search).get('masin'):null)
  if(free&&Object.hasOwn(machines,free))return free
  let k;try{k=g.localStorage?.getItem(store(run))}catch{}
- return choices(run).includes(k)?k:usual[kindOf(run)]
+ return choices(run).includes(k)?k:own[numberOf(run)]||usual[kindOf(run)]
 }

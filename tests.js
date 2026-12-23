@@ -223,16 +223,21 @@ check('a red light and a collision are noticed',()=>{
 
 // ---- The real timetable.
 {
- const {departures,dayKind,hhmm,lightAt,next}=await import('./src/timetable.js')
+ const {departures,dayKind,hhmm,lightAt,next,serviceDay}=await import('./src/timetable.js')
  check('every run has its real departures, one time for each stop, never going back',()=>{
   const all=JSON.parse(readFileSync('public/soiduplaan.json','utf8'))
-  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);assert(l.length>(['2','63'].includes(numberOf(k))?40:45),k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<(['5','16','36'].includes(numberOf(k))?60:45))}}
+  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);if(numberOf(k)==='11'&&day!=='T'){assert.equal(l.length,0,k+day);continue}assert(l.length>(['2','63'].includes(numberOf(k))?40:45),k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<(['5','16','36'].includes(numberOf(k))?60:45))}}
   assert.equal(dayKind(new Date(2026,11,17)),'T');assert.equal(dayKind(new Date(2026,11,19)),'L');assert.equal(dayKind(new Date(2026,11,24)),'P')
   assert.equal(next(departures('T'),0).at,departures('T')[0].at);assert.equal(next(departures('T'),1e4).at,departures('T')[0].at)
   const w=new Date(2026,11,17),s=new Date(2026,5,21);assert.equal(lightAt(720,w),'paev');assert.equal(lightAt(1200,w),'oo');assert.equal(lightAt(1260,s),'paev')
  })
+ check('a line that rests today offers its next working day',()=>{
+  const on=(k,...d)=>{const {day,date,ahead}=serviceDay(k,new Date(...d));return [day,date.getDate(),ahead].join()}
+  assert.equal(on('11v',2026,11,23,22),'T,23,0');assert.equal(on('11v',2026,11,24,9),'T,28,4');assert.equal(on('11t',2026,11,19),'T,21,2');assert.equal(on('11t',2026,11,31,23),'T,31,0');assert.equal(on('11v',2027,0,1),'T,4,3')
+  assert.equal(on('81v',2026,11,24,9),'P,24,0');assert.equal(on('63t',2026,11,19),'L,19,0')
+ })
  check('a run by the real timetable keeps its times and never leaves early',()=>{
-  for(const trip of [next(departures('T'),480),next(departures('P'),1200)]){
+  for(const trip of [next(departures('T'),480),numberOf(run)==='11'?next(departures('T'),1080):next(departures('P'),1200)]){
    const g=new Shift({seed:11,trip}),gone=[];while(g.phase!=='over'&&g.phase!=='crash'&&g.time<LONG){const i=g.i;g.step(1/30,autopilot(g));for(const e of g.events.splice(0))if(e.type==='close'&&!g.elsewhere)gone.push(g.clock/60-(trip.at+trip.stops[i]))}
    assert.equal(g.phase,'over');assert(!g.faults.early);console.log('    '+hhmm(trip.at)+' '+trip.stops.at(-1)+' min, leaves '+gone.slice(0,-1).map(v=>v.toFixed(1)).join(' ')+', '+g.score+' points')
    assert(Math.min(...gone.slice(0,-1))>-.6);assert(Math.max(...gone)<(numberOf(run)==='5'?12:9))
@@ -274,7 +279,7 @@ if(!old)check('off the line the timetable waits, and the ride goes on once back'
  const {machines,pickMachine,choices,store,numberOf,wayOf}=await import('./src/masinad.js')
  check('each kind of line has its own vehicles and its own memory of the last one',()=>{
   const g=saved=>({localStorage:{getItem:k=>saved[k]??null}})
-  assert.equal(pickMachine('81v',g({})),'12');assert.equal(pickMachine('24t',g({})),'s18')
+  assert.equal(pickMachine('81v',g({})),'12');assert.equal(pickMachine('24t',g({})),'s18');assert.equal(pickMachine('11v',g({})),'s12');assert.equal(pickMachine('11t',g({'buss-masin':'i280'})),'i280')
   const both={'troll-masin':'14','buss-masin':'s12'};assert.equal(pickMachine('72t',g(both)),'14');assert.equal(pickMachine('24v',g(both)),'s12')
   assert.equal(pickMachine('24v',g({'troll-masin':'99'})),'s18');assert.equal(pickMachine('85v',g({'troll-masin':'s18'})),'12')
   assert.equal(pickMachine('81v',{location:{hostname:'tallinn.cofoundergame.com',search:'?masin=s18'},...g({})}),'12')

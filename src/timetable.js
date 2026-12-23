@@ -9,6 +9,11 @@ export function dayKind(d=new Date()){return all.days[d.getFullYear()+two(d.getM
 export const since=all.since
 // Departures of one day: when the trip starts, in minutes, and its minutes at each stop.
 export const departures=(day,k=run)=>(all.runs[k]?.[day]||[]).map(([at,p])=>({at,day,stops:all.runs[k].p[p]}))
+// The day whose timetable is driven: today, or on a line that rests today the next day it runs, `ahead` days from now.
+export function serviceDay(k=run,d=new Date()){
+ for(let ahead=0;ahead<15;ahead++){const date=new Date(d.getFullYear(),d.getMonth(),d.getDate()+ahead),day=dayKind(date);if(all.runs[k]?.[day]?.length)return {day,date,ahead}}
+ return {day:dayKind(d),date:d,ahead:0}
+}
 export const hhmm=m=>{m=Math.floor(m+1e-6);return two(Math.floor(m/60)%24)+':'+two(m%60)}
 // The first one from a moment on; after the last one, the first of the morning.
 export function next(list,minutes){return list.find(d=>d.at>=minutes)||list[0]}

@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="et"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Tallinna juht</title><meta name="claude:search" content="3D-sõidumäng, kus mängija roolib trolli või bussi Tallinna päris liinidel. Sõita saab aku pealt ja kontaktliiniga, peatuda peatustes ning järgida foore. A 3D trolleybus and bus driving simulator set in Tallinn."><meta name="description" content="Sõida trolli või bussiga läbi päris Tallinna: trolliliinid 72, 81, 83, 84 ja 85 ning bussiliinid 2, 5, 16, 24, 36 ja 63, uued sõidukid ja vanad Škodad ning Ikarused. Avaneb kohe brauseris.">
+<html lang="et"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Tallinna juht</title><meta name="claude:search" content="3D-sõidumäng, kus mängija roolib trolli või bussi Tallinna päris liinidel. Sõita saab aku pealt ja kontaktliiniga, peatuda peatustes ning järgida foore. A 3D trolleybus and bus driving simulator set in Tallinn."><meta name="description" content="Sõida trolli või bussiga läbi päris Tallinna: trolliliinid 72, 81, 83, 84 ja 85 ning bussiliinid 2, 5, 11, 16, 24, 36 ja 63, uued sõidukid ja vanad Škodad ning Ikarused. Avaneb kohe brauseris.">
 <!-- What Facebook and others show when the page is shared. The picture needs its full address. -->
 <link rel="canonical" href="https://tallinn.cofoundergame.com/"><meta property="og:url" content="https://tallinn.cofoundergame.com/"><meta property="og:type" content="website"><meta property="og:site_name" content="Tallinna juht"><meta property="og:locale" content="et_EE">
-<meta property="og:title" content="Tallinna juht · Istu rooli ja sõida läbi Tallinna"><meta property="og:description" content="Sõida trolli või bussiga läbi päris Tallinna: trolliliinid 72, 81, 83, 84 ja 85 ning bussiliinid 2, 5, 16, 24, 36 ja 63, uued sõidukid ja vanad Škodad ning Ikarused. Avaneb kohe brauseris.">
+<meta property="og:title" content="Tallinna juht · Istu rooli ja sõida läbi Tallinna"><meta property="og:description" content="Sõida trolli või bussiga läbi päris Tallinna: trolliliinid 72, 81, 83, 84 ja 85 ning bussiliinid 2, 5, 11, 16, 24, 36 ja 63, uued sõidukid ja vanad Škodad ning Ikarused. Avaneb kohe brauseris.">
 <meta property="og:image" content="https://tallinn.cofoundergame.com/jaga.jpg?v=7"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Kollane lõõtsaga Ikarus 280 õhtul Estonia teatri ees">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="main.css"></head>
@@ -31,6 +31,7 @@
  <div class="head"><h1 data-t="title"></h1><button id="openMap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20"/></svg><span data-t="mapOpen"></span></button></div>
  <div id="lines" role="group"></div>
  <p class="route"><span id="route"></span><button id="turn" data-title="turn">⇄</button></p>
+ <p id="rest" hidden></p>
  <button id="start" class="go" data-t="start"></button>
  <button id="demo" data-t="demo"></button>
  <div class="choice"><label for="machine" data-t="size"></label><select id="machine"><option value="12" data-t="short"></option><option value="18" data-t="longer"></option><option value="14" data-t="retro"></option><option value="9" data-t="retro9"></option><option value="99" data-t="retro99"></option></select></div>

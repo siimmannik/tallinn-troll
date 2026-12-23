@@ -34,7 +34,7 @@ import {hours} from './night.js'
 import {look,lift,level,flatten} from './relief.js'
 import {hill} from './toompea.js'
 import {looking} from './kaunistus.js'
-import {departures,dayKind,next as following,now,hhmm,lightAt,kinds as dayNames} from './timetable.js'
+import {departures,serviceDay,next as following,now,hhmm,lightAt,kinds as dayNames} from './timetable.js'
 import voices from './voices.json' with {type:'json'}
 import {t,say,setLanguage,language} from './text.js'
 
@@ -52,7 +52,7 @@ function choose(l){
  for(const b of document.querySelectorAll('[data-title]')){b.title=t(b.dataset.title);b.setAttribute('aria-label',b.title)}
 }
 choose(language())
-$('lang').onclick=()=>choose(language()==='et'?'en':'et')
+$('lang').onclick=()=>{choose(language()==='et'?'en':'et');rest()}
 
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
 const scene=new T.Scene();
@@ -88,8 +88,8 @@ if(!kinds.includes(sort))sort='kuiv'
 // `hour` is what was chosen, `when` the light it gives: by the clock it follows the departure.
 let hour='kell',when='paev';try{hour=localStorage.getItem('troll-aeg')||hour}catch{}
 if(!hours.includes(hour))hour='kell'
-// The departures of today, and the one that leaves next.
-const today=dayKind(),plans=departures(today);let trip=following(plans,now())
+// The departures of today, and the one that leaves next. A line that rests today shows its next day from the morning on.
+const service=serviceDay(),today=service.day,plans=departures(today),soonest=()=>service.ahead?0:now();let trip=following(plans,soonest())
 const light=()=>{when=hour==='kell'?lightAt(game?.trip?game.clock/60:trip?.at??720):hour}
 let part='koik';try{part=localStorage.getItem('troll-osa')||part}catch{}
 if(!parts[part])part='koik'
@@ -231,6 +231,9 @@ pickHour(hour)
 function pickTrip(d){trip=d;$('trip').value=d.at;$('nowTrip').textContent=' · '+hhmm(d.at);$('tripEnds').textContent='→ '+hhmm(d.at+d.stops.at(-1));if(state==='menu'){game=new Shift({weather:sort,part,trip});light()}}
 $('tripDay').dataset.t=dayNames[today];$('tripDay').textContent=t(dayNames[today])
 if(plans.length){$('trip').replaceChildren(...plans.map(d=>new Option(hhmm(d.at),d.at)));$('trip').onchange=()=>pickTrip(plans.find(d=>d.at==$('trip').value));pickTrip(trip)}else $('trip').parentNode.hidden=true
+// A line that does not run today says so, and which day is driven instead.
+function rest(){$('rest').hidden=!service.ahead;if(service.ahead)$('rest').textContent=t('restDay').replace('#',line.no).replace('%',service.date.toLocaleDateString(language()==='et'?'et-EE':'en-GB',{day:'numeric',month:'long'}))}
+rest()
 // Another vehicle means another model: the page loads again.
 $('machine').replaceChildren(...[...new Set([...choices(run),machine])].map(k=>{const o=new Option(t(machines[k].name),k);o.dataset.t=machines[k].name;return o}))
 $('machine').value=machine;$('machine').onchange=()=>{try{localStorage.setItem(store(run),$('machine').value)}catch{return}location.reload()}
@@ -305,7 +308,7 @@ function hint(dt){
 function home(){
  state='menu';mode=2;auto=false;keys.clear();held.clear();$('end').hidden=$('list').hidden=true;talk(false);$('hint').className='';advised=null
  $('message').className=$('caption').className='';sound.line?.stop();sound.line=null;document.body.classList.add('menu')
- if(plans.length)pickTrip(following(plans,Math.max(now(),game.trip?game.clock/60-1:0)));game=new Shift({weather:sort,part,trip});light();for(const p of walkers)p.userData.way=null;for(const p of crowd){p.userData.gone=0;p.userData.soak=0;dress(p,false)}around();showBest()
+ if(plans.length)pickTrip(following(plans,Math.max(soonest(),game.trip?game.clock/60-1:0)));game=new Shift({weather:sort,part,trip});light();for(const p of walkers)p.userData.way=null;for(const p of crowd){p.userData.gone=0;p.userData.soak=0;dress(p,false)}around();showBest()
 }
 $('quit').onclick=()=>home()
 $('back').onclick=()=>{$('back').disabled=true;$('back').textContent=t('changing');take(line.no+(outward?'t':'v'),true)}

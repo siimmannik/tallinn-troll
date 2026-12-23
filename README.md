@@ -115,6 +115,10 @@ Bussiliin 63 (Maneeži – Priisle, sõidud 63v ja 63t) käib nagu liin 16: kõr
 uued majade pildilehed algavad numbrist a1300 ja peatuste teadaanded numbrist 200 (`src/calls.js`). Pärast viimast peatust sõidab buss Priislel edasi
 Kärberi tänavat ja tuleb kvartali tagant esimesse peatusse; ringi paneb kokku `tools/osm_lae.py`.
 
+Bussiliin 11 (Kaubamaja – Kadaka, sõidud 11v ja 11t) on kiirliin, mis sõidab ainult tööpäeviti. Kõrgused on ühises failis `public/korgus.bin` (majade jaoks
+`python tools/korgus.py 11`), uued majade pildilehed algavad numbrist a1400 ja uusi teadaandeid ei ole. Päeval, mil liin ei sõida, valib `serviceDay`
+(`src/timetable.js`) järgmise päeva, mil sõiduplaan on olemas, ja menüü ütleb seda (`restDay` failis `src/text.js`).
+
 Pooleli liini saab panna nimekirja `unfinished` (`src/masinad.js`): siis tuleb ta menüüsse ainult nii, et `POOLELI=1 node build.js`.
 
 Allikad ja litsentsid: `public/credits.txt`.
