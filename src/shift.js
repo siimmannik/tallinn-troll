@@ -34,7 +34,7 @@ class Flow{
  inAt(k){return this.turn+Math.floor(k/DOORS)*this.beat+k%DOORS*.1}
  get aboard(){let n=this.base;for(let j=0;j<this.out;j++)if(this.t>=this.outAt(j))n--;for(let k=0;k<this.into;k++)if(this.t>=this.inAt(k)+this.walk)n++;return n}
 }
-const slow=kit.power==='diesel'&&kit.hitch,slack=town==='5'?slow?.16:.12:town==='16'?outward?.08:slow?.15:.1:town==='36'?.08:town==='63'?outward&&slow?.08:.03:town==='73'?outward?.045:slow?.1:.085:town==='T3'?.035:0
+const slow=kit.power==='diesel'&&kit.hitch,slack=town==='5'?slow?.16:.12:town==='16'?outward?.08:slow?.15:.1:town==='36'?.08:town==='63'?outward&&slow?.08:.03:town==='73'?outward?.045:slow?.1:.085:town==='T3'||town==='T4'?.035:0
 // What the cars, the walkers and the police go by: the tram as it lies along the street beside its rails.
 const onStreet=b=>b.shade||b
 // Rail joints and points: a light knock as each axle goes over.
