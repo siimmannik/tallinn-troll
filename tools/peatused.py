@@ -15,7 +15,7 @@ P={k:(np.array(p['x']),np.array(p['y']),np.array(p['half'])) for k,p in K['paths
 def beside(k,q):
     x,y,h=P[k];d=np.hypot(x-q[0],y-q[1]);j=int(d.argmin());a=math.atan2(y[min(j+1,len(y)-1)]-y[max(0,j-1)],x[min(j+1,len(x)-1)]-x[max(0,j-1)]);off=(q[0]-x[j])*math.sin(a)-(q[1]-y[j])*math.cos(a)
     return off-h[j],j,(math.sin(a),-math.cos(a))
-halt=lambda k,j:next((s[0] for s in K['stops'][k] if s[1]-16<j<s[1]+4),None)
+halt=lambda k,j:next((s[0] for s in K['stops'].get(k,()) if s[1]-16<j<s[1]+4),None)
 # --- Kaardil märgitud ootepaviljonid.
 shelters=[]
 for n in os.listdir(os.path.join(ROOT,'andmed')):

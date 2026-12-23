@@ -1,13 +1,13 @@
 # Lõikab liinide ümbruse OpenStreetMapi Eesti väljavõttest (https://download.geofabrik.de/europe/estonia.html):
 # python tools/osm_lae.py estonia-latest.osm.pbf 84 83 72 24
-# python tools/osm_lae.py estonia-latest.osm.pbf 5 2 16 36 63 11 73
+# python tools/osm_lae.py estonia-latest.osm.pbf 5 2 16 36 63 11 73 T3
 # Tulemus andmed/osm<liin>a.json (teekond), b (tänavad, majad, puud), c (poed), d (mitmeosalised majad).
 import osmium,json,os,sys
 from shapely.geometry import LineString,Point
 from shapely.ops import unary_union
 from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PBF=sys.argv[1]
-REL={'73':(11774336,11774337),'11':(8760690,2370455),'36':(8706967,3146201),'63':(11776227,11776228),'16':(8678522,2104364),'2':(1774479,1781098),'5':(8775402,1773627),'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
+REL={'T3':(1773625,1773765),'73':(11774336,11774337),'11':(8760690,2370455),'36':(8706967,3146201),'63':(11776227,11776228),'16':(8678522,2104364),'2':(1774479,1781098),'5':(8775402,1773627),'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
 ids={i for n in want for i in REL[n]}|set(REL['83']);X0,Y0,X1,Y1=24.55,59.35,24.93 if want==['63'] else 24.90,59.50
 PLACE={'fuel','restaurant','cafe','fast_food','pharmacy','bank','bar','school','kindergarten','theatre','cinema','library'}
 routes={};multi={}
@@ -79,7 +79,7 @@ xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
 line=lambda w:LineString([xy(p) for p in w['geometry']])
 # Mäng tunneb ainult ühte tasandit. Kus liin sõidab sillal üle teiste teede või raudtee, katkevad need silla all: muidu tekiks
 # sinna ristmik, fooriga ülekäik või rööpad sõiduteel. Sild ise on maastikus tamm (tools/korgus.py, `sirged`).
-UNDER=('5','36','63','73') # ja kus paistab meri
+UNDER=('5','36','63','73','T3') # ja kus paistab meri
 def below(mine):
     decks=[]
     for i in mine:
@@ -105,7 +105,7 @@ for n in want:
     for w in ways.values():
         t=w['tags']
         if not t:continue
-        d=900 if n in('63','73') and t.get('natural')=='coastline' else 420 if 'building' in t or n in UNDER and t.get('natural')=='coastline' else 200 if 'highway' in t or t.get('amenity')=='parking' else 80 if 'railway' in t else (420 if n in('16','63','73') else 160) if t.get('natural')=='water' else 0
+        d=900 if n in('63','73') and t.get('natural')=='coastline' else 420 if 'building' in t or n in UNDER and t.get('natural')=='coastline' else 200 if 'highway' in t or t.get('amenity')=='parking' else 80 if 'railway' in t or n[0]=='T' and t.get('public_transport')=='platform' else (420 if n in('16','63','73') else 160) if t.get('natural')=='water' else 0
         if not d and not shop(t):continue
         g=line(w)
         if d and near[d].intersects(g):
@@ -114,7 +114,7 @@ for n in want:
         if shop(t) and near[100].intersects(g):c=g.centroid;C.append(dict(type='way',id=w['id'],tags=t,center=dict(lon=c.x/56750+24.72,lat=c.y/111400+59.433)))
     for e in nodes.values():
         t=e['tags'];p=Point(xy(e))
-        if t.get('natural')=='tree' and near[120].contains(p) or (t.get('highway') in('traffic_signals','crossing')) and near[30].contains(p) and not(deck is not None and deck.contains(p) and (e['lon'],e['lat']) not in own):B.append(e)
+        if t.get('natural')=='tree' and near[120].contains(p) or (t.get('highway') in('traffic_signals','crossing')) and near[30].contains(p) and not(deck is not None and deck.contains(p) and (e['lon'],e['lat']) not in own) or n[0]=='T' and ('railway' in t or t.get('public_transport')) and near[30].contains(p):B.append(e)
         if shop(t) and near[100].contains(p):C.append(e)
     save('b',B);save('c',C);D=[]
     for r in multi.values():

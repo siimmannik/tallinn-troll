@@ -1,4 +1,4 @@
-# Maapinna kõrgus liini ümber, mis läheb vana ruudustiku servast üle: python tools/korgus5.py [5|2|16|36|63|73] (pärast kaart.py-d ja korgus.py-d)
+# Maapinna kõrgus liini ümber, mis läheb vana ruudustiku servast üle: python tools/korgus5.py [5|2|16|36|63|73|T3] (pärast kaart.py-d ja korgus.py-d)
 # → public/korgus5.bin, korgus2.bin, korgus16.bin, korgus63.bin …
 # Sama kuju ja sama ruudustiku samm nagu korgus.bin (tools/korgus.py), aga oma ala: vanade liinide avafail ei kasva ega muutu.
 # Seal, kus lähedal on mõni varasem liin, on kõrgused samad mis korgus.bin-is (EARLIER), et ühised majad jääksid paika.
@@ -11,7 +11,8 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PUB=os.path.joi
 to=Transformer.from_crs(4326,3301,always_xy=True);load=lambda *p:json.load(open(os.path.join(ROOT,*p),encoding='utf8'))
 NO=sys.argv[1] if len(sys.argv)>1 else '5';STEP,UNIT,fine=16,50,4
 # Ala peab klappima vana ruudustikuga (-4800, -5200, samm 16). EARLIER: varasemad ruudustikud ja nende liinid, viimane on kõige tähtsam.
-X0,Y0,X1,Y1={'5':(-1504,-8912,10496,4560),'2':(-1504,-4912,7488,3088),'16':(-6400,-4000,4000,2000),'36':(-6400,-6400,3200,1600),'63':(1008,-1504,11504,4000),'73':(-3808,-3008,3008,4512)}[NO]
+SAME={'T3':'5'}.get(NO) # Trammiliin sõidab seal, kus liini 5 ruudustik juba on: tehakse ainult majade kõrgused.
+X0,Y0,X1,Y1={'5':(-1504,-8912,10496,4560),'2':(-1504,-4912,7488,3088),'16':(-6400,-4000,4000,2000),'36':(-6400,-6400,3200,1600),'63':(1008,-1504,11504,4000),'73':(-3808,-3008,3008,4512)}[SAME or NO]
 OLD=('','84','83','72','24')
 EARLIER={'5':(('korgus.bin',OLD),),'2':(('korgus5.bin',(*OLD,'5')),),'36':(('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',OLD)),'63':(('korgus2.bin',('2',)),('korgus5.bin',(*OLD,'5'))),'73':(('korgus36.bin',('36',)),('korgus2.bin',('2',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11')))}.get(NO,(('korgus5.bin',('5',)),('korgus.bin',OLD)))
 sheets=[]
@@ -23,6 +24,11 @@ def dtm(x,y):
     for a,x0,y1 in sheets:
         u=(X-x0)/5-.5;v=(y1-Y)/5-.5;k=(u>=-.5)&(u<999.5)&(v>=-.5)&(v<999.5);o[k]=map_coordinates(a,[v[k],u[k]],order=1,mode='nearest')
     return o
+if SAME:
+    from majakorgus import houses
+    b=gzip.decompress(open(os.path.join(PUB,'korgus%s.bin'%SAME),'rb').read());two=lambda t,n,w:np.cumsum(np.cumsum((np.frombuffer(t,'u1',n).astype(int)|np.frombuffer(t,'u1',n,n).astype(int)<<8).astype('<i2').reshape(-1,w),0,dtype='<i2'),1,dtype='<i2')
+    _,ow,oh,ox,oy,_,unit=struct.unpack('<4sHHhhHH',b[:16]);land=two(b[16:],ow*oh,ow)/float(unit);t=b[16+2*ow*oh:];ax,ay,mw,mh=struct.unpack('<hhHH',t[:8]);more=two(t[8:],mw*mh,mw)/float(struct.unpack('<H',t[8+2*mw*mh:10+2*mw*mh])[0])
+    houses(NO,lambda x,y:map_coordinates(land,[(np.asarray(y,float)-oy)/STEP,(np.asarray(x,float)-ox)/STEP],order=3,mode='nearest',prefilter=False)+map_coordinates(more,[(np.asarray(y,float)-ay)/4,(np.asarray(x,float)-ax)/4],order=1,cval=0),(X0,Y0,X1,Y1),True);sys.exit()
 K=load('public','kaart%s.json'%NO)['paths'];xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
 # Kahe viadukti (Järve ja Tallinn-Väike) kohal on tee sirge ühest otsast teise: maastikus on sild tamm, alt läbi midagi ei käi.
 els={(e['type'],e['id']):e for e in load('andmed','osm%sa.json'%NO)['elements']}
