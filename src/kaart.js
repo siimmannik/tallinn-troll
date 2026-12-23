@@ -1,9 +1,10 @@
 // The map of the city with every line that can be driven. It is made from the lines
 // themselves: a new one turns up here on its own.
+import {kindOf} from './masinad.js'
 const known={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c',24:'#c4e538',5:'#8f9bff',2:'#2fe0dc',16:'#f2f5f8',36:'#ff9db8',63:'#d9a066',11:'#b83dff',73:'#30e030'}
 const STEP=36,$=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 export function cityMap({map,runs,numbers,run,t,take,first,start}){
- const tone=no=>known[no]||'hsl('+numbers.indexOf(no)*137%360+' 75% 68%)'
+ const wired=no=>kindOf(no+'v')==='troll',tone=no=>known[no]||'hsl('+numbers.indexOf(no)*137%360+' 75% 68%)'
  const box=$('citymap'),c=box.querySelector('canvas'),g=c.getContext('2d'),chips=box.querySelector('.chips')
  let no=run.slice(0,-1),way=run.slice(-1),land=null,lines=null,view=null,wide=0,high=0,badges=[],badgesAt=0,queued=false,room=null
  // Lines that share a street run side by side: each point knows how many share it and which
@@ -21,6 +22,7 @@ export function cityMap({map,runs,numbers,run,t,take,first,start}){
    return spots.map((_,i)=>{const r=Math.min(3,i,spots.length-1-i),s=[0,0,0,0];for(let j=-r;j<=r;j++)spots[i+j].forEach((v,k)=>{s[k]+=v/(2*r+1)});return s})
   })
  }
+ // A trolley line is drawn as two wires, a bus line as one road.
  const pen=()=>clamp(3.4+view.k*22,4,7),at=(x,y)=>[(x-view.x)*view.k+wide/2,high/2-(y-view.y)*view.k]
  const spot=p=>{const w=pen()+1.2,[x,y]=at(p[0],p[1]);return [x+p[2]*w,y-p[3]*w]}
  // The part of the screen that the card leaves free.
@@ -49,7 +51,7 @@ export function cityMap({map,runs,numbers,run,t,take,first,start}){
    for(const k of [2,1,0]){g.strokeStyle=['#3b525f','#304651','#273b46'][k];g.lineWidth=clamp([14,10,7][k]*view.k,[1.5,1,.6][k],[7,5,4][k]);g.beginPath();for(const l of land.roads[k])trace(l);g.stroke()}
   }
   const w=pen(),mine=numbers.indexOf(no),pts=lines.map(l=>l.map(spot)),line=(n,wide,col)=>{g.beginPath();pts[n].forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y));g.lineWidth=wide;g.strokeStyle=col;g.stroke()}
-  g.globalAlpha=.72;numbers.forEach((k,n)=>{if(n!==mine)line(n,w,tone(k))});g.globalAlpha=1;line(mine,w+7,'#0d1a22');line(mine,w+2.5,tone(no))
+  g.globalAlpha=.72;numbers.forEach((k,n)=>{if(n!==mine){line(n,w,tone(k));if(wired(k))line(n,w*.3,'#14242d')}});g.globalAlpha=1;line(mine,w+7,'#0d1a22');line(mine,w+2.5,tone(no));if(wired(no))line(mine,(w+2.5)*.3,'#0d1a22')
   // The stops of the chosen line; its ends always have their names, the rest where there is room.
   const p=map.paths[no+way],list=map.stops[no+way],l=lines[mine],dots=list.map(([,s])=>{const i=Math.min(p.x.length-1,Math.round(p.lite?s/12:s));let b=null,far=1e9;for(const q of l){const d=Math.hypot(q[0]-p.x[i],q[1]-p.y[i]);if(d<far){far=d;b=q}}return spot(b)}),last=list.length-1
   if(Math.abs(Math.log(view.k/badgesAt||9))>.12)place()
@@ -65,17 +67,18 @@ export function cityMap({map,runs,numbers,run,t,take,first,start}){
   }
   // Names of the districts, where nothing else is.
   if(land){g.font='650 13px Inter,Arial';g.fillStyle='#7f98a5';for(const [n,x,y] of land.places){const [u,v]=at(x,y),m=g.measureText(n).width/2,q=[[0,0],[0,-26],[0,26],[-60,0],[60,0]].map(([a,b])=>[u+a-m,v+b-12,u+a+m,v+b+4]).find(q=>q[0]>4&&q[2]<wide-4&&!taken.some(z=>q[0]<z[2]+3&&q[2]>z[0]-3&&q[1]<z[3]+2&&q[3]>z[1]-2)&&!pts.some(l=>l.some(([a,b])=>a>q[0]-6&&a<q[2]+6&&b>q[1]-5&&b<q[3]+5)));if(q)g.fillText(n,q[0],q[3]-4)}}
-  g.textAlign='center';for(const b of shown.sort((a,b)=>(a.n===mine)-(b.n===mine))){const big=b.n===mine?1.2:1;g.beginPath();g.roundRect(b.x-15*big,b.y-11*big,30*big,22*big,5);g.fillStyle=tone(numbers[b.n]);g.fill();g.lineWidth=2;g.strokeStyle='#0d1a22';g.stroke();g.fillStyle='#0d1a22';g.font='800 '+18*big+'px Barlow';g.fillText(numbers[b.n],b.x,b.y+6.4*big)}
+  g.textAlign='center';for(const b of shown.sort((a,b)=>(a.n===mine)-(b.n===mine))){const big=b.n===mine?1.2:1;g.beginPath();g.roundRect(b.x-(wired(numbers[b.n])?17:15)*big,b.y-11*big,(wired(numbers[b.n])?34:30)*big,22*big,wired(numbers[b.n])?11*big:4);g.fillStyle=tone(numbers[b.n]);g.fill();g.lineWidth=2;g.strokeStyle='#0d1a22';g.stroke();g.fillStyle='#0d1a22';g.font='800 '+18*big+'px Barlow';g.fillText(numbers[b.n],b.x,b.y+6.4*big)}
  }
  const redraw=()=>{if(!queued){queued=true;requestAnimationFrame(draw)}}
  function size(){if(box.hidden)return;wide=box.clientWidth;high=box.clientHeight;fit();badgesAt=0;redraw()}
  function pick(n,w=way){
   no=n;way=w;const p=map.paths[no+way],k=(p.x.length-1)*(p.lite?12:1)/1000,near=p.x.reduce((a,x,i)=>i?a+Math.hypot(x-p.x[i-1],p.y[i]-p.y[i-1]):0,0)/1000
   $('mapRoute').textContent=first(no+way)+' → '+runs[no+way].to;$('mapFacts').textContent=(near||k).toFixed(1).replace('.',t('comma'))+' km · '+map.stops[no+way].length+' '+t('stopsCount')
-  for(const b of chips.children)b.setAttribute('aria-pressed',b.dataset.no===no)
+  for(const b of chips.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.no===no)
   redraw()
  }
- chips.replaceChildren(...numbers.map(n=>{const b=document.createElement('button');b.dataset.no=n;b.textContent=n;b.title=runs[n+'t'].to+' – '+runs[n+'v'].to;b.style.setProperty('--tone',tone(n));b.onclick=()=>{pick(n);if(view.k>room*1.05){fit(lines[numbers.indexOf(n)]);hold();redraw()}};return b}))
+ const chip=n=>{const b=document.createElement('button');b.dataset.no=n;b.textContent=n;b.title=runs[n+'t'].to+' – '+runs[n+'v'].to;b.className=kindOf(n+'v');b.style.setProperty('--tone',tone(n));b.onclick=()=>{pick(n);if(view.k>room*1.05){fit(lines[numbers.indexOf(n)]);hold();redraw()}};return b}
+ chips.replaceChildren(...['troll','buss'].flatMap(k=>{const own=numbers.filter(n=>kindOf(n+'v')===k),h=document.createElement('span');h.className=k;h.textContent=t(k+'Lines');return own.length?[h,...own.map(chip)]:[]}))
  $('mapTurn').onclick=()=>pick(no,way==='v'?'t':'v')
  $('mapGo').onclick=()=>{if(no+way===run){close();start()}else{$('mapGo').disabled=true;$('mapGo').textContent=t('changing');take(no+way,true)}}
  // One finger moves the map, two of them or the wheel make it larger; a tap chooses the line under it.

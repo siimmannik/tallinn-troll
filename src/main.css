@@ -352,6 +352,11 @@ button:disabled{opacity:.45;cursor:wait}
 #citymap .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:7px}
 #citymap .chips button{min-height:44px;border-radius:9px;background:#ffffff14;font:800 23px/1 Barlow;box-shadow:inset 0 -4px 0 var(--tone)}
 #citymap .chips button:hover{background:#ffffff2e}
+#citymap .chips span{grid-column:1/-1;display:flex;align-items:center;gap:9px;font-size:13px;font-weight:650;color:#b9c9d2;line-height:1;margin-top:2px}
+/* The same two strokes as on the map: two wires for a trolley, one road for a bus. */
+#citymap .chips span::before{content:'';width:26px;height:7px;border-radius:4px;background:#d5e1e8}
+#citymap .chips span.troll::before{background:linear-gradient(#d5e1e8 35%,transparent 35% 65%,#d5e1e8 65%)}
+#citymap .chips button.troll{border-radius:22px}
 #citymap .chips button[aria-pressed=true]{background:var(--tone);color:#0d1a22}
 #citymap .route{margin:14px 0 12px}
 #citymap .route b{display:block;font-size:17px;font-weight:700;line-height:1.25}
@@ -360,4 +365,4 @@ button:disabled{opacity:.45;cursor:wait}
 #mapTurn:hover{background:#ffffff33}
 #citymap .go{width:100%;margin:0}
 @media(max-width:560px){#citymap .zoom{left:auto;right:0}#citymap .card{width:auto;right:var(--right);padding:14px}#citymap .chips{grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}#citymap .chips button{min-height:42px}#citymap .route{margin:10px 0}#citymap h2{font-size:29px}}
-@media(max-height:460px) and (min-width:561px){#citymap .card{width:290px;padding:12px}#citymap .chips{grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:5px}#citymap .chips button{min-height:38px;font-size:20px}#citymap .route{margin:8px 0}#citymap .go{min-height:44px;padding:8px}}
+@media(max-height:460px) and (min-width:561px){#citymap .zoom{left:calc(100% + 10px);right:auto;top:auto;bottom:0}#citymap .card{width:320px;padding:12px}#citymap .chips{grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px 5px}#citymap .chips button{min-height:36px;font-size:20px}#citymap .route{margin:8px 0}#citymap .go{min-height:44px;padding:8px}}
