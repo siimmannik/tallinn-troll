@@ -191,7 +191,7 @@ check('people at a crossing are let over, by the trolley and by the cars',()=>{
   refused+=g.faults.yield||0;assert.equal(g.phase,'over','stuck at '+g.bus.s)}
  console.log('    '+crossed+' crossed, '+refused+' refused, '+close+' too close, '+stuck+' waited long');assert(crossed>(run==='81v'?15:5));assert(refused<=2);assert(close<=(run==='81v'?0:1));assert(stuck<4)
  // Driving on regardless costs points.
- const c=crossings.find(c=>c.s>O-194&&stops.every(q=>q.s<c.s-40||q.s>c.s+15)&&signals.every(q=>q.s<c.s-60||q.s>c.s+20)),ride=brake=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.walkers.rnd=()=>.9;g.bus.place(c.s-34);g.bus.v=9;g.i=stops.findIndex(q=>q.s>c.s)
+ const c=crossings.find(c=>c.s>(run==='2v'?300:O-194)&&stops.every(q=>q.s<c.s-40||q.s>c.s+15)&&signals.every(q=>q.s<c.s-60||q.s>c.s+20)),ride=brake=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.walkers.rnd=()=>.9;g.bus.place(c.s-34);g.bus.v=9;g.i=stops.findIndex(q=>q.s>c.s)
   g.walkers.people=[{c,s:c.s,look:1,dir:-1,off:c.near+.7,state:'waiting',t:0,fair:true,speed:1.3}];while(g.bus.s<c.s+10&&g.time<40)g.step(dt,{...idle,gas:brake&&g.walkers.ahead(g.bus.s)!=null?0:g.bus.v<9?.4:0,brake:brake&&g.walkers.ahead(g.bus.s)!=null?(run==='81v'?.5:.8):0});return g}
  const rude=ride(false),kind=ride(true);assert.equal(rude.faults.yield,1);assert(!kind.faults.yield);assert(kind.bus.s>=c.s+10,'the trolley never got away again')
 })

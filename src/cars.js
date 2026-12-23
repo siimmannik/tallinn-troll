@@ -100,6 +100,8 @@ export class Traffic{
   for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.s>c.s)room=Math.min(room,Math.max(0,o.s-o.length-2-c.s))
   b.meets.forEach((m,i)=>{
    // Only a street that was found free is driven onto.
+   // Held up by a tram on its way to the street: it looks again before it goes on.
+   if(m.wait&&i===0&&c.go>=0&&c.v<.2&&c.s<m.from-2)c.go=-1
    const line=m.wait??m.from-2,d=line-c.s;if(c.go>=i||d>45||c.s>m.to)return
    if(d<-.4)back=Math.max(back,line)
    // Slid over the line and the trolley already waits for it: with nobody to give way to, it drives on.
@@ -110,7 +112,7 @@ export class Traffic{
   })
   const left=c.path.length-c.s,[x,y]=c.path.at(c.s),far=Math.hypot(x-bus.x,y-bus.y)
   if(b.kind!=='on'&&left<60&&far<90)room=Math.min(room,Math.max(0,left-1))
-  if(town==='5'&&b.kind==='on'&&b.path===main)for(const p of this.walkers?.people||[]){const d=left+p.c.s-b.s-1.8;if(p.state==='crossing'&&d>0)room=Math.min(room,d)}
+  if((town==='5'||town==='2')&&b.kind==='on'&&b.path===main)for(const p of this.walkers?.people||[]){const d=left+p.c.s-b.s-1.8;if(p.state==='crossing'&&d>0)room=Math.min(room,d)}
   const curve=Math.max(...[0,4,9].map(d=>Math.abs(Math.sin(c.path.heading(c.s+d+2)-c.path.heading(c.s+d-2)))/4)),want=Math.min(10.5*c.haste*f.pace,Math.sqrt(1.9*Math.min(1,f.grip/6)/Math.max(.012,curve)),Math.sqrt(2*Math.min(2.1,f.grip*.5)*room))
   // Slid over the line and now stands in somebody's way: reverse to it, if there is room behind.
   // Those waiting close behind it give way backwards first, all together.
@@ -162,12 +164,14 @@ export class Traffic{
    const limit=!outward&&c.path===opp&&c.s>edge-320?0:Math.max(0,c.path.laneCount(c.s)-1)
    if(c.k>limit&&c.drift===0){c.drift=c.k-limit;c.k=limit}
    // Before a turn that one lane takes cars come together in good time, wherever the trolley leaves them room.
-   if(c.path.early&&c.drift===0&&c.k>c.path.open(c.s)-1&&c.v>1&&(c.path!==main||bus.free||c.s<tail-9||c.s-c.length>bus.s+8+bus.v)&&!this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&Math.abs(o.k+o.drift-c.k+1)<.75&&o.s>c.s-c.length-6-o.v*.6&&o.s-o.length<c.s+5)){c.k--;c.drift=1}
+   if(c.path.early&&c.drift===0&&c.k>c.path.open(c.s)-1&&(c.v>1||c.jam>2)&&(c.path!==main||bus.free||c.s<tail-9||c.s-c.length>bus.s+8+bus.v)&&!this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&Math.abs(o.k+o.drift-c.k+1)<.75&&o.s>c.s-c.length-6-o.v*.6&&o.s-o.length<c.s+5)){c.k--;c.drift=1}
    c.drift*=Math.exp(-dt*1.1);if(Math.abs(c.drift)<.01)c.drift=0
    let gap=Infinity,lead=0;const shut=this.shut?.get(c.path)
    const see=(s,v)=>{const d=s-c.s;if(d>-1.5&&d<gap){gap=d;lead=v}}
    for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&Math.abs(o.k+o.drift-c.k)<.75&&o.s>c.s)see(o.s-o.length,o.v)
    if(shut&&c.s<shut[0]+1)see(shut[0],0)
+   // Whoever found no gap waits before the bend, not beside the trolley in it.
+   if(c.path.early)for(const [from,,n,line] of c.path.early)if(line&&c.k>=n&&c.s>from-15&&c.s<line+.5)see(line,0)
    // Some turn off: right from the kerb lane, left from the other one.
    if(!c.turn&&!c.patrol&&c.length<6.3&&c.drift===0&&c.v>2&&(this.round+c.id)%12===0)for(const b of ways.get(c.path)){if(b.k!==c.k||b.id===c.asked)continue;const d=b.s-c.s;if(d<32||d>62)continue;c.asked=b.id;if(this.rnd()<(b.side>0?.30:.22)){c.turn=b;break}}
    if(c.turn){const d=c.turn.s-c.s;if(c.k!==c.turn.k||d<-3)c.turn=null;else if(d<=0){const b=c.turn;Object.assign(c,{branch:b,go:b.meets[0]?.from<this.brink(c)?0:-1,path:b.way,s:-d,k:0,drift:0,turn:null,stuck:0});this.roam(c,dt,bus);continue}}
@@ -239,8 +243,9 @@ export class Traffic{
  room(c,bus){
   if(!(this.waited>4))return false
   for(let d=-1;d<bus.s-c.s+c.length+3;d+=1){
-   const s=c.s+d,[x,y]=c.path.at(s,c.path.drive(s,c.k+c.drift)),h=c.path.heading(s)
-   for(const q of bus.boxes){const dx=x-q.at[0],dy=y-q.at[1],cos=Math.cos(q.h),sin=Math.sin(q.h),side=1.05+.35*Math.abs(Math.sin(h-q.h));if(Math.abs(dx*cos+dy*sin)<q.half+side&&Math.abs(dx*sin-dy*cos)<1.275+side)return false}
+   // The whole car stands where the lane of its nose is: on line 2, where lanes shift towards the kerb after a bend, that is nearer.
+   const s=c.s+d,lane=c.path.drive(s,c.k+c.drift),[x,y]=c.path.at(s,town==='2'?Math.max(lane,c.path.drive(s+c.length,c.k+c.drift)):lane),h=c.path.heading(s)
+   for(const q of bus.boxes){const dx=x-q.at[0],dy=y-q.at[1],cos=Math.cos(q.h),sin=Math.sin(q.h),side=(town==='2'?1.3:1.05)+.35*Math.abs(Math.sin(h-q.h));if(Math.abs(dx*cos+dy*sin)<q.half+side&&Math.abs(dx*sin-dy*cos)<1.275+side)return false}
   }
   return true
  }
