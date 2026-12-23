@@ -2,7 +2,7 @@
 // node tools/nurgad.mjs [24 …] (pärast liiklus.py-d) → võti `fix` failides public/liiklus{N}.json
 import {readFileSync,writeFileSync} from 'node:fs'
 import {execFile} from 'node:child_process'
-const RUNS={'':['81v','81t','85v','85t'],84:['84v','84t'],83:['83v','83t'],72:['72v','72t'],24:['24v','24t'],5:['5v','5t'],2:['2v','2t'],16:['16v','16t'],63:['63v','63t'],11:['11v','11t'],73:['73v','73t'],T3:['T3v','T3t'],40:['40v','40t']}
+const RUNS={'':['81v','81t','85v','85t'],84:['84v','84t'],83:['83v','83t'],72:['72v','72t'],24:['24v','24t'],5:['5v','5t'],2:['2v','2t'],16:['16v','16t'],63:['63v','63t'],11:['11v','11t'],73:['73v','73t'],T3:['T3v','T3t'],40:['40v','40t'],34:['34v','34t']}
 if(!process.env.NURK){
  const one=LIIN=>new Promise((ok,no)=>execFile(process.execPath,['tools/nurgad.mjs'],{env:{...process.env,LIIN,NURK:'1'},maxBuffer:1e8},(e,out,err)=>{process.stderr.write(err);e?no(e):ok(JSON.parse(out))}))
  const want=process.argv.slice(2);await Promise.all(Object.entries(RUNS).filter(([town])=>!want.length||want.includes(town||'81')).map(async([town,runs])=>{
@@ -14,7 +14,7 @@ const {setCity,paved:slow,town,run,clamp}=await import('../src/road.js')
 setCity(JSON.parse(readFileSync('public/linn'+town+'.json','utf8')))
 const known=new Map(),paved=(x,y)=>{const a=Math.round(x*8),b=Math.round(y*8),k=a*1e6+b;let v=known.get(k);if(v===undefined)known.set(k,v=slow(a/8,b/8));return v}
 // Nihutamata rajad: sama objekt, mida loeb branches.js.
-for(const m of await Promise.all(['','84','83','72','24','5','2','16','36','63','11','73','T3','40'].map(n=>import('../public/liiklus'+n+'.json',{with:{type:'json'}}))))delete m.default.fix
+for(const m of await Promise.all(['','84','83','72','24','5','2','16','36','63','11','73','T3','40','34'].map(n=>import('../public/liiklus'+n+'.json',{with:{type:'json'}}))))delete m.default.fix
 const {branches,sign}=await import('../src/branches.js')
 const HALF=1.0,out={},n=[0,0,0]
 const off=w=>{let k=0;for(let s=0;s<=w.length;s++)for(const d of [-.85,.85])if(!paved(...w.at(s,d)))k++;return k}

@@ -17,7 +17,9 @@ for i,p in enumerate(C['trees']):
     if not k:
         # Kaardistamata puu on enamasti samast liigist mis naabrid.
         near=[kind[b] for a,b in zip(d,j) if a<60 and kind[b]];k=rng.choice(near) if near and rng.random()<.7 else 'l'
-    if k=='l' and rng.random()<.34:k='m' if rng.random()<.55 else 'b'
+    # Kloostrimetsa ja Laiaküla metsas kasvab enamasti mänd, seas kuuske ja kaske.
+    if NO=='34' and i>=C['omad'] and 6700<p[0]<11200:k=rng.choice('pppppkkbbl')
+    elif k=='l' and rng.random()<.34:k='m' if rng.random()<.55 else 'b'
     if k=='p' and rng.random()<.3:k='k'
     out+=k
 C['liigid']=out;json.dump(C,open(F,'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'));print({k:out.count(k) for k in 'lbmpk'})

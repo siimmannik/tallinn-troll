@@ -50,6 +50,10 @@ import net11 from '../public/tanavad11.json' with {type:'json'}
 import net73 from '../public/tanavad73.json' with {type:'json'}
 import homes11 from '../public/majad/liin11.json' with {type:'json'}
 import homes73 from '../public/majad/liin73.json' with {type:'json'}
+import map34 from '../public/kaart34.json' with {type:'json'}
+import flow34 from '../public/liiklus34.json' with {type:'json'}
+import net34 from '../public/tanavad34.json' with {type:'json'}
+import homes34 from '../public/majad/liin34.json' with {type:'json'}
 // Tram lines: T and the number.
 import mapT3 from '../public/kaartT3.json' with {type:'json'}
 import flowT3 from '../public/liiklusT3.json' with {type:'json'}
@@ -60,4 +64,4 @@ import flow40 from '../public/liiklus40.json' with {type:'json'}
 import net40 from '../public/tanavad40.json' with {type:'json'}
 import homes40 from '../public/majad/liin40.json' with {type:'json'}
 // '' is the town of 81 and 85.
-export const towns={'':{map:map81,flow:flow81,net:net81,homes:homes81},84:{map:map84,flow:flow84,net:net84,homes:homes84},83:{map:map83,flow:flow83,net:net83,homes:homes83},72:{map:map72,flow:flow72,net:net72,homes:homes72},24:{map:map24,flow:flow24,net:net24,homes:homes24},5:{map:map5,flow:flow5,net:net5,homes:homes5},2:{map:map2,flow:flow2,net:net2,homes:homes2},16:{map:map16,flow:flow16,net:net16,homes:homes16},36:{map:map36,flow:flow36,net:net36,homes:homes36},63:{map:map63,flow:flow63,net:net63,homes:homes63},11:{map:map11,flow:flow11,net:net11,homes:homes11},73:{map:map73,flow:flow73,net:net73,homes:homes73},T3:{map:mapT3,flow:flowT3,net:netT3,homes:homesT3},40:{map:map40,flow:flow40,net:net40,homes:homes40}}
+export const towns={'':{map:map81,flow:flow81,net:net81,homes:homes81},84:{map:map84,flow:flow84,net:net84,homes:homes84},83:{map:map83,flow:flow83,net:net83,homes:homes83},72:{map:map72,flow:flow72,net:net72,homes:homes72},24:{map:map24,flow:flow24,net:net24,homes:homes24},5:{map:map5,flow:flow5,net:net5,homes:homes5},2:{map:map2,flow:flow2,net:net2,homes:homes2},16:{map:map16,flow:flow16,net:net16,homes:homes16},36:{map:map36,flow:flow36,net:net36,homes:homes36},63:{map:map63,flow:flow63,net:net63,homes:homes63},11:{map:map11,flow:flow11,net:net11,homes:homes11},73:{map:map73,flow:flow73,net:net73,homes:homes73},T3:{map:mapT3,flow:flowT3,net:netT3,homes:homesT3},40:{map:map40,flow:flow40,net:net40,homes:homes40},34:{map:map34,flow:flow34,net:net34,homes:homes34}}

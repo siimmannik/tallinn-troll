@@ -1,14 +1,14 @@
 # Lõikab liinide ümbruse OpenStreetMapi Eesti väljavõttest (https://download.geofabrik.de/europe/estonia.html):
 # python tools/osm_lae.py estonia-latest.osm.pbf 84 83 72 24
-# python tools/osm_lae.py estonia-latest.osm.pbf 5 2 16 36 63 11 73 T3 40
+# python tools/osm_lae.py estonia-latest.osm.pbf 5 2 16 36 63 11 73 T3 40 34
 # Tulemus andmed/osm<liin>a.json (teekond), b (tänavad, majad, puud), c (poed), d (mitmeosalised majad).
 import osmium,json,os,sys
 from shapely.geometry import LineString,Point
 from shapely.ops import unary_union
 from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PBF=sys.argv[1]
-REL={'T3':(1773625,1773765),'40':(3132010,11771633),'73':(11774336,11774337),'11':(8760690,2370455),'36':(8706967,3146201),'63':(11776227,11776228),'16':(8678522,2104364),'2':(1774479,1781098),'5':(8775402,1773627),'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
-ids={i for n in want for i in REL[n]}|set(REL['83']);X0,Y0,X1,Y1=24.55,59.35,24.93 if want in(['63'],['40']) else 24.90,59.50
+REL={'T3':(1773625,1773765),'40':(3132010,11771633),'34':(3170404,11783378),'73':(11774336,11774337),'11':(8760690,2370455),'36':(8706967,3146201),'63':(11776227,11776228),'16':(8678522,2104364),'2':(1774479,1781098),'5':(8775402,1773627),'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
+ids={i for n in want for i in REL[n]}|set(REL['83']);X0,Y0,X1,Y1=24.55,59.35,24.98 if '34' in want else 24.93 if want in(['63'],['40']) else 24.90,59.50
 PLACE={'fuel','restaurant','cafe','fast_food','pharmacy','bank','bar','school','kindergarten','theatre','cinema','library'}
 routes={};multi={}
 for o in osmium.FileProcessor(PBF,osmium.osm.RELATION):
@@ -75,6 +75,7 @@ ways={};nodes={}
 for o in osmium.FileProcessor(PBF,osmium.osm.NODE|osmium.osm.WAY).with_locations():
     if o.is_node():
         if o.id in halts or (len(o.tags) and X0<o.location.lon<X1 and Y0<o.location.lat<Y1):nodes[o.id]=dict(type='node',id=o.id,lat=round(o.location.lat,7),lon=round(o.location.lon,7),tags=dict(o.tags))
+        if o.id==2435827928:nodes[o.id]['tags']['name']='Viru keskus' # platvormi number (5) nime juurde ei käi
     elif o.is_way():
         g=[(n.location.lon,n.location.lat) for n in o.nodes if n.location.valid()]
         if len(g)<2 or not(X0<g[0][0]<X1 and Y0<g[0][1]<Y1):continue
@@ -85,7 +86,7 @@ xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
 line=lambda w:LineString([xy(p) for p in w['geometry']])
 # Mäng tunneb ainult ühte tasandit. Kus liin sõidab sillal üle teiste teede või raudtee, katkevad need silla all: muidu tekiks
 # sinna ristmik, fooriga ülekäik või rööpad sõiduteel. Sild ise on maastikus tamm (tools/korgus.py, `sirged`).
-UNDER=('5','36','63','73','T3','40') # ja kus paistab meri
+UNDER=('5','36','63','73','T3','40','34') # ja kus paistab meri
 def below(mine):
     decks=[]
     for i in mine:
@@ -111,7 +112,7 @@ for n in want:
     for w in ways.values():
         t=w['tags']
         if not t:continue
-        d=900 if n in('63','73','40') and t.get('natural')=='coastline' else 420 if 'building' in t or n in UNDER and t.get('natural')=='coastline' else 200 if 'highway' in t or t.get('amenity')=='parking' else 80 if 'railway' in t or n[0]=='T' and t.get('public_transport')=='platform' else (420 if n in('16','63','73','40') else 160) if t.get('natural')=='water' else 0
+        d=900 if n in('63','73','40','34') and t.get('natural')=='coastline' else 420 if 'building' in t or n in UNDER and t.get('natural')=='coastline' else 200 if 'highway' in t or t.get('amenity')=='parking' else 80 if 'railway' in t or n[0]=='T' and t.get('public_transport')=='platform' else (420 if n in('16','63','73','40','34') else 160) if t.get('natural')=='water' else 0
         if not d and not shop(t):continue
         g=line(w)
         if d and near[d].intersects(g):

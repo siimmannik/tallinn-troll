@@ -22,9 +22,10 @@ import {gone} from './toompea.js'
 import {claims,concrete,landmarks,plastered} from './landmarks.js'
 import {pave,carve,ours} from './lossiplats.js'
 import {lamplight} from './plats.js'
+import {roofed} from './viru.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 // Lines that see the open sea.
-const sea=town==='5'||town==='73'||town==='40'
+const sea=town==='5'||town==='73'||town==='40'||town==='34'
 // Two sheds on a pier off Pirita tee; the pier is not in the map, so they would stand in the sea.
 const afloat=new Set([2601,2602])
 const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}
@@ -192,6 +193,19 @@ function worn(scene){
 const tints={laud:[0xe9d9a8,0xb9cdb2,0xd6b39a,0xc7d3dc,0xe4e0d4,0xd9a27d,0xa9bfae],krohv:[0xf0dfb8,0xe7d3c2,0xd8dccb,0xe9e6dc,0xf2d4a4],paneel:[0xffffff,0xf1e9da,0xe6ebee],tellis:[0xffffff,0xf3ead9],punatellis:[0xffffff,0xf0dcd0],plekk:[0xffffff,0xd9e3ea,0xb8c4cc,0xe8e2d6],klaas:[0xffffff],kontor:[0xffffff,0xece4d8]}
 // A house stands at the height of the lowest ground along its walls.
 function floor(p,n=p.length>>1){let low=99;for(let i=0;i<n;i++){const j=(i+1)%n,ax=p[i*2],ay=p[i*2+1],bx=p[j*2],by=p[j*2+1],k=Math.ceil(Math.hypot(bx-ax,by-ay)/8);for(let e=0;e<k;e++)low=Math.min(low,height(ax+(bx-ax)*e/k,ay+(by-ay)*e/k))}return 1+(low===99?0:low)}
+// The garden suburb of Muuga on line 34 has pitched roofs, and there the city has no photographs: over a plain rectangle a
+// gable, over other small houses the slopes meet in one point.
+const suburb=(p,n)=>town==='34'&&p[0]>10700&&n<=12&&Math.abs(area(p))<320
+function pitched(b,p,n,H,ink,wall){
+ const P=Array.from({length:n},(_,i)=>[p[i*2],p[i*2+1]]),c=[0,0];for(const q of P){c[0]+=q[0]/n;c[1]+=q[1]/n}
+ if(area(p)<0)P.reverse()
+ const out=q=>{const d=Math.hypot(q[0]-c[0],q[1]-c[1])||1;return [c[0]+(q[0]-c[0])*(1+.5/d),H-.12,c[1]+(q[1]-c[1])*(1+.5/d)]},v=out,far=(a,c)=>Math.hypot(a[0]-c[0],a[1]-c[1])
+ if(n===4){
+  const o=far(P[0],P[1])>=far(P[1],P[2])?0:1,q=i=>P[(i+o)%4],mid=(a,c)=>[(a[0]+c[0])/2,(a[1]+c[1])/2],R=H+far(q(1),q(2))*.36,m1=mid(q(0),q(3)),m2=mid(q(1),q(2)),r1=[v(m1)[0],R,v(m1)[2]],r2=[v(m2)[0],R,v(m2)[2]]
+  b.quad(v(q(0)),v(q(1)),r2,r1,'roof',[0,0,1,1],ink);b.quad(v(q(2)),v(q(3)),r1,r2,'roof',[0,0,1,1],ink)
+  for(const [a,e,m] of [[q(3),q(0),m1],[q(1),q(2),m2]]){const t=[m[0],R-.1,m[1]];b.quad([a[0],H,a[1]],[e[0],H,e[1]],t,t,'plain',[0,0,1,1],wall)}
+ }else{const R=[c[0],H+Math.sqrt(Math.abs(area(p)))*.24,c[1]];P.forEach((q,i)=>b.quad(v(q),v(P[(i+1)%n]),R,R,'roof',[0,0,1,1],ink))}
+}
 function houses(scene){
  const b=new Batch(false,800)
  // Buildings the city has photographed are drawn in city.js; these fill the gaps.
@@ -203,7 +217,7 @@ function houses(scene){
    const a=o?j:(j+1)%n,c=o?(j+1)%n:j,p=[h[a*2],h[a*2+1]],q=[h[c*2],h[c*2+1]],l=Math.hypot(q[0]-p[0],q[1]-p[1])
    b.quad([p[0],0,p[1]],[q[0],0,q[1]],[q[0],H,q[1]],[p[0],H,p[1]],H>12?'maja_paneel':'maja_krohv',[0,0,Math.max(1,Math.round(l/3)),Math.max(1,Math.round(H/3))],H>12?0xe9e6df:0xe6ddca)
   }
-  b.flat([h.slice(0,-1)],H,'roof',4,H>12?0x5a5c5e:0x6a4a3f)
+  if(suburb(h.slice(0,-1),n))pitched(b,h.slice(0,-1),n,H,[0x6a4a3f,0x4a4d50,0x5b5148][i%3],0xe6ddca);else b.flat([h.slice(0,-1)],H,'roof',4,H>12?0x5a5c5e:0x6a4a3f)
  }
  photographed.fill.forEach(i=>{if(taken.fill.has(i)||gone.fill.has(i)||town==='5'&&afloat.has(i))return;const h=city.houses[i];if(claims(h.p,h.p.length/2,h.k==='construction'))return;b.rise=floor(h.p)
 
@@ -231,7 +245,7 @@ function houses(scene){
    b.quad([s0[0],low,s0[1]],[s1[0],low,s1[1]],[r2[0],R,r2[1]],[r1[0],R,r1[1]],'roof',[0,0,1,1],roofC);b.quad([s2[0],low,s2[1]],[s3[0],low,s3[1]],[r1[0],R,r1[1]],[r2[0],R,r2[1]],'roof',[0,0,1,1],roofC)
    b.quad([q(3)[0],H,q(3)[1]],[q(0)[0],H,q(0)[1]],[m1[0],R-.1,m1[1]],[m1[0],R-.1,m1[1]],'plain',[0,0,1,1],col);b.quad([q(1)[0],H,q(1)[1]],[q(2)[0],H,q(2)[1]],[m2[0],R-.1,m2[1]],[m2[0],R-.1,m2[1]],'plain',[0,0,1,1],col)
    const c=mid(m1,m2);b.box((x,z)=>[c[0]+x,c[1]+z],-.3,.3,R-.5,R+.8,-.3,.3,'plain',0x8f5946)
-  }else{
+  }else if(suburb(h.p,n))pitched(b,h.p,n,H,roofC,col);else{
    b.flat([h.p],H-.02,'roof',4,0x5a5c5e)
    // Parapet
    for(let j=0;j<n;j++){const p=pt(j),q=pt(j+1);b.quad([p[0],H-.03,p[1]],[q[0],H-.03,q[1]],[q[0],H+.35,q[1]],[p[0],H+.35,p[1]],'plain',[0,0,1,1],0xb3b1ab)}
@@ -274,7 +288,7 @@ function overhead(scene){
  // Street lamps on the stretch without wires.
  for(const [path,a,z] of [[main,over],[opp,oppOver]].flatMap(([p,w])=>[...w,[p.length+10]].map(([a],i)=>[p,i?w[i-1][1]+15:10,a-20])))for(let base=a;base<z;base+=32){
   // A post that would stand in a junction moves along to the nearest pavement.
-  const rusty=path===(outward?main:opp)&&/Paldiski/.test(path.nameAt(base)),s=[0,3,-3,6,-6,9,-9,12,-12].map(d=>base+d).find(s=>s>4&&s<path.length-4&&clear(path,s,rusty?1.1:.8));if(s==null)continue
+  const rusty=path===(outward?main:opp)&&/Paldiski/.test(path.nameAt(base)),s=[0,3,-3,6,-6,9,-9,12,-12].map(d=>base+d).find(s=>s>4&&s<path.length-4&&clear(path,s,rusty?1.1:.8)&&!roofed(...path.at(s)));if(s==null)continue
   if(rusty){
    // The rusty lattice masts that Paldiski maantee kept from its old overhead line.
    const at=frame(path,s,path.halfAt(s)+1.1),rust=0x7a4a38,H=9.6,leg=(i,y)=>{const w=.30-.19*y/H,[u,v]=at([-1,1,1,-1][i%4]*w,[-1,-1,1,1][i%4]*w);return [u,y,v]}
@@ -329,7 +343,7 @@ function signs(scene){
   // Dark glass shelter with a lit poster at one end and the tall stop marker beside it.
   // Where a house comes close to the pavement it stands a little further along, or not at all.
   const spot=[9,11,13,15,7].find(d=>(!railed||roomy(path,st.s-d))&&![-2.6,-1.3,0,1.3,2.6].some(a=>[1.6,2.6,3.7,4.5].some(o=>built(...path.at(st.s-d+a,path.halfAt(st.s-d+a)+o))))),ink=0x24292c
-  if(spot)shelter(path,st.s-spot,n,ink)
+  if(spot&&!roofed(...path.at(st.s)))shelter(path,st.s-spot,n,ink)
   const pole=frame(path,st.s+.4,path.halfAt(st.s)+.75);fixed(...pole(0,0));b.box(pole,-.07,.07,.1,3.0,-.21,.21,'plain',ink)
   const art=plate(128,912,c=>{c.fillStyle='#22282b';c.fillRect(0,0,128,912);c.fillStyle='#fff';c.beginPath();c.arc(64,70,50,0,7);c.fill();c.fillStyle=railed?'#d2342c':'#1b7fce';c.beginPath();c.arc(64,70,42,0,7);c.fill();c.fillStyle='#fff';if(railed){c.lineWidth=4;c.strokeStyle='#fff';c.beginPath();c.moveTo(52,34);c.lineTo(64,42);c.lineTo(76,34);c.stroke()}c.fillRect(42,48,44,38);c.fillStyle=railed?'#d2342c':'#1b7fce';c.fillRect(47,54,34,14);c.fillStyle='#fff';for(const x of [48,74])c.fillRect(x,86,7,7);c.textAlign='center';c.font='bold 58px Arial';c.fillText(number(line.no),64,196);c.save();c.translate(64,470);c.rotate(-Math.PI/2);c.font='bold 50px Arial';c.textBaseline='middle';c.fillText(st.name,0,0,400);c.restore();c.fillStyle='#e9eef0';c.fillRect(16,700,96,140)})
   for(const d of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(.4,2.85),lit(art,.42)),[u,v]=pole(-.078*d,0);m.position.set(u,1.56,-v);m.rotation.y=path.heading(st.s)-d*Math.PI/2;all.push(m)}
@@ -346,7 +360,7 @@ function signs(scene){
   b.beam(pole,[pole[0],2.5,pole[2]],.03,'metal',steel,6)
   for(const d of [1,-1]){const g=new T.Mesh(new T.PlaneGeometry(.5,.5),lit(mark,.35)),[x,z]=at(-2.15-.035*d,0);g.position.set(x,2.2,-z);g.rotation.y=main.heading(s)+d*Math.PI/2+Math.PI;all.push(g)}
  }
- const room=!railed&&stops.find(st=>[-2.6,-1.3,0,1.3,2.6].every(a=>[3.6,4.7,5.8].every(o=>{const [x,y]=main.at(st.s+8+a,main.halfAt(st.s+8+a)+o);return !built(x,y)&&dry(x,y)})))
+ const room=!railed&&stops.find(st=>!roofed(...main.at(st.s))&&[-2.6,-1.3,0,1.3,2.6].every(a=>[3.6,4.7,5.8].every(o=>{const [x,y]=main.at(st.s+8+a,main.halfAt(st.s+8+a)+o);return !built(x,y)&&dry(x,y)})))
  if(room)rack(room.s+8)
  gather(scene,all)
  b.finish(scene,{cast:['plain','metal']})
@@ -530,6 +544,7 @@ function viaducts(b){
 }
 // How high the outside camera may be here without ending up inside a bridge.
 export function headroom(x,z){
+ if(roofed(x,-z))return 4
  let d=99;const y=-z
  for(const [w,...p] of city.viaducts||[])for(let i=0;i+1<p.length;i++){const [a,b]=p[i],u=p[i+1][0]-a,v=p[i+1][1]-b,k=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v)));d=Math.min(d,Math.max(0,Math.hypot(a+u*k-x,b+v*k-y)-w+2))}
  for(const {A,u,l,street} of spans()){if(street)continue;const k=Math.max(0,Math.min(l,(x-A[0])*u[0]+(y-A[1])*u[1]));d=Math.min(d,Math.hypot(A[0]+u[0]*k-x,A[1]+u[1]*k-y))}

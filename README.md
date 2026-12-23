@@ -135,6 +135,13 @@ Bussiliin 40 (Priisle – Estonia – Pelguranna, sõidud 40v ja 40t) käib nagu
 (varasemate liinide lähedal nende kõrgused), uued majade pildilehed on a1600–a1699 ja a1413–a1448 ning peatuste teadaanded numbrist 250 (`src/calls.js`). 40t algab
 samast Supelranna peatusest, kuhu 40v jõuab; Priislel jätkub mõlemas suunas Kärberi tänav.
 
+Bussiliin 34 (Viru keskus – Pirita – Teletorn – Muuga aedlinn, sõidud 34v ja 34t) käib nagu liin 73: kõrgused teeb `python tools/korgus5.py 34` faili
+`public/korgus34.bin`, uued majade pildilehed algavad numbrist a1700 ja peatuste teadaanded numbrist 270 (`src/calls.js`). 34v algab Viru keskuse all
+platvormilt 5: terminali saal on failis `src/viru.js`, seal lõigatakse ka maja pildist välja see osa, mille alt buss läbi sõidab. Muugal teeb buss ringi ja 34t
+algab samast Õunapuu puiestee peatusest, kuhu 34v jõuab. Teletorn, laulukaar, Pirita kloostri varemed ja Russalka on joonistatud failis `src/pirita.js`; mõõdud
+on Maa- ja Ruumiameti avatud hoonemudelist (teletorn ja klooster LOD3). Kloostrimetsas paneb `maapind.py` puud tihedamalt ja `puuliigid.py` männid. Maardu ja
+Viimsi maju pildistatud mudelis ei ole: need on OpenStreetMapi järgi.
+
 Pooleli liini saab panna nimekirja `unfinished` (`src/masinad.js`): siis tuleb ta menüüsse ainult nii, et `POOLELI=1 node build.js`.
 
 Allikad ja litsentsid: `public/credits.txt`.

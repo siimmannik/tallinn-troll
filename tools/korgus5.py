@@ -1,4 +1,4 @@
-# Maapinna kõrgus liini ümber, mis läheb vana ruudustiku servast üle: python tools/korgus5.py [5|2|16|36|63|73|T3|40] (pärast kaart.py-d ja korgus.py-d)
+# Maapinna kõrgus liini ümber, mis läheb vana ruudustiku servast üle: python tools/korgus5.py [5|2|16|36|63|73|T3|40|34] (pärast kaart.py-d ja korgus.py-d)
 # → public/korgus5.bin, korgus2.bin, korgus16.bin, korgus63.bin …
 # Sama kuju ja sama ruudustiku samm nagu korgus.bin (tools/korgus.py), aga oma ala: vanade liinide avafail ei kasva ega muutu.
 # Seal, kus lähedal on mõni varasem liin, on kõrgused samad mis korgus.bin-is (EARLIER), et ühised majad jääksid paika.
@@ -12,9 +12,9 @@ to=Transformer.from_crs(4326,3301,always_xy=True);load=lambda *p:json.load(open(
 NO=sys.argv[1] if len(sys.argv)>1 else '5';STEP,UNIT,fine=16,50,4
 # Ala peab klappima vana ruudustikuga (-4800, -5200, samm 16). EARLIER: varasemad ruudustikud ja nende liinid, viimane on kõige tähtsam.
 SAME={'T3':'5'}.get(NO) # Trammiliin sõidab seal, kus liini 5 ruudustik juba on: tehakse ainult majade kõrgused.
-X0,Y0,X1,Y1={'5':(-1504,-8912,10496,4560),'2':(-1504,-4912,7488,3088),'16':(-6400,-4000,4000,2000),'36':(-6400,-6400,3200,1600),'63':(1008,-1504,11504,4000),'73':(-3808,-3008,3008,4512),'40':(-3808,-1504,11504,4000)}[SAME or NO]
+X0,Y0,X1,Y1={'5':(-1504,-8912,10496,4560),'2':(-1504,-4912,7488,3088),'16':(-6400,-4000,4000,2000),'36':(-6400,-6400,3200,1600),'63':(1008,-1504,11504,4000),'73':(-3808,-3008,3008,4512),'40':(-3808,-1504,11504,4000),'34':(1008,-304,13808,6000)}[SAME or NO]
 OLD=('','84','83','72','24')
-EARLIER={'5':(('korgus.bin',OLD),),'2':(('korgus5.bin',(*OLD,'5')),),'36':(('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',OLD)),'63':(('korgus2.bin',('2',)),('korgus5.bin',(*OLD,'5'))),'73':(('korgus36.bin',('36',)),('korgus2.bin',('2',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11'))),'40':(('korgus73.bin',('73',)),('korgus63.bin',('63',)),('korgus2.bin',('2',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11')))}.get(NO,(('korgus5.bin',('5',)),('korgus.bin',OLD)))
+EARLIER={'5':(('korgus.bin',OLD),),'2':(('korgus5.bin',(*OLD,'5')),),'36':(('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',OLD)),'63':(('korgus2.bin',('2',)),('korgus5.bin',(*OLD,'5'))),'73':(('korgus36.bin',('36',)),('korgus2.bin',('2',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11'))),'40':(('korgus73.bin',('73',)),('korgus63.bin',('63',)),('korgus2.bin',('2',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11'))),'34':(('korgus73.bin',('73',)),('korgus63.bin',('63',)),('korgus2.bin',('2',)),('korgus5.bin',(*OLD,'5')))}.get(NO,(('korgus5.bin',('5',)),('korgus.bin',OLD)))
 sheets=[]
 for f in sorted(os.listdir(os.path.join(ROOT,'andmed','korgus'))):
     if len(f)!=9:continue
@@ -64,6 +64,11 @@ for file,towns in EARLIER:
     lines=np.concatenate([np.stack([p['x'],p['y']],1)[::5] for f in towns for p in load('public','kaart%s.json'%f)['paths'].values()]);o=cKDTree(lines).query(np.stack([px.ravel(),py.ravel()],1),workers=8)[0].reshape(px.shape)
     # Vana ruudustiku servas läheb üle uuele sujuvalt.
     rim=np.minimum(np.minimum(px-ox,ox+(ow-1)*STEP-px),np.minimum(py-oy,oy+(oh-1)*STEP-py));keep=np.clip((320-o)/120,0,1)*np.clip((rim-32)/160,0,1);hill=(px>kl.AX0-64)&(px<kl.AX1+64)&(py>kl.AY0-64)&(py<kl.AY1+64);keep=np.maximum(keep,hill*1.);keep[~inside]=0;new=new*(1-keep)+old*keep;sure.append((file,old,inside&(o<200)&(rim>192)))
+if NO=='34':
+    # Viru keskuse all on terminali põrand (src/viru.js) tasane; mudelis langeb maapind seal maja kõrval. Ainult selle liini ruudustikus.
+    from shapely.geometry import Polygon,Point
+    hall=Polygon([(2071,285),(2086,318),(2084,412),(2071,429),(2052,428),(2045,416),(2053,318)])
+    for j,i in zip(*np.nonzero((np.abs(px-2067)<80)&(np.abs(py-365)<120))):w=np.clip((hall.distance(Point(px[j,i],py[j,i]))-14)/22,0,1);w=w*w*(3-2*w);new[j,i]=new[j,i]*w+5.05*UNIT*(1-w)
 out=np.round(new).astype('<i2')
 for file,old,k in sure:print('erinevus vanade liinide ääres (kuni 200 m)',file,'suurim m',np.abs(out-old)[k].max()/UNIT if k.any() else '-')
 d=out.copy();d[:,1:]-=out[:,:-1];dd=d.copy();dd[1:]-=d[:-1];raw=struct.pack('<4sHHhhHH',b'KORG',out.shape[1],out.shape[0],X0,Y0,STEP,UNIT)+dd.astype('<i2').view('u1').reshape(-1,2).T.tobytes()+b[16+2*n:]
