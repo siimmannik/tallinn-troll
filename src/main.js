@@ -30,7 +30,7 @@ import {Sound} from './sound.js'
 import {weatherSystem,air} from './weather.js'
 import {kinds} from './conditions.js'
 import {hours} from './night.js'
-import {look,level,flatten} from './relief.js'
+import {look,lift,level,flatten} from './relief.js'
 import {hill} from './toompea.js'
 import {looking} from './kaunistus.js'
 import {departures,dayKind,next as following,now,hhmm,lightAt,kinds as dayNames} from './timetable.js'
@@ -188,7 +188,7 @@ async function load(){
  try{const on=JSON.parse(sessionStorage.getItem('troll-edasi'));sessionStorage.removeItem('troll-edasi');if(on?.run===run){await begin(false);game.bus.charge=Math.max(20,+on.charge||20)}}catch{}
  requestAnimationFrame(loop);if(LOAD?.want&&state==='menu')begin(LOAD.want==='demo')
  if(location.hostname==='localhost')window.__game={
-  get g(){return game},get bus(){return bus},scene,cam,renderer,input,air,sound,
+  get g(){return game},get bus(){return bus},scene,cam,renderer,input,air,sound,main,lift,
   view:m=>{mode=m},turn:p=>{pan=p},draw:()=>loop(performance.now(),true),tick:(n,f)=>{for(let i=0;i<n&&!f?.();i++)loop(last+1000/60,true)},
   run:s=>{for(let i=0;i<s*60;i++){game.step(1/60,autopilot(game));game.events.length=0}}
  }
@@ -248,7 +248,7 @@ function take(k,go=false){
  try{location.hash=k}catch{}
  setTimeout(()=>location.reload(),30)
 }
-$('lines').replaceChildren()
+$('lines').replaceChildren();$('lines').style.setProperty('--half',Math.ceil(numbers.length/2))
 for(const no of numbers){
  const b=document.createElement('button'),way=wayOf(run);b.innerHTML='<b></b><span></span>';b.firstChild.textContent=no;b.title=b.lastChild.textContent=runs[no+'t'].to+' – '+runs[no+'v'].to
  b.setAttribute('aria-pressed',no===line.no);b.onclick=()=>take(no+way);$('lines').append(b)
@@ -265,22 +265,22 @@ $('openDiary').onclick=diary;$('diary').querySelector('button').onclick=()=>{$('
 showBest()
 $('turn').onclick=()=>take(line.no+(outward?'t':'v'))
 // The map beside the menu: both lines, the chosen run with its stops.
-const tone={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c',24:'#c4e538',5:'#8f9bff',16:'#35d6d0'},shape=k=>{const p=map.paths[k],o=[];for(let i=0;i<p.x.length;i+=p.lite?1:12)o.push([p.x[i],p.y[i]]);return o}
+const tone={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c',24:'#c4e538',5:'#8f9bff',2:'#2fe0dc',16:'#e9eef5'},shape=k=>{const p=map.paths[k],o=[];for(let i=0;i<p.x.length;i+=p.lite?1:12)o.push([p.x[i],p.y[i]]);return o}
 let drawn=[]
 function plan(){
  const c=$('plan'),w=c.clientWidth,h=c.clientHeight;if(!w||state!=='menu')return
  const r=Math.min(2,devicePixelRatio||1);c.width=w*r;c.height=h*r;const g=c.getContext('2d');g.scale(r,r)
- const all=numbers.flatMap(no=>shape(no+'v')),x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1])),k=Math.min((w-190)/(x1-x0),(h-70)/(y1-y0)),at=([x,y])=>[(w-(x1-x0)*k)/2+(x-x0)*k-12,h-36-(y-y0)*k]
+ const all=numbers.flatMap(no=>shape(no+'v')),x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1])),k=Math.min((w-190)/(x1-x0),(h-70)/(y1-y0)),left=numbers.includes('2')?Math.min(24,(w-(x1-x0)*k)/2-12):(w-(x1-x0)*k)/2-12,at=([x,y])=>[left+(x-x0)*k,h-36-(y-y0)*k]
  g.lineCap=g.lineJoin='round';drawn=[]
  for(const no of [...numbers].sort((a,b)=>(a===line.no)-(b===line.no))){
   const pts=shape(no+wayOf(run)).map(at),mine=no===line.no;drawn.push({no,pts});g.beginPath();pts.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y));g.strokeStyle=mine?tone[no]:tone[no]+'70';g.lineWidth=mine?7:4;g.stroke()
  }
  // Names step aside for one another; the ends are written first.
- const p=map.paths[run],list=map.stops[run],taken=[],order=[0,list.length-1,...list.keys()].filter((v,i,a)=>a.indexOf(v)===i)
+ const p=map.paths[run],list=map.stops[run],taken=[[w-250,h-16,w,h-28-numbers.length*34]],order=[0,list.length-1,...list.keys()].filter((v,i,a)=>a.indexOf(v)===i)
  const dots=list.map(([,s])=>at([p.x[Math.round(s)],p.y[Math.round(s)]]));dots.forEach(([x,y],i)=>{const end=!i||i===list.length-1;g.beginPath();g.arc(x,y,end?7:4.5,0,7);g.fillStyle='#fff';g.fill();g.lineWidth=end?4:2.5;g.strokeStyle='#0d1a22';g.stroke()})
  for(const i of order){
   const [name]=list[i],[x,y]=dots[i],end=!i||i===list.length-1
-  g.font=(end?'700 15px':'600 12.5px')+' Inter,Arial';const l=g.measureText(name).width,spots=[[12,4],[-l-12,4],[-l/2,-12],[-l/2,21]].map(([a,b])=>[x+a,y+b,x+a+l,y+b-12]).filter(b=>b[0]>8&&b[2]<w-8&&!dots.some(([a,c])=>a>b[0]-6&&a<b[2]+6&&c>b[3]-5&&c<b[1]+6)&&!taken.some(t=>b[0]<t[2]+4&&b[2]>t[0]-4&&b[3]<t[1]+3&&b[1]>t[3]-3))
+  g.font=(end?'700 15px':'600 12.5px')+' Inter,Arial';const l=g.measureText(name).width,spots=[[12,4],[-l-12,4],[-l/2,-12],[-l/2,21],...(line.no==='2'&&end?[[4-l,24]]:[])].map(([a,b])=>[x+a,y+b,x+a+l,y+b-12]).filter(b=>b[0]>8&&b[2]<w-8&&!dots.some(([a,c])=>a>b[0]-6&&a<b[2]+6&&c>b[3]-5&&c<b[1]+6)&&!taken.some(t=>b[0]<t[2]+4&&b[2]>t[0]-4&&b[3]<t[1]+3&&b[1]>t[3]-3))
   if(!spots.length)continue
   // Not across the line itself.
   const free=spots.map(b=>[drawn.at(-1).pts.filter(([a,c])=>a>b[0]-3&&a<b[2]+3&&c>b[3]-3&&c<b[1]+4).length,b]).sort((a,b)=>a[0]-b[0])[0][1]

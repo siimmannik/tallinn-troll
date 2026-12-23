@@ -6,7 +6,7 @@ import {hill,street,clear,apart} from './plats.js'
 const all=Object.values(towns).map(t=>t.map),join=k=>Object.assign({},...all.map(m=>m[k])),map={lane:all[0].lane,paths:join('paths'),stops:join('stops'),wire:join('wire'),scenery:join('scenery')}
 // The runs that can be driven: out to Mustamäe (v) and back (t). 81 and 85 share their city,
 // the others have one each.
-export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'},'84v':{no:'84',to:'Keskuse'},'84t':{no:'84',to:'Balti jaam'},'83v':{no:'83',to:'Mustamäe'},'83t':{no:'83',to:'Kaubamaja'},'72v':{no:'72',to:'Mustamäe'},'72t':{no:'72',to:'Kopli'},'24v':{no:'24',to:'Kadaka'},'24t':{no:'24',to:'Estonia'},'5v':{no:'5',to:'Metsakooli tee'},'5t':{no:'5',to:'Männiku'},'16v':{no:'16',to:'Väike-Õismäe'},'16t':{no:'16',to:'Tallinn-Väike'}}
+export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'},'84v':{no:'84',to:'Keskuse'},'84t':{no:'84',to:'Balti jaam'},'83v':{no:'83',to:'Mustamäe'},'83t':{no:'83',to:'Kaubamaja'},'72v':{no:'72',to:'Mustamäe'},'72t':{no:'72',to:'Kopli'},'24v':{no:'24',to:'Kadaka'},'24t':{no:'24',to:'Estonia'},'5v':{no:'5',to:'Metsakooli tee'},'5t':{no:'5',to:'Männiku'},'2v':{no:'2',to:'Mõigu'},'2t':{no:'2',to:'Balti jaam'},'16v':{no:'16',to:'Väike-Õismäe'},'16t':{no:'16',to:'Tallinn-Väike'}}
 // A page built without the lines still being made has no streets for them.
 for(const k in lines)if(!map.paths[k])delete lines[k]
 export const numbers=[...new Set(Object.values(lines).map(l=>l.no))]
@@ -26,8 +26,8 @@ export const axles=kit.axles
 // Which city to load: '' for 81 and 85, otherwise the line number. `home` is its first path.
 export const town=line.no==='81'||line.no==='85'?'':line.no
 const home=(town||'81')+'v'
-// The heights of the ground; lines 5 and 16 go beyond the others and have files of their own.
-export const ground=town==='5'||town==='16'?'korgus'+town+'.bin':'korgus.bin'
+// The heights of the ground; lines 5, 2 and 16 go far beyond the others and have files of their own.
+export const ground=town==='5'||town==='2'||town==='16'?'korgus'+town+'.bin':'korgus.bin'
 export {map}
 export const LANE=map.lane
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
@@ -70,6 +70,8 @@ export class Path{
   return {s:best+dx*Math.cos(h)+dy*Math.sin(h),off:dx*Math.sin(h)-dy*Math.cos(h)}
  }
  laneCount(s){return this.lanes[clamp(Math.round(s),0,this.length)]}
+ // The lanes that cars still use: before a turn that only one of them takes, they come together earlier than the paint does.
+ open(s){const n=this.laneCount(s);if(this.early)for(const [a,b,k] of this.early)if(s>a&&s<b)return Math.min(n,k);return n}
  // Lane 0 is the one beside the kerb.
  lane(s,k){return this.halfAt(s)-LANE/2-LANE*k}
  // Where a car in lane k drives, also between lanes; it never leans over the left edge.

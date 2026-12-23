@@ -94,6 +94,25 @@ Märkused on minu soovitused, mitte kontrollitud ametlikust allikast. Kuula need
 
 Lühendid P., F. R., L. ja J. on loendis välja kirjutatud, et kõnesüntees neid tähtedena ei loeks. Kas Tallinna busside endi teadustus ütleb eesnime täis või ainult perekonnanime, on kontrollimata.
 
+# Liini 2 peatuseteadaanded
+
+Salvestatud 22.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvestused olid juba olemas.
+
+| N | Peatus tabloos | et-next-N | et-stop-N |
+|---|---|---|---|
+| 96 | Tornimäe | Järgmine peatus: Tornimäe. | Tornimäe. |
+| 97 | Keskturg | Järgmine peatus: Keskturg. | Keskturg. |
+| 98 | Bussijaam | Järgmine peatus: Bussijaam. | Bussijaam. |
+| 99 | Sossimägi | Järgmine peatus: Sossimägi. | Sossimägi. |
+| 100 | Lindakivi | Järgmine peatus: Lindakivi. | Lindakivi. |
+| 101 | Pühamägi | Järgmine peatus: Pühamägi. | Pühamägi. |
+| 102 | Kanali tee | Järgmine peatus: Kanali tee. | Kanali tee. |
+| 103 | Kaabli | Järgmine peatus: Kaabli. | Kaabli. |
+| 104 | Mõigu | Järgmine peatus: Mõigu. | Mõigu. |
+| 105 | Lennujaam | Järgmine peatus: Lennujaam. | Lennujaam. |
+
+Lõpp-peatus: `et-end-104.mp3` „Mõigu. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“ ja Balti jaama vana `et-end-22.mp3`.
+
 # Liini 16 peatuseteadaanded
 
 Salvestatud 23.12.2026 sama häälega nagu liin 5. Numbrid 96–105 on liini 2 päralt. Ülejäänud peatuste salvestused olid juba olemas.

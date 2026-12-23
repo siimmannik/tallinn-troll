@@ -1,7 +1,7 @@
-# Maapinna kõrgus liini ümber, mis läheb vana ruudustiku servast üle: python tools/korgus5.py [5|16] (pärast kaart.py-d ja korgus.py-d)
-# → public/korgus5.bin, korgus16.bin …
+# Maapinna kõrgus liini ümber, mis läheb vana ruudustiku servast üle: python tools/korgus5.py [5|2|16] (pärast kaart.py-d ja korgus.py-d)
+# → public/korgus5.bin, korgus2.bin, korgus16.bin …
 # Sama kuju ja sama ruudustiku samm nagu korgus.bin (tools/korgus.py), aga oma ala: vanade liinide avafail ei kasva ega muutu.
-# Seal, kus lähedal on mõni varasem liin, on kõrgused samad mis korgus.bin-is, et ühised majad jääksid paika.
+# Seal, kus lähedal on mõni varasem liin, on kõrgused samad mis korgus.bin-is (liinil 2 korgus5.bin-is), et ühised majad jääksid paika.
 import gzip,json,os,struct,sys,numpy as np
 from PIL import Image
 from pyproj import Transformer
@@ -11,8 +11,9 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PUB=os.path.joi
 to=Transformer.from_crs(4326,3301,always_xy=True);load=lambda *p:json.load(open(os.path.join(ROOT,*p),encoding='utf8'))
 NO=sys.argv[1] if len(sys.argv)>1 else '5';STEP,UNIT,fine=16,50,4
 # Ala peab klappima vana ruudustikuga (-4800, -5200, samm 16). EARLIER: varasemad ruudustikud ja nende liinid, viimane on kõige tähtsam.
-X0,Y0,X1,Y1={'5':(-1504,-8912,10496,4560),'16':(-6400,-4000,4000,2000)}[NO]
-EARLIER=(('korgus5.bin',('5',)),)*(NO!='5')+(('korgus.bin',('','84','83','72','24')),)
+X0,Y0,X1,Y1={'5':(-1504,-8912,10496,4560),'2':(-1504,-4912,7488,3088),'16':(-6400,-4000,4000,2000)}[NO]
+OLD=('','84','83','72','24')
+EARLIER={'5':(('korgus.bin',OLD),),'2':(('korgus5.bin',(*OLD,'5')),)}.get(NO,(('korgus5.bin',('5',)),('korgus.bin',OLD)))
 sheets=[]
 for f in sorted(os.listdir(os.path.join(ROOT,'andmed','korgus'))):
     if len(f)!=9:continue
@@ -34,6 +35,9 @@ for k,p in K.items():
     c=np.nonzero(np.diff(np.concatenate([[0],on.astype(int),[0]])))[0]
     for a,b in zip(c[::2],c[1::2]):
         a,b=max(0,a-12),min(len(P)-1,b+12);print(k,'viadukt',a,b,'kõrgus %.1f–%.1f, maa all madalaim %.1f'%(h[a],h[b],h[a:b].min()));h[a:b]=np.interp(np.arange(a,b),[a,b],[h[a],h[b]])
+    if NO=='2':
+        # Ülemistel sõidetakse raudtee ja Peterburi tee alt läbi: maapinna mudelisse on sildadest jäänud kuni 2 m mügarikke.
+        a=int(np.hypot(*(P-[3716,-985]).T).argmin());b=int(np.hypot(*(P-[3812,-1118]).T).argmin());a,b=min(a,b),max(a,b);h[a:b]=np.minimum(np.interp(np.arange(a,b),[a,b],[h[a],h[b]]),37.6+np.abs(np.linspace(-1,1,b-a))**2*.7)
     road.append(P[::3]);level.append(gaussian_filter1d(h,6)[::3])
 road=np.concatenate(road);level=np.concatenate(level);T=cKDTree(road)
 gx,gy=np.meshgrid(np.arange(X0,X1+1,fine),np.arange(Y0,Y1+1,fine));z=dtm(gx,gy);bare=np.isnan(z);print('ruudustikust väljaspool kaardilehti %.0f%%, lähim liinile %d m'%(100*bare.mean(),T.query(np.stack([gx[bare][::50],gy[bare][::50]],1))[0].min() if bare.any() else -1))

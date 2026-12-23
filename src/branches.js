@@ -20,6 +20,7 @@ export class Way{
  heading(s){const [a,b]=this.at(s-1.2),[c,d]=this.at(s+1.2);return Math.atan2(d-b,c-a)}
  drive(){return 0}
  laneCount(){return 1}
+ open(){return 1}
  // Moves every point to the right by so much, in tenths of a metre.
  shift(list){
   const p=this.x.map((_,i)=>this.at(i*this.step,(list[i]||0)/10));this.x=p.map(q=>q[0]);this.y=p.map(q=>q[1]);return this
@@ -104,6 +105,12 @@ export function outing(bus,rnd){
 for(let i=branches.length;i--;){const b=branches[i];if(b.meets.some(m=>m.to-m.from>(b.kind==='over'?34:30))||b.meets.length>2||b.way.length<40)branches.splice(i,1)}
 branches.forEach((b,i)=>{b.id=i;b.at=main.project(...b.path.at(b.s)).s})
 export const tracks=(map.trams||[]).map(xy=>{const way=new Way(pairs(xy),2);return {way,meets:meets(way)}})
+// Line 2: the trams run right beside Tartu mnt. Whoever waits there to get onto the street or over it does so before the rails, not on them.
+if(town==='2')for(const b of branches)for(const m of b.meets){
+ const on=s=>{const [x,y]=b.way.at(s);return tracks.some(t=>t.way.x.some((q,i)=>Math.abs(q-x)<2&&Math.hypot(q-x,t.way.y[i]-y)<1.9))}
+ let s=m.from-2,last=s;for(let d=0;d<20&&s-d>0;d+=.5)if(on(s-d)){if(last-(s-d)>8)break;last=s-d}
+ if(last<s&&last>9)m.wait=last-1.5
+}
 // How long the traffic of a path still has to wait at a light before the given place.
 function held(path,from,to,time){
  for(const l of path===main?signals:oppSignals)if(l.s>=from-.6&&l.s<to+1.5){

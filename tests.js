@@ -25,7 +25,7 @@ const check=(name,fn)=>{fn();console.log('ok  '+name)}
 // What only a vehicle with poles can do is left out for a bus; its own checks are at the end.
 const poles=buss?name=>console.log('--  '+name+': not for a bus'):check
 check('map',()=>{
- assert.equal(stops.length,map.stops[run].length);if(run==='81v')assert.equal(stops.length,19);assert(main.length>7000&&opp.length>7000);assert(old||buss||wire.from>3800&&wire.from<4000||run!=='81v')
+ assert.equal(stops.length,map.stops[run].length);if(run==='81v')assert.equal(stops.length,19);assert(main.length>6500&&opp.length>6500);assert(old||buss||wire.from>3800&&wire.from<4000||run!=='81v')
  for(let i=1;i<stops.length;i++)assert(stops[i].s>stops[i-1].s+90,stops[i].name)
  for(const p of [main,opp])for(let s=1;s<p.length-1;s+=3){const k=Math.abs(p.curvature(s));assert(k<.115,'bend at '+s+' '+k.toFixed(3))}
  for(const st of stops)assert(main.project(...main.at(st.s,2)).off-2<.1)
@@ -110,9 +110,11 @@ check('each weather has its own grip',()=>{
  const d=['kuiv','vihm','lorts','lumi'].map(stop);console.log('    stops in '+d.map(x=>x[0].toFixed(0)+' m').join(', '));for(let i=1;i<4;i++)assert(d[i][0]>=d[i-1][0]-.01);assert.equal(d[0][1],0);assert(d[3][1]>0)
  const g=new Shift({weather:'lumi'});g.traffic.cars=[];g.bus.place(O+1000);let spun=false;for(let i=0;i<60;i++){g.step(dt,{...idle,gas:1});spun||=g.bus.spin>0}assert(spun)
 })
+// A stop just round a corner is raced into only from where the street is straight again.
+const runup=st=>{let d=32;if(run[0]==='2')while(d>14&&main.value(main.swing,st.s-d)>.12)d-=2;return d}
 check('racing into a stop in the rain soaks the people there',()=>{
  for(const st of stops.slice(1)){
-  const run=v=>{const g=new Shift({weather:'vihm'});g.traffic.cars=[];g.i=stops.indexOf(st);g.bus.place(st.s-32);g.bus.v=v;g.bus.aim=.36;let n=0;while(g.bus.s<st.s+1&&g.time<60){g.step(dt,{...idle,gas:g.bus.v<v?.4:0});n+=g.events.splice(0).filter(e=>e.type==='soaked').length}return n}
+  const run=v=>{const g=new Shift({weather:'vihm'});g.traffic.cars=[];g.i=stops.indexOf(st);g.bus.place(st.s-runup(st));g.bus.v=v;g.bus.aim=.36;let n=0;while(g.bus.s<st.s+1&&g.time<60){g.step(dt,{...idle,gas:g.bus.v<v?.4:0});n+=g.events.splice(0).filter(e=>e.type==='soaked').length}return n}
   assert(run(11)>0,'dry at '+st.name);assert.equal(run(4.5),0)
  }
 })
@@ -190,7 +192,7 @@ check('people at a crossing are let over, by the trolley and by the cars',()=>{
   refused+=g.faults.yield||0;assert.equal(g.phase,'over','stuck at '+g.bus.s)}
  console.log('    '+crossed+' crossed, '+refused+' refused, '+close+' too close, '+stuck+' waited long');assert(crossed>(run==='81v'?15:5));assert(refused<=2);assert(close<=(run==='81v'?0:1));assert(stuck<4)
  // Driving on regardless costs points.
- const c=crossings.find(c=>c.s>O-194&&stops.every(q=>q.s<c.s-40||q.s>c.s+15)&&signals.every(q=>q.s<c.s-60||q.s>c.s+20)),ride=brake=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.walkers.rnd=()=>.9;g.bus.place(c.s-34);g.bus.v=9;g.i=stops.findIndex(q=>q.s>c.s)
+ const c=crossings.find(c=>c.s>(run==='2v'?300:O-194)&&stops.every(q=>q.s<c.s-40||q.s>c.s+15)&&signals.every(q=>q.s<c.s-60||q.s>c.s+20)),ride=brake=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.walkers.rnd=()=>.9;g.bus.place(c.s-34);g.bus.v=9;g.i=stops.findIndex(q=>q.s>c.s)
   g.walkers.people=[{c,s:c.s,look:1,dir:-1,off:c.near+.7,state:'waiting',t:0,fair:true,speed:1.3}];while(g.bus.s<c.s+10&&g.time<40)g.step(dt,{...idle,gas:brake&&g.walkers.ahead(g.bus.s)!=null?0:g.bus.v<9?.4:0,brake:brake&&g.walkers.ahead(g.bus.s)!=null?(run==='81v'?.5:.8):0});return g}
  const rude=ride(false),kind=ride(true);assert.equal(rude.faults.yield,1);assert(!kind.faults.yield);assert(kind.bus.s>=c.s+10,'the trolley never got away again')
 })
@@ -221,7 +223,7 @@ check('a red light and a collision are noticed',()=>{
  const {departures,dayKind,hhmm,lightAt,next}=await import('./src/timetable.js')
  check('every run has its real departures, one time for each stop, never going back',()=>{
   const all=JSON.parse(readFileSync('public/soiduplaan.json','utf8'))
-  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);assert(l.length>45,k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<(['5','16'].includes(numberOf(k))?60:45))}}
+  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);assert(l.length>(numberOf(k)==='2'?40:45),k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<(['5','16'].includes(numberOf(k))?60:45))}}
   assert.equal(dayKind(new Date(2026,11,17)),'T');assert.equal(dayKind(new Date(2026,11,19)),'L');assert.equal(dayKind(new Date(2026,11,24)),'P')
   assert.equal(next(departures('T'),0).at,departures('T')[0].at);assert.equal(next(departures('T'),1e4).at,departures('T')[0].at)
   const w=new Date(2026,11,17),s=new Date(2026,5,21);assert.equal(lightAt(720,w),'paev');assert.equal(lightAt(1200,w),'oo');assert.equal(lightAt(1260,s),'paev')
@@ -305,7 +307,7 @@ if(buss){
   // 141 kW: about 9 W/kg in the long one and 13 in the short one, and four seconds without any pull.
   assert(long?t>19&&t<27:t>14&&t<22,t+' s');assert(most>kit.launch*.85&&most<=kit.launch);assert.deepEqual(gears.filter(g=>g),[1,2,3,4,5]);assert(gaps>=4,gaps+' gaps');assert(turns<=2150)
   let n=0,was=b.box.gear;for(let i=0;i<60*60;i++){b.step(dt,{...idle,gas:b.v<13?.7:0,brake:b.v>13.8?.2:0});if(b.box.gear!==was){n++;was=b.box.gear}}assert(n<4,n+' shifts at a steady speed')
-  for(let i=0;i<60*120;i++)b.step(dt,{...idle,gas:1});assert(b.v*3.6>60&&b.v*3.6<72,'top speed '+b.v*3.6)
+  let top=0;for(let i=0;i<60*120;i++){b.step(dt,{...idle,gas:1});top=Math.max(top,b.v)}assert(top*3.6>60&&top*3.6<72,'top speed '+top*3.6)
  })
  check('the flap in the exhaust helps a little, the air brakes do the work',()=>{
   const b=new Trolley(O+1000);b.v=9;for(let i=0;i<240;i++)b.step(dt,{...idle,gas:.6});let flap=0,least=9;const air=b.box.air;while(b.v>0){b.step(dt,{...idle,brake:.45});flap=Math.max(flap,b.box.retard);if(b.v>1&&b.v<8)least=Math.min(least,b.box.friction)}

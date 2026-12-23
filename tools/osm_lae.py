@@ -1,13 +1,13 @@
 # Lõikab liinide ümbruse OpenStreetMapi Eesti väljavõttest (https://download.geofabrik.de/europe/estonia.html):
 # python tools/osm_lae.py estonia-latest.osm.pbf 84 83 72 24
-# python tools/osm_lae.py estonia-latest.osm.pbf 5 16
+# python tools/osm_lae.py estonia-latest.osm.pbf 5 2 16
 # Tulemus andmed/osm<liin>a.json (teekond), b (tänavad, majad, puud), c (poed), d (mitmeosalised majad).
 import osmium,json,os,sys
 from shapely.geometry import LineString,Point
 from shapely.ops import unary_union
 from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PBF=sys.argv[1]
-REL={'16':(8678522,2104364),'5':(8775402,1773627),'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
+REL={'16':(8678522,2104364),'2':(1774479,1781098),'5':(8775402,1773627),'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
 ids={i for n in want for i in REL[n]}|set(REL['83']);X0,Y0,X1,Y1=24.55,59.35,24.90,59.50
 PLACE={'fuel','restaurant','cafe','fast_food','pharmacy','bank','bar','school','kindergarten','theatre','cinema','library'}
 routes={};multi={}
@@ -33,6 +33,9 @@ if '5' in want:
     # Kaardi liinil on kesklinna suunas peatus Leesika, sõiduplaanis on see Liiva 160 m edasi (peatus on kaardil olemas).
     for m in routes[8775402]['members']:
         if m['ref']==2431469768:m['ref']=5954187440
+if '2' in want:
+    # Kaardil algab liin 2 alles Toompuiesteel, sõiduplaanis samast Balti jaama peatusest kust 84 ja 85.
+    routes[1774479]['members'].insert(0,dict(type='node',ref=2431512932,role='stop'))
 if '16' in want:
     # Väike-Õismäe parklas lõpeb kaardi teekond kohe peatuse juures ja algab teise juurest: bussid keeravad platsil ringi.
     W=lambda *i:[dict(type='way',ref=k,role='') for k in i];routes[8678522]['members']+=W(1068062209,157320520);routes[2104364]['members'][:0]=W(231838602)
@@ -76,6 +79,9 @@ def cut(w,deck):
 shop=lambda t:'shop' in t or t.get('amenity') in PLACE or 'office' in t or 'advertising' in t
 for n in want:
     R=[routes[i] for i in REL[n]];mine={m['ref'] for r in R for m in r['members'] if m['type']=='way' and not m['role'].startswith('platform')};axis=[line(ways[i]).simplify(1) for i in mine if i in ways]
+    if n=='2':
+        # Peterburi tee ja Järvevana tee viaduktide pealesõidud Ülemistel: tee ei ole seal maapinnal ja mäng joonistab need koos sillaga (kaart.py).
+        for i in(118873815,194583514,194583516,316067405,39978157,85704806):ways[i]['tags']['bridge']='yes'
     near={d:prep(unary_union([a.buffer(d) for a in axis])) for d in(30,80,100,120,160,200,420)}
     save=lambda k,e:(json.dump(dict(elements=e),open(os.path.join(ROOT,'andmed','osm%s%s.json'%(n,k)),'w',encoding='utf8'),ensure_ascii=False),print(n,k,len(e)))
     save('a',R+[ways[i] for i in mine if i in ways]+[nodes[m['ref']] for r in R for m in r['members'] if m['type']=='node' and m['ref'] in nodes])
