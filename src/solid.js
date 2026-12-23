@@ -25,6 +25,8 @@ function build(){
  }
  // Cars left by the kerb (parked.js draws them).
  const l=city.parked||[];for(let i=0;i<l.length;i+=4){const x=l[i]/10,y=l[i+1]/10,h=l[i+2]/100;put(cell(x,y),{x,y,c:Math.cos(h),s:Math.sin(h),half:[4.7,4.05,5.9][l[i+3]&3]/2})}
+ // Buses at rest at a terminus.
+ for(const [x,y,h] of city.resting||[])put(cell(x,y),{x,y,c:Math.cos(h),s:Math.sin(h),half:6,wide:1.3})
 }
 const inside=(p,x,y)=>{let on=false;for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if(p[i+1]>y!==p[j+1]>y&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])on=!on;return on}
 // Parked cars can be switched off; then they are not in the way either.
@@ -32,8 +34,9 @@ let kerbside=true
 export const leave=on=>{kerbside=on}
 // Whether a box of the vehicle and a parked car overlap: a corner or the middle of a side of
 // either lies inside the other.
-const WIDE=.86
+const CAR=.86
 function touch(b,c,s,wide,o){
+ const WIDE=o.wide||CAR
  if(Math.hypot(o.x-b.at[0],o.y-b.at[1])>b.half+o.half+1.6)return false
  for(const f of [-1,0,1])for(const r of [-1,1]){const x=o.x+o.c*f*o.half+o.s*r*WIDE-b.at[0],y=o.y+o.s*f*o.half-o.c*r*WIDE-b.at[1];if(Math.abs(x*c+y*s)<b.half&&Math.abs(x*s-y*c)<wide)return true}
  for(const f of [-1,-.75,-.5,-.25,0,.25,.5,.75,1])for(const r of [-1,1]){const x=b.at[0]+c*f*b.half+s*r*wide-o.x,y=b.at[1]+s*f*b.half-c*r*wide-o.y;if(Math.abs(x*o.c+y*o.s)<o.half&&Math.abs(x*o.s-y*o.c)<WIDE)return true}
@@ -46,7 +49,7 @@ export function bump(body,wide,off=false){
  for(const b of body){
   const c=Math.cos(b.h),s=Math.sin(b.h)
   for(const f of [-1,-.75,-.5,-.25,0,.25,.5,.75,1])for(const r of [-1,0,1]){if(!r&&Math.abs(f)<1)continue;const x=b.at[0]+c*f*b.half+s*r*wide,y=b.at[1]+s*f*b.half-c*r*wide;for(const o of cells.get(cell(x,y))||[])if(o.p&&inside(o.p,x,y)&&!paved(x,y))return 'wall'}
-  for(const u of [-1,0,1])for(const v of [-1,0,1])for(const o of cells.get(cell(b.at[0]+u*CELL/2,b.at[1]+v*CELL/2))||[])if(o.half){if(kerbside&&touch(b,c,s,wide,o))return 'parked'}else if(!o.p){const dx=o.x-b.at[0],dy=o.y-b.at[1];if(Math.abs(dx*c+dy*s)<b.half+.15&&Math.abs(dx*s-dy*c)<wide+.1)return o.post?'post':'tree'}
+  for(const u of [-1,0,1])for(const v of [-1,0,1])for(const o of cells.get(cell(b.at[0]+u*CELL/2,b.at[1]+v*CELL/2))||[])if(o.half){if((kerbside||o.wide)&&touch(b,c,s,wide,o))return 'parked'}else if(!o.p){const dx=o.x-b.at[0],dy=o.y-b.at[1];if(Math.abs(dx*c+dy*s)<b.half+.15&&Math.abs(dx*s-dy*c)<wide+.1)return o.post?'post':'tree'}
   if(off)for(const u of [-1,0,1])for(const v of [-1,0,1])for(const o of posts.get(cell(b.at[0]+u*CELL/2,b.at[1]+v*CELL/2))||[]){const dx=o.x-b.at[0],dy=o.y-b.at[1];if(Math.abs(dx*c+dy*s)<b.half+.08&&Math.abs(dx*s-dy*c)<wide+.06)return 'post'}
  }
  return null

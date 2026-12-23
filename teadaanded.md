@@ -112,3 +112,35 @@ Salvestatud 22.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvest
 | 105 | Lennujaam | Järgmine peatus: Lennujaam. | Lennujaam. |
 
 Lõpp-peatus: `et-end-104.mp3` „Mõigu. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“ ja Balti jaama vana `et-end-22.mp3`.
+
+# Liini 16 peatuseteadaanded
+
+Salvestatud 23.12.2026 sama häälega nagu liin 5. Numbrid 96–105 on liini 2 päralt. Ülejäänud peatuste salvestused olid juba olemas.
+
+| N | Peatus tabloos | et-next-N | et-stop-N |
+|---|---|---|---|
+| 106 | Auru | Järgmine peatus: Auru. | Auru. |
+| 107 | Luite | Järgmine peatus: Luite. | Luite. |
+| 108 | Viadukti | Järgmine peatus: Viadukti. | Viadukti. |
+| 109 | Veskiposti | Järgmine peatus: Veskiposti. | Veskiposti. |
+| 110 | Varre | Järgmine peatus: Varre. | Varre. |
+| 111 | Õilme | Järgmine peatus: Õilme. | Õilme. |
+| 112 | Veerenni | Järgmine peatus: Veerenni. | Veerenni. |
+| 113 | Liivalaia | Järgmine peatus: Liivalaia. | Liivalaia. |
+| 114 | Hotell Olümpia | Järgmine peatus: Hotell Olümpia. | Hotell Olümpia. |
+| 115 | Laki | Järgmine peatus: Laki. | Laki. |
+| 116 | Joostimägi | Järgmine peatus: Joostimägi. | Joostimägi. |
+| 117 | Kadaka Selver | Järgmine peatus: Kadaka Selver. | Kadaka Selver. |
+| 118 | Autobussikoondis | Järgmine peatus: Autobussikoondis. | Autobussikoondis. |
+| 119 | Meistri | Järgmine peatus: Meistri. | Meistri. |
+| 120 | Karikakra | Järgmine peatus: Karikakra. | Karikakra. |
+| 121 | Sinilille | Järgmine peatus: Sinilille. | Sinilille. |
+| 122 | Meelespea | Järgmine peatus: Meelespea. | Meelespea. |
+| 123 | Rukkilille | Järgmine peatus: Rukkilille. | Rukkilille. |
+| 124 | Väike-Õismäe | Järgmine peatus: Väike-Õismäe. | Väike-Õismäe. |
+| 125 | Väike-Õismäe parkla | Järgmine peatus: Väike-Õismäe parkla. | Väike-Õismäe parkla. |
+| 126 | Mooni | Järgmine peatus: Mooni. | Mooni. |
+| 127 | Keskhaigla | Järgmine peatus: Keskhaigla. | Keskhaigla. |
+| 128 | Veduri | Järgmine peatus: Veduri. | Veduri. |
+
+Lõpp-peatused: `et-end-125.mp3` „Väike-Õismäe parkla. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“ ja `et-end-65.mp3` „Tallinn-Väike. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“

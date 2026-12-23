@@ -12,12 +12,12 @@ import {step as towing,call as callTow} from './tow.js'
 export const roughness=unevenness
 // Parts of the line that can be driven on their own, as first and last stop.
 const L=stops.findIndex(s=>s.name==='Lille'),W=stops.findIndex(s=>s.name==='Löwenruh'),end=stops.length-1
-// Line 5 is twice as long as the others and comes in quarters of 8 to 16 minutes.
-const quarters=()=>{
- const at=['Järve','Viru','Saare'].map(n=>stops.findIndex(s=>s.name===n)),names=['manniku','jarve','pirita','kose'];if(!outward){at.reverse();names.reverse()}
- return Object.fromEntries([['koik',[0,end]],...names.map((n,i)=>[n,[i?at[i-1]:0,i<3?at[i]:end]])])
+// Line 5 is twice as long as the others and comes in quarters of 8 to 16 minutes, line 16 in thirds.
+const quarters=(ends,names)=>{
+ const at=ends.map(n=>stops.findIndex(s=>s.name===n));if(!outward){at.reverse();names.reverse()}
+ return Object.fromEntries([['koik',[0,end]],...names.map((n,i)=>[n,[i?at[i-1]:0,i<at.length?at[i]:end]])])
 }
-export const parts=town==='5'?quarters():L<0||W<0?{koik:[0,end],algus:[0,end>>1],lopp:[end>>1,end]}:outward?{koik:[0,end],kesklinn:[0,L],kristiine:[L,W],mustamae:[W,end]}:{koik:[0,end],mustamae:[0,W],kristiine:[W,L],kesklinn:[L,end]}
+export const parts=town==='5'?quarters(['Järve','Viru','Saare'],['manniku','jarve','pirita','kose']):town==='16'?quarters(['Estonia','Löwenruh'],['vaike','tehnika','oismae']):L<0||W<0?{koik:[0,end],algus:[0,end>>1],lopp:[end>>1,end]}:outward?{koik:[0,end],kesklinn:[0,L],kristiine:[L,W],mustamae:[W,end]}:{koik:[0,end],mustamae:[0,W],kristiine:[W,L],kesklinn:[L,end]}
 // Metres of wire left ahead of the collectors.
 export const wireLeft=b=>(wireAt(b.poleAt)?.[1]??b.poleAt)-b.poleAt
 // Anywhere along the waiting area will do: metres short of the marker and past it.
@@ -32,6 +32,7 @@ class Flow{
  inAt(k){return this.turn+Math.floor(k/DOORS)*this.beat+k%DOORS*.1}
  get aboard(){let n=this.base;for(let j=0;j<this.out;j++)if(this.t>=this.outAt(j))n--;for(let k=0;k<this.into;k++)if(this.t>=this.inAt(k)+this.walk)n++;return n}
 }
+const slow=kit.power==='diesel'&&kit.hitch,slack=town==='5'?slow?.16:.12:town==='16'?outward?.05:slow?.15:.1:0
 export class Shift{
  constructor({assist=true,seed=7,weather='kuiv',part='koik',trip=null}={}){
   const [from,to]=parts[part];this.last=to
@@ -71,7 +72,8 @@ export class Shift{
  leaves(i=this.i){return this.trip&&i<=this.last?this.trip.at+this.trip.stops[i]:null}
  // Seconds behind the timetable that count: bad weather is an excuse.
  // The real timetable of line 5 is tighter than its lights and limits allow here, so more of the delay is forgiven the longer it lasts.
- get behind(){return this.time-this.due-(this.trip?30+this.time*(1/this.weather.pace-1+(town==='5'?kit.power==='diesel'&&kit.hitch?.16:.12:0)):0)-(this.excuse||0)}
+ // So is line 16's, towards Tallinn-Väike on Sunday evenings above all.
+ get behind(){return this.time-this.due-(this.trip?30+this.time*(1/this.weather.pace-1+slack):0)-(this.excuse||0)}
  // Seconds too early to leave the stop the trolley stands at.
  get ahead(){return this.trip&&this.i<this.last?this.due-this.time:0}
  get light(){return signals.find(l=>l.s>this.bus.s-.5)}
@@ -274,13 +276,15 @@ export function autopilot(g){
  let room=g.stop?g.left:200,hard=.55
  const l=g.light;if(l){const c=aspect(l,g.time),d=l.s-b.s;
   // On amber: stop if that is easy, or if the line can't be reached in time and the brakes allow it.
-  const late=c==='amber'&&d>b.v*2.5&&d>b.v*b.v/(town==='2'?5.4:4.4);if(c!=='green'&&(c!=='amber'||d>b.v*b.v/3.4||late||g.halting===l.s)&&d>-.4){room=Math.min(room,d-1);g.halting=l.s;const firm=town==='5'||town==='2';if(d<b.v*b.v/(firm?2.5:3.2))hard=firm&&d<b.v*b.v/3?.85:.68}else if(c==='green')g.halting=0}
+  const late=c==='amber'&&d>b.v*2.5&&d>b.v*b.v/(town==='2'?5.4:4.4);if(c!=='green'&&(c!=='amber'||d>b.v*b.v/3.4||late||g.halting===l.s)&&d>-.4){room=Math.min(room,d-1);g.halting=l.s;const firm=town==='5'||town==='2';if(d<b.v*b.v/(firm?2.5:3.2))hard=firm&&d<b.v*b.v/3||town==='16'&&d<b.v*b.v/4?.85:.68}else if(c==='green')g.halting=0}
  const people=g.walkers?.ahead(b.s,b.off);if(people!=null&&(b.v<.5||people-b.s>b.v*b.v/4.2))room=Math.min(room,people-b.s)
  for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+2.5&&c.s-b.s<90&&(main.value(main.swing,b.s+5)>.35&&c.s-c.length<b.s+3||Math.min(Math.abs(main.drive(c.s,c.k+c.drift)-b.off),Math.abs(main.drive(c.s+6,c.k+c.drift)-guide(c.s+6)-b.off+guide(b.s)))<2.45))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // A car just ahead in a lane that is about to end comes over in front of a bus: cars reckon with the same 28 m.
- for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+3&&c.s-b.s<24&&c.k>main.open(c.s+28)-1&&main.open(c.s+28)>0)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
+ for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+3&&c.s-b.s<24&&!(town==='16'&&c.turn)&&c.k>main.open(c.s+28)-1&&main.open(c.s+28)>0)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // Where 70 is allowed a car can stop too near for the gentle brake (line 2: Järvevana tee, Tartu mnt past the airport).
  if(town==='2'&&g.traffic.cars.some(c=>!c.away&&c.v<2&&c.path===main&&c.s>b.s&&Math.abs(c.s-c.length-b.s-3-room)<.01)&&b.v>8&&room<b.v*b.v/3.6)hard=clamp(b.v*b.v/2/Math.max(1,room)/3,.55,.95)
+ // On line 16 it does not go alongside a car that has stopped or crawls in a tight bend: there is no room for both.
+ if(town==='16')for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.v<4&&c.k+c.drift>.3&&c.s-c.length>b.s+1&&c.s-b.s<45&&main.value(main.swing,c.s-c.length/2)>.4)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // Anything that turns across our half of the street, or a tram on its way over.
  // Also whoever is still where our turn goes through the oncoming lane.
  const turning=cuts.some(c=>c[1]-b.s>-6&&c[1]-b.s<40)

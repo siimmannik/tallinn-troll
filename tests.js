@@ -133,11 +133,12 @@ check('passengers get on and off, and nobody is lost on the way',()=>{
  console.log('    fullest, carried: '+loads.join(', ')+'; runners '+runs);assert(runs>3)
 })
 check('doors open anywhere, and the whole waiting area counts as the stop',()=>{
- const at=(d,gap=.3)=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.i=3;g.load=[3,3,5,9];g.bus.place(stops[3].s-d);g.bus.gap=gap;return g},shut=g=>{for(let i=0;i<60*40&&g.doors!=='closed';i++){if(g.doors==='open'&&g.board<=0&&g.runner?.state!=='coming')g.toggleDoors();g.step(dt,{...idle,brake:1})}assert.equal(g.doors,'closed')}
- for(const d of [14,6,0,-5,-9]){const g=at(d),n=waiting(3);g.toggleDoors();assert(!g.elsewhere,'not a stop at '+d);const lost=100-g.score;assert(lost<=4,'lost '+lost+' at '+d);shut(g);assert.equal(g.i,4);assert(g.load.length>=2+n)}
+ // On 16v the fourth stop comes right after a tight bend, so a stop on a straight street is taken there.
+ const K=run==='16v'?5:3,at=(d,gap=.3)=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.recycle=()=>{};g.i=K;g.load=[K,K,K+2,K+6];g.bus.place(stops[K].s-d);g.bus.gap=gap;return g},shut=g=>{for(let i=0;i<60*40&&g.doors!=='closed';i++){if(g.doors==='open'&&g.board<=0&&g.runner?.state!=='coming')g.toggleDoors();g.step(dt,{...idle,brake:1})}assert.equal(g.doors,'closed')}
+ for(const d of [14,6,0,-5,-9]){const g=at(d),n=waiting(K);g.toggleDoors();assert(!g.elsewhere,'not a stop at '+d);const lost=100-g.score;assert(lost<=4,'lost '+lost+' at '+d);shut(g);assert.equal(g.i,K+1);assert(g.load.length>=2+n)}
  // Between stops: the doors work, nobody gets on and the next stop is still to come.
- const g=at(300);g.toggleDoors();assert.equal(g.doors,'opening');shut(g);assert.equal(g.i,3);assert.equal(g.load.length,4);assert.equal(g.score,100)
- const near=at(40);near.toggleDoors();shut(near);assert.equal(near.i,3);assert.equal(near.load.length,2)
+ const g=at(300);g.toggleDoors();assert.equal(g.doors,'opening');shut(g);assert.equal(g.i,K);assert.equal(g.load.length,4);assert.equal(g.score,100)
+ const near=at(40);near.toggleDoors();shut(near);assert.equal(near.i,K);assert.equal(near.load.length,2)
  const moving=at(300);moving.bus.v=3;moving.toggleDoors();assert.equal(moving.doors,'closed')
 })
 check('a runner is picked up by waiting and left behind by haste',()=>{
@@ -222,7 +223,7 @@ check('a red light and a collision are noticed',()=>{
  const {departures,dayKind,hhmm,lightAt,next}=await import('./src/timetable.js')
  check('every run has its real departures, one time for each stop, never going back',()=>{
   const all=JSON.parse(readFileSync('public/soiduplaan.json','utf8'))
-  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);assert(l.length>(numberOf(k)==='2'?40:45),k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<(numberOf(k)==='5'?60:45))}}
+  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);assert(l.length>(numberOf(k)==='2'?40:45),k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<(['5','16'].includes(numberOf(k))?60:45))}}
   assert.equal(dayKind(new Date(2026,11,17)),'T');assert.equal(dayKind(new Date(2026,11,19)),'L');assert.equal(dayKind(new Date(2026,11,24)),'P')
   assert.equal(next(departures('T'),0).at,departures('T')[0].at);assert.equal(next(departures('T'),1e4).at,departures('T')[0].at)
   const w=new Date(2026,11,17),s=new Date(2026,5,21);assert.equal(lightAt(720,w),'paev');assert.equal(lightAt(1200,w),'oo');assert.equal(lightAt(1260,s),'paev')
@@ -246,7 +247,7 @@ poles('a tow truck brings a stranded trolley back under its wire',()=>{
   const at=stops.length-4
   for(const [off,turn] of [[9,.5],[-12,2.6],[22,3.1]]){
    const g=new Shift({seed:4}),b=g.bus;for(let i=0;i<60;i++)g.step(1/30,autopilot(g))
-   const s=wire.runs.at(-1)[0]>0?Math.max(stops[at].s+60,wire.from+300):stops[4].s+60;b.place(s);g.i=stops.findIndex(t=>t.s>s);const [x,y]=main.at(s,off);b.h=main.heading(s)+turn;b.x=x;b.y=y;b.h2=b.h;b.locate();b.poles='down';b.lift=0;b.charge=0
+   const s=wire.runs.at(-1)[0]>0&&run!=='84t'?Math.max(stops[at].s+60,wire.from+300):stops[4].s+60;b.place(s);g.i=stops.findIndex(t=>t.s>s);const [x,y]=main.at(s,off);b.h=main.heading(s)+turn;b.x=x;b.y=y;b.h2=b.h;b.locate();b.poles='down';b.lift=0;b.charge=0
    assert(stranded(g));g.load=Array(12).fill(g.last);g.callHelp();g.callHelp();let n=0;while(g.tow?.stage!=='leave'&&n++<30*200)g.step(1/30,idle)
    assert(n<30*150,'takes too long');assert.equal(g.aboard,0);assert.equal(g.faults.tow,1);assert(b.underWire&&Math.abs(b.reach)<1.9,'reach '+b.reach);g.togglePoles()
    const from=b.s;for(let i=0;i<30*75&&g.phase==='drive';i++)g.step(1/30,autopilot(g));assert(b.live);assert(b.s>from+60,'drives on');assert.equal(g.faults.missed,0)

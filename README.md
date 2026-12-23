@@ -104,6 +104,10 @@ Bussiliin 2 (Balti jaam – Mõigu, sõidud 2v ja 2t) käib samamoodi nagu liin 
 viaduktid on failis `public/kaart2.json` (`viaducts`: poollaius ja punktid kõrgusega) ning neid joonistab `src/street.js` (`viaducts`). Pikkade trammide rööpad
 Tartu maanteel jätab alles `tools/liiklus.py`.
 
+Bussiliin 16 (Väike-Õismäe parkla – Estonia – Tallinn-Väike, sõidud 16v ja 16t) käib nagu liin 5: kõrgused teeb `python tools/korgus5.py 16` faili
+`public/korgus16.bin` (varasemate liinide lähedal samad kõrgused, mis neil). Uued majade pildilehed algavad numbrist a900 (`tools/ruudud.py`).
+Bussiparkla plats on failis `tools/kaart.py`, seal puhkavad bussid failis `tools/parkimine.py` (`resting`).
+
 Pooleli liini saab panna nimekirja `unfinished` (`src/masinad.js`): siis tuleb ta menüüsse ainult nii, et `POOLELI=1 node build.js`.
 
 Allikad ja litsentsid: `public/credits.txt`.
