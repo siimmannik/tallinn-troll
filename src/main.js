@@ -24,7 +24,7 @@ import {footway} from './footway.js'
 import {pick as topic} from './talk.js'
 import {Shift,autopilot,parts,waiting,wireLeft} from './shift.js'
 import {main,stops,wire,wireAt,endsEarly,clamp,guide,paved,setCity,city,map,lines as runs,numbers,town,run,line,outward,long,kit,wired,poled,buss,pair,machine} from './road.js'
-import {choices,store,machines,numberOf,wayOf} from './masinad.js'
+import {kindOf,choices,store,machines,numberOf,wayOf} from './masinad.js'
 import {heard as recording} from './calls.js'
 import {record,history,best} from './log.js'
 import {Sound} from './sound.js'
@@ -248,7 +248,7 @@ try{if(sessionStorage.getItem('troll-valitud'))uncover()}catch{}
 for(const kind of ['click','change'])document.addEventListener(kind,e=>{if(covered()&&e.target.closest?.(kind==='click'?'#lines button,#turn,#mapTurn,#citymap .chips button,#setup .skies button,#start,#demo':'#machine,#setup'))uncover()},true)
 // ---- Which line to drive. The street is built for one run, so another one loads the page anew.
 const first=k=>map.stops[k][0][0]
-$('route').replaceChildren(...[first(run)+' →',line.to].flatMap((n,i)=>{const e=document.createElement('span');e.style.display='inline-block';e.textContent=n;return i?[' ',e]:[e]}));document.querySelector('#next .line').textContent=line.no
+$('route').replaceChildren(...[first(run)+' →',line.to].flatMap((n,i)=>{const e=document.createElement('span');e.style.display='inline-block';e.textContent=n;return i?[' ',e]:[e]}));document.querySelector('#next .line').textContent=line.no;document.body.classList.toggle('buss',buss)
 // `go` starts driving as soon as the other street is there; the battery comes along.
 function take(k,go=false){
  if(k===run||state!=='menu'&&!go||$('start').disabled&&lights&&!go)return
@@ -261,7 +261,7 @@ function take(k,go=false){
 $('lines').replaceChildren();$('lines').style.setProperty('--half',Math.ceil(numbers.length/2));$('lines').classList.toggle('two',numbers.length>8)
 for(const no of numbers){
  const b=document.createElement('button'),way=wayOf(run);b.innerHTML='<b></b><span></span>';b.firstChild.textContent=no;b.title=b.lastChild.textContent=runs[no+'t'].to+' – '+runs[no+'v'].to
- b.setAttribute('aria-pressed',no===line.no);b.onclick=()=>take(no+way);$('lines').append(b)
+ b.className=kindOf(no+way);b.setAttribute('aria-pressed',no===line.no);b.onclick=()=>take(no+way);$('lines').append(b)
 }
 function showBest(){const b=best(run);$('best').replaceChildren(...(b?[t('bestHere')+': ',Object.assign(document.createElement('b'),{textContent:Math.round(b.score)+' '+t('points')+' · '+clock(b.time)})]:[]))}
 const clock=s=>Math.floor(s/60)+':'+String(Math.round(s)%60).padStart(2,'0')
