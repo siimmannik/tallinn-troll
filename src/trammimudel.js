@@ -15,7 +15,8 @@ import {rail} from './tramm.js'
 import {night} from './night.js'
 import {bed} from './trammitee.js'
 import {screenOf,doorway,deck} from './vehicle.js'
-const J=kit.joints,no=shown(line.no)
+// Every page loads this file, those of the buses too: nothing here may count on a tram's own data.
+const J=kit.joints||[0,0,0,0],no=shown(line.no)
 // Where each part has its own zero, metres back from the nose. The first one's lies where a bus has
 // its rear axle, for the night and the weather count from there.
 const zero=[kit.size.front+kit.size.base,(J[1]+J[2])/2,(J[2]+J[3])/2]
