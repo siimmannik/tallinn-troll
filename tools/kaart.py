@@ -349,7 +349,7 @@ if NO=='2':
         [4.2,[3699,-1096,40.2,0],[3768,-1097,43.6,1],[3853,-1098,43.6,0],[3915,-1099,42,0],[3978,-1100,39.8,0]]]
 # Kitsas vasakkurvis (x 2050, y 106) ja enne vasakpööret Kanali teele jääb üks rida: autod reastuvad varem kui alles kurvis,
 # kus liigendbussi saba nende rea üle käib (src/cars.js). Viimane arv: kes ümber ei mahtunud, ootab seal, mitte kurvis bussi kõrval.
-if NO=='2':s,t=(float(A['2v'].project(Point(*p))) for p in ((2050,106),(4895,-2777)));K['paths']['2v']['early']=[[round(s)-96,round(s)+16,1,round(s)-56],[round(t)-80,round(t)+8,1,round(t)-16]]
+if NO=='2':s,t=(float(A['2v'].project(Point(*p))) for p in ((2050,106),(4895,-2777)));K['paths']['2v']['early']=[[round(s)-96,round(s)+16,1,round(s)-56],[round(t)-80,round(t)+8,1]]
 json.dump(K,open(os.path.join(ROOT,'public','kaart%s.json'%LAST),'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'));json.dump(C,open(os.path.join(ROOT,'public','linn%s.json'%LAST),'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
 for k in P:print(k,'peatused',stopsAt[k],'foorid',len(K['paths'][k]['signals']),'piirangud',K['paths'][k]['limit'])
 print('majad',len(houses),'kauged',len(distant),'puud',len(trees),'ruute',len(cells))
