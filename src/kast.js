@@ -2,10 +2,12 @@
 // without a shift, driven through a converter, then three gears with soft changes; a retarder
 // that does most of the braking until about 10 km/h; and a slow roll when the brake is let go.
 import {clamp} from './road.js'
-export const idling=650
+export const idling=700
 // Engine turns per minute for each km/h in the gears above the first, and the speeds of the
 // upshifts with a light foot and a heavy one.
-const ratio=[0,60,45,31,22],up=[null,[16,25],[29,41],[43,57]],change=.45
+// These, the idling and the climb in the first range come from a ride in the articulated one:
+// 1880 turns at 23 km/h, then 1130, up to 1330 at 30 km/h, then 1150, 1370 at 40 km/h.
+const ratio=[0,60,46,34,23],up=[null,[16,25],[29,41],[43,57]],change=.45
 export class Gearbox{
  constructor(kit){this.kit=kit;this.reset()}
  reset(){Object.assign(this,{gear:1,rpm:idling,pedal:0,wait:0,load:0,shift:0,rest:0,retard:0,friction:0,asked:0,roll:0,held:true})}
@@ -29,7 +31,7 @@ export class Gearbox{
    if(g<4&&(k>at(g)&&gas>.02||k>up[g][1]+3))this.turn(g+1);else if(g>1&&k<Math.min(at(g-1)-6,up[g-1][0]-3+(gas>.9?10:0)))this.turn(g-1)
   }
   // In the first range the converter slips: the engine runs ahead of the wheels.
-  const turns=this.gear===1?Math.max(idling+gas*(780+k*9),k*38):Math.max(idling,k*ratio[this.gear]),to=Math.min(2150,Math.max(turns,this.retard>.1?950:0))
+  const turns=this.gear===1?Math.max(idling+gas**.6*(480+k*48),k*38):Math.max(idling,k*ratio[this.gear]),to=Math.min(2150,Math.max(turns,this.retard>.1?950:0))
   this.rpm+=(to-this.rpm)*Math.min(1,dt*(this.shift?9:to>this.rpm?5:4))
   // Little power low down, all of it from about 1500 turns.
   let a=Math.min(launch*gas**1.2,punch*clamp(.66+.34*(this.rpm-800)/700,.5,1)/Math.max(2.5,b.v)*gas)

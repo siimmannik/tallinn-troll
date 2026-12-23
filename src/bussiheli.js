@@ -1,9 +1,10 @@
-// The voice of a gas bus, made here from scratch. The engine is a row of loops, each at its
-// own steady turns per minute; two neighbours blend at the pitch that fits the present ones.
-// A recording takes the place of a made loop by itself: put the file in public/sfx, looped as
-// tools/heli does it, and write its name and the length of the loop in seconds here, e.g.
-// [650,'gaas-1',3.4].
-export const layers=[[650],[950],[1300],[1700],[2150]]
+// The voice of a gas bus. The engine is a row of loops, each at its own steady turns per
+// minute; two neighbours blend at the pitch that fits the present ones. These were cut from a
+// ride by the rear door of an articulated Solaris (tools/heli/solaris.py): turns, file, seconds.
+// A row without a file is made here from scratch, and so is one whose file does not come.
+export const layers=[[712,'gaas-1',5.9216553],[1200,'gaas-2',2.6763265],[1370,'gaas-3',2.1018141],[1740,'gaas-4',1.9227437]]
+// How the tone of the wheels follows the speed, Hz for each m/s: from the same ride.
+const whine=23.7
 // The answer of the exhaust, the block and the floor to one firing: [Hz, seconds, strength].
 const gasRing=[[47,.060,1],[88,.042,.9],[164,.026,.6],[310,.016,.34],[620,.009,.16],[1250,.005,.07]]
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
@@ -27,8 +28,10 @@ export class BusEngine{
   this.tone=ac.createBiquadFilter();this.tone.type='lowpass';this.tone.frequency.value=700;this.tone.connect(to)
   for(const [rpm,file,period] of rows)this.row(rpm,file,period).catch(()=>this.row(rpm)).catch(()=>{})
   this.fan=this.wind(420,.7);this.turbo=this.wind(1900,2.2);this.road=this.wind(150,.6)
-  // The retarder howls lower and lower as the bus slows down; the converter sings on the way up.
-  this.howl=[1,2.02,3.01].map((k,i)=>({k,...this.sing(i?'triangle':'sawtooth')}));this.hum=this.sing('triangle')
+  // The axle sings with the speed, and howls when the retarder slows the bus down.
+  this.howl=[1,2,12].map(k=>({k,...this.sing('sine')}))
+  // The doors of the same bus.
+  this.doors={};if(rows===layers)for(const n of ['lahti','kinni'])fetch('sfx/uks-gaas-'+n+'.mp3').then(r=>r.arrayBuffer()).then(r=>ac.decodeAudioData(r)).then(b=>{this.doors[n]=b}).catch(()=>{})
  }
  async row(rpm,file,period){
   const ac=this.ac,o=ac.createBufferSource(),g=ac.createGain();let start=0
@@ -40,21 +43,22 @@ export class BusEngine{
  sing(type){const ac=this.ac,o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type=type;f.type='lowpass';f.frequency.value=900;g.gain.value=0;o.connect(f);f.connect(g);g.connect(this.to);o.start();return {o,f,g}}
  // `where`: 0 at the wheel, far from the engine; 3 in the saloon, close to it.
  drive(b,on,outside,where){
-  const t=this.ac.currentTime,set=(p,v,s=.06)=>p.setTargetAtTime(v,t,s),{rpm,pedal,retard,friction,held}=b.box,v=b.v,rev=clamp((rpm-650)/1500,0,1),dt=clamp(t-(this.at??t),0,.2);this.at=t
-  const near=outside?1:where===3?.95:.6
+  const t=this.ac.currentTime,set=(p,v,s=.06)=>p.setTargetAtTime(v,t,s),{rpm,pedal,retard,friction,held}=b.box,v=b.v,dt=clamp(t-(this.at??t),0,.2);this.at=t
+  const near=outside?.9:where===3?1:.6,rev=clamp((rpm-700)/1200,0,1);this.near=near
   this.spool+=(pedal*(.3+.7*rev)-this.spool)*Math.min(1,dt*1.6)
   // An engine that idles hunts a little.
-  const turns=rpm*(1+(1-rev)*(.006*Math.sin(t*2.3)+.004*Math.sin(t*5.9+1)))
-  set(this.tone.frequency,(outside?1500:where===3?950:480)*(1+1.1*pedal+.5*rev))
+  const turns=rpm*(1+(1-rev)*(.004*Math.sin(t*2.3)+.003*Math.sin(t*5.9+1)))
+  set(this.tone.frequency,outside?3800:where===3?9000:650*(1+.9*pedal+.4*rev))
   this.rows.forEach((l,i,all)=>{
    const lo=all[i-1]?.rpm,hi=all[i+1]?.rpm,w=turns<=l.rpm?(lo==null?1:clamp((turns-lo)/(l.rpm-lo),0,1)):(hi==null?1:clamp((hi-turns)/(hi-l.rpm),0,1))
-   set(l.o.playbackRate,clamp(turns/l.rpm,.5,1.8),.04);set(l.g.gain,Math.sqrt(w)*near*(.62+.35*rev+.75*pedal))
+   set(l.o.playbackRate,clamp(turns/l.rpm,.5,1.8),.04);set(l.g.gain,Math.sqrt(w)*near*(.50+.28*rev+.90*pedal))
   })
-  set(this.fan.g.gain,near*(.02+.07*rev*rev));set(this.fan.f.frequency,300+rev*500)
-  set(this.turbo.g.gain,near*.06*this.spool);set(this.turbo.f.frequency,1300+this.spool*2200)
+  set(this.fan.g.gain,near*(.012+.03*rev*rev));set(this.fan.f.frequency,300+rev*500)
+  set(this.turbo.g.gain,near*.03*this.spool);set(this.turbo.f.frequency,1300+this.spool*2200)
   set(this.road.g.gain,(outside?.10:.17)*Math.min(1.1,v/13));set(this.road.f.frequency,110+v*9)
-  const hz=70+v*31,r=Math.min(1,retard/1.4)*Math.min(1,v/5);this.howl.forEach((h,i)=>{set(h.o.frequency,hz*h.k*(1+.004*Math.sin(t*31)),.03);set(h.f.frequency,500+v*60);set(h.g.gain,[.05,.035,.014][i]*r*(outside?.7:1),.09)})
-  set(this.hum.o.frequency,120+v*62);set(this.hum.g.gain,b.box.gear===1?.016*pedal*Math.min(1,v/2):0,.12)
+  // The floor answers most around 155 Hz, at 23 km/h, and again near 250.
+  const hz=v*whine,ring=.45+Math.exp(-(((hz-155)/22)**2))+.45*Math.exp(-(((hz-248)/26)**2)),r=.07+.93*Math.min(1,retard/1.2),still=clamp((v-2.2)/2,0,1)
+  this.howl.forEach((h,i)=>{set(h.o.frequency,hz*h.k,.03);set(h.f.frequency,4000);set(h.g.gain,[.24*ring,.02,.005][i]*r*still*(outside?.5:where===3?1:.55),.09)})
   // Air: the stop brake goes on, the brakes let go, and the dryer blows off now and then.
   if(on&&this.was){
    if(held&&!this.was.held)this.air(.4,3200,1700,.10);else if(this.was.friction>.35&&friction<.12&&v<2.5)this.air(.22,4200,2600,.07)
@@ -74,6 +78,8 @@ export class BusEngine{
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+.006);g.gain.setValueAtTime(gain,t+len*.6);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g);g.connect(this.to);o.start(t);o.stop(t+len+.02)
  }
  play(e){
+  const own=this.doors[{open:'lahti',close:'kinni'}[e]]
+  if(own){const o=this.ac.createBufferSource(),g=this.ac.createGain();o.buffer=own;g.gain.value=1.05*(this.near||1);o.connect(g);g.connect(this.to);o.start();return true}
   if(e==='open'){this.air(.35,4600,2600,.22,.05);this.air(1.1,1500,900,.05,.2);this.note('sine',96,54,.14,.30,1.45);this.air(.18,2600,1800,.10,1.5);return true}
   if(e==='close'){for(let i=0;i<4;i++)this.note('triangle',1180,1180,.13,.085,i*.24);this.air(.3,3800,2400,.16,.35);this.air(1,1000,1500,.05,.5);this.note('sine',110,52,.17,.38,1.5);this.air(.25,3000,1700,.12,1.55);return true}
   if(e==='kneel'){this.air(1.25,5200,1700,.15,.1);return true}

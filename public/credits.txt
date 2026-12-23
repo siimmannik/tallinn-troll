@@ -34,6 +34,7 @@ Trolli sõiduheli, uksed ja uksesignaal: be_a_hero_not_a_patriot, „trolleybus,
 (CC0 1.0)  https://freesound.org/s/474141/  https://freesound.org/s/474142/
 Tänavamüra: rionka (CC0 1.0)  https://freesound.org/s/475867/   Mööduvad autod: IENBA (CC0 1.0)
 https://freesound.org/s/828205/   Peatusenupp: Aleksanterisuuri (CC0 1.0)  https://freesound.org/s/674352/
+Solarise mootor ja uksed: salvestis lõõtsaga bussi tagaukse juurest Kosmose ja Vabaduse väljaku vahel, mängijalt.
 Helid on mängu jaoks lõigatud ja puhastatud.
 
 Reisijate hääled ja peatuste teadaanded on tehtud ElevenLabsi kõnesünteesiga ja osaliselt pärit trammimängust.
