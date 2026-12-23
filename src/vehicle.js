@@ -30,7 +30,7 @@ export function screenOf(mesh){
  if(mesh){mesh.material=pictured(t);const over=new T.Mesh(mesh.geometry,new T.MeshBasicMaterial({map:o,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));over.renderOrder=1;mesh.add(over)}
  let turn=0,kind='',said=''
  const v=new T.Vector3(),eye=new T.Vector3()
- return {t,cam,
+ return {t,cam,o:mesh,
   // Sets the camera up for the next picture; doors take turns.
   aim(g,world){
    const now=g.doors!=='closed'?'doors':g.bus.way<0?'back':'side';if(now!==kind){kind=now;turn=0}
@@ -101,9 +101,9 @@ export async function vehicle(scene){
  }
  const dash=screen('Ekraan_spido',896,400),info=screen('Ekraan_info',640,404)
  // Rear-view cameras in place of mirrors, drawn in turn.
- const mirrors=['V','P'].map((n,i)=>{const t=small(kit.cab.mirror[2],362),m=pictured(t),o=get('Ekr_peegel_'+n);t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=m;const cam=new T.PerspectiveCamera(38,kit.cab.mirror[2]/362,.1,1600);return {t,cam,side:i?1:-1}})
+ const mirrors=['V','P'].map((n,i)=>{const t=small(kit.cab.mirror[2],362),m=pictured(t),o=get('Ekr_peegel_'+n);t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=m;const cam=new T.PerspectiveCamera(38,kit.cab.mirror[2]/362,.1,1600);return {t,cam,o,side:i?1:-1}})
  // The mirror above the windscreen looks down the saloon.
- const saloon=(()=>{const t=small(512,192),o=get('Ekr_salongipeegel'),cam=new T.PerspectiveCamera(30,512/192,.05,160);t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=pictured(t);return {t,cam}})()
+ const saloon=(()=>{const t=small(512,192),o=get('Ekr_salongipeegel'),cam=new T.PerspectiveCamera(30,512/192,.05,160);t.texture.repeat.set(-1,-1);t.texture.offset.set(1,1);if(o)o.material=pictured(t);return {t,cam,o}})()
  const dials=kit.needles,monitor=dials?null:screenOf(get('Ekr_uksed')),R=kit.wheel
  // The old dials have needles.
  const needles=dials?Object.fromEntries(['kiirus','vool','pinge','rohk','rohk2'].filter(k=>get('Osuti_'+k)).map(k=>{const o=get('Osuti_'+k);return [k,{o,rest:o.quaternion.clone(),at:null}]})):null

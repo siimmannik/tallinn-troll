@@ -101,9 +101,11 @@ const passing='varying vec3 d;void main(){d=position;gl_Position=projectionMatri
 const LOAD=globalThis.LOAD;let ready=false
 // Everything is drawn once behind the still picture, small, so that no shader has to be put
 // together before the driver's eyes: the street, and the pictures of the rear-view cameras.
+// A screen cannot be in the picture that is being drawn for it.
+const hidden=(m,draw)=>{const was=m.o?.visible;if(was)m.o.visible=false;draw();if(was)m.o.visible=true}
 function draw0(){
  bus.update(game,0,0,input,game.aboard);view(0,0);cam.updateMatrixWorld();sun.position.copy(sun.target.position).add(w.set(70,105,82));for(const p of [...walkers,...cars])p.visible=true
- renderer.render(scene,cam);for(const m of [bus.mirrors[0],bus.saloon])if(m){bus.world(.3,-1.4,2.6,m.cam.position);bus.world(12,-2.5,.6,v);look(m.cam,v);renderer.setRenderTarget(m.t);renderer.render(scene,m.cam)}
+ renderer.render(scene,cam);for(const m of [bus.mirrors[0],bus.saloon])if(m){bus.world(.3,-1.4,2.6,m.cam.position);bus.world(12,-2.5,.6,v);look(m.cam,v);hidden(m,()=>{renderer.setRenderTarget(m.t);renderer.render(scene,m.cam)})}
  renderer.setRenderTarget(null);view(0,mode);for(const p of walkers)p.visible=false
 }
 // Cars left by the kerb can be switched off on the first page.
@@ -614,7 +616,7 @@ function loop(now,once){
   if(inside)bus.show(true,game.aboard)
   if(seen===bus.saloon){const [x,y,z]=kit.cab.saloon;bus.world(x,.05,y,seen.cam.position);bus.world(8,.02,z,v);seen.cam.up.set(0,1,0);look(seen.cam,v)}
   else if(seen===bus.monitor){seen.aim(game,bus.world);seen.label(game)}else{const [x,y]=kit.cab.mirror;bus.world(x,seen.side*1.4,y,seen.cam.position);bus.world(12,seen.side*2.5,.6,v);look(seen.cam,v)}
-  renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(seen.t);if(inside)renderer.setClearColor(0xaab6be);renderer.render(scene,seen.cam);renderer.setRenderTarget(null);renderer.setClearColor(0);renderer.shadowMap.autoUpdate=true
+  renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(seen.t);if(inside)renderer.setClearColor(0xaab6be);hidden(seen,()=>renderer.render(scene,seen.cam));renderer.setRenderTarget(null);renderer.setClearColor(0);renderer.shadowMap.autoUpdate=true
   if(inside)bus.show(false)
  }
  if(mode===0&&!game.crash)cam.layers.disable(2);else cam.layers.enable(2)
