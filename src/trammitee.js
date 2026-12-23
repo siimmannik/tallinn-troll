@@ -1,8 +1,10 @@
 // What a tram line needs beside the street: its own rails, the wire on its masts, platforms, and the
 // places for the stops and the signals that street.js puts up.
-import {main,opp,stops,oppStops,street,across,signals,oppSignals,edgeAt,paved,railed} from './road.js'
+import {main,opp,stops,oppStops,street,across,signals,oppSignals,edgeAt,paved,railed,city,town} from './road.js'
 import {Batch} from './mesh.js'
 import {post as fixed} from './solid.js'
+import {hanging} from './night.js'
+import {towns} from './linnad.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 const pair=[[main,opp],[opp,main]],step=4
 // How far a spot is from the nearer of the two tracks.
@@ -48,6 +50,7 @@ export function beside(path,s0){
  for(const o of [7,8,9,10,12])for(const d of [1.2,-1,4,-4]){const [x,y]=path.at(s0+d,o);if(!paved(x,y))return [s0+d,o]}
  return [s0+1,1.75]
 }
+const within=(x,y)=>(city.houses||[]).some(({p})=>{if(Math.abs(p[0]-x)>150||Math.abs(p[1]-y)>150)return false;let on=false;for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if(p[i+1]>y!==p[j+1]>y&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])on=!on;return on})
 export function tramway(scene){
  const b=new Batch(),near=new Batch(false,100)
  for(const [path] of pair){
@@ -77,6 +80,13 @@ export function tramway(scene){
   const far=over[0],l=Math.hypot(far[0]-x,far[1]-y);if(l>9)continue
   b.beam([x,6.35+up,y],[far[0],6.25+up,far[1]],.03,'plain',0x5d6568,5);b.beam([x,7.3,y],[x+(far[0]-x)*.8,6.33+up,y+(far[1]-y)*.8],.012,'wire',0xffffff,3)
   for(const [u,v] of over){near.beam([u,6.27+up,v],[u,W,v],.012,'wire',0xffffff,3);near.beam([u,6+up,v],[u+(x-u)/l*.55,6.27+up,v+(y-v)/l*.55],.014,'plain',0x5d6568,3)}
+ }
+ // Lamps of the paths and squares by the rails (tools/lambid.py), where no lamp of a street reaches.
+ const L=towns[town].map.lamps||[],lit=hanging.map(([x,,z])=>[x,-z])
+ for(let i=0;i<L.length;i+=2){
+  const x=L[i]/10,y=L[i+1]/10;if(paved(x,y)||off(x,y)<1.6||lit.some(([u,v])=>Math.hypot(u-x,v-y)<17)||within(x,y))continue
+  const q=[main,opp].map(p=>p.at(p.project(x,y).s)).sort((a,c)=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(c[0]-x,c[1]-y))[0],d=Math.hypot(q[0]-x,q[1]-y)||1,arm=Math.min(1.1,d-1.5),u=(q[0]-x)/d,v=(q[1]-y)/d,to=k=>[x+u*k,y+v*k]
+  lit.push([x,y]);fixed(x,y);b.post(x,y,[[0,.075],[1.1,.075],[1.16,.058],[6.6,.045]],'plain',0x8d9498);const [a,c]=to(arm*.45),[e,f]=to(arm);b.beam([x,6.5,y],[a,6.86,c],.03,'plain',0x8d9498,5);b.beam([a,6.86,c],[e,6.88,f],.08,'plain',0xd7dadb,4);hanging.push([to(arm*.8)[0],6.78,-to(arm*.8)[1],hanging.length])
  }
  // The wire itself, and the one that carries it.
  for(const [path] of pair)for(let s=0;s<path.length;s+=6){const e=Math.min(path.length,s+6),[x,y]=path.at(s),[u,v]=path.at(e);b.beam([x,W0-.12+bed(s,path),y],[u,W0-.12+bed(e,path),v],.009,'wire',0xffffff,3)}

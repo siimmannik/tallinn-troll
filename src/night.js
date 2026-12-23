@@ -9,7 +9,7 @@ import {raise} from './relief.js'
 export const hours=['kell','paev','hamar','oo']
 const N=512,reach=230,sheet=canvas(N,N,()=>{},true),c=sheet.image.getContext('2d')
 sheet.flipY=false;sheet.wrapS=sheet.wrapT=T.ClampToEdgeWrapping;sheet.generateMipmaps=false;sheet.minFilter=T.LinearFilter
-export const night={dark:{value:0},sheet:{value:sheet},area:{value:new T.Vector3(0,0,reach)},cabin:{value:new T.Matrix4().makeTranslation(0,1e6,0)},trailer:{value:new T.Matrix4().makeTranslation(0,1e6,0)},
+export const night={dark:{value:0},sheet:{value:sheet},area:{value:new T.Vector3(0,0,reach)},cabin:{value:new T.Matrix4().makeTranslation(0,1e6,0)},third:{value:new T.Matrix4().makeTranslation(0,1e6,0)},trailer:{value:new T.Matrix4().makeTranslation(0,1e6,0)},
  // The skin of the tram is also the inside wall of its cab: seen from there no street lamp falls on it.
  within:{value:0}}
 // Where street lamps hang: east, height, minus north. Filled in as the street is built.
@@ -20,7 +20,10 @@ const varyings='varying vec3 vNight,vNightUp;\n'
 const mine=`vec3 own(vec2 p,float y){
  vec2 q=(cabin*vec4(p.x,y,p.y,1.)).xz;vec3 sum=vec3(0.);float u=(-8.5-q.x)/46.;
  if(u>0.&&u<1.){float v=q.y/9.5/(.10+.62*pow(u,.8));sum=vec3(1.,.957,.878)*.95*min(1.,exp(-v*v*2.6)*min(1.,u*9.)*pow(1.-u,1.15)*1.05);}
- for(int i=0;i<3;i++){vec2 d=(q-vec2(i==0?-5.:i==1?-1.:2.,0.))/4.6;float f=max(0.,1.-dot(d,d));sum+=vec3(1.,.878,.698)*.2*f*f;}
+${kit.joints?` // A tram is lit all the way back, but its windows do not shine up onto its own roof.
+ vec2 r=(trailer*vec4(p.x,y,p.y,1.)).xz,t=(third*vec4(p.x,y,p.y,1.)).xz;float glow=0.;
+ for(int i=0;i<6;i++){vec2 d=(i<2?q-vec2(i==0?-5.5:-1.,0.):i<4?r-vec2(i==2?-2.5:2.5,0.):t-vec2(i==4?-2.5:2.5,0.))/4.6;float f=max(0.,1.-dot(d,d));glow+=.2*f*f;}
+ sum+=vec3(1.,.878,.698)*glow*smoothstep(2.9,2.3,y);`:` for(int i=0;i<3;i++){vec2 d=(q-vec2(i==0?-5.:i==1?-1.:2.,0.))/4.6;float f=max(0.,1.-dot(d,d));sum+=vec3(1.,.878,.698)*.2*f*f;}`}
  return sum;
 }
 `
@@ -28,20 +31,20 @@ const mine=`vec3 own(vec2 p,float y){
 // cut across the nose and flicker as the body moves.
 function light(m,s){
  if(s.night||!s.fragmentShader.includes('#include <opaque_fragment>')||!s.fragmentShader.includes('#include <lights_fragment_begin>'))return
- s.night=true;Object.assign(s.uniforms,{dark:night.dark,nightSheet:night.sheet,nightArea:night.area,cabin:night.cabin,trailer:night.trailer,...(kit.joints?{within:night.within}:{}),nightGlow:{value:m.userData.glow||0}})
+ s.night=true;Object.assign(s.uniforms,{dark:night.dark,nightSheet:night.sheet,nightArea:night.area,cabin:night.cabin,trailer:night.trailer,...(kit.joints?{within:night.within,third:night.third}:{}),nightGlow:{value:m.userData.glow||0}})
  s.vertexShader=varyings+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
  {mat4 full=modelMatrix;
 #ifdef USE_INSTANCING
  full=full*instanceMatrix;
 #endif
  vNight=(full*vec4(transformed,1.)).xyz;vNightUp=mat3(full)*objectNormal;}`)
- s.fragmentShader='uniform float dark,nightGlow'+(kit.joints?',within':'')+';uniform sampler2D nightSheet;uniform vec3 nightArea;uniform mat4 cabin,trailer;\n'+mine+varyings+s.fragmentShader.replace('#include <opaque_fragment>',`
+ s.fragmentShader='uniform float dark,nightGlow'+(kit.joints?',within':'')+';uniform sampler2D nightSheet;uniform vec3 nightArea;uniform mat4 cabin,trailer'+(kit.joints?',third':'')+';\n'+mine+varyings+s.fragmentShader.replace('#include <opaque_fragment>',`
  if(dark>0.){
-  vec3 q=(cabin*vec4(vNight,1.)).xyz,fall=vec3(0.),r=(trailer*vec4(vNight,1.)).xyz,face=normalize(vNightUp);
-${/^(paint|dark)$/.test(m.userData.coat||'')?'  ':`  if(abs(q.z)<${kit.joints?'1.36':'1.2'}&&q.y>${floor}&&q.y<${ceiling}&&q.x>${rear}&&q.x<${nose})fall=q.x>${wall}?vec3(${lit})*(.55+.45*smoothstep(.3,2.2,q.y)):vec3(.105,.115,.135);
-  else if(abs(r.z)<${kit.joints?'1.36':'1.2'}&&r.y>.25&&r.y<2.74&&r.x>${kit.joints?'-5.02&&r.x<5.02':'-4.5&&r.x<3.28'})fall=vec3(1.05,.99,.88)*(.55+.45*smoothstep(.3,2.2,r.y));
+  vec3 q=(cabin*vec4(vNight,1.)).xyz,fall=vec3(0.),r=(trailer*vec4(vNight,1.)).xyz,face=normalize(vNightUp);${kit.joints?'\n  vec3 k=(third*vec4(vNight,1.)).xyz;if(abs(k.z)<1.36&&abs(k.x)<4.72)r=k;':''}
+${/^(paint|dark)$/.test(m.userData.coat||'')?'  ':`  if(abs(q.z)<${kit.joints?'1.36':'1.2'}&&q.y>${floor}&&q.y<${ceiling}&&q.x>${rear}&&q.x<${nose})fall=q.x>${wall}?vec3(${lit})*(.55+.45*smoothstep(.3,2.2,q.y)):vec3(${kit.joints?'.035,.038,.045':'.105,.115,.135'});
+  else if(abs(r.z)<${kit.joints?'1.36':'1.2'}&&r.y>.25&&r.y<${kit.joints?'2.62':'2.74'}&&r.x>${kit.joints?'-5.02&&r.x<5.02':'-4.5&&r.x<3.28'})fall=vec3(1.05,.99,.88)*(.55+.45*smoothstep(.3,2.2,r.y));
   else`}{vec2 u=(vNight.xz${/^(paint|dark)$/.test(m.userData.coat||'')?'-face.xz*1.2':''}-nightArea.xy)/nightArea.z;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){fall=texture2D(nightSheet,u).rgb+own(u*nightArea.z+nightArea.xy,vNight.y);fall=min(fall,1.);fall*=fall*2.1*mix(.42,1.,clamp(face.y,0.,1.))*smoothstep(12.5,5.5,vNight.y);}}
-${kit.joints&&/^(paint|dark)$/.test(m.userData.coat||'')?'  fall=mix(fall,vec3(.105,.115,.135),within);\n':''}  outgoingLight+=diffuseColor.rgb*(fall+nightGlow)*dark;${m.userData.windows?`
+${kit.joints&&/^(paint|dark)$/.test(m.userData.coat||'')?'  fall=mix(fall,vec3(.035,.038,.045),within);\n':''}  outgoingLight+=diffuseColor.rgb*(fall+nightGlow)*dark;${m.userData.windows?`
   // Somebody is at home behind about every fourth window.
   float wall=1.-smoothstep(.3,.6,abs(face.y)),run=vNight.x*face.z-vNight.z*face.x;vec2 g=vec2(run/2.9,(vNight.y-.8)/2.9),cell=floor(g),f=fract(g);
   float home=fract(sin(dot(cell+floor(face.xz*3.),vec2(127.1,311.7)))*43758.5),tint=fract(home*97.3);
@@ -66,6 +69,7 @@ let warm,cool,red,cone
 // The lit room goes with the trolley in every picture. Any lag makes its edges flicker.
 export function follow(bus){
  bus.body.updateWorldMatrix(true,false);night.cabin.value.copy(bus.body.matrixWorld).invert()
+ if(bus.last){bus.last.updateWorldMatrix(true,false);night.third.value.copy(bus.last.matrixWorld).invert()}
  if(bus.tail){bus.tail.updateWorldMatrix(true,false);night.trailer.value.copy(bus.tail.matrixWorld).invert()}
 }
 export function shine(bus,cars,poses){

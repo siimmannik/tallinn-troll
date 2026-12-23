@@ -126,7 +126,7 @@ ringi ümber Sepa tänava saare; Kitsekülas läheb Pärnu maantee viadukt üle 
 Trammiliin 3 (Tondi – Kadriorg) on koodis `T3`, et teda ei aetaks segi bussiliiniga 3: sõidud T3v ja T3t, failid `kaartT3.json`, `linnT3.json` jne. Inimestele
 näitab numbrit `shown` (`src/masinad.js`). Tee on siin rööbastee: `main` ja `opp` on kaks rööpapaari (T3v, T3t), autode sõiduteed on eraldi teljed T3a ja T3b
 (`street` ja `across` failis `src/road.js`; teistel liinidel on need samad mis `main` ja `opp`). Andmed teeb sama käskude jada mis bussiliinil, kõrgused `python tools/korgus5.py T3`;
-rööpad paneb vajaliku vahega paika `tools/roopad.py`. Majade uued lehed algavad numbrist a2000, teadaanded numbrist 330.
+rööpad paneb vajaliku vahega paika `tools/roopad.py`. Rööpaäärsed tänavalambid, mida sõidutee lambid ei asenda, lisab kaardile `tools/lambid.py`. Majade uued lehed algavad numbrist a2000, teadaanded numbrist 330.
 Trammi osad: `src/tramm.js` (sõit rööbastel, haare, liiv), `src/roobas.js` (foorid ja lõikumised teega), `src/trammijuht.js` (automaatjuht), `src/vastutrammid.js`,
 `src/trammimudel.js`, `src/trammitee.js` (platvormid, kontaktliin, mastid), `src/trammiheli.js` ja `src/trammitekst.js`. Mudeli `public/troll/urbos.glb` teeb `tools/tramm_glb.py`.
 Katsed on failis `tests_tramm.js` (`LIIN=T3v node tests.js`).

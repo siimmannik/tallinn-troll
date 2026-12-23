@@ -35,8 +35,6 @@ export async function tramVehicle(scene){
  for(const m of Object.values(mat))coat(m)
  const secs=[0,1,2].map(k=>{const g=new T.Group(),m=model.getObjectByName('Sektsioon_'+k);m.position.x=J[k]-zero[k];g.add(m);scene.add(g);return g}),[body,tail,last]=secs
  const inner=secs.map(g=>g.children[0])
- // The light in the last part does not come from the lit room of night.js, which reaches over two.
- {const own=new Map();inner[2].traverse(o=>{if(o.isMesh&&/^(Sisu|Iste|Porand|Metall|Sildid)/.test(o.material.name)){if(!own.has(o.material)){const m=o.material.clone();m.userData={...o.material.userData,glow:.75};own.set(o.material,m)}o.material=own.get(o.material)}})}
  const leaves=[];for(const g of inner)g.traverse(o=>{if(/^Leht_/.test(o.name))leaves.push([o,o.position.x,o.position.z,o.name.endsWith('L')?-1:1])})
  const v=new T.Vector3()
  function world(back,right,up,out=new T.Vector3()){const k=partAt(back);return out.set(back-zero[k],up,-right).applyMatrix4(secs[k].matrixWorld)}
@@ -98,7 +96,7 @@ export async function tramVehicle(scene){
  return {others:()=>loadModel('troll/troll.glb?v=22').then(g=>{g.scene.traverse(o=>{if(o.isMesh){coat(o.material);if(/Klaas/.test(o.material.name)){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true}}});return g.scene}),
   board:boardAll,body,tail,last,model:inner[0],world,show,saloon:null,buttons:[],mirrors:[],monitor,mat,pilot,
   update(g,dt,mode,input,people){
-   const inside=mode===0||mode===3;indoors.value=inside?1:0;night.within.value=mode===0?1:0;for(const m of glass)m.opacity=inside?Math.min(m.userData.full,m.name==='Klaas'?.08:.06):m.userData.full
+   const inside=mode===0||mode===3;indoors.value=inside?1:0;night.within.value=mode===0?1:0;for(const m of glass)m.opacity=inside?Math.min(m.userData.full,m.name==='Klaas'?.08:.06):m.userData.full*(1-.5*night.dark.value) /* the lit saloon shows through */
    const b=g.bus;lean+=(b.lateral*.008-lean)*Math.min(1,dt*4);dip+=(-b.a*.0016-dip)*Math.min(1,dt*5)
    // Steel on steel rides smoothly; what is felt are the joints and a slow sway.
    const at=b.odo,wave=g.ride.y+Math.min(1,b.v/8)*(.003*Math.sin(at*.41)+.0018*Math.sin(at*1.3+1))
@@ -113,7 +111,8 @@ export async function tramVehicle(scene){
    const near=p=>mode===3&&Math.abs(p.userData.back-kit.inside[0])<1.6
    standing.forEach((p,i)=>{p.visible=mode!==0&&i<up&&!near(p);const over=down.has(i)&&g.fall?fallen(g.time-g.fall.time-i*.07):0;if(p.visible){p.userData.pose?.(g.time,.8+i,over*.75,9);sway(p,p.userData.face,-throwX*.05*(1-over)+(g.fall?.ahead||0)*1.47*over,-throwY*.05*(1-over));p.position.y=floor+.13*over}})
    riders.forEach((p,i)=>{p.visible=mode!==0&&taken.has(i)&&!near(p);if(p.visible)sway(p,p.userData.turn-Math.PI/2,-throwX*.014,Math.max(-.05,Math.min(.05,-throwY*.03)))})
-   if(mat.Tagatuli)mat.Tagatuli.emissiveIntensity=input.brake>.05||b.a<-.5?3.6:.7
+   // Pure red and never too bright: the picture would wash it out to white.
+   if(mat.Tagatuli){const m=mat.Tagatuli;m.color.setRGB(.5,.004,.004);m.emissive.setRGB(1,0,0);m.emissiveIntensity=input.brake>.05||b.a<-.5?1.7:.6}
    if(mat.Esituli)mat.Esituli.emissiveIntensity=2.4
    if(mat.Suunatuli)mat.Suunatuli.emissiveIntensity=g.time%.8<.4&&(g.doors!=='closed'||g.phase==='crash')?3:.1
    if(g.i!==stop){stop=g.i;ceiling(g.i)}
