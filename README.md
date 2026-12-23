@@ -104,6 +104,10 @@ Bussiliin 2 (Balti jaam – Mõigu, sõidud 2v ja 2t) käib samamoodi nagu liin 
 viaduktid on failis `public/kaart2.json` (`viaducts`: poollaius ja punktid kõrgusega) ning neid joonistab `src/street.js` (`viaducts`). Pikkade trammide rööpad
 Tartu maanteel jätab alles `tools/liiklus.py`.
 
+Bussiliin 36 (Viru – Väike-Õismäe, sõidud 36v ja 36t) käib samuti nagu liin 5; kõrgused teeb `python tools/korgus5.py 36` faili `public/korgus36.bin` (liinide 5, 16 ja vanade liinide
+lähedal täpselt nende väärtused, seega `korgus16.bin` peab juba olemas olema). Mõlemas otsas jätkub tänav peatuse taga: need teed lisab `tools/osm_lae.py`. Kitsaste kurvide
+reeglid, mis kehtivad liinidel 2 ja 36, on koodis muutuja `narrow` taga (`src/road.js`).
+
 Pooleli liini saab panna nimekirja `unfinished` (`src/masinad.js`): siis tuleb ta menüüsse ainult nii, et `POOLELI=1 node build.js`.
 
 Allikad ja litsentsid: `public/credits.txt`.
