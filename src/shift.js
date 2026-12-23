@@ -277,14 +277,13 @@ export function autopilot(g){
   const late=c==='amber'&&d>b.v*2.5&&d>b.v*b.v/(town==='2'?5.4:4.4);if(c!=='green'&&(c!=='amber'||d>b.v*b.v/3.4||late||g.halting===l.s)&&d>-.4){room=Math.min(room,d-1);g.halting=l.s;const firm=town==='5'||town==='2';if(d<b.v*b.v/(firm?2.5:3.2))hard=firm&&d<b.v*b.v/3?.85:.68}else if(c==='green')g.halting=0}
  const people=g.walkers?.ahead(b.s,b.off);if(people!=null&&(b.v<.5||people-b.s>b.v*b.v/4.2))room=Math.min(room,people-b.s)
  for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+2.5&&c.s-b.s<90&&(main.value(main.swing,b.s+5)>.35&&c.s-c.length<b.s+3||Math.min(Math.abs(main.drive(c.s,c.k+c.drift)-b.off),Math.abs(main.drive(c.s+6,c.k+c.drift)-guide(c.s+6)-b.off+guide(b.s)))<2.45))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
- // A car just ahead in a lane that is about to end comes over in front of a bus: cars reckon with the same 28 m. (The trolleys
- // keep the rides they have always had.)
- if(buss)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+3&&c.s-b.s<24&&c.k>main.open(c.s+28)-1&&main.open(c.s+28)>0)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
+ // A car just ahead in a lane that is about to end comes over in front of a bus: cars reckon with the same 28 m.
+ for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+3&&c.s-b.s<24&&c.k>main.open(c.s+28)-1&&main.open(c.s+28)>0)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // Where 70 is allowed a car can stop too near for the gentle brake (line 2: Järvevana tee, Tartu mnt past the airport).
  if(town==='2'&&g.traffic.cars.some(c=>!c.away&&c.v<2&&c.path===main&&c.s>b.s&&Math.abs(c.s-c.length-b.s-3-room)<.01)&&b.v>8&&room<b.v*b.v/3.6)hard=clamp(b.v*b.v/2/Math.max(1,room)/3,.55,.95)
  // Anything that turns across our half of the street, or a tram on its way over.
- // On line 5, and on snow everywhere, also whoever is still where our turn goes through the oncoming lane.
- const turning=(town==='5'||g.weather.grip<5)&&cuts.some(c=>c[1]-b.s>-6&&c[1]-b.s<40)
+ // Also whoever is still where our turn goes through the oncoming lane.
+ const turning=cuts.some(c=>c[1]-b.s>-6&&c[1]-b.s<40)
  const over=g.traffic.boxes(b.x,b.y,75).filter(q=>q.of.branch||q.of.tram||turning&&q.of.path===opp);for(const t of g.traffic.trams.list)if(!t.away)for(const m of t.going)if(m.path===main){const d=m.lo-3.5-b.s;if(d>-3)room=Math.min(room,Math.max(0,d))}
  for(const q of over)if(q.of.branch)q.of.branch.meets.forEach((m,i)=>{const c=q.of,d=m.lo-2.5-b.s;if(m.path===main&&c.go>=i&&c.s>m.from-3&&c.s<m.to+c.length&&d>-2)room=Math.min(room,Math.max(0,d))})
  if(over.length)for(let d=1;d<60;d+=2){const [x,y]=main.at(b.s+d,guide(b.s+d)+(b.off-guide(b.s))*Math.max(0,1-d/25));if(over.some(q=>inside(q,x,y,q.of.v<.2?1.42:1.75))){room=Math.min(room,Math.max(0,d-3.5));break}}
