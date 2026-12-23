@@ -247,7 +247,7 @@ function take(k,go=false){
  try{location.hash=k}catch{}
  setTimeout(()=>location.reload(),30)
 }
-$('lines').replaceChildren()
+$('lines').replaceChildren();$('lines').style.setProperty('--half',Math.ceil(numbers.length/2))
 for(const no of numbers){
  const b=document.createElement('button'),way=wayOf(run);b.innerHTML='<b></b><span></span>';b.firstChild.textContent=no;b.title=b.lastChild.textContent=runs[no+'t'].to+' – '+runs[no+'v'].to
  b.setAttribute('aria-pressed',no===line.no);b.onclick=()=>take(no+way);$('lines').append(b)
