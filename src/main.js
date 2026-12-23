@@ -305,7 +305,7 @@ function hint(dt){
 function home(){
  state='menu';mode=2;auto=false;keys.clear();held.clear();$('end').hidden=$('list').hidden=true;talk(false);$('hint').className='';advised=null
  $('message').className=$('caption').className='';sound.line?.stop();sound.line=null;document.body.classList.add('menu')
- if(plans.length)pickTrip(following(plans,Math.max(now(),game.trip?game.clock/60-1:0)));game=new Shift({weather:sort,part,trip});light();for(const p of walkers)p.userData.way=null;for(const p of crowd){p.userData.gone=0;p.userData.soak=0;dress(p,false)}around();plan();showBest()
+ if(plans.length)pickTrip(following(plans,Math.max(now(),game.trip?game.clock/60-1:0)));game=new Shift({weather:sort,part,trip});light();for(const p of walkers)p.userData.way=null;for(const p of crowd){p.userData.gone=0;p.userData.soak=0;dress(p,false)}around();showBest()
 }
 $('quit').onclick=()=>home()
 $('back').onclick=()=>{$('back').disabled=true;$('back').textContent=t('changing');take(line.no+(outward?'t':'v'),true)}
