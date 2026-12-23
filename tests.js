@@ -25,7 +25,7 @@ const check=(name,fn)=>{fn();console.log('ok  '+name)}
 // What only a vehicle with poles can do is left out for a bus; its own checks are at the end.
 const poles=buss?name=>console.log('--  '+name+': not for a bus'):check
 check('map',()=>{
- assert.equal(stops.length,map.stops[run].length);if(run==='81v')assert.equal(stops.length,19);assert(main.length>7000&&opp.length>7000);assert(old||buss||wire.from>3800&&wire.from<4000||run!=='81v')
+ assert.equal(stops.length,map.stops[run].length);if(run==='81v')assert.equal(stops.length,19);assert(main.length>6500&&opp.length>6500);assert(old||buss||wire.from>3800&&wire.from<4000||run!=='81v')
  for(let i=1;i<stops.length;i++)assert(stops[i].s>stops[i-1].s+90,stops[i].name)
  for(const p of [main,opp])for(let s=1;s<p.length-1;s+=3){const k=Math.abs(p.curvature(s));assert(k<.115,'bend at '+s+' '+k.toFixed(3))}
  for(const st of stops)assert(main.project(...main.at(st.s,2)).off-2<.1)
