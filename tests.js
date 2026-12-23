@@ -24,7 +24,8 @@ const O=(()=>{
  assert(best,'no level straight');return best-1000
 })(),LONG=main.length>12e3?6000:3000
 // The engine is timed on level ground: on line 63 into town O+1000 lies on a slope, the road after Katleri is nearly level.
-const LEVEL=run==='63t'?3500:O+1000
+// On line 40 the unsteered bus would meet a sharp bend within the next kilometre or two.
+const LEVEL={'63t':3500,'40t':6700,'40v':8300}[run]||O+1000
 const dt=1/60,idle={gas:0,brake:0,turn:0}
 const check=(name,fn)=>{fn();console.log('ok  '+name)}
 // What only a vehicle with poles can do is left out for a bus; its own checks are at the end.
