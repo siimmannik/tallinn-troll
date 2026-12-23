@@ -283,8 +283,8 @@ export function autopilot(g){
  for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+3&&c.s-b.s<24&&!(town==='16'&&c.turn)&&c.k>main.open(c.s+28)-1&&main.open(c.s+28)>0)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // Where 70 is allowed a car can stop too near for the gentle brake (line 2: Järvevana tee, Tartu mnt past the airport).
  if(narrow&&g.traffic.cars.some(c=>!c.away&&c.v<2&&c.path===main&&c.s>b.s&&Math.abs(c.s-c.length-b.s-3-room)<.01)&&b.v>8&&room<b.v*b.v/3.6)hard=clamp(b.v*b.v/2/Math.max(1,room)/3,.55,.95)
- // On line 16, and with a long bus on line 73, it does not go alongside a car that has stopped or crawls in a tight bend: there is no room for both.
- if(town==='16'||town==='73'&&kit.hitch)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.v<4&&c.k+c.drift>.3&&c.s-c.length>b.s+1&&c.s-b.s<45&&main.value(main.swing,c.s-c.length/2)>(town==='73'?.2:.4))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
+ // On line 16, and with a long bus on lines 2 and 73, it does not go alongside a car that has stopped or crawls in a tight bend: there is no room for both.
+ if(town==='16'||(town==='73'||town==='2')&&kit.hitch)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.v<4&&c.k+c.drift>.3&&c.s-c.length>b.s+1&&c.s-b.s<45&&main.value(main.swing,c.s-c.length/2)>(town==='16'?.4:.2))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // Anything that turns across our half of the street, or a tram on its way over.
  // Also whoever is still where our turn goes through the oncoming lane.
  const turning=cuts.some(c=>c[1]-b.s>-6&&c[1]-b.s<40)
