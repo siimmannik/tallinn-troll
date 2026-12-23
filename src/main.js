@@ -468,7 +468,7 @@ function handle(){
   sound.play(e.type);if(reply[e.type]&&(e.type!=='pothole'||Math.random()<.6))passenger(reply[e.type]);if(e.type==='jolt'){passenger(e.kind);message('jolt-'+e.kind,'bad',2.2);continue}
   message(e.type==='crash'&&game.crash?.car.derail?'derail':e.type==='ready'&&game.i===game.last?'empty':e.type,bad.has(e.type)?'bad':good.has(e.type)?'good':'')
   if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points')+' · '+clock(game.time)+' · '+game.carried+' '+t('carried')+(game.fine?' · '+say('fined').replace('%',game.fine):''),t('again'),()=>begin(false),game.marks);$('back').hidden=part!=='koik';if(!watched)$('record').textContent=record({run,part,sky:sort,when,long,machine,score:Math.round(game.score),time:Math.round(game.time),carried:game.carried,at:Date.now()})?t('newBest'):''}
-  if(e.type==='crash')setTimeout(()=>{if(state==='run'&&game.phase==='crash')panel(t('crashed'),t('crashText'),t('replace'),()=>{game.recover();$('end').hidden=true;$('again').blur();around()})},1500)
+  if(e.type==='crash')setTimeout(()=>{if(state==='run'&&game.phase==='crash')panel(t(game.crash.car.derail?'derailed':'crashed'),t('crashText'),t('replace'),()=>{game.recover();$('end').hidden=true;$('again').blur();around()})},1500)
  }
  // Told once on each device: a battery or an engine also takes one off the line.
  if(state==='run'&&!wired&&!railed&&!auto&&game.time>45&&game.bus.v>3&&(buss||game.bus.poles==='down')&&!game.police&&performance.now()>messageUntil&&!freely){freely=true;try{localStorage.setItem('troll-vabalt','1')}catch{}message('tip-free','',7)}
