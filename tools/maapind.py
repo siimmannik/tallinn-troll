@@ -33,6 +33,7 @@ def free(x,y,r):
     i,j=int(x//6),int(y//6);return all(math.hypot(x-a,y-b)>r for di in(-1,0,1) for dj in(-1,0,1) for a,b in grid.get((i+di,j+dj),()))
 for x,y in real:grid.setdefault((int(x//6),int(y//6)),[]).append((x,y))
 size=0
+from scipy.spatial import cKDTree;thick=cKDTree(np.array([t[:2] for t in real]))
 for c in C['cells']:
     X0,Y1=c['i']*S,(c['j']+1)*S;gx,gy=np.meshgrid((np.arange(N)+.5)/N*S+X0,Y1-(np.arange(N)+.5)/N*S);E,M=lest(gx,gy);px=(E-40500)/R;py=(M-5993000)/R;tx=(px//256).astype(int);ty=(py//256).astype(int)
     out=np.full((N,N,3),120,'u1')
@@ -50,10 +51,11 @@ for c in C['cells']:
         if d<11 or d>270 or KESK.contains(p) and d>60 or not free(x,y,5.8) or blocked(p):continue
         # Liin 63 sõidab Kadrioru pargi ja klindimetsa servas: tee ääres on puid tihedamalt.
         if NO=='63':
-            if d<110:near+=1;n-=near<=190
+            if thick.query_ball_point((x,y),60,return_length=True)>14:continue
+            if d<110:near+=1;n-=near<=140
             elif n>=110:continue
         grid.setdefault((int(x//6),int(y//6)),[]).append((x,y));add.append([round(x,1),round(y,1)]);n+=1
-        if n>=110 and(NO!='63' or near>=190):break
+        if n>=110 and(NO!='63' or near>=140):break
 C['trees']=real+add;print('puid',len(real),'+',len(add),'maapind MB',size/1e6)
 asphalt=[]
 el=[e for f in(('osm3.json','osm85c.json') if NO=='81' else ('osm%sc.json'%NO,)) for e in json.load(open(os.path.join(ROOT,'andmed',f),encoding='utf8'))['elements']];hp=[Polygon(np.array(h['p']).reshape(-1,2)).buffer(0) for h in C['houses']]

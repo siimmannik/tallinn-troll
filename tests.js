@@ -20,6 +20,8 @@ const O=(()=>{
  let best=0,least=9;for(let p=1400;p<main.length-1400;p+=10)if(free(p)){const g=[-60,0,60,120].reduce((a,d)=>{const b=new Trolley(p+d);b.step(1e-6,{gas:0,brake:0,turn:0});return Math.max(a,Math.abs(b.grade))},0);if(g<least-.002){least=g;best=p}}
  assert(best,'no level straight');return best-1000
 })(),LONG=main.length>12e3?6000:3000
+// The engine is timed on level ground: on line 63 into town O+1000 lies on a slope, the road after Katleri is nearly level.
+const LEVEL=run==='63t'?3500:O+1000
 const dt=1/60,idle={gas:0,brake:0,turn:0}
 const check=(name,fn)=>{fn();console.log('ok  '+name)}
 // What only a vehicle with poles can do is left out for a bus; its own checks are at the end.
@@ -224,7 +226,7 @@ check('a red light and a collision are noticed',()=>{
  const {departures,dayKind,hhmm,lightAt,next}=await import('./src/timetable.js')
  check('every run has its real departures, one time for each stop, never going back',()=>{
   const all=JSON.parse(readFileSync('public/soiduplaan.json','utf8'))
-  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);assert(l.length>(numberOf(k)==='2'?40:45),k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<(['5','16','36'].includes(numberOf(k))?60:45))}}
+  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);assert(l.length>(['2','63'].includes(numberOf(k))?40:45),k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<(['5','16','36'].includes(numberOf(k))?60:45))}}
   assert.equal(dayKind(new Date(2026,11,17)),'T');assert.equal(dayKind(new Date(2026,11,19)),'L');assert.equal(dayKind(new Date(2026,11,24)),'P')
   assert.equal(next(departures('T'),0).at,departures('T')[0].at);assert.equal(next(departures('T'),1e4).at,departures('T')[0].at)
   const w=new Date(2026,11,17),s=new Date(2026,5,21);assert.equal(lightAt(720,w),'paev');assert.equal(lightAt(1200,w),'oo');assert.equal(lightAt(1260,s),'paev')
@@ -285,17 +287,17 @@ if(buss){
  const long=!!kit.hitch,diesel=kit.power==='diesel'
  if(!diesel){
  check('a bus pulls away slower than a trolley, after a moment and without a jerk',()=>{
-  const b=new Trolley(O+1000);let t=0,most=0,first=0,gears=[];while(b.v<50/3.6&&t<60){b.step(dt,{...idle,gas:1});t+=dt;most=Math.max(most,b.a);if(!first&&b.a>.1)first=t;if(gears.at(-1)!==b.box.gear)gears.push(b.box.gear)}
+  const b=new Trolley(LEVEL);let t=0,most=0,first=0,gears=[];while(b.v<50/3.6&&t<60){b.step(dt,{...idle,gas:1});t+=dt;most=Math.max(most,b.a);if(!first&&b.a>.1)first=t;if(gears.at(-1)!==b.box.gear)gears.push(b.box.gear)}
   console.log('    50 km/h in '+t.toFixed(1)+' s, most '+most.toFixed(2)+' m/s², answers in '+first.toFixed(2)+' s, gears '+gears.join(' '));assert(t>12&&t<20);assert(most>1.3&&most<1.65);assert(first>.15&&first<.45);assert.deepEqual(gears,[1,2,3])
   // No gear is changed back and forth while the foot keeps the speed even.
   let n=0,was=b.box.gear;for(let i=0;i<60*60;i++){b.step(dt,{...idle,gas:b.v<13?.7:0,brake:b.v>13.8?.2:0});if(b.box.gear!==was){n++;was=b.box.gear}}assert(n<4,n+' shifts at a steady speed')
  })
  check('the retarder brakes first, the wheels brake at a walk',()=>{
-  const b=new Trolley(O+1000);b.v=13;let fast=null,low=null;while(b.v>0){b.step(dt,{...idle,brake:.45});if(b.v<9&&!fast)fast=[b.box.retard,b.box.friction];if(b.v<1.8&&!low)low=[b.box.retard,b.box.friction]}
+  const b=new Trolley(LEVEL);b.v=13;let fast=null,low=null;while(b.v>0){b.step(dt,{...idle,brake:.45});if(b.v<9&&!fast)fast=[b.box.retard,b.box.friction];if(b.v<1.8&&!low)low=[b.box.retard,b.box.friction]}
   assert(fast[0]>fast[1]*3,fast.join());assert(low[1]>low[0]*3,low.join());assert.equal(b.box.gear,1)
  })
  check('it creeps when the brake is let go, and holds on any slope while it is on',()=>{
-  const b=new Trolley(O+1000);b.step(dt,{...idle,gas:.3});for(let i=0;i<240;i++)b.step(dt,{...idle,brake:.3});assert.equal(b.v,0);for(let i=0;i<60*8;i++)b.step(dt,idle);assert(b.v*3.6>4&&b.v*3.6<6,'creeps at '+(b.v*3.6).toFixed(1))
+  const b=new Trolley(LEVEL);b.step(dt,{...idle,gas:.3});for(let i=0;i<240;i++)b.step(dt,{...idle,brake:.3});assert.equal(b.v,0);for(let i=0;i<60*8;i++)b.step(dt,idle);assert(b.v*3.6>4&&b.v*3.6<6,'creeps at '+(b.v*3.6).toFixed(1))
   for(let i=0;i<240;i++)b.step(dt,{...idle,brake:.3});assert.equal(b.v,0)
   let steep=[0,0],at=[0,0];for(let s=20;s<main.length-40;s++){const c=new Trolley(s);c.step(1e-6,idle);for(const [i,k] of [[0,1],[1,-1]])if(c.grade*k>steep[i]){steep[i]=c.grade*k;at[i]=s}}
   for(const s of at){const c=new Trolley(s),{x,y}=c;c.box.held=false;for(let i=0;i<600;i++)c.step(dt,{...idle,brake:.15});assert(c.v===0&&Math.hypot(c.x-x,c.y-y)<.001,'slips at '+s)}
@@ -303,7 +305,7 @@ if(buss){
  })
  }else{
  check('an old diesel: slow, a gap in the pull at each of its gears, no retarder',()=>{
-  const b=new Trolley(O+1000);let t=0,most=0,first=0,gears=[],gaps=0,gap=0,turns=0;while(b.v<50/3.6&&t<60){b.step(dt,{...idle,gas:1});t+=dt;most=Math.max(most,b.a);turns=Math.max(turns,b.box.rpm);if(!first&&b.a>.1)first=t;if(gears.at(-1)!==b.box.gear)gears.push(b.box.gear);if(t>1){if(b.a<.02)gap+=dt;else{if(gap>.3&&gap<1.1)gaps++;gap=0}}}
+  const b=new Trolley(LEVEL);let t=0,most=0,first=0,gears=[],gaps=0,gap=0,turns=0;while(b.v<50/3.6&&t<60){b.step(dt,{...idle,gas:1});t+=dt;most=Math.max(most,b.a);turns=Math.max(turns,b.box.rpm);if(!first&&b.a>.1)first=t;if(gears.at(-1)!==b.box.gear)gears.push(b.box.gear);if(t>1){if(b.a<.02)gap+=dt;else{if(gap>.3&&gap<1.1)gaps++;gap=0}}}
   console.log('    50 km/h in '+t.toFixed(1)+' s, most '+most.toFixed(2)+' m/s², answers in '+first.toFixed(2)+' s, gears '+gears.join(' '))
   // 141 kW: about 9 W/kg in the long one and 13 in the short one, and four seconds without any pull.
   assert(long?t>19&&t<27:t>14&&t<22,t+' s');assert(most>kit.launch*.85&&most<=kit.launch);assert.deepEqual(gears.filter(g=>g),[1,2,3,4,5]);assert(gaps>=4,gaps+' gaps');assert(turns<=2150)
@@ -311,7 +313,7 @@ if(buss){
   let top=0;for(let i=0;i<60*120;i++){b.step(dt,{...idle,gas:1});top=Math.max(top,b.v)}assert(top*3.6>60&&top*3.6<72,'top speed '+top*3.6)
  })
  check('the flap in the exhaust helps a little, the air brakes do the work',()=>{
-  const b=new Trolley(O+1000);b.v=9;for(let i=0;i<240;i++)b.step(dt,{...idle,gas:.6});let flap=0,least=9;const air=b.box.air;while(b.v>0){b.step(dt,{...idle,brake:.45});flap=Math.max(flap,b.box.retard);if(b.v>1&&b.v<8)least=Math.min(least,b.box.friction)}
+  const b=new Trolley(LEVEL);b.v=9;for(let i=0;i<240;i++)b.step(dt,{...idle,gas:.6});let flap=0,least=9;const air=b.box.air;while(b.v>0){b.step(dt,{...idle,brake:.45});flap=Math.max(flap,b.box.retard);if(b.v>1&&b.v<8)least=Math.min(least,b.box.friction)}
   assert(flap>.15&&flap<.8,flap);assert(least>.2);assert(b.box.air<air);assert.equal(b.box.lever,0);for(let i=0;i<60;i++)b.step(dt,idle);assert.equal(b.box.gear,0)
  })
  check('it stays where it is stopped, also on a slope',()=>{
