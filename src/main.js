@@ -248,7 +248,7 @@ function take(k,go=false){
  try{location.hash=k}catch{}
  setTimeout(()=>location.reload(),30)
 }
-$('lines').replaceChildren();$('lines').style.setProperty('--half',Math.ceil(numbers.length/2))
+$('lines').replaceChildren();$('lines').style.setProperty('--half',Math.ceil(numbers.length/2));if(numbers.length>8)$('lines').style.gridTemplateColumns='repeat(var(--half),1fr)'
 for(const no of numbers){
  const b=document.createElement('button'),way=wayOf(run);b.innerHTML='<b></b><span></span>';b.firstChild.textContent=no;b.title=b.lastChild.textContent=runs[no+'t'].to+' – '+runs[no+'v'].to
  b.setAttribute('aria-pressed',no===line.no);b.onclick=()=>take(no+way);$('lines').append(b)
@@ -280,14 +280,14 @@ function plan(){
  const dots=list.map(([,s])=>at([p.x[Math.round(s)],p.y[Math.round(s)]]));dots.forEach(([x,y],i)=>{const end=!i||i===list.length-1;g.beginPath();g.arc(x,y,end?7:4.5,0,7);g.fillStyle='#fff';g.fill();g.lineWidth=end?4:2.5;g.strokeStyle='#0d1a22';g.stroke()})
  for(const i of order){
   const [name]=list[i],[x,y]=dots[i],end=!i||i===list.length-1
-  g.font=(end?'700 15px':'600 12.5px')+' Inter,Arial';const l=g.measureText(name).width,spots=[[12,4],[-l-12,4],[-l/2,-12],[-l/2,21],...(line.no==='2'&&end?[[4-l,24]]:[])].map(([a,b])=>[x+a,y+b,x+a+l,y+b-12]).filter(b=>b[0]>8&&b[2]<w-8&&!dots.some(([a,c])=>a>b[0]-6&&a<b[2]+6&&c>b[3]-5&&c<b[1]+6)&&!taken.some(t=>b[0]<t[2]+4&&b[2]>t[0]-4&&b[3]<t[1]+3&&b[1]>t[3]-3))
+  g.font=(end?'700 15px':'600 12.5px')+' Inter,Arial';const l=g.measureText(name).width,spots=[[12,4],[-l-12,4],[-l/2,-12],[-l/2,21],...(line.no==='2'&&end?[[4-l,24]]:line.no==='16'&&end?[[-8,26],[-8,36]]:[])].map(([a,b])=>[x+a,y+b,x+a+l,y+b-12]).filter(b=>b[0]>8&&b[2]<w-8&&!dots.some(([a,c])=>a>b[0]-6&&a<b[2]+6&&c>b[3]-5&&c<b[1]+6)&&!taken.some(t=>b[0]<t[2]+4&&b[2]>t[0]-4&&b[3]<t[1]+3&&b[1]>t[3]-3))
   if(!spots.length)continue
   // Not across the line itself.
   const free=spots.map(b=>[drawn.at(-1).pts.filter(([a,c])=>a>b[0]-3&&a<b[2]+3&&c>b[3]-3&&c<b[1]+4).length,b]).sort((a,b)=>a[0]-b[0])[0][1]
   taken.push(free);g.fillStyle=end?'#fff':'#c6d6df';g.fillText(name,free[0],free[1])
  }
  // Which line is which, in the empty corner.
- numbers.forEach((no,i)=>{const x=w-248,y=h-28-(numbers.length-1-i)*34,mine=no===line.no;g.globalAlpha=mine?1:.6;g.fillStyle=tone[no];g.beginPath();g.roundRect(x,y-14,42,29,6);g.fill();g.fillStyle='#0d1a22';g.font='800 24px Barlow';g.textAlign='center';g.fillText(no,x+21,y+9);g.textAlign='left';g.fillStyle='#fff';g.font=(mine?'700':'500')+' 15px Inter,Arial';g.fillText(runs[no+'t'].to+' – '+runs[no+'v'].to,x+54,y+6);g.globalAlpha=1})
+ numbers.forEach((no,i)=>{const x=w-248,y=h-28-(numbers.length-1-i)*34,mine=no===line.no;g.globalAlpha=mine?1:.6;g.fillStyle=tone[no];g.beginPath();g.roundRect(x,y-14,42,29,6);g.fill();g.fillStyle='#0d1a22';g.font='800 24px Barlow';g.textAlign='center';g.fillText(no,x+21,y+9);g.textAlign='left';g.fillStyle='#fff';g.font=(mine?'700':'500')+' 15px Inter,Arial';g.fillText(runs[no+'t'].to+' – '+runs[no+'v'].to,x+54,y+6,186);g.globalAlpha=1})
 }
 $('plan').onclick=e=>{const b=$('plan').getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,far=d=>Math.min(...d.pts.map(([a,c])=>Math.hypot(a-x,c-y)));const [d]=drawn.slice().sort((a,b)=>far(a)-far(b));if(d&&far(d)<60)take(d.no+wayOf(run))}
 addEventListener('resize',plan);document.fonts?.ready.then(plan);plan()
