@@ -21,6 +21,8 @@ import {claims,concrete,landmarks,plastered} from './landmarks.js'
 import {pave,carve,ours} from './lossiplats.js'
 import {lamplight} from './plats.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
+// Lines that see the open sea.
+const sea=town==='5'||town==='73'
 // Two sheds on a pier off Pirita tee; the pier is not in the map, so they would stand in the sea.
 const afloat=new Set([2601,2602])
 const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}
@@ -58,11 +60,11 @@ function ground(scene){
   for(const p of c.grass)b.flat(p,kerbH-.03,'grass'+id,6,0xffffff,()=>false,.07)
   for(const p of c.walk)b.flat(p,kerbH,'walk'+id,3.4,0xffffff,()=>false,.05)
   for(const p of c.water){
-   b.flat(p,-.04,'water',town==='5'?9:4)
+   b.flat(p,-.04,'water',sea?9:4)
    // The bank, down to the water and a little below.
    // The open sea goes on from square to square: no bank between them, and a second sheet beneath closes the joints.
-   if(town==='5')b.flat(p,-.3,'water',9,0xffffff,()=>false,.2)
-   const S=city.cell,joint=(a,b)=>town==='5'&&Math.abs(a-b)<.05&&Math.abs(a/S-Math.round(a/S))*S<.05
+   if(sea)b.flat(p,-.3,'water',9,0xffffff,()=>false,.2)
+   const S=city.cell,joint=(a,b)=>sea&&Math.abs(a-b)<.05&&Math.abs(a/S-Math.round(a/S))*S<.05
    for(const r of p)for(let i=0,n=r.length;i<n;i+=2)if(!joint(r[i],r[(i+2)%n])&&!joint(r[i+1],r[(i+3)%n]))b.quad([r[i],-.35,r[i+1]],[r[(i+2)%n],-.35,r[(i+3)%n]],[r[(i+2)%n],kerbH,r[(i+3)%n]],[r[i],kerbH,r[i+1]],'kerb',[0,0,1,1],0x3d4a2c)
   }
  }
@@ -93,7 +95,7 @@ function ground(scene){
    for(const o of [-.54,.54])for(const [w,m,y] of green?[[.035,'steel',.185]]:[[.10,'seam',.0085],[.035,'steel',.0105]])b.quad([ax+nx*(o-w),y,ay+ny*(o-w)],[ax+nx*(o+w),y,ay+ny*(o+w)],[bx+nx*(o+w),y,by+ny*(o+w)],[bx+nx*(o-w),y,by+ny*(o-w)],m,[0,0,1,l/6])
   }
  }
- if(town==='5')waves(mats.water)
+ if(sea)waves(mats.water)
  mats.kerb.side=T.DoubleSide
  b.finish(scene);carve();pave(scene)
 }

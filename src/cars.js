@@ -1,6 +1,6 @@
 // Other traffic on both carriageways. Each car follows the one ahead in its lane,
 // the signals and the trolley, using the intelligent driver model.
-import {main,opp,outward,signals,oppSignals,aspect,guide,clamp,town,narrow} from './road.js'
+import {main,opp,outward,signals,oppSignals,aspect,guide,clamp,town,narrow,kit} from './road.js'
 import {branches,clear,outing} from './branches.js'
 import {Trams,inside} from './trams.js'
 // Cars that come out of side streets or drive straight over our street at the lights.
@@ -22,8 +22,10 @@ export const both=(()=>{
 const endOf=path=>path===opp?both&&!outward?both.from+30:edge:path.length
 // On the way out cars from the other path are left alone while our own are still far from there.
 const first=(path,bus)=>!both?0:path===main?outward?0:both.ours:outward?bus.s<both.ours-240?(both.from+both.to)/2:both.to:0
+// The run back on line 73 begins in our own lane and goes round Sepa tänav: its cars set out on the far side of that ring. At its other
+// end the way out crosses our lane just before the last stop: cars of that path set out past the crossing.
 // The first bends of line 63 at Maneeži are too tight for two long buses side by side: another line's bus joins the street after them.
-const from=(c,bus)=>first(c.path,bus)+(town==='63'&&!outward&&c.path===opp&&c.length>7?180:0)
+const from=(c,bus)=>first(c.path,bus)+(town==='63'&&!outward&&c.path===opp&&c.length>7?180:0)+(town==='73'&&c.path===opp?outward?330:170:0)
 // The same few models in many colours; now and then a taxi or a city bus of another line.
 const paints=[null,'#c9ccd0','#1d2125','#7c1f24','#24508c','#e9e9e6','#5b6a58','#8d9298','#b4522c','#2f6d6a','#d8c79a','#3a3f63']
 function looks(i){
@@ -209,7 +211,7 @@ export class Traffic{
     c.asked=b.id;if(this.rnd()<(b.side>0?.30:.22)){c.turn=b;break}}
    if(c.turn){const d=c.turn.s-c.s;if(c.k!==c.turn.k||d<-3)c.turn=null;else if(d<=0){const b=c.turn;Object.assign(c,{branch:b,go:b.meets[0]?.from<this.brink(c)&&!this.late(c,b)?0:-1,path:b.way,s:-d,k:0,drift:0,turn:null,stuck:0});this.roam(c,dt,bus);continue}}
    // Two who turn left across each other could wait for ever: after half a minute they drive straight on.
-   if(town==='16'&&c.turn&&c.jam>30)c.turn=null
+   if((town==='16'||town==='73')&&c.turn&&c.jam>30)c.turn=null
    // A turn across the other half waits in its own lane.
    if(c.turn){const m=c.turn.meets[0],d=c.turn.s-c.s;if(m&&m.from<this.brink(c)&&d<25&&!clear(m,(m.to-m.from+c.length)/5.2+1.2,this.seen,c,c.jam>5))see(c.turn.s+.6,0)}
    // Turning swings the tail out: not while the trolley goes past in the next lane.
@@ -237,7 +239,8 @@ export class Traffic{
     // Beside the trolley: drop back or draw ahead when it moves over.
     // A long vehicle needs the whole width of a tight bend, and a lane that ends beside
     // it is no place to be: wait behind.
-    const long=town==='36'&&c.length>7&&[4,14,24,40,60,80].some(d=>main.value(main.swing,bus.s+d)>.09),tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35
+    // On line 73 nobody comes beside our long bus before a tight bend: its tail would sweep over them.
+    const far=town==='73'&&kit.hitch&&[14,24,34].some(d=>main.value(main.swing,bus.s+d)>.35),long=town==='36'&&c.length>7&&[4,14,24,40,60,80].some(d=>main.value(main.swing,bus.s+d)>.09),tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35||far
      // Two long buses do not fit side by side in a gentler bend either (line 36, Kaarli pst).
      ||long,ends=main.open(c.s+28)-1<c.k
     if((tight||ends)&&c.s<bus.s+(long?c.length:3)&&c.s>tail-14){if(c.s>tail-1){if(!this.room(c,bus))see(c.s+.3,Math.max(0,bus.pace-3.5))}else see(tail,bus.pace)}

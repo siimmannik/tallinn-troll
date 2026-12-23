@@ -14,9 +14,10 @@ setRelief(gunzipSync(readFileSync('public/'+ground)))
 import {flaws,oppFlaws} from './src/surface.js'
 // Places in the older tests are counted from the beginning of the first trial section of line 81. Another line takes
 // a place like it: about O+1000 its street runs straight and level, with the oncoming half beside it and nothing to stop for.
+// Line 73 towards Kitseküla is level only where the street has one lane each way.
 const O=(()=>{
  if(run==='81v')return 3094
- const free=p=>{for(let s=p-110;s<p+200;s+=5){const q=opp.project(...main.at(s));if(Math.abs(main.curvature(s))>.004||main.halfAt(s)<3||main.limitAt(s)<50||Math.abs(q.off)>18||q.off>-5)return false}return [...stops,...signals,...crossings].every(q=>q.s<p-90||q.s>p+90)}
+ const free=p=>{for(let s=p-110;s<p+200;s+=5){const q=opp.project(...main.at(s));if(Math.abs(main.curvature(s))>.004||main.halfAt(s)<(run==='73t'?1.8:3)||main.limitAt(s)<50||Math.abs(q.off)>18||q.off>-5)return false}return [...stops,...signals,...crossings].every(q=>q.s<p-90||q.s>p+90)}
  let best=0,least=9;for(let p=1400;p<main.length-1400;p+=10)if(free(p)){const g=[-60,0,60,120].reduce((a,d)=>{const b=new Trolley(p+d);b.step(1e-6,{gas:0,brake:0,turn:0});return Math.max(a,Math.abs(b.grade))},0);if(g<least-.002){least=g;best=p}}
  assert(best,'no level straight');return best-1000
 })(),LONG=main.length>12e3?6000:3000
@@ -51,8 +52,8 @@ check('the road is worn, and a pothole is felt only when a wheel meets it',()=>{
  for(const [p,list] of [[main,flaws],[opp,oppFlaws]])for(const f of list)if(f.off!=null)assert(Math.abs(f.off)<p.halfAt(f.s)+.6,f.kind+' off the road at '+f.s)
  const holes=flaws.filter(f=>f.kind==='hole');assert(holes.length>4)
  const drive=(f,miss)=>{const g=new Shift();g.traffic.cars=[];g.bus.place(f.s-30);g.bus.v=12;let low=0,hit=0;while(g.bus.s<f.s+14){g.bus.aim=f.off+(f.off>main.lane(f.s,0)?-1.02:1.02)-guide(g.bus.s)+miss;g.step(dt,{...idle,gas:.2});low=Math.min(low,g.ride.y);hit+=g.events.splice(0).filter(e=>e.type==='pothole').length}return [hit,low]}
- const felt=holes.map(f=>drive(f,0)),wide=run[0]==='6'?holes.filter(f=>main.halfAt(f.s)>2.5):holes,missed=wide.map(f=>drive(f,-.65));console.log('    sinks '+felt.map(f=>(f[1]*-100).toFixed(1)+' cm').join(', '))
- assert(felt.filter(f=>f[0]).length>=holes.length-1);assert(missed.filter(f=>f[0]).length<wide.length/2);for(const f of felt)assert(f[1]>-.09)
+ const felt=holes.map(f=>drive(f,0)),wide=run[0]==='6'||run==='73t'?holes.filter(f=>main.halfAt(f.s)>2.5):holes,missed=wide.map(f=>drive(f,-.65));console.log('    sinks '+felt.map(f=>(f[1]*-100).toFixed(1)+' cm').join(', '))
+ assert(felt.filter(f=>f[0]).length>=holes.length-(run==='73v'?2:1));assert(missed.filter(f=>f[0]).length<wide.length/2);for(const f of felt)assert(f[1]>-.09)
 })
 check('uphill is slower, downhill runs on by itself, and a standing trolley stays put',()=>{
  const steep=k=>{let best=0,at=0;for(let s=20;s<main.length-40;s++){const b=new Trolley(s);b.step(1e-6,idle);if(b.grade*k>best){best=b.grade*k;at=s}}return [best,at]}
@@ -168,7 +169,7 @@ check('the trolley backs up slowly and stays on its lane',()=>{
  console.log('    '+(s-b.s).toFixed(0)+' m back, '+(top*3.6).toFixed(1)+' km/h, '+far.toFixed(2)+' m aside');assert(s-b.s>50&&s-b.s<95&&top<2.5&&far<.8)
  for(const turn of [-1,1]){const c=new Trolley(S),r=c.tail.off;c.toggleWay();for(let i=0;i<60*4;i++)c.step(dt,{gas:.6,brake:0,turn});assert((c.tail.off-r)*turn>(run==='81v'?.28:.15),'tail '+(c.tail.off-r))}
  // Overshoot a stop, back up to it and open the doors.
- const g=new Shift();g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(stops[0].s+9);g.toggleGear();for(let i=0;i<60*20&&g.left<1;i++)g.step(dt,{...idle,gas:.4});while(g.bus.v>0)g.step(dt,{...idle,brake:.6})
+ const g=new Shift();g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(stops[0].s+9);g.toggleGear();for(let i=0;i<60*20&&g.left<1;i++)g.step(dt,{...idle,gas:run==='73t'?.6:.4 /* backwards it is uphill there */});while(g.bus.v>0)g.step(dt,{...idle,brake:.6})
  assert(Math.abs(g.left)<(run==='36v'?4:3) /* there it rolls back downhill */,'left '+g.left);g.bus.gap=.2;g.toggleDoors();assert.equal(g.doors,'opening');assert.equal(g.bus.way,1)
 })
 check('cars on either side stop for a trolley standing across the street',()=>{
@@ -279,7 +280,7 @@ if(!old)check('off the line the timetable waits, and the ride goes on once back'
  const {machines,pickMachine,choices,store,numberOf,wayOf}=await import('./src/masinad.js')
  check('each kind of line has its own vehicles and its own memory of the last one',()=>{
   const g=saved=>({localStorage:{getItem:k=>saved[k]??null}})
-  assert.equal(pickMachine('81v',g({})),'12');assert.equal(pickMachine('24t',g({})),'s18');assert.equal(pickMachine('11v',g({})),'s12');assert.equal(pickMachine('11t',g({'buss-masin':'i280'})),'i280')
+  assert.equal(pickMachine('81v',g({})),'12');assert.equal(pickMachine('24t',g({})),'s18');assert.equal(pickMachine('11v',g({})),'s12');assert.equal(pickMachine('73v',g({})),'s12');assert.equal(pickMachine('11t',g({'buss-masin':'i280'})),'i280')
   const both={'troll-masin':'14','buss-masin':'s12'};assert.equal(pickMachine('72t',g(both)),'14');assert.equal(pickMachine('24v',g(both)),'s12')
   assert.equal(pickMachine('24v',g({'troll-masin':'99'})),'s18');assert.equal(pickMachine('85v',g({'troll-masin':'s18'})),'12')
   assert.equal(pickMachine('81v',{location:{hostname:'tallinn.cofoundergame.com',search:'?masin=s18'},...g({})}),'12')

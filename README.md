@@ -119,6 +119,10 @@ Bussiliin 11 (Kaubamaja – Kadaka, sõidud 11v ja 11t) on kiirliin, mis sõidab
 `python tools/korgus.py 11`), uued majade pildilehed algavad numbrist a1400 ja uusi teadaandeid ei ole. Päeval, mil liin ei sõida, valib `serviceDay`
 (`src/timetable.js`) järgmise päeva, mil sõiduplaan on olemas, ja menüü ütleb seda (`restDay` failis `src/text.js`).
 
+Bussiliin 73 (Vana-Lõuna – Kopli liinid, sõidud 73v ja 73t) käib nagu liin 63: kõrgused teeb `python tools/korgus5.py 73` faili `public/korgus73.bin`,
+uued majade pildilehed algavad numbrist a1500 ja peatuste teadaanded numbrist 230 (`src/calls.js`). 73t algab samast peatusest, kuhu 73v jõuab, ja teeb
+ringi ümber Sepa tänava saare; Kitsekülas läheb Pärnu maantee viadukt üle tee (`viaducts` failis `tools/kaart.py`). Meri on siin sama mis liinil 5.
+
 Pooleli liini saab panna nimekirja `unfinished` (`src/masinad.js`): siis tuleb ta menüüsse ainult nii, et `POOLELI=1 node build.js`.
 
 Allikad ja litsentsid: `public/credits.txt`.

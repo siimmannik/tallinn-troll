@@ -4,7 +4,7 @@ import {canvas,mats} from './mesh.js'
 import {joints} from './trams.js'
 import {town,paved} from './road.js'
 import {night} from './night.js'
-const numbers=town==='72'?[['1','KOPLI'],['2','KOPLI'],['1','KADRIORG']]:[['2','ÜLEMISTE'],['4','LENNUJAAM'],['3','KADRIORG'],['4','TONDI']]
+const numbers=town==='72'?[['1','KOPLI'],['2','KOPLI'],['1','KADRIORG']]:town==='73'?[['2','KOPLI'],['1','KADRIORG'],['4','TONDI'],['1','KOPLI']]:[['2','ÜLEMISTE'],['4','LENNUJAAM'],['3','KADRIORG'],['4','TONDI']]
 export function tramcars(scene,model,list){
  const get=n=>model.getObjectByName('Osa_'+n),shade=new T.MeshBasicMaterial({map:mats.shadow.map,depthWrite:false,transparent:true,opacity:.9}),panes=[]
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material.name==='tramm_klaas'&&!panes.includes(o.material)){panes.push(o.material);o.material.emissive.set(0xffd9a0);o.material.emissiveIntensity=0}}})

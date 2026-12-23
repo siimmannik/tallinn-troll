@@ -23,6 +23,8 @@ reach=float(sys.argv[1]) if len(sys.argv)>1 else 135
 from shapely.ops import unary_union
 sys.path.insert(0,os.path.join(ROOT,'tools'));from kesk import kesk,ALAD,TOOMPEA,TORNID
 area=unary_union([loc(k).buffer(reach) for k in K['paths']]+[Polygon([to.transform(24.72+x/56750,59.433+y/111400) for x,y in (dict({k:a.buffer(25) for k,(a,_) in ALAD.items()},toompea=TOOMPEA,tornid=TORNID).get(NO) or kesk(NO)).exterior.coords])])
+# Linnahall ulatub liini 73 ribast välja; ilma nende lehtedeta jäävad talle ainult mõned seinad.
+if NO=='73':area=area.union(Polygon([to.transform(24.72+x/56750,59.433+y/111400) for x,y in((1815,1340),(1990,1340),(1990,1710),(1815,1710))]))
 def rot(q):
     x,y,z,w=q;return np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
 from shapely.geometry import MultiPoint

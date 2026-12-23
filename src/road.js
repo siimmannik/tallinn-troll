@@ -6,7 +6,7 @@ import {hill,street,clear,apart} from './plats.js'
 const all=Object.values(towns).map(t=>t.map),join=k=>Object.assign({},...all.map(m=>m[k])),map={lane:all[0].lane,paths:join('paths'),stops:join('stops'),wire:join('wire'),scenery:join('scenery')}
 // The runs that can be driven: out to Mustamäe (v) and back (t). 81 and 85 share their city,
 // the others have one each.
-export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'},'84v':{no:'84',to:'Keskuse'},'84t':{no:'84',to:'Balti jaam'},'83v':{no:'83',to:'Mustamäe'},'83t':{no:'83',to:'Kaubamaja'},'72v':{no:'72',to:'Mustamäe'},'72t':{no:'72',to:'Kopli'},'24v':{no:'24',to:'Kadaka'},'24t':{no:'24',to:'Estonia'},'5v':{no:'5',to:'Metsakooli tee'},'5t':{no:'5',to:'Männiku'},'2v':{no:'2',to:'Mõigu'},'2t':{no:'2',to:'Balti jaam'},'16v':{no:'16',to:'Väike-Õismäe'},'16t':{no:'16',to:'Tallinn-Väike'},'36v':{no:'36',to:'Väike-Õismäe'},'36t':{no:'36',to:'Viru'},'63v':{no:'63',to:'Priisle'},'63t':{no:'63',to:'Maneeži'},'11v':{no:'11',to:'Kadaka'},'11t':{no:'11',to:'Kaubamaja'}}
+export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'},'84v':{no:'84',to:'Keskuse'},'84t':{no:'84',to:'Balti jaam'},'83v':{no:'83',to:'Mustamäe'},'83t':{no:'83',to:'Kaubamaja'},'72v':{no:'72',to:'Mustamäe'},'72t':{no:'72',to:'Kopli'},'24v':{no:'24',to:'Kadaka'},'24t':{no:'24',to:'Estonia'},'5v':{no:'5',to:'Metsakooli tee'},'5t':{no:'5',to:'Männiku'},'2v':{no:'2',to:'Mõigu'},'2t':{no:'2',to:'Balti jaam'},'16v':{no:'16',to:'Väike-Õismäe'},'16t':{no:'16',to:'Tallinn-Väike'},'36v':{no:'36',to:'Väike-Õismäe'},'36t':{no:'36',to:'Viru'},'63v':{no:'63',to:'Priisle'},'63t':{no:'63',to:'Maneeži'},'11v':{no:'11',to:'Kadaka'},'11t':{no:'11',to:'Kaubamaja'},'73v':{no:'73',to:'Kopli liinid'},'73t':{no:'73',to:'Vana-Lõuna'}}
 // A page built without the lines still being made has no streets for them.
 for(const k in lines)if(!map.paths[k])delete lines[k]
 export const numbers=[...new Set(Object.values(lines).map(l=>l.no))]
@@ -29,7 +29,7 @@ const home=(town||'81')+'v'
 // Lines 2 and 36 turn long buses through tight corners: cars leave them more room there and the autopilot minds what stands ahead.
 export const narrow=town==='2'||town==='36'
 // The heights of the ground; lines 5, 2, 16 and 36 go far beyond the others and have files of their own.
-export const ground=town==='5'||town==='16'||narrow||town==='63'?'korgus'+town+'.bin':'korgus.bin'
+export const ground=town==='5'||town==='16'||narrow||town==='63'||town==='73'?'korgus'+town+'.bin':'korgus.bin'
 export {map}
 export const LANE=map.lane
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))

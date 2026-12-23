@@ -185,3 +185,25 @@ Salvestatud 23.12.2026 sama häälega nagu liin 5. Numbrid 129–199 on liini 36
 | 212 | Priisle | Järgmine peatus: Priisle. | Priisle. |
 
 Lõpp-peatused: `et-end-212.mp3` „Priisle. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“ ja `et-end-200.mp3` „Maneeži. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“
+
+# Liini 73 peatuseteadaanded
+
+Salvestatud 23.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvestused olid juba olemas.
+
+| N | Peatus tabloos | et-next-N | et-stop-N |
+|---|---|---|---|
+| 230 | Kitseküla | Järgmine peatus: Kitseküla. | Kitseküla. |
+| 231 | Mere puiestee | Järgmine peatus: Mere puiestee. | Mere puiestee. |
+| 232 | Linnahall | Järgmine peatus: Linnahall. | Linnahall. |
+| 233 | Kalarand | Järgmine peatus: Kalarand. | Kalarand. |
+| 234 | Lennusadam | Järgmine peatus: Lennusadam. | Lennusadam. |
+| 235 | Noblessneri | Järgmine peatus: Noblessneri. | Noblessneri. |
+| 236 | Miinisadam | Järgmine peatus: Miinisadam. | Miinisadam. |
+| 237 | Erika | Järgmine peatus: Erika. | Erika. |
+| 238 | Karjamaa | Järgmine peatus: Karjamaa. | Karjamaa. |
+| 239 | Tööstuse | Järgmine peatus: Tööstuse. | Tööstuse. |
+| 240 | Neeme | Järgmine peatus: Neeme. | Neeme. |
+| 241 | Kopli liinid | Järgmine peatus: Kopli liinid. | Kopli liinid. |
+| 242 | Võllamägi | Järgmine peatus: Võllamägi. | Võllamägi. |
+
+Lõpp-peatused: `et-end-241.mp3` „Kopli liinid. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“ ja `et-end-230.mp3` „Kitseküla. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“

@@ -11,6 +11,8 @@ GONE=[(1992.4,254.3,2001.7,262.6,6.3)] # ehituse kate Kaubamaja tagumise maja ee
 MEND=[(370.1,177.9,((.6,.44,1,1),((.2,.44,.6,1),(0,.44,.2,1))))]
 # Kesklinna majad, mis on lähemalt näha, kui oma ruudu lehe tihedus lubab (hoone number lähteandmetes).
 SHARP={26472,28282,26427,26523,26426,28303,28283,28269,26593,26351,26387,26359}
+# Linnahall: kaardil on ta mahajäetud ehitis ilma kõrguseta ja osa välisjoonest on trepid, mitte seinad.
+SURE={26245}
 MORE='lisa' in sys.argv;NO=next((a for a in sys.argv[1:] if a!='lisa'),'81') # python tools/majad.py 84
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from kesk import kesk,ALAD
 ALA,LINE=ALAD.get(NO,(None,NO));LAST='' if LINE=='81' else LINE # python tools/majad.py hariduse: ainult majad, mida ühelgi liinil veel ei ole (tools/korval.py)
@@ -83,7 +85,7 @@ else:
     for f in feats:f['hull']=MultiPoint(f['p'][:,:2]).convex_hull
 # Maapinna kõrgus naabrite järgi, et korstnad ja katuseosad jääksid õigele kõrgusele.
 C=np.array([f['c'] for f in feats]);L=np.array([f['lo'] for f in feats])
-if NO in('5','2','16','36','63','11'):
+if NO in('5','2','16','36','63','11','73'):
     from scipy.ndimage import map_coordinates
     to=Transformer.from_crs(4326,3301,always_xy=True);sheets=[]
     for f in sorted(glob.glob(os.path.join(ROOT,'andmed','korgus','?????.tif'))):
@@ -108,7 +110,7 @@ if ALA:
 for f in feats:
     near=np.hypot(*(C-f['c']).T)<55;base=np.percentile(L[near],20)
     # Liinidel 5, 2 ja 16 (kallakud Sossimäel, Nõmme, Lasnamäe ja Mustamäe serval) ütleb maapinna kõrgusmudel ise, muidu jääks 43 maja õhku rippuma.
-    if NO in('5','2','16','36','63','11'):base=min(f['lo'],dtm(np.concatenate([g['p'] for g in f['own']])[:,:2]))
+    if NO in('5','2','16','36','63','11','73'):base=min(f['lo'],dtm(np.concatenate([g['p'] for g in f['own']])[:,:2]))
     f['base']=f['lo'] if ALA or f['lo']-base<2.6 else base # kõrvaltänaval ja nõlval on iga maja oma kõrgusel
     if ALA:f['base']+=max([d for x,y,d in SUNK.get(NO,()) if f['hull'].contains(Point(x,y))],default=0)
     f['near']=f['hull'].distance(both)
@@ -118,11 +120,11 @@ for f in feats:
         if not WHOLE:thin.append(f)
         continue
     # Pärast pildistamist lammutatud majad: värskel kaardil neid enam ei ole.
-    if f['hull'].area>40 and sum(osm[j].intersection(f['hull']).area for j in ot.query(f['hull']))<.12*f['hull'].area:gone+=1;continue
+    if f['hull'].area>40 and sum(osm[j].intersection(f['hull']).area for j in ot.query(f['hull']))<.12*f['hull'].area and not(NO=='73' and f['id'] in SURE):gone+=1;continue
     if WHOLE:
         # Allalaaditud ala serval võib osa seintest puudu olla: siis on terve OSM-i maja parem.
         seg=walls(f['own']);
-        if f['near']>105 and f['hull'].area>20 and seg:
+        if f['near']>105 and not(NO=='73' and f['id'] in SURE) and f['hull'].area>20 and seg:
             e=max(getattr(f['hull'],'geoms',[f['hull']]),key=lambda q:q.area).simplify(.15).exterior
             if e.intersection(unary_union([q[0] for q in seg]).buffer(.6)).length<.85*e.length:ragged+=1;continue
         # Pildita seinad tulevad kaasa ainult seal, kus sama koha peal ei ole pildiga seina.
@@ -252,7 +254,7 @@ for b in sorted(bins):
 buf=bytearray();meta=[];first=len(OLD['counts']) if MORE else 0;X0,Y0=(-4200.,-4200.) if NO=='81' else tuple(min(c['t'][...,i].min() for c in charts)-5 for i in(0,1));Q=.11 if NO=='81' else max(.11,math.ceil(max(c['t'][...,i].max()-o for c in charts for i,o in((0,X0),(1,Y0)))/65500*1000)/1000)
 if MORE:(X0,Y0),Q=OLD['origin'][:2],OLD['step'];refs=[]
 for i,pg in enumerate(sheets,first):
-    h=min(S,2**math.ceil(math.log2(max(64,pg['y']))));pg['im'].crop((0,0,S,h)).save(os.path.join(OUT,'a%d.webp'%i),quality=70 if pg['charts'][0]['s']<AWAY else 56,method=6)
+    h=min(S,2**math.ceil(math.log2(max(64,pg['y']))));pg['im'].crop((0,0,S,h)).save(os.path.join(OUT,'a%d.webp'%i),quality=(62 if NO=='73' else 70) if pg['charts'][0]['s']<AWAY else 56,method=6)
     P=[];U=[]
     for c in pg['charts']:
         x,y,w,hh=c['at'];k=(np.clip(c['u'],c['lo'],c['hi'])-c['lo'])/(c['hi']-c['lo']);q=np.stack([(x+.5+k[...,0]*(w-1))/S,(y+.5+k[...,1]*(hh-1))/h],-1)
