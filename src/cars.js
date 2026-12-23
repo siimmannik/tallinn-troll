@@ -198,8 +198,13 @@ export class Traffic{
    // Whoever found no gap waits before the bend, not beside the trolley in it; with the trolley standing behind it, it goes on.
    if(c.path.early)for(const [from,,n,line] of c.path.early)if(line&&c.k>=n&&c.s>from-15&&c.s<line+.5&&!(this.waited>4&&c.s-c.length>bus.s+1))see(line,0)
    // Some turn off: right from the kerb lane, left from the other one.
-   if(!c.turn&&!c.patrol&&c.length<6.3&&c.drift===0&&c.v>2&&(this.round+c.id)%12===0)for(const b of ways.get(c.path)){if(b.k!==c.k||b.id===c.asked)continue;const d=b.s-c.s;if(d<32||d>62)continue;c.asked=b.id;if(this.rnd()<(b.side>0?.30:.22)){c.turn=b;break}}
+   if(!c.turn&&!c.patrol&&c.length<6.3&&c.drift===0&&c.v>2&&(this.round+c.id)%12===0)for(const b of ways.get(c.path)){if(b.k!==c.k||b.id===c.asked)continue;const d=b.s-c.s;if(d<32||d>62)continue;
+    // At Laki the outer lane ends just after a side street: whoever waited there to turn left would hold up everybody.
+    if(town==='16'&&b.k>0&&c.path.laneCount(b.s+25)<=b.k)continue
+    c.asked=b.id;if(this.rnd()<(b.side>0?.30:.22)){c.turn=b;break}}
    if(c.turn){const d=c.turn.s-c.s;if(c.k!==c.turn.k||d<-3)c.turn=null;else if(d<=0){const b=c.turn;Object.assign(c,{branch:b,go:b.meets[0]?.from<this.brink(c)&&!this.late(c,b)?0:-1,path:b.way,s:-d,k:0,drift:0,turn:null,stuck:0});this.roam(c,dt,bus);continue}}
+   // Two who turn left across each other could wait for ever: after half a minute they drive straight on.
+   if(town==='16'&&c.turn&&c.jam>30)c.turn=null
    // A turn across the other half waits in its own lane.
    if(c.turn){const m=c.turn.meets[0],d=c.turn.s-c.s;if(m&&m.from<this.brink(c)&&d<25&&!clear(m,(m.to-m.from+c.length)/5.2+1.2,this.seen,c,c.jam>5))see(c.turn.s+.6,0)}
    // Turning swings the tail out: not while the trolley goes past in the next lane.

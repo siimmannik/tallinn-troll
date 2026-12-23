@@ -323,3 +323,4 @@ button:disabled{opacity:.45;cursor:wait}
  #demo{display:inline-block;width:54%;font-size:14px}
  #title .foot{margin-top:2px}
 }
+@media(max-width:560px){#lines{grid-template-columns:repeat(var(--half),1fr)}}

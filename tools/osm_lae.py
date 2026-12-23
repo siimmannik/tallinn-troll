@@ -1,13 +1,13 @@
 # Lõikab liinide ümbruse OpenStreetMapi Eesti väljavõttest (https://download.geofabrik.de/europe/estonia.html):
 # python tools/osm_lae.py estonia-latest.osm.pbf 84 83 72 24
-# python tools/osm_lae.py estonia-latest.osm.pbf 5 2 36
+# python tools/osm_lae.py estonia-latest.osm.pbf 5 2 16 36
 # Tulemus andmed/osm<liin>a.json (teekond), b (tänavad, majad, puud), c (poed), d (mitmeosalised majad).
 import osmium,json,os,sys
 from shapely.geometry import LineString,Point
 from shapely.ops import unary_union
 from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PBF=sys.argv[1]
-REL={'2':(1774479,1781098),'36':(8706967,3146201),'5':(8775402,1773627),'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
+REL={'36':(8706967,3146201),'16':(8678522,2104364),'2':(1774479,1781098),'5':(8775402,1773627),'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
 ids={i for n in want for i in REL[n]}|set(REL['83']);X0,Y0,X1,Y1=24.55,59.35,24.90,59.50
 PLACE={'fuel','restaurant','cafe','fast_food','pharmacy','bank','bar','school','kindergarten','theatre','cinema','library'}
 routes={};multi={}
@@ -36,6 +36,9 @@ if '5' in want:
 if '2' in want:
     # Kaardil algab liin 2 alles Toompuiesteel, sõiduplaanis samast Balti jaama peatusest kust 84 ja 85.
     routes[1774479]['members'].insert(0,dict(type='node',ref=2431512932,role='stop'))
+if '16' in want:
+    # Väike-Õismäe parklas lõpeb kaardi teekond kohe peatuse juures ja algab teise juurest: bussid keeravad platsil ringi.
+    W=lambda *i:[dict(type='way',ref=k,role='') for k in i];routes[8678522]['members']+=W(1068062209,157320520);routes[2104364]['members'][:0]=W(231838602)
 if '36' in want:
     # Mõlemas otsas jätkub tänav peatuse taga: Viru peatuste kõrval ja ringiga läbi Väike-Õismäe bussiparkla.
     W36=lambda *i:[dict(type='way',ref=k,role='') for k in i];v,t=routes[8706967]['members'],routes[3146201]['members'];i=next(i for i,m in enumerate(v) if m['type']=='way' and not m['role'].startswith('platform'));v[i:i]=W36(4852934);v+=W36(1068062209,157320520)
@@ -90,7 +93,7 @@ for n in want:
     for w in ways.values():
         t=w['tags']
         if not t:continue
-        d=420 if 'building' in t or n in UNDER and t.get('natural')=='coastline' else 200 if 'highway' in t or t.get('amenity')=='parking' else 80 if 'railway' in t else 160 if t.get('natural')=='water' else 0
+        d=420 if 'building' in t or n in UNDER and t.get('natural')=='coastline' else 200 if 'highway' in t or t.get('amenity')=='parking' else 80 if 'railway' in t else (420 if n=='16' else 160) if t.get('natural')=='water' else 0
         if not d and not shop(t):continue
         g=line(w)
         if d and near[d].intersects(g):

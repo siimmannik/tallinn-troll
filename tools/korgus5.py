@@ -1,4 +1,5 @@
-# Maapinna kõrgus liini 5, 2 või 36 ümber: python tools/korgus5.py [5|2|36] (pärast kaart.py-d ja korgus.py-d) → public/korgus5.bin, korgus2.bin, korgus36.bin
+# Maapinna kõrgus liini ümber, mis läheb vana ruudustiku servast üle: python tools/korgus5.py [5|2|16|36] (pärast kaart.py-d ja korgus.py-d)
+# → public/korgus5.bin, korgus2.bin, korgus16.bin …
 # Sama kuju ja sama ruudustiku samm nagu korgus.bin (tools/korgus.py), aga oma ala: vanade liinide avafail ei kasva ega muutu.
 # Seal, kus lähedal on mõni varasem liin, on kõrgused samad mis korgus.bin-is (EARLIER), et ühised majad jääksid paika.
 import gzip,json,os,struct,sys,numpy as np
@@ -8,9 +9,11 @@ from scipy.ndimage import map_coordinates,gaussian_filter,gaussian_filter1d
 from scipy.spatial import cKDTree
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PUB=os.path.join(ROOT,'public');sys.path.insert(0,os.path.join(ROOT,'tools'));import kalju as kl
 to=Transformer.from_crs(4326,3301,always_xy=True);load=lambda *p:json.load(open(os.path.join(ROOT,*p),encoding='utf8'))
-NO=(sys.argv[1:] or ['5'])[0];STEP,UNIT,fine=16,50,4;X0,Y0,X1,Y1={'5':(-1504,-8912,10496,4560),'2':(-1504,-4912,7488,3088),'36':(-6400,-6400,3200,1600)}[NO]
-# Varasemad ruudustikud ja nende liinid, viimane on kõige tähtsam.
-OLD=('korgus.bin',('','84','83','72','24'));EARLIER={'5':[OLD],'2':[('korgus5.bin',('','84','83','72','24','5'))],'36':[('korgus16.bin',('16',)),('korgus5.bin',('5',)),OLD]}[NO]
+NO=sys.argv[1] if len(sys.argv)>1 else '5';STEP,UNIT,fine=16,50,4
+# Ala peab klappima vana ruudustikuga (-4800, -5200, samm 16). EARLIER: varasemad ruudustikud ja nende liinid, viimane on kõige tähtsam.
+X0,Y0,X1,Y1={'5':(-1504,-8912,10496,4560),'2':(-1504,-4912,7488,3088),'16':(-6400,-4000,4000,2000),'36':(-6400,-6400,3200,1600)}[NO]
+OLD=('','84','83','72','24')
+EARLIER={'5':(('korgus.bin',OLD),),'2':(('korgus5.bin',(*OLD,'5')),),'36':(('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',OLD))}.get(NO,(('korgus5.bin',('5',)),('korgus.bin',OLD)))
 sheets=[]
 for f in sorted(os.listdir(os.path.join(ROOT,'andmed','korgus'))):
     if len(f)!=9:continue
@@ -54,8 +57,7 @@ for file,towns in EARLIER:
     ci,cj=(px-ox)//STEP,(py-oy)//STEP;inside=(ci>=0)&(ci<ow)&(cj>=0)&(cj<oh);old=np.where(inside,q[cj.clip(0,oh-1),ci.clip(0,ow-1)],0)
     lines=np.concatenate([np.stack([p['x'],p['y']],1)[::5] for f in towns for p in load('public','kaart%s.json'%f)['paths'].values()]);o=cKDTree(lines).query(np.stack([px.ravel(),py.ravel()],1),workers=8)[0].reshape(px.shape)
     # Vana ruudustiku servas läheb üle uuele sujuvalt.
-    rim=np.minimum(np.minimum(px-ox,ox+(ow-1)*STEP-px),np.minimum(py-oy,oy+(oh-1)*STEP-py));keep=np.clip((320-o)/120,0,1)*np.clip((rim-32)/160,0,1);hill=(px>kl.AX0-64)&(px<kl.AX1+64)&(py>kl.AY0-64)&(py<kl.AY1+64);keep=np.maximum(keep,hill*1.);keep[~inside]=0
-    new=new*(1-keep)+old*keep;sure.append((file,old,inside&(o<200)&(rim>192)))
+    rim=np.minimum(np.minimum(px-ox,ox+(ow-1)*STEP-px),np.minimum(py-oy,oy+(oh-1)*STEP-py));keep=np.clip((320-o)/120,0,1)*np.clip((rim-32)/160,0,1);hill=(px>kl.AX0-64)&(px<kl.AX1+64)&(py>kl.AY0-64)&(py<kl.AY1+64);keep=np.maximum(keep,hill*1.);keep[~inside]=0;new=new*(1-keep)+old*keep;sure.append((file,old,inside&(o<200)&(rim>192)))
 out=np.round(new).astype('<i2')
 for file,old,k in sure:print('erinevus vanade liinide ääres (kuni 200 m)',file,'suurim m',np.abs(out-old)[k].max()/UNIT if k.any() else '-')
 d=out.copy();d[:,1:]-=out[:,:-1];dd=d.copy();dd[1:]-=d[:-1];raw=struct.pack('<4sHHhhHH',b'KORG',out.shape[1],out.shape[0],X0,Y0,STEP,UNIT)+dd.astype('<i2').view('u1').reshape(-1,2).T.tobytes()+b[16+2*n:]

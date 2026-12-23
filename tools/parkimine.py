@@ -148,6 +148,6 @@ for NO in sys.argv[1:] or ('81','84','83','72','24'):
         if any(B.intersects(q) for q in taken[-400:] if abs(q.centroid.x-x)<8 and abs(q.centroid.y-y)<8):continue
         taken.append(B);out+=[round(x*10),round(y*10),round((h%(2*math.pi))*100),model+4*colour]
     # Väike-Õismäe bussiparklas puhkavad bussid seal, kus nad ortofotol seisavad: keskkoht ja nina suund.
-    if NO=='36':C['resting']=[[-4800.1,-2331.3,-.32],[-4802.1,-2334.7,-.32],[-4803.8,-2338,-.32],[-4805.6,-2341.4,-.32],[-4806.4,-2345,-.32],[-4808.1,-2348.4,-.32],[-4808.9,-2309.4,-1.25],[-4804,-2310.6,-1.12],[-4823,-2322,-.3]]
+    if NO in('16','36'):C['resting']=[[-4800.1,-2331.3,-.32],[-4802.1,-2334.7,-.32],[-4803.8,-2338,-.32],[-4805.6,-2341.4,-.32],[-4806.4,-2345,-.32],[-4808.1,-2348.4,-.32],[-4808.9,-2309.4,-1.25],[-4804,-2310.6,-1.12],[-4823,-2322,-.3]]
     C['parked']=out;json.dump(C,open(F,'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
     print(NO,'kõnniteelt eest',moved,'kohti',len(found),'autosid',len(out)//4)

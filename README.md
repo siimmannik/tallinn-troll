@@ -104,6 +104,9 @@ Bussiliin 2 (Balti jaam – Mõigu, sõidud 2v ja 2t) käib samamoodi nagu liin 
 viaduktid on failis `public/kaart2.json` (`viaducts`: poollaius ja punktid kõrgusega) ning neid joonistab `src/street.js` (`viaducts`). Pikkade trammide rööpad
 Tartu maanteel jätab alles `tools/liiklus.py`.
 
+Bussiliin 16 (Väike-Õismäe parkla – Estonia – Tallinn-Väike, sõidud 16v ja 16t) käib nagu liin 5: kõrgused teeb `python tools/korgus5.py 16` faili
+`public/korgus16.bin` (varasemate liinide lähedal samad kõrgused, mis neil). Uued majade pildilehed algavad numbrist a900 (`tools/ruudud.py`).
+Bussiparkla plats on failis `tools/kaart.py`, seal puhkavad bussid failis `tools/parkimine.py` (`resting`).
 Bussiliin 36 (Viru – Väike-Õismäe, sõidud 36v ja 36t) käib samuti nagu liin 5; kõrgused teeb `python tools/korgus5.py 36` faili `public/korgus36.bin` (liinide 5, 16 ja vanade liinide
 lähedal täpselt nende väärtused, seega `korgus16.bin` peab juba olemas olema). Mõlemas otsas jätkub tänav peatuse taga: need teed lisab `tools/osm_lae.py`. Kitsaste kurvide
 reeglid, mis kehtivad liinidel 2 ja 36, on koodis muutuja `narrow` taga (`src/road.js`).
