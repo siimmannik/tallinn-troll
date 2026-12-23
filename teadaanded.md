@@ -219,3 +219,32 @@ Salvestatud 23.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvest
 | 332 | Tallinna Ülikool | Järgmine peatus: Tallinna Ülikool. | Tallinna Ülikool. |
 
 Lõpp-peatused: `et-end-330.mp3` „Kadriorg. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“ ja `et-end-331.mp3` „Tondi. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“
+
+# Liini 40 peatuseteadaanded
+
+Salvestatud 23.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvestused olid juba olemas.
+
+| N | Peatus tabloos | et-next-N | et-stop-N |
+|---|---|---|---|
+| 250 | Reinu | Järgmine peatus: Reinu. | Reinu. |
+| 251 | K. Kärberi | Järgmine peatus: Kristjan Kärberi. | Kristjan Kärberi. |
+| 252 | Mustakivi | Järgmine peatus: Mustakivi. | Mustakivi. |
+| 253 | Tähesaju tee | Järgmine peatus: Tähesaju tee. | Tähesaju tee. |
+| 254 | Lendtähe | Järgmine peatus: Lendtähe. | Lendtähe. |
+| 255 | Virbi | Järgmine peatus: Virbi. | Virbi. |
+| 256 | Loitsu | Järgmine peatus: Loitsu. | Loitsu. |
+| 257 | Vana-Kuuli | Järgmine peatus: Vana-Kuuli. | Vana-Kuuli. |
+| 258 | Raua | Järgmine peatus: Raua. | Raua. |
+| 259 | Paberi | Järgmine peatus: Paberi. | Paberi. |
+| 260 | Pelgulinn | Järgmine peatus: Pelgulinn. | Pelgulinn. |
+| 261 | Härjapea | Järgmine peatus: Härjapea. | Härjapea. |
+| 262 | Maisi | Järgmine peatus: Maisi. | Maisi. |
+| 263 | Kari | Järgmine peatus: Kari. | Kari. |
+| 264 | Randla | Järgmine peatus: Randla. | Randla. |
+| 265 | Pelguranna | Järgmine peatus: Pelguranna. | Pelguranna. |
+| 266 | Supelranna | Järgmine peatus: Supelranna. | Supelranna. |
+| 267 | Vihuri | Järgmine peatus: Vihuri. | Vihuri. |
+| 268 | Puhangu | Järgmine peatus: Puhangu. | Puhangu. |
+| 269 | Kiviku | Järgmine peatus: Kiviku. | Kiviku. |
+
+Lõpp-peatused: `et-end-266.mp3` „Supelranna. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“ ja varasem `et-end-212.mp3` (Priisle).

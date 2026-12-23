@@ -131,6 +131,10 @@ Trammi osad: `src/tramm.js` (sõit rööbastel, haare, liiv), `src/roobas.js` (f
 `src/trammimudel.js`, `src/trammitee.js` (platvormid, kontaktliin, mastid), `src/trammiheli.js` ja `src/trammitekst.js`. Mudeli `public/troll/urbos.glb` teeb `tools/tramm_glb.py`.
 Katsed on failis `tests_tramm.js` (`LIIN=T3v node tests.js`).
 
+Bussiliin 40 (Priisle – Estonia – Pelguranna, sõidud 40v ja 40t) käib nagu liin 73: kõrgused teeb `python tools/korgus5.py 40` faili `public/korgus40.bin`
+(varasemate liinide lähedal nende kõrgused), uued majade pildilehed on a1600–a1699 ja a1413–a1448 ning peatuste teadaanded numbrist 250 (`src/calls.js`). 40t algab
+samast Supelranna peatusest, kuhu 40v jõuab; Priislel jätkub mõlemas suunas Kärberi tänav.
+
 Pooleli liini saab panna nimekirja `unfinished` (`src/masinad.js`): siis tuleb ta menüüsse ainult nii, et `POOLELI=1 node build.js`.
 
 Allikad ja litsentsid: `public/credits.txt`.

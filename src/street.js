@@ -24,7 +24,7 @@ import {pave,carve,ours} from './lossiplats.js'
 import {lamplight} from './plats.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 // Lines that see the open sea.
-const sea=town==='5'||town==='73'
+const sea=town==='5'||town==='73'||town==='40'
 // Two sheds on a pier off Pirita tee; the pier is not in the map, so they would stand in the sea.
 const afloat=new Set([2601,2602])
 const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}

@@ -1,14 +1,14 @@
 # Lõikab liinide ümbruse OpenStreetMapi Eesti väljavõttest (https://download.geofabrik.de/europe/estonia.html):
 # python tools/osm_lae.py estonia-latest.osm.pbf 84 83 72 24
-# python tools/osm_lae.py estonia-latest.osm.pbf 5 2 16 36 63 11 73 T3
+# python tools/osm_lae.py estonia-latest.osm.pbf 5 2 16 36 63 11 73 T3 40
 # Tulemus andmed/osm<liin>a.json (teekond), b (tänavad, majad, puud), c (poed), d (mitmeosalised majad).
 import osmium,json,os,sys
 from shapely.geometry import LineString,Point
 from shapely.ops import unary_union
 from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PBF=sys.argv[1]
-REL={'T3':(1773625,1773765),'73':(11774336,11774337),'11':(8760690,2370455),'36':(8706967,3146201),'63':(11776227,11776228),'16':(8678522,2104364),'2':(1774479,1781098),'5':(8775402,1773627),'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
-ids={i for n in want for i in REL[n]}|set(REL['83']);X0,Y0,X1,Y1=24.55,59.35,24.93 if want==['63'] else 24.90,59.50
+REL={'T3':(1773625,1773765),'40':(3132010,11771633),'73':(11774336,11774337),'11':(8760690,2370455),'36':(8706967,3146201),'63':(11776227,11776228),'16':(8678522,2104364),'2':(1774479,1781098),'5':(8775402,1773627),'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
+ids={i for n in want for i in REL[n]}|set(REL['83']);X0,Y0,X1,Y1=24.55,59.35,24.93 if want in(['63'],['40']) else 24.90,59.50
 PLACE={'fuel','restaurant','cafe','fast_food','pharmacy','bank','bar','school','kindergarten','theatre','cinema','library'}
 routes={};multi={}
 for o in osmium.FileProcessor(PBF,osmium.osm.RELATION):
@@ -55,6 +55,12 @@ if '73' in want:
     W=lambda *i:[dict(type='way',ref=k,role='') for k in i];v,t=routes[11774336]['members'],routes[11774337]['members'];first=lambda l:next(i for i,m in enumerate(l) if m['type']=='way' and not m['role'].startswith('platform'))
     late=(860969613,860969612,4756480);v[:]=[m for m in v if m['ref'] not in late];i=next(i for i,m in enumerate(v) if m['ref']==501150633);v[i:i]=W(860969613,860969612);i=next(i for i,m in enumerate(v) if m['ref']==1570665279);v[i:i]=W(4756480)
     i=first(v);v[i:i]=W(797388467,797388468,1068191941);v+=W(902827889,873274480);i=first(t);t[i:i]=W(1570665279,1312068593);t+=W(236117229,794528547,1493641366,1068191942)
+if '40' in want:
+    # Kaardil puudub 40v peatus Reidi tee ja 40t peatus Tõnismägi, Vabaduse väljaku peatus on vana koha peal (nüüd Estonia puiestee alguses).
+    # Priislel jätkub Kärberi tänav mõlemal pool peatusi, Pelgurannas alustab 40t samast peatusest, kus 40v lõpetab.
+    W=lambda *i:[dict(type='way',ref=k,role='') for k in i];S=lambda *i:[dict(type='node',ref=k,role='stop') for k in i];v,t=routes[3132010]['members'],routes[11771633]['members'];first=lambda l:next(i for i,m in enumerate(l) if m['type']=='way' and not m['role'].startswith('platform'))
+    i=next(i for i,m in enumerate(v) if m['ref']==5923205818);v[i:i]=S(8004667477);i=next(i for i,m in enumerate(t) if m['ref']==2428507059);t[i:i+1]=S(3693301689,3693301690)
+    i=first(v);v[i:i]=W(227173848,859741798,227397957,1068062205);v+=W(4756519);i=first(t);t[i:i]=W(156068681,1257032014);t+=W(859741798,227173848,227173847)
 if '24' in want:
     # Kaardil käib liin 24 veel Mäepealse kaudu nagu nüüd 24A. 1. augustist 2026 sõidab see Akadeemia teelt otse Kadakale
     # (GTFS-i kuju tallinna-lin_bus_24_*). Estonia ees keerab buss Teatri väljakul ringi: 24v algab sealt, kus 24t lõpeb.
@@ -79,7 +85,7 @@ xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
 line=lambda w:LineString([xy(p) for p in w['geometry']])
 # Mäng tunneb ainult ühte tasandit. Kus liin sõidab sillal üle teiste teede või raudtee, katkevad need silla all: muidu tekiks
 # sinna ristmik, fooriga ülekäik või rööpad sõiduteel. Sild ise on maastikus tamm (tools/korgus.py, `sirged`).
-UNDER=('5','36','63','73','T3') # ja kus paistab meri
+UNDER=('5','36','63','73','T3','40') # ja kus paistab meri
 def below(mine):
     decks=[]
     for i in mine:
@@ -105,7 +111,7 @@ for n in want:
     for w in ways.values():
         t=w['tags']
         if not t:continue
-        d=900 if n in('63','73') and t.get('natural')=='coastline' else 420 if 'building' in t or n in UNDER and t.get('natural')=='coastline' else 200 if 'highway' in t or t.get('amenity')=='parking' else 80 if 'railway' in t or n[0]=='T' and t.get('public_transport')=='platform' else (420 if n in('16','63','73') else 160) if t.get('natural')=='water' else 0
+        d=900 if n in('63','73','40') and t.get('natural')=='coastline' else 420 if 'building' in t or n in UNDER and t.get('natural')=='coastline' else 200 if 'highway' in t or t.get('amenity')=='parking' else 80 if 'railway' in t or n[0]=='T' and t.get('public_transport')=='platform' else (420 if n in('16','63','73','40') else 160) if t.get('natural')=='water' else 0
         if not d and not shop(t):continue
         g=line(w)
         if d and near[d].intersects(g):

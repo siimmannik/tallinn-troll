@@ -282,7 +282,7 @@ if(!old)check('off the line the timetable waits, and the ride goes on once back'
  const {machines,pickMachine,choices,store,numberOf,wayOf}=await import('./src/masinad.js')
  check('each kind of line has its own vehicles and its own memory of the last one',()=>{
   const g=saved=>({localStorage:{getItem:k=>saved[k]??null}})
-  assert.equal(pickMachine('81v',g({})),'12');assert.equal(pickMachine('24t',g({})),'s18');assert.equal(pickMachine('11v',g({})),'s12');assert.equal(pickMachine('73v',g({})),'s12');assert.equal(pickMachine('11t',g({'buss-masin':'i280'})),'i280')
+  assert.equal(pickMachine('81v',g({})),'12');assert.equal(pickMachine('24t',g({})),'s18');assert.equal(pickMachine('11v',g({})),'s12');assert.equal(pickMachine('73v',g({})),'s12');assert.equal(pickMachine('40v',g({})),'s18');assert.equal(pickMachine('11t',g({'buss-masin':'i280'})),'i280')
   const both={'troll-masin':'14','buss-masin':'s12'};assert.equal(pickMachine('72t',g(both)),'14');assert.equal(pickMachine('24v',g(both)),'s12')
   assert.equal(pickMachine('24v',g({'troll-masin':'99'})),'s18');assert.equal(pickMachine('85v',g({'troll-masin':'s18'})),'12')
   assert.equal(pickMachine('81v',{location:{hostname:'tallinn.cofoundergame.com',search:'?masin=s18'},...g({})}),'12')

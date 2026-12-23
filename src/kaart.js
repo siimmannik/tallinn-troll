@@ -1,7 +1,7 @@
 // The map of the city with every line that can be driven. It is made from the lines
 // themselves: a new one turns up here on its own.
 import {kindOf,shown as people} from './masinad.js'
-const known={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c',24:'#c4e538',5:'#8f9bff',2:'#2fe0dc',16:'#f2f5f8',36:'#ff9db8',63:'#d9a066',11:'#b83dff',73:'#30e030',T3:'#ff4a3d'}
+const known={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c',24:'#c4e538',5:'#8f9bff',2:'#2fe0dc',16:'#f2f5f8',36:'#ff9db8',63:'#d9a066',11:'#b83dff',73:'#30e030',T3:'#ff4a3d',40:'#ff0080'}
 const STEP=36,$=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 export function cityMap({map,runs,numbers,run,t,take,first,start}){
  const wired=no=>kindOf(no+'v')==='troll',railway=no=>kindOf(no+'v')==='tramm',tone=no=>known[no]||'hsl('+numbers.indexOf(no)*137%360+' 75% 68%)'

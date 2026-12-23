@@ -13,7 +13,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,os.path.join(ROOT,'tools'));from kesk import ALAD
 STORE=os.path.join(ROOT,'public','majad');OWN=os.path.join(ROOT,'andmed','linnad')
-SPAN=400;GOOD=.85;REPACK=.1;LOAD=1. # teravus parimast; uuesti pakkimise ja ühe liini laadimise hind lehe baitide suhtes
+SPAN=400;GOOD=.85;LEAN=.65;REPACK=.1;LOAD=1. # teravus parimast; uuesti pakkimise ja ühe liini laadimise hind lehe baitide suhtes
 HIGH=(64,128,256,512,768,1024,1280,1536,1792,2048);AWAY=1e6
 # ---- lugemine
 def columns(b,n,k):
@@ -177,6 +177,8 @@ def pack(charts,S=2048):
             else:top.append(q)
         p['top']=top;p['y']=max(p['y'],y+h);c['x'],c['y']=x+2,y+2;p['im'].paste(c['im'].resize((w,h)),(x,y));p['im'].paste(c['im'],(x+2,y+2));p['charts'].append(c)
     return pages
+# Liinil 40 on numbrid 1600-1699; mis üle jääb, läheb liini 11 järel tühjaks jäänud kohtadele, sest 1700 ja edasi on juba järgmiste liinide omad.
+def after(n):return 1413 if n==1699 else n+1
 def merge(towns,where):
     os.makedirs(STORE,exist_ok=True);have=sorted(int(f[1:-4]) for f in os.listdir(STORE) if f[0]=='a' and f.endswith('.bin'));sheets=[]
     for i in have:V,o,q,h=sheet_read(os.path.join(STORE,'a%d.bin'%i));sheets.append(dict(town='',id=i,file=os.path.join(STORE,'a%d.webp'%i),V=V,o=o,q=q,h=h,at=0,on=np.ones(len(V),bool)))
@@ -191,14 +193,17 @@ def merge(towns,where):
     # Baite pildipunkti kohta oma lehel; tüki hind on selle järgi.
     bpp=size/np.maximum(np.bincount(own[live],pa[live],N),1);o=np.lexsort((-dens*live,C));f=o[np.r_[True,C[o][1:]!=C[o][:-1]]];cost=np.zeros(n);cost[C[f]]=(pa*bpp[own]*live)[f]
     ok=live&(dens>=GOOD*best[C]);home=np.full(n,-1)
-    k=np.nonzero(ok&(own<first))[0];home[C[k]]=k # mis hoidlas juba on
+    old=ok&(own<first)
+    if towns==['40']: # pikk liin riivab paljusid lehti: kui vanast lehest läheks vaja alla LEAN osa, pakitakse need tükid uuesti ja lehte ei laadita
+        k=np.nonzero(old&(aud[C]>0))[0];old&=(np.bincount(own[k],pa[k],N)>=LEAN*np.bincount(own[live],pa[live],N))[own]
+    k=np.nonzero(old)[0];home[C[k]]=k # mis hoidlas juba on
     need=(aud>0)&(home<0);cl=[np.unique(C[(own==i)&ok]) if i>=first else np.zeros(0,int) for i in range(N)];cl=[c[need[c]] for c in cl];keep=choose(cl,cost,size,aud,n)
     print('kolmnurki',int(live.sum()),'erinevaid',int((aud>0).sum()),'hoidlas olemas',int(((aud>0)&(home>=0)).sum()),'terveid lehti',len(keep),'MB',round(sum(size[i] for i in keep)/1e6,1))
-    free=max(max(have,default=-1)+1,2000 if 'T3' in towns else 1500 if '73' in towns else 1400 if '11' in towns else 1100 if '36' in towns else 1300 if '63' in towns else 900 if '16' in towns else 0);fate=np.full(len(P),-1);slot=np.full(len(P),-1);wrote=[]
+    free=max(max(have,default=-1)+1,2000 if 'T3' in towns else 1600 if '40' in towns else 1500 if '73' in towns else 1400 if '11' in towns else 1100 if '36' in towns else 1300 if '63' in towns else 900 if '16' in towns else 0);fate=np.full(len(P),-1);slot=np.full(len(P),-1);wrote=[]
     for i in range(first):j=np.nonzero(own==i)[0];fate[j]=sheets[i]['id'];slot[j]=np.arange(len(j))
     for i in sorted(keep):
         s=sheets[i];j=np.nonzero((own==i)&ok)[0];j=j[np.isin(C[j],keep[i])];_,u=np.unique(C[j],return_index=True);j=j[np.sort(u)];home[C[j]]=j;at=j-np.nonzero(own==i)[0][0]
-        sheet_write(os.path.join(STORE,'a%d.bin'%free),s['V'][at],s['o'],s['q'],H[j]);open(os.path.join(STORE,'a%d.webp'%free),'wb').write(open(s['file'],'rb').read());fate[j]=free;slot[j]=np.arange(len(j));wrote.append(free);free+=1
+        sheet_write(os.path.join(STORE,'a%d.bin'%free),s['V'][at],s['o'],s['q'],H[j]);open(os.path.join(STORE,'a%d.webp'%free),'wb').write(open(s['file'],'rb').read());fate[j]=free;slot[j]=np.arange(len(j));wrote.append(free);free=after(free)
     # Ülejäänud tükid kõige teravamast lehest, ühe maja tükid võimalikult samast.
     need=(aud>0)&(home<0);take=np.full(n,-1);k=np.nonzero(live&need[C]&(dens>=.97*best[C]))[0];amount=np.bincount(own[k],pa[k],N);k=k[np.argsort(amount[own[k]],kind='stable')];take[C[k]]=k;take=take[need];src=Source(towns) if len(take) else None;charts=[]
     for i in np.unique(own[take]):
@@ -211,9 +216,9 @@ def merge(towns,where):
     again=0;tiles=rooms(charts) if charts else []
     for l in tiles:
         for p in pack(l):
-            G=next(h for h in HIGH if h>=p['y']);f=os.path.join(STORE,'a%d.webp'%free);p['im'].crop((0,0,2048,G)).save(f,quality=62 if sys.argv[1:] in(['73'],['T3']) else 70,method=6);again+=os.path.getsize(f);t=np.concatenate([c['t'] for c in p['charts']])
+            G=next(h for h in HIGH if h>=p['y']);f=os.path.join(STORE,'a%d.webp'%free);p['im'].crop((0,0,2048,G)).save(f,quality=62 if sys.argv[1:] in(['73'],['T3'],['40']) else 70,method=6);again+=os.path.getsize(f);t=np.concatenate([c['t'] for c in p['charts']])
             uv=np.concatenate([(UV[c['t']]-[c['x0'],c['y0']]+[c['x'],c['y']])/[2048,G] for c in p['charts']]);o=np.append(np.floor(P[t][:,:,:2].reshape(-1,2).min(0))-1,-1.);q=.11;V=np.concatenate([np.round((P[t]-o)/q),np.round(np.clip(uv,0,1)*65535)],2).astype(int);assert V.min()>=0 and V.max()<65536
-            sheet_write(f[:-5]+'.bin',V,o,q,H[t]);home[C[t]]=t;fate[t]=free;slot[t]=np.arange(len(t));wrote.append(free);free+=1
+            sheet_write(f[:-5]+'.bin',V,o,q,H[t]);home[C[t]]=t;fate[t]=free;slot[t]=np.arange(len(t));wrote.append(free);free=after(free)
     print('uued lehed',len(wrote),'neist uuesti pakitud',len(wrote)-len(keep),'MB',round(again/1e6,1),'hoidla MB',round(sum(os.path.getsize(os.path.join(STORE,f)) for f in os.listdir(STORE))/1e6,1))
     count={i:len(sheet_read(os.path.join(STORE,'a%d.bin'%i))[0]) for i in {*have,*wrote}}
     for g,no in enumerate(towns,1):

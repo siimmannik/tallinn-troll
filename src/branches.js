@@ -106,7 +106,8 @@ for(let i=branches.length;i--;){const b=branches[i];if(b.meets.some(m=>m.to-m.fr
 // Line 36 has one stretch of Õismäe tee on both paths. Its side streets count once, on ours: somebody coming out onto the other path would not look for us.
 if(town==='36')for(let i=branches.length;i--;){const b=branches[i];if(b.path!==opp)continue;const q=main.project(...opp.at(b.s));if(Math.abs(q.off)<2.2&&Math.cos(main.heading(q.s)-opp.heading(b.s))>.9)branches.splice(i,1)}
 // Where line 73 comes in to its last stop the first metres of the way out cross our lane: nobody turns into them from the side.
-if(run==='73t')for(let i=branches.length;i--;){const b=branches[i];if(b.kind==='on'&&b.path===opp&&b.s<170)branches.splice(i,1)}
+// Line 40 comes to its last stop in the lane where the way back begins.
+if(run==='73t'||run==='40v')for(let i=branches.length;i--;){const b=branches[i];if(b.kind==='on'&&b.path===opp&&b.s<(run==='40v'?190:170))branches.splice(i,1)}
 // Rails beside the street or in it: whoever crosses them sees to it that no tram comes, and never stops on them. They count
 // together with the half of the street next to them, and the place to wait lies before both.
 if(railed)for(const b of branches)for(const path of [rail,oppRail]){
