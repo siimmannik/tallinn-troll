@@ -52,7 +52,7 @@ for i,t in enumerate(C['trees']):
         if -1<gap<4.2 and halt(k,j):
             x,y=t[0]+ux*(4.4-gap),t[1]+uy*(4.4-gap);c=LineString([(x,y),(x+.01,y)]).buffer(1)
             if not any(s.intersects(c) for s in solid) and all(beside(q,(x,y))[0]>1 or beside(q,(x,y))[0]<-2*P[q][2][beside(q,(x,y))[1]]-1 for q in P):t[0],t[1]=round(x,2),round(y,2);moved+=1
-if NO=='2': # puu ei kasva läbi reklaamtahvli
+if NO in('2','36'): # puu ei kasva läbi reklaamtahvli
     out={i for i,t in enumerate(C['trees']) if any(b[0]=='billboard' and math.hypot(t[0]-b[1],t[1]-b[2])<3.6 for b in C.get('boards',[]))}
     C['omad']-=sum(i<C['omad'] for i in out);C['trees']=[t for i,t in enumerate(C['trees']) if i not in out];kinds=[k for i,k in enumerate(kinds) if i not in out];print('  puid tahvli eest',len(out))
 C['liigid']=''.join(kinds);print('  puid nihkus',moved,'kuuski vahetatud',swapped)
