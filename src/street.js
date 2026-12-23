@@ -304,12 +304,14 @@ function sidestreets(scene){
  }
  b.finish(scene,{cast:['metal']})
 }
+// Where the shelters stand: the view from beside the bus rises over them.
+export const shelters=[]
 const lit=(m,k)=>(m.userData.glow=k,m)
 function signs(scene){
  const b=new Batch(),all=[]
  const ad=(h)=>plate(256,384,(c,w,q)=>{c.fillStyle='hsl('+h+' 60% 42%)';c.fillRect(0,0,w,q);c.fillStyle='hsl('+(h+45)+' 80% 70%)';c.beginPath();c.arc(w*.55,q*.4,w*.3,0,7);c.fill();c.fillStyle='#fff';c.fillRect(0,q*.78,w,q*.22)})
  const shelter=(path,s,n,ink)=>{
-  const at=frame(path,s,path.halfAt(s)+2.5),w=2.1;for(let x=-w;x<=w+.01;x+=w/3)fixed(...at(x,.72));for(const r of [-.4,.1])fixed(...at(-w,r))
+  const at=frame(path,s,path.halfAt(s)+2.5),w=2.1;shelters.push(at(0,0));for(let x=-w;x<=w+.01;x+=w/3)fixed(...at(x,.72));for(const r of [-.4,.1])fixed(...at(-w,r))
   for(const x of [-w,-w/3,w/3,w])b.beam([at(x,.72)[0],0,at(x,.72)[1]],[at(x,.72)[0],2.42,at(x,.72)[1]],.03,'metal',ink,6)
   b.box(at,-w-.2,w+.2,2.42,2.52,-.75,.9,'plain',ink);b.box(at,-w,w,.3,2.35,.71,.73,'pane');b.box(at,w-.01,w+.01,.3,2.35,-.45,.7,'pane')
   b.box(at,-w-.09,-w+.09,.2,2.3,-.62,.68,'plain',ink)
