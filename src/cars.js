@@ -225,7 +225,8 @@ export class Traffic{
    if(turned){const way=this.free(c,38,q=>q.of.branch&&!(c.push>0)||q.of.tram&&(c.jam<30||q.of.v>.3),0,odd);if(way!=null)see(c.s+way+1.5,0)
     // Somebody who has waited long to turn is let through.
     if(c.jam<24)for(const o of patient)if(o.branch)for(const m of o.branch.meets.slice(o.go+1))if(m.path===c.path){const d=m.lo-2-c.s;if(d>c.v*c.v/5&&d<60)see(c.s+d+2,0)}
-    for(const t of this.trams.over)if(!t.away&&(c.jam<34||t.v>.3))for(const m of t.claims)if(m.path===c.path){const d=m.lo-2.5-c.s;if(d>-1.5&&d<60&&(d>c.v*c.v/6||t.s>m.from-2))see(c.s+Math.max(0,d)+2,0)}}
+    // A tram that is already over the edge of the carriageway has it, however long somebody has waited.
+    for(const t of this.trams.over)if(!t.away)for(const m of t.claims)if(m.path===c.path&&(c.jam<34||t.v>.3||railed&&t.s>m.from-1)){const d=m.lo-2.5-c.s;if(d>-1.5&&d<60&&(d>c.v*c.v/6||t.s>m.from-2))see(c.s+Math.max(0,d)+2,0)}}
    // Where a lane ends cars let each other in, one at a time.
    const less=c.path.open(c.s+14)-1;if(less>=0&&c.k>less)for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.k===less&&(o.s>c.s||o.s===c.s&&o.id<c.id)&&o.s-c.s<o.length+3)see(Math.max(c.s+.2,o.s-o.length),o.v)
    // The queue in the lane it has to join is seen before it moves over, not after: no sudden stop in front of the trolley.
