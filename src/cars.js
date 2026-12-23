@@ -118,7 +118,10 @@ export class Traffic{
    // Only a street that was found free is driven onto.
    // Held up by a tram on its way to the street: it looks again before it goes on.
    if(m.wait&&i===0&&c.go>=0&&c.v<.2&&c.s<m.from-2)c.go=-1
-   const line=m.wait??m.from-2,d=line-c.s;if(c.go>=i||d>45||c.s>m.to)return
+   const line=m.wait??m.from-2,d=line-c.s
+   // Found free, but then stood behind others: by now somebody may be coming, so it looks again.
+   if(i===0&&c.go>=0&&c.v<.2&&c.stuck>2&&d>-.4)c.go=-1
+   if(c.go>=i||d>45||c.s>m.to)return
    if(d<-.4)back=Math.max(back,line)
    // Slid over the line and the trolley already waits for it: with nobody to give way to, it drives on.
    if(narrow&&d<-.4&&b.kind==='on'&&b.path===main&&this.waited>5&&c.stuck>5)c.go=i
