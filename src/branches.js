@@ -138,7 +138,7 @@ function held(path,from,to,time){
 }
 // Whether the street is free where a way crosses it, for as long as crossing takes.
 export function clear(m,secs,g,self=null,patient=false){
- if(m.rails&&!g.trams.open(m,secs,g))return false
+ if(m.rails&&!g.trams.open(m,secs,g,self))return false
  if(m.path===main&&!g.bus.free){
   // Someone who has waited long may go in front of a trolley that stands, unless it has
   // waited for others long enough itself.

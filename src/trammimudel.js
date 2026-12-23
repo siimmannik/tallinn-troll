@@ -12,6 +12,7 @@ import {human,passengers,loadSeated} from './actors.js'
 import {hhmm} from './timetable.js'
 import {coat,indoors} from './paint.js'
 import {rail} from './tramm.js'
+import {night} from './night.js'
 import {bed} from './trammitee.js'
 import {screenOf,doorway,deck} from './vehicle.js'
 const J=kit.joints,no=shown(line.no)
@@ -96,7 +97,7 @@ export async function tramVehicle(scene){
  return {others:()=>loadModel('troll/troll.glb?v=22').then(g=>{g.scene.traverse(o=>{if(o.isMesh){coat(o.material);if(/Klaas/.test(o.material.name)){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true}}});return g.scene}),
   board:boardAll,body,tail,last,model:inner[0],world,show,saloon:null,buttons:[],mirrors:[],monitor,mat,pilot,
   update(g,dt,mode,input,people){
-   const inside=mode===0||mode===3;indoors.value=inside?1:0;for(const m of glass)m.opacity=inside?Math.min(m.userData.full,m.name==='Klaas'?.08:.06):m.userData.full
+   const inside=mode===0||mode===3;indoors.value=inside?1:0;night.within.value=mode===0?1:0;for(const m of glass)m.opacity=inside?Math.min(m.userData.full,m.name==='Klaas'?.08:.06):m.userData.full
    const b=g.bus;lean+=(b.lateral*.008-lean)*Math.min(1,dt*4);dip+=(-b.a*.0016-dip)*Math.min(1,dt*5)
    // Steel on steel rides smoothly; what is felt are the joints and a slow sway.
    const at=b.odo,wave=g.ride.y+Math.min(1,b.v/8)*(.003*Math.sin(at*.41)+.0018*Math.sin(at*1.3+1))

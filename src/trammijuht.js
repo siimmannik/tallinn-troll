@@ -12,13 +12,16 @@ export function drive(g){
  const near=d=>{if(d<room)room=Math.max(0,d);if(d<b.v*b.v/1.7)hard=.9}
  const l=g.light;if(l){const c=aspect(l,g.time),d=l.s-b.s;if(c!=='green'&&d>-.4&&(c!=='amber'||d>b.v*b.v/(2*firm)||g.halting===l.s)){near(d-1);g.halting=l.s}else if(c==='green')g.halting=0}
  const u=b.shade,folk=Math.abs(u.off)<12?g.walkers.ahead(u.s,u.off):null;if(folk!=null&&(b.v<.5||folk-u.s>b.v*b.v/(2.2*firm)))near(folk-u.s-.5)
- // Whatever stands or drives on the rails; from further off the faster the tram goes.
+ // Whatever stands or drives on the rails, with the way that somebody driving ahead needs to stop himself; from further off the faster the tram goes.
  const reach=Math.min(110,14+b.v*b.v/(2*soft)+b.v*2),[x0,y0]=main.at(b.s+reach/2),boxes=g.traffic.boxes(x0,y0,reach/2+18).filter(q=>q.of!==u&&!q.of.tram)
- if(boxes.length)for(let d=.5;d<reach;d+=1.5){const s=b.s+d;if(s>main.length)break;const [x,y]=main.at(s),q=boxes.find(q=>inside(q,x,y,1.42));if(q){near(d-3+(q.of.v>1&&Math.cos(q.h-main.heading(s))>.8?q.of.v*1.2:0));break}}
- for(const c of g.traffic.cars)if(!c.away&&c.branch)c.branch.meets.forEach((m,i)=>{if(c.go>=i&&c.s<m.to+c.length)for(const r of m.rails||[]){const d=r.lo-2.5-b.s;if(r.path===main&&d>-2&&d<reach)near(d)}})
+ if(boxes.length)for(let d=.5;d<reach;d+=1.5){const s=b.s+d;if(s>main.length)break;const [x,y]=main.at(s),q=boxes.find(q=>inside(q,x,y,1.42));if(q){near(d-3+(q.of.v>1&&Math.cos(q.h-main.heading(s))>.8?Math.max(q.of.v*1.2,q.of.v*q.of.v/2.6):0));break}}
+ // One that has stood still for a while beside the rails waits for the tram: go.
+ for(const c of g.traffic.cars)if(!c.away&&c.branch&&!(c.stuck>5&&b.v<1))c.branch.meets.forEach((m,i)=>{if(c.go>=i&&c.s<m.to+c.length)for(const r of m.rails||[]){const d=r.lo-2.5-b.s;if(r.path===main&&d>-2&&d<reach)near(d)}})
  // Cars still in the carriageway that the rails cut across.
  for(const m of crossed){const d=m.from-3-b.s;if(d<-1.5||d>reach)continue;for(const c of g.traffic.cars)if(!c.away&&c.path===m.path&&c.s>m.lo-1-c.v*1.6-(c.v>.5?2:0)&&c.s-c.length<m.hi+1){near(d);break}}
  let top=Math.min(g.limit,main.limitAt(b.s+14))/3.6*.95*Math.min(1,g.weather.pace+.08)
+ // A car beside the nose whose lane leads onto the rails is let go first.
+ for(const c of g.traffic.cars)if(!c.away&&c.path===street&&c.s>u.s+2.6&&c.s-c.length<u.s+4&&g.traffic.joins(c))top=Math.min(top,Math.max(2.5,c.v-2))
  for(let d=0;d<70;d+=3){const e=Math.min(main.ease[Math.min(main.length,Math.round(b.s+d))],main.limitAt(b.s+d)/3.6*.95);if(e<top)top=Math.min(top,Math.hypot(e,Math.sqrt(2*soft*.8*Math.max(0,d-2))))}
  const safe=Math.min(top,Math.sqrt(Math.max(0,2*soft*(room-.2))))
  if(b.v<safe-.35)out.gas=Math.min(.9,b.lightly)

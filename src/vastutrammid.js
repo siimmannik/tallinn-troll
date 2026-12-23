@@ -45,10 +45,12 @@ export class Fleet{
  // With the doors open where people step onto the carriageway, cars wait behind the last of them.
  gate(rail,s,list){const p=list.find(p=>Math.abs(p.s-s)<16);if(p&&p.from==null&&p.kerb>2.8)this.gates.push([rail,s-LONG+1,s+1])}
  // Whether the rails that a way crosses stay free for so many seconds.
- open(m,secs,g){
-  const b=g.bus.tram;return m.rails.every(r=>[[main,b,signals],...this.list.map(t=>[opp,t,oppSignals])].every(([path,t,lights])=>{
+ // A car `self` that waits on the rails before a tram has to be let off them, or both stand there for good.
+ open(m,secs,g,self=null){
+  const b=g.bus.tram,at=self?.path&&!self.away?self.path.at(self.s-self.length/2,self.path.drive(self.s,self.k+self.drift)):null;return m.rails.every(r=>[[main,b,signals],...this.list.map(t=>[opp,t,oppSignals])].every(([path,t,lights])=>{
    if(path!==r.path||t.away)return true
    const d=r.lo-t.s;if(t.s-LONG-1.5>r.hi)return true
+   if(at&&d<70){const q=path.project(...at,r.lo-4);if(q.s>t.s&&q.s<r.lo+4&&Math.abs(q.off)<1.8)return true}
    if(d<=.5)return false
    if(barred(lights,t.s,r.lo+1,g.time)>secs)return true
    // Standing at a stop it will not start within a few seconds.

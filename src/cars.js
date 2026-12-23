@@ -214,7 +214,8 @@ export class Traffic{
     c.asked=b.id;if(this.rnd()<(b.side>0?.30:.22)){c.turn=b;break}}
    if(c.turn){const d=c.turn.s-c.s;if(c.k!==c.turn.k||d<-3)c.turn=null;else if(d<=0){const b=c.turn;Object.assign(c,{branch:b,go:b.meets[0]?.from<this.brink(c)&&!this.late(c,b)?0:-1,path:b.way,s:-d,k:0,drift:0,turn:null,stuck:0});this.roam(c,dt,bus);continue}}
    // Two who turn left across each other could wait for ever: after half a minute they drive straight on.
-   if((town==='16'||town==='73')&&c.turn&&c.jam>30)c.turn=null
+   // On a tram line it is the whole tram behind it that waits, so it gives up sooner.
+   if((town==='16'||town==='73'||railed)&&c.turn&&c.jam>(railed?22:30))c.turn=null
    // A turn across the other half waits in its own lane.
    if(c.turn){const m=c.turn.meets[0],d=c.turn.s-c.s;if(m&&m.from<this.brink(c)&&d<25&&!clear(m,(m.to-m.from+c.length)/5.2+1.2,this.seen,c,c.jam>5))see(c.turn.s+.6,0)}
    // Turning swings the tail out: not while the trolley goes past in the next lane.
@@ -275,7 +276,7 @@ export class Traffic{
    }
    let want=c.path.limitAt(c.s)/3.6*c.haste*this.weather.pace;for(const d of [0,6,13,22])want=Math.min(want,Math.hypot(c.path.ease[Math.min(c.path.length,Math.round(c.s+d))]*1.12,Math.sqrt(2.4*d)))
    // Beside the trolley's nose where its own lane is about to end: get ahead in time or, with others in the way, let the trolley go first.
-   if(c.path===main&&!bus.free&&bus.v>2&&c.k>0&&main.open(c.s+50)-1<c.k&&c.s>bus.s+2.6&&c.s-c.length<bus.s+6){if(gap>16&&this.first(c,bus))want=Math.max(want,bus.v+3);else if(c.s-c.length<bus.s+(this.weather.grip<5?6:2))see(c.s+.3,Math.max(0,bus.pace-3.5))}
+   if(c.path===main&&!bus.free&&bus.v>2&&(c.k>0&&main.open(c.s+50)-1<c.k||railed&&this.joins(c))&&c.s>bus.s+2.6&&c.s-c.length<bus.s+6){if(gap>16&&this.first(c,bus))want=Math.max(want,bus.v+3);else if(c.s-c.length<bus.s+(this.weather.grip<5?6:2))see(c.s+.3,Math.max(0,bus.pace-3.5))}
    if(c.slow)want=c.slow
    // With the siren on it closes in on the trolley quickly.
    if(c.siren)want=Math.min(27,Math.max(want,bus.v+9))
@@ -286,6 +287,8 @@ export class Traffic{
    if(c.s>endOf(c.path)-6)c.away=true
   }
  }
+ // Whether the lane of a car beside the tram's nose is about to lead onto the rails.
+ joins(c){return [0,15,30,45].some(d=>Math.abs(c.path.drive(c.s+d,c.k)-guide(c.s+d))<2.45)}
  // Whether a car beside a trolley that has stood for a while gets by: waiting for each other they would stay for good.
  room(c,bus){
   if(!(this.waited>4))return false
