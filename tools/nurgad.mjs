@@ -14,7 +14,7 @@ const {setCity,paved:slow,town,run,clamp}=await import('../src/road.js')
 setCity(JSON.parse(readFileSync('public/linn'+town+'.json','utf8')))
 const known=new Map(),paved=(x,y)=>{const a=Math.round(x*8),b=Math.round(y*8),k=a*1e6+b;let v=known.get(k);if(v===undefined)known.set(k,v=slow(a/8,b/8));return v}
 // Nihutamata rajad: sama objekt, mida loeb branches.js.
-for(const m of await Promise.all(['','84','83','72','24','5','2'].map(n=>import('../public/liiklus'+n+'.json',{with:{type:'json'}}))))delete m.default.fix
+for(const m of await Promise.all(['','84','83','72','24','5','2','36'].map(n=>import('../public/liiklus'+n+'.json',{with:{type:'json'}}))))delete m.default.fix
 const {branches,sign}=await import('../src/branches.js')
 const HALF=1.0,out={},n=[0,0,0]
 const off=w=>{let k=0;for(let s=0;s<=w.length;s++)for(const d of [-.85,.85])if(!paved(...w.at(s,d)))k++;return k}

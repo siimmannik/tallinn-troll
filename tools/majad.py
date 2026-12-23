@@ -83,7 +83,7 @@ else:
     for f in feats:f['hull']=MultiPoint(f['p'][:,:2]).convex_hull
 # Maapinna kõrgus naabrite järgi, et korstnad ja katuseosad jääksid õigele kõrgusele.
 C=np.array([f['c'] for f in feats]);L=np.array([f['lo'] for f in feats])
-if NO in('5','2'):
+if NO in('5','2','36'):
     from scipy.ndimage import map_coordinates
     to=Transformer.from_crs(4326,3301,always_xy=True);sheets=[]
     for f in sorted(glob.glob(os.path.join(ROOT,'andmed','korgus','?????.tif'))):
@@ -108,7 +108,7 @@ if ALA:
 for f in feats:
     near=np.hypot(*(C-f['c']).T)<55;base=np.percentile(L[near],20)
     # Liinidel 5 ja 2 (kallakud Sossimäel, Nõmme ja Lasnamäe serval) ütleb maapinna kõrgusmudel ise, muidu jääks 43 maja õhku rippuma.
-    if NO in('5','2'):base=min(f['lo'],dtm(np.concatenate([g['p'] for g in f['own']])[:,:2]))
+    if NO in('5','2','36'):base=min(f['lo'],dtm(np.concatenate([g['p'] for g in f['own']])[:,:2]))
     f['base']=f['lo'] if ALA or f['lo']-base<2.6 else base # kõrvaltänaval ja nõlval on iga maja oma kõrgusel
     if ALA:f['base']+=max([d for x,y,d in SUNK.get(NO,()) if f['hull'].contains(Point(x,y))],default=0)
     f['near']=f['hull'].distance(both)
