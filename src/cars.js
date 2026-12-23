@@ -1,8 +1,9 @@
 // Other traffic on both carriageways. Each car follows the one ahead in its lane,
 // the signals and the trolley, using the intelligent driver model.
-import {main,opp,outward,signals,oppSignals,aspect,guide,clamp,town,narrow,kit} from './road.js'
+import {street as main,across as opp,outward,streetSignals as signals,acrossSignals as oppSignals,aspect,course as guide,clamp,town,narrow,kit,railed,main as rail} from './road.js'
 import {branches,clear,outing} from './branches.js'
 import {Trams,inside} from './trams.js'
+import {Fleet} from './vastutrammid.js'
 // Cars that come out of side streets or drive straight over our street at the lights.
 const CROSSING=7,ways=new Map([main,opp].map(p=>[p,branches.filter(b=>b.kind==='off'&&b.path===p)]))
 // The last of the opposite carriageway is the same road as the start of ours.
@@ -11,7 +12,7 @@ const CROSSING=7,ways=new Map([main,opp].map(p=>[p,branches.filter(b=>b.kind==='
 // On line 24 they leave where our way to the turning loop by the Estonia begins.
 const edge=outward?town==='24'?opp.project(...main.at(6)).s:opp.length-102:opp.project(...main.at(44)).s
 // Places where the two directions cut across each other, as [opposite way, our way].
-export const cuts=[];for(let s=10;s<opp.length-10;s+=4){const [x,y]=opp.at(s),q=main.project(x,y),turn=Math.abs(Math.sin(main.heading(q.s)-opp.heading(s)));if(Math.abs(q.off)<2.2&&q.s>5&&q.s<main.length-5&&turn>.6&&!cuts.some(c=>Math.abs(c[0]-s)<30))cuts.push([s,q.s])}
+export const cuts=[];if(!railed)for(let s=10;s<opp.length-10;s+=4){const [x,y]=opp.at(s),q=main.project(x,y),turn=Math.abs(Math.sin(main.heading(q.s)-opp.heading(s)));if(Math.abs(q.off)<2.2&&q.s>5&&q.s<main.length-5&&turn>.6&&!cuts.some(c=>Math.abs(c[0]-s)<30))cuts.push([s,q.s])}
 // Line 36 goes along Õismäe tee to the roundabout and back again, and the runs of both directions use the same lanes there. A car is on
 // one path at a time: ours where we go too, [from, to] on the opposite path and where that is on ours. Nobody drives in the bus park.
 export const both=(()=>{
@@ -54,7 +55,7 @@ export class Traffic{
   for(let i=POOL;i<POOL+CROSSING;i++)this.cars.push({id:i,path:null,home:null,s:0,k:0,v:0,haste:.9+this.rnd()*.2,...looks(i-POOL+33),drift:0,way:0,away:true,rest:i-POOL})
   // The patrol car waits out of sight until police.js sends it after the trolley.
   this.patrol={id:this.cars.length,path:null,home:main,s:0,k:0,v:0,haste:1,shade:10,length:4.79,paint:'#f1f3f4',drift:0,way:0,away:true,patrol:true};this.cars.push(this.patrol)
-  this.trams=new Trams(()=>this.rnd());this.time=0
+  this.trams=railed?new Fleet(()=>this.rnd()):new Trams(()=>this.rnd());this.time=0
  }
  // Traffic keeps to the surroundings of the trolley, from well behind it to well ahead.
  spread(bus){
@@ -87,7 +88,7 @@ export class Traffic{
  // A car out of a side street ahead of the trolley.
  emerge(c,bus,dt){
   if((c.rest-=dt)>0||this.shut)return
-  if(bus.free){
+  if(bus.free&&!railed){
    c.rest=.5+this.rnd()*.8;if(c.length>6.5)return
    const b=outing(bus,this.rnd);if(!b)return;const [x,y]=b.way.at(c.length+2);if(this.boxes(x,y,11).length)return
    Object.assign(c,{path:b.way,branch:b,s:c.length+2,k:0,drift:0,v:5,away:false,stuck:0,go:-1});return
@@ -182,8 +183,8 @@ export class Traffic{
   // Where the back really is: in a bend it lies further behind along the street than the length says.
   const tail=bus.free||bus.tail?.s==null?bus.s-bus.length:clamp(bus.tail.s,bus.s-bus.length-8,bus.s-bus.length);this.round=(this.round||0)+1
   this.waited=bus.v<.3&&!bus.hold?(this.waited||0)+dt:0
-  this.time=time;this.bus=bus;this.seen={bus,waited:this.waited,cars:this.cars,time,boxes:(x,y,r)=>this.boxes(x,y,r)};this.boxed=null;this.trams.step(dt,this.seen)
-  const patient=this.cars.filter(o=>o.branch&&!o.away&&o.stuck>12),turned=this.cars.some(c=>c.branch&&!c.away)||this.trams.list.some(t=>!t.away&&t.claims.length),odd=turned?this.boxes(0,0,1e9).filter(q=>q.of.branch||q.of.tram):[]
+  this.time=time;this.bus=bus;this.seen={bus,waited:this.waited,cars:this.cars,time,boxes:(x,y,r)=>this.boxes(x,y,r),trams:this.trams,...this.weather};this.boxed=null;this.trams.step(dt,this.seen)
+  const patient=this.cars.filter(o=>o.branch&&!o.away&&o.stuck>12),turned=this.cars.some(c=>c.branch&&!c.away)||this.trams.over.some(t=>!t.away&&(railed||t.claims.length)),odd=turned?this.boxes(0,0,1e9).filter(q=>q.of.branch||q.of.tram):[]
   for(const c of this.cars){
    if(c.patrol&&c.away||c.spare)continue
    if(!c.home&&c.away){this.emerge(c,bus,dt);continue}
@@ -202,6 +203,8 @@ export class Traffic{
    const see=(s,v)=>{const d=s-c.s;if(d>-1.5&&d<gap){gap=d;lead=v}}
    for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&Math.abs(o.k+o.drift-c.k)<.75&&o.s>c.s)see(o.s-o.length,o.v)
    if(shut&&c.s<shut[0]+1)see(shut[0],0)
+   // Behind the open doors of a tram, where its passengers step onto the street.
+   if(railed)for(const [path,from,to] of this.trams.gates){const q=c.path.project(...path.at(from),c.s),e=c.path.project(...path.at(to),c.s);if(Math.abs(q.off)<14&&Math.cos(c.path.heading(q.s)-path.heading(from))>.7&&c.s<e.s-3)see(Math.max(q.s,c.s+.2),0)}
    // Whoever found no gap waits before the bend, not beside the trolley in it; with the trolley standing behind it, it goes on.
    if(c.path.early)for(const [from,,n,line] of c.path.early)if(line&&c.k>=n&&c.s>from-15&&c.s<line+.5&&!(this.waited>4&&c.s-c.length>bus.s+1))see(line,0)
    // Some turn off: right from the kerb lane, left from the other one.
@@ -221,7 +224,7 @@ export class Traffic{
    if(turned){const way=this.free(c,38,q=>q.of.branch&&!(c.push>0)||q.of.tram&&(c.jam<30||q.of.v>.3),0,odd);if(way!=null)see(c.s+way+1.5,0)
     // Somebody who has waited long to turn is let through.
     if(c.jam<24)for(const o of patient)if(o.branch)for(const m of o.branch.meets.slice(o.go+1))if(m.path===c.path){const d=m.lo-2-c.s;if(d>c.v*c.v/5&&d<60)see(c.s+d+2,0)}
-    for(const t of this.trams.list)if(!t.away&&(c.jam<34||t.v>.3))for(const m of t.claims)if(m.path===c.path){const d=m.lo-2.5-c.s;if(d>-1.5&&d<60&&(d>c.v*c.v/6||t.s>m.from-2))see(c.s+Math.max(0,d)+2,0)}}
+    for(const t of this.trams.over)if(!t.away&&(c.jam<34||t.v>.3))for(const m of t.claims)if(m.path===c.path){const d=m.lo-2.5-c.s;if(d>-1.5&&d<60&&(d>c.v*c.v/6||t.s>m.from-2))see(c.s+Math.max(0,d)+2,0)}}
    // Where a lane ends cars let each other in, one at a time.
    const less=c.path.open(c.s+14)-1;if(less>=0&&c.k>less)for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.k===less&&(o.s>c.s||o.s===c.s&&o.id<c.id)&&o.s-c.s<o.length+3)see(Math.max(c.s+.2,o.s-o.length),o.v)
    // The queue in the lane it has to join is seen before it moves over, not after: no sudden stop in front of the trolley.
@@ -263,6 +266,8 @@ export class Traffic{
     }
    }
    const way=this.blocked(c,bus);if(way!=null)see(c.s+way,0)
+   // Nose to nose with the tram, which can neither turn nor back up: the car gives way backwards.
+   if(railed&&way!=null&&way<3&&c.jam>6&&bus.v<.2&&!this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&Math.abs(o.k+o.drift-c.k)<.75&&o.s<c.s&&o.s>c.s-c.length-1.6)){c.s-=.8*dt;c.rolled=(c.rolled||0)-.8*dt}
    const folk=this.walkers?.hold(c);if(folk!=null)see(c.s+folk+2,0)
    if(!c.siren)for(const l of c.path===main?signals:oppSignals){
     const d=l.s-c.s

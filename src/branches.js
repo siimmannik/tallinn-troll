@@ -1,6 +1,6 @@
 // Ways off and onto the trolley's street, and the tram lines that cross it. A branch is a
 // path of its own: from our lane round the corner, out of a side street, or straight over.
-import {main,opp,run,back,town,signals,oppSignals,aspect,clamp} from './road.js'
+import {street as main,across as opp,own as run,other as back,town,streetSignals as signals,acrossSignals as oppSignals,aspect,clamp,railed,main as rail,opp as oppRail} from './road.js'
 import {lanes} from './byways.js'
 import {towns} from './linnad.js'
 const map=towns[town].flow
@@ -107,6 +107,20 @@ for(let i=branches.length;i--;){const b=branches[i];if(b.meets.some(m=>m.to-m.fr
 if(town==='36')for(let i=branches.length;i--;){const b=branches[i];if(b.path!==opp)continue;const q=main.project(...opp.at(b.s));if(Math.abs(q.off)<2.2&&Math.cos(main.heading(q.s)-opp.heading(b.s))>.9)branches.splice(i,1)}
 // Where line 73 comes in to its last stop the first metres of the way out cross our lane: nobody turns into them from the side.
 if(run==='73t')for(let i=branches.length;i--;){const b=branches[i];if(b.kind==='on'&&b.path===opp&&b.s<170)branches.splice(i,1)}
+// Rails beside the street or in it: whoever crosses them sees to it that no tram comes, and never stops on them. They count
+// together with the half of the street next to them, and the place to wait lies before both.
+if(railed)for(const b of branches)for(const path of [rail,oppRail]){
+ const w=b.way;let now=null;const found=[]
+ for(let s=0;s<=w.length;s++){const q=path.project(...w.at(s)),on=Math.abs(q.off)<2.1&&q.s>2&&q.s<path.length-2;if(on){if(now)now.to=s,now.lo=Math.min(now.lo,q.s),now.hi=Math.max(now.hi,q.s);else found.push(now={path,from:s,to:s,lo:q.s,hi:q.s})}else now=null}
+ for(const r of found){
+  // Only along the rails in its own lane: that is following, not crossing.
+  if(r.to-r.from>26)continue
+  const m=b.meets.filter(m=>r.to>m.from-13&&r.from<m.to+13).sort((x,y)=>Math.abs(x.from-r.from)-Math.abs(y.from-r.from))[0]
+  if(m){(m.rails??=[]).push(r);if(b.kind!=='on'||r.from<m.from){m.from=Math.min(m.from,r.from);m.to=Math.max(m.to,r.to)}}
+  else b.meets.push({path:null,from:r.from,to:r.to,lo:-1e6,hi:-1e6,s:-1e6,rails:[r]})
+ }
+ b.meets.sort((x,y)=>x.from-y.from)
+}
 branches.forEach((b,i)=>{b.id=i;b.at=main.project(...b.path.at(b.s)).s})
 export const tracks=(map.trams||[]).map(xy=>{const way=new Way(pairs(xy),2);return {way,meets:meets(way)}})
 // Line 2: the trams run right beside Tartu mnt. Whoever waits there to get onto the street or over it does so before the rails, not on them.
@@ -124,6 +138,7 @@ function held(path,from,to,time){
 }
 // Whether the street is free where a way crosses it, for as long as crossing takes.
 export function clear(m,secs,g,self=null,patient=false){
+ if(m.rails&&!g.trams.open(m,secs,g))return false
  if(m.path===main&&!g.bus.free){
   // Someone who has waited long may go in front of a trolley that stands, unless it has
   // waited for others long enough itself.

@@ -2,11 +2,12 @@
 // in east/north metres. Offsets are to the right of the direction of travel.
 import {towns} from './linnad.js'
 import {machines,pickMachine,numberOf,wayOf} from './masinad.js'
-import {hill,street,clear,apart} from './plats.js'
+import {hill,street as hillway,clear,apart} from './plats.js'
+import {cutting,together,makeRoom,tramLights,beside as lateral,along} from './roobas.js'
 const all=Object.values(towns).map(t=>t.map),join=k=>Object.assign({},...all.map(m=>m[k])),map={lane:all[0].lane,paths:join('paths'),stops:join('stops'),wire:join('wire'),scenery:join('scenery')}
 // The runs that can be driven: out to Mustamäe (v) and back (t). 81 and 85 share their city,
 // the others have one each.
-export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'},'84v':{no:'84',to:'Keskuse'},'84t':{no:'84',to:'Balti jaam'},'83v':{no:'83',to:'Mustamäe'},'83t':{no:'83',to:'Kaubamaja'},'72v':{no:'72',to:'Mustamäe'},'72t':{no:'72',to:'Kopli'},'24v':{no:'24',to:'Kadaka'},'24t':{no:'24',to:'Estonia'},'5v':{no:'5',to:'Metsakooli tee'},'5t':{no:'5',to:'Männiku'},'2v':{no:'2',to:'Mõigu'},'2t':{no:'2',to:'Balti jaam'},'16v':{no:'16',to:'Väike-Õismäe'},'16t':{no:'16',to:'Tallinn-Väike'},'36v':{no:'36',to:'Väike-Õismäe'},'36t':{no:'36',to:'Viru'},'63v':{no:'63',to:'Priisle'},'63t':{no:'63',to:'Maneeži'},'11v':{no:'11',to:'Kadaka'},'11t':{no:'11',to:'Kaubamaja'},'73v':{no:'73',to:'Kopli liinid'},'73t':{no:'73',to:'Vana-Lõuna'}}
+export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'},'84v':{no:'84',to:'Keskuse'},'84t':{no:'84',to:'Balti jaam'},'83v':{no:'83',to:'Mustamäe'},'83t':{no:'83',to:'Kaubamaja'},'72v':{no:'72',to:'Mustamäe'},'72t':{no:'72',to:'Kopli'},'24v':{no:'24',to:'Kadaka'},'24t':{no:'24',to:'Estonia'},'5v':{no:'5',to:'Metsakooli tee'},'5t':{no:'5',to:'Männiku'},'2v':{no:'2',to:'Mõigu'},'2t':{no:'2',to:'Balti jaam'},'16v':{no:'16',to:'Väike-Õismäe'},'16t':{no:'16',to:'Tallinn-Väike'},'36v':{no:'36',to:'Väike-Õismäe'},'36t':{no:'36',to:'Viru'},'63v':{no:'63',to:'Priisle'},'63t':{no:'63',to:'Maneeži'},'11v':{no:'11',to:'Kadaka'},'11t':{no:'11',to:'Kaubamaja'},'73v':{no:'73',to:'Kopli liinid'},'73t':{no:'73',to:'Vana-Lõuna'},'T3v':{no:'T3',to:'Kadriorg'},'T3t':{no:'T3',to:'Tondi'}}
 // A page built without the lines still being made has no streets for them.
 for(const k in lines)if(!map.paths[k])delete lines[k]
 export const numbers=[...new Set(Object.values(lines).map(l=>l.no))]
@@ -27,9 +28,12 @@ export const axles=kit.axles
 export const town=line.no==='81'||line.no==='85'?'':line.no
 const home=(town||'81')+'v'
 // Lines 2 and 36 turn long buses through tight corners: cars leave them more room there and the autopilot minds what stands ahead.
+// A tram line: the way of the run is its rail, and the cars have streets of their own beside it.
+export const railed=kit.kind==='tramm'
 export const narrow=town==='2'||town==='36'
 // The heights of the ground; lines 5, 2, 16 and 36 go far beyond the others and have files of their own.
-export const ground=town==='5'||town==='16'||narrow||town==='63'||town==='73'?'korgus'+town+'.bin':'korgus.bin'
+// T3 runs where the heights of line 5 are known.
+export const ground=town==='T3'?'korgus5.bin':town==='5'||town==='16'||narrow||town==='63'||town==='73'?'korgus'+town+'.bin':'korgus.bin'
 export {map}
 export const LANE=map.lane
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
@@ -81,13 +85,14 @@ export class Path{
 }
 export const main=new Path(map.paths[run]),opp=new Path(map.paths[back])
 // Mustamäe lies right behind a bend; a vehicle needs a few metres more to stand straight.
-const halts=k=>map.stops[k].map(([name,s],i,all)=>({name,s:i===all.length-1&&name==='Mustamäe'?s+13:s}))
+// At a tram stop `kerb` is how far from the rail people wait, `from`–`to` its platform when it has one.
+const halts=k=>map.stops[k].map(([name,s,kerb,from,to],i,all)=>({name,s:i===all.length-1&&name==='Mustamäe'?s+13:s,...(railed?{kerb,from,to}:{})}))
 export const stops=halts(run),oppStops=halts(back)
 // The photographed houses are kept in sheets along one path of the city; this finds the place there.
 const ref=run===home?main:new Path(map.paths[home]),near=ref===main?null:Array.from({length:Math.ceil(main.length/20)+1},(_,i)=>ref.project(...main.at(i*20)).s)
 // On a two-way street the left edge of our half is a line, not a kerb.
-const beside=Array.from({length:Math.ceil(main.length/4)+1},(_,i)=>{const s=i*4,q=opp.project(...main.at(s)),gap=Math.abs(q.off)-main.halfAt(s)-opp.halfAt(q.s);return q.off<0&&gap<1.2&&Math.cos(main.heading(s)-opp.heading(q.s))<-.6})
-export const shared=s=>beside[clamp(Math.round(s/4),0,beside.length-1)]
+const joined=Array.from({length:Math.ceil(main.length/4)+1},(_,i)=>{const s=i*4,q=opp.project(...main.at(s)),gap=Math.abs(q.off)-main.halfAt(s)-opp.halfAt(q.s);return q.off<0&&gap<1.2&&Math.cos(main.heading(s)-opp.heading(q.s))<-.6})
+export const shared=s=>joined[clamp(Math.round(s/4),0,joined.length-1)]
 export const refAt=s=>near?near[clamp(Math.round(s/20),0,near.length-1)]:s
 export const refOf=(x,y)=>ref.project(x,y).s
 // The trolley keeps to the kerb lane all the way: where that lane turns right, public
@@ -121,7 +126,7 @@ export const uphill=!!hill&&town!=='72'
 export function setCity(data){Object.assign(city,data,clear(data.trees||[],data.liigid,data.omad??1e9,town));if(uphill)city.parked=[...apart(city.parked||[]),...hill.cars.flatMap(([x,y,h,k])=>[Math.round(x*10),Math.round(y*10),h,k])];city.at=new Map(data.cells.map(c=>[c.i+','+c.j,c]))}
 // Ways down from Toompea that this town's map does not go on with: closed by a barrier.
 export const shut=()=>uphill?hill.ends.filter(([a,b,c,d])=>{const x=(a+c)/2,y=(b+d)/2,l=Math.hypot(x-1080,y-250);return !within('asphalt',x+(x-1080)/l*2.5,y+(y-250)/l*2.5)}).map(([a,b,c,d])=>{const x=(a+c)/2,y=(b+d)/2,l=Math.hypot(x-1080,y-250),u=(1080-x)/l*1.6,v=(250-y)/l*1.6;return [a+u,b+v,c+u,d+v]}):[]
-export const paved=(x,y)=>within('asphalt',x,y)||uphill&&street(x,y),lawn=(x,y)=>within('grass',x,y)
+export const paved=(x,y)=>within('asphalt',x,y)||uphill&&hillway(x,y),lawn=(x,y)=>within('grass',x,y)
 function within(kind,x,y){
  let inside=false
  const c=city.at?.get(Math.floor(x/city.cell)+','+Math.floor(y/city.cell));if(!c)return false
@@ -139,8 +144,23 @@ function group(path){
  }
  return out.map((g,i)=>({...g,cycle:58+(i*7)%15,green:34+(i*5)%9,shift:(i*23)%58}))
 }
-export const signals=group(main),oppSignals=group(opp)
+// The carriageway beside us and the one coming the other way. For everything but a tram that is the way itself.
+const sides=towns[town].map.streets
+export const street=railed?new Path(map.paths[sides[run]]):main,across=railed?new Path(map.paths[sides[back]]):opp
+export const streetSignals=group(street),acrossSignals=group(across)
+if(railed){together(streetSignals,acrossSignals,street,across);for(const r of [main,opp])makeRoom(r,street,streetSignals,across,acrossSignals)}
+export const signals=railed?tramLights(main,street,streetSignals,across,acrossSignals):streetSignals,oppSignals=railed?tramLights(opp,across,acrossSignals,street,streetSignals):acrossSignals
+// Where our rail and the opposite one cut across the carriageways.
+export const crossed=railed?cutting(main,[street,across]):[],oppCrossed=railed?cutting(opp,[street,across]):[]
+// Where our vehicle goes, measured on the street that the cars use; and for each metre of our rail the place on that street.
+export const course=railed?lateral(main,street):guide,level=railed?along(main,street):null
+// The stops as they lie along the street.
+export const beside=railed?stops.map(p=>({...p,s:level(p.s)[0]})):stops
+// The names of the runs whose side streets and corners belong to those two.
+export const own=railed?sides[run]:run,other=railed?sides[back]:back
+// The edge of the pavement or platform, where people wait and walk.
+export const edgeAt=s=>{if(!railed)return main.halfAt(s);let e=1.3,d=70;for(const p of stops){const k=p.from==null?Math.abs(p.s-14-s):Math.max(0,p.from-s,s-p.to);if(k<d){d=k;e=p.kerb}}return e}
 export function aspect(l,t){
  const p=(t+l.shift)%l.cycle
- return p<l.green?'green':p<l.green+3?'amber':p<l.cycle-1.5?'red':'redamber'
+ return p<l.green?'green':p<l.green+(l.amber||3)?'amber':p<l.cycle-1.5?'red':'redamber'
 }

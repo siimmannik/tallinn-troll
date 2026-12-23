@@ -1,0 +1,80 @@
+// The checks for a tram line; tests.js hands over to them: LIIN=T3v node tests.js
+import assert from 'node:assert/strict'
+import {existsSync} from 'node:fs'
+import {main,opp,stops,signals,aspect,map,run,line,machine} from './src/road.js'
+import {Tram,joints} from './src/tramm.js'
+import {Shift,autopilot,parts,waiting} from './src/shift.js'
+import {heard} from './src/calls.js'
+import {kindOf,choices,shown,numberOf,wayOf} from './src/masinad.js'
+const dt=1/60,idle={gas:0,brake:0,turn:0},LONG=3000,check=(name,fn)=>{fn();console.log('ok  '+name)}
+check('tram 3 is never taken for bus 3',()=>{
+ assert.equal(kindOf(run),'tramm');assert.equal(kindOf('3v'),'buss');assert.equal(shown(numberOf(run)),'3');assert.equal(numberOf('T3t'),'T3');assert.equal(wayOf('T3t'),'t')
+ assert.deepEqual(choices(run),['caf']);assert(!choices('5v').includes('caf')&&!choices('81v').includes('caf'));assert.equal(machine,'caf');assert.equal(line.no,'T3')
+})
+check('map: rails without kinks, stops in order, an announcement for each',()=>{
+ assert.equal(stops.length,map.stops[run].length);for(let i=1;i<stops.length;i++)assert(stops[i].s>stops[i-1].s+90)
+ for(const p of [main,opp])for(let s=2;s<p.length-2;s++){assert(Math.abs(p.curvature(s))<.075,'bend at '+s);const d=Math.abs(Math.atan2(Math.sin(p.heading(s+1)-p.heading(s)),Math.cos(p.heading(s+1)-p.heading(s))));assert(d<.09,'kink at '+s)}
+ // Two trams that meet never touch: the tracks lie apart, except in the shared loops at the ends.
+ for(let s=300;s<main.length-300;s+=4){const q=opp.project(...main.at(s));assert(Math.abs(q.off)>2.35,'tracks too close at '+s+': '+q.off.toFixed(2))}
+ stops.forEach((st,i)=>{for(const k of i===stops.length-1?['next','end']:i?['next','stop']:['stop']){const [,n]=heard(st.name,k==='end');assert(n>=0&&existsSync('public/haaled/et-'+k+'-'+n+'.mp3'),st.name+' '+k)}})
+})
+check('the body stays on the rails and in one piece all the way',()=>{
+ const t=new Tram(60);let worst=0;while(t.s<main.length-3){t.v=8;t.step(dt,{...idle,gas:.3});if(Math.round(t.s)%3)continue
+  for(const b of joints)worst=Math.max(worst,Math.abs(main.project(...t.point(b),t.s-b>31?t.s-b:null).off));for(let i=1;i<t.boxes.length;i++){const a=t.boxes[i-1],b=t.boxes[i],turn=Math.abs(Math.atan2(Math.sin(a.h-b.h),Math.cos(a.h-b.h)));assert(turn<.62,'folds '+turn.toFixed(2)+' at '+t.s.toFixed(0))}}
+ assert(worst<.12,'off the rails by '+worst.toFixed(2))
+})
+check('speed and braking on steel, by weather',()=>{
+ const level=(()=>{for(let s=300;s<main.length-600;s+=10){let ok=true;for(let d=0;d<420;d+=20)if(main.limitAt(s+d)<40)ok=false;if(ok)return s}return 1200})()
+ const far=(grip,input,sand)=>{const t=new Tram(level);t.grip=grip;t.v=40/3.6;if(sand)t.sand();const s=t.s;let skid=0;while(t.v>0)skid+=t.step(dt,input).includes('skid');return [t.s-s,skid]}
+ const up=new Tram(level);let n=0;while(up.v<40/3.6&&n<60){up.step(dt,{...idle,gas:1});n+=dt}assert(n>8&&n<20,'40 km/h in '+n.toFixed(1))
+ const full=[7.8,5.2,4,2.6].map(g=>far(g,{...idle,brake:1})),hard=[7.8,5.2,4,2.6].map(g=>far(g,{...idle,emergency:true})[0]);console.log('    from 40 km/h: '+full.map(f=>f[0].toFixed(0)+' m').join(', ')+'; emergency '+hard.map(v=>v.toFixed(0)+' m').join(', '))
+ for(let i=1;i<4;i++)assert(full[i][0]>=full[i-1][0]-.5&&hard[i]>=hard[i-1]-.5);for(let i=0;i<4;i++)assert(hard[i]<full[i][0]*.8)
+ assert.equal(full[0][1],0);assert(full[3][1]>0);assert(far(2.6,{...idle,brake:1},true)[0]<full[3][0]-3,'sand helps')
+ const spin=new Tram(level);spin.grip=2.6;let slipped=0;for(let i=0;i<240;i++)slipped=Math.max(slipped,(spin.step(dt,{...idle,gas:1}),spin.spin));assert(slipped>0)
+ const soft=new Tram(level);soft.grip=2.6;for(let i=0;i<240;i++){soft.step(dt,{...idle,gas:soft.lightly});assert(!soft.spin)}
+})
+check('sand runs out, and nothing on a tram steers, reverses or raises poles',()=>{
+ const g=new Shift({seed:3});g.traffic.cars=[];const said=()=>g.events.splice(0).map(e=>e.type);g.sand();assert(said().includes('sand'));g.sand();assert(said().includes('sand-on'))
+ g.bus.sands=0;g.bus.sandUntil=-1;g.togglePoles();assert(said().includes('sand-empty'));g.toggleGear();assert(said().includes('gear-rail'));assert.equal(g.bus.way,1)
+ const b=g.bus;b.place(1500);b.v=6;for(let i=0;i<120;i++)b.step(dt,{...idle,turn:1});assert(Math.abs(main.project(...b.point(0)).off)<.05)
+})
+check('far too fast in a bend it leaves the rails, at the posted speed it does not',()=>{
+ let best=0,at=0;for(let s=100;s<main.length-60;s++){const k=Math.abs(main.curvature(s));if(k>best){best=k;at=s}}
+ const go=v=>{const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.trams.list=[];g.traffic.recycle=()=>{};g.bus.place(at-40);for(let i=0;i<600&&g.phase==='drive'&&g.bus.s<at+20;i++){g.bus.v=v??main.limitAt(g.bus.s)/3.6;g.step(dt,idle)}return g}
+ const g=go(17);assert.equal(g.phase,'crash');assert(g.crash.car.derail);g.recover();assert.equal(g.phase,'drive');assert(g.bus.s<at);assert.equal(go().phase,'drive')
+})
+check('doors: only at the platform are people let on, and wider away they take longer',()=>{
+ for(const [i,st] of stops.entries()){if(!i||i===stops.length-1)continue
+  const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.trams.list=[];g.i=i;g.load=[i,i,i+1];g.bus.place(st.s-1);const n=waiting(i);g.toggleDoors();assert(!g.elsewhere);for(let k=0;k<60*50&&g.doors!=='closed';k++){if(g.doors==='open'&&g.board<=0&&g.runner?.state!=='coming')g.toggleDoors();g.step(dt,{...idle,brake:1})}
+  assert.equal(g.doors,'closed',st.name);assert.equal(g.i,i+1);assert(g.load.length>=1+n)}
+ const g=new Shift({seed:3});g.traffic.cars=[];g.i=3;g.bus.place(stops[3].s-300);g.toggleDoors();assert(g.elsewhere);g.bus.v=3;const m=new Shift({seed:3});m.bus.place(stops[3].s);m.bus.v=3;m.toggleDoors();assert.equal(m.doors,'closed')
+})
+// Whole runs by the autopilot. No car may be inside the tram, ever: every corner is tried, not only what the game counts as a crash.
+const drive=(seed,weather='kuiv',part='koik',step=1/30)=>{
+ const g=new Shift({seed,weather,part}),got={skid:0,marks:[],lost:[],worst:0,ran:0,through:0,open:0};let n=0
+ while(g.phase!=='over'&&g.phase!=='crash'&&g.time<LONG){
+  const was=g.bus.s;g.step(step,autopilot(g));for(const e of g.events.splice(0)){if(e.type==='skid')got.skid++;if(e.type==='mark')got.marks.push(e);else if(e.points)got.lost.push(e.type+'@'+Math.round(g.bus.s))}
+  got.worst=Math.max(got.worst,Math.abs(main.project(...g.bus.point(0),g.bus.s).off));for(const l of signals)if(was<=l.s&&g.bus.s>l.s&&aspect(l,g.time)==='red')got.ran++
+  if(n++%3===0)for(const c of g.traffic.cars){if(c.away)continue;const {at,h}=g.traffic.pose(c);if(Math.hypot(at[0]-g.bus.x,at[1]-g.bus.y)>45)continue
+   for(const q of g.bus.boxes)for(const [f,r] of [[0,0],[c.length/2,0],[-c.length/2,0]]){const x=at[0]+Math.cos(h)*f-q.at[0]+Math.sin(h)*r,y=at[1]+Math.sin(h)*f-q.at[1]-Math.cos(h)*r,a=x*Math.cos(q.h)+y*Math.sin(q.h),o=x*Math.sin(q.h)-y*Math.cos(q.h);if(Math.abs(a)<q.half&&Math.abs(o)<1.1)got.through++}}
+ }
+ return [g,got]
+}
+for(const seed of [7,21,99])check('the whole line, traffic '+seed,()=>{
+ const [g,w]=drive(seed,'kuiv','koik',dt),late=Math.max(...w.marks.map(m=>m.late)),gap=Math.max(...w.marks.map(m=>Math.abs(m.off??0)))
+ console.log('    '+Math.round(g.time)+' s, '+Math.round(g.score)+' points, latest '+Math.round(late)+' s, furthest from the mark '+gap.toFixed(1)+' m '+w.lost.join(', '))
+ assert.equal(g.phase,'over','stuck at '+Math.round(g.bus.s));assert(g.score>=85);assert.equal(g.faults.red+g.faults.crash+g.faults.missed,0);assert.equal(w.ran,0);assert.equal(w.through,0,'a car inside the tram');assert(w.worst<.05);assert.equal(w.marks.length,stops.length);assert(late<150)
+})
+check('other drivers keep clear of a tram that is driven well',()=>{
+ const bad=[];let score=0;for(let seed=1;seed<=10;seed++){const [g,w]=drive(seed*131);score+=g.score;if(g.phase!=='over'||w.through||g.faults.red)bad.push(seed+':'+g.phase+'@'+Math.round(g.bus.s)+' '+w.through)}
+ console.log('    mean score '+(score/10).toFixed(1));assert.equal(bad.length,0,bad.join(', '));assert(score/10>92)
+})
+for(const weather of ['vihm','lumi','lorts'])check('a careful run in '+weather,()=>{
+ const bad=[];let score=0,time=0;for(let seed=1;seed<=4;seed++){const [g,w]=drive(seed*97,weather);score+=g.score;time+=g.time;if(g.phase!=='over'||w.through||g.faults.red)bad.push(seed+':'+g.phase+'@'+Math.round(g.bus.s)+' '+w.through)}
+ console.log('    mean score '+(score/4).toFixed(1)+', '+Math.round(time/4)+' s');assert.equal(bad.length,0,bad.join(', '));assert(score/4>90)
+})
+check('passengers get on and off in every part of the line',()=>{
+ for(const part of Object.keys(parts))for(let seed=1;seed<=2;seed++){const g=new Shift({seed,part});g.traffic.cars=[];g.traffic.recycle=()=>{};let on=g.aboard,sum=on
+  while(g.phase!=='over'&&g.time<LONG){g.step(1/30,autopilot(g));for(const e of g.events.splice(0)){if(e.type==='flow'){on+=e.into-e.out;sum+=e.into}if(e.type==='saved'){on++;sum++}if(e.type==='depart')assert.equal(g.aboard,on)}}
+  assert.equal(g.phase,'over',part);assert.equal(g.aboard,0);assert.equal(g.carried,sum)}
+})

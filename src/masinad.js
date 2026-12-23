@@ -1,6 +1,6 @@
 // Every vehicle that can be driven, one record each. No imports, for boot.js and build.js read it too.
-//  kind     'troll' or 'buss': which lines it runs on, and what people call it
-//  power    'wire-battery', 'wire' (no battery, poles worked by hand), 'gas', 'diesel'; later 'electric'
+//  kind     'troll', 'buss' or 'tramm': which lines it runs on, and what people call it
+//  power    'wire-battery', 'wire' (no battery, poles worked by hand), 'gas', 'diesel', 'rail' (a tram; its body bends at `joints`)
 //  motor    how it sounds: 'inverter', 'thyristor', 'rheostat', 'gas' or 'diesel'
 //  needles  dials with needles instead of a screen: '14' or '9' tells which set
 //  highFloor three steps up, and the windows and seats that go with it
@@ -65,11 +65,20 @@ export const machines={
  // The same engine and first gear pull a third less weight.
  i260:{...ikarus,name:'ikarus260',launch:1.75},
  i280:{...ikarus,name:'ikarus280',size:{...ikarus.size,length:10.30,rear:2.44},mass:15.2,bite:.44,hitch:{steer:.4,cut:9.20,at:9.72,from:10.24,shift:6.20,base:4.34,top:3.0,low:.46,rubber:true,own:'Saba_280'},doorway:[1.12,5.41,11.01,15.37],inside:[14.9,2.42,1.95],
-  aisle:[[5.4,.10],[11.0,.30],[6.9,.0],[3.3,.0],[13.0,.0],[8.3,.02],[15.3,.30],[14.2,.0],[4.3,.0],[12.0,-.05]]}
+  aisle:[[5.4,.10],[11.0,.30],[6.9,.0],[3.3,.0],[13.0,.0],[8.3,.02],[15.3,.30],[14.2,.0],[4.3,.0],[12.0,-.05]]},
+ // CAF Urbos AXL (tools/tramm_glb.py). `joints`: where its three parts begin and end; each part follows
+ // the rails by itself. `launch` and `brakes` as in the earlier game about tram 3, m/s².
+ caf:{kind:'tramm',power:'rail',motor:'tram',name:'caf',model:'troll/urbos.glb?v=1',poles:null,sign:'#ffa21f',joints:[0,11.3,21.3,30.7],
+  size:{length:30.7,width:2.4,height:3.45,base:7.2,front:2.05,rear:21.45},axles:[2.05,9.25],wheel:.30,deck:.4,doorway:[6.49,9.64,16.38,23.07,26.2],
+  mount:16.2,poleTime:0,launch:1.07,brakes:1.24,bite:1,punch:14,
+  cab:{eye:[1.75,0,1.93],aim:[-6,0,.10],pilot:[1.6,0,0],hands:0,saloon:[.6,2.5,1.62],mirror:[.2,2.2,200]},
+  glass:{half:.98,low:1.24,high:2.50,foot:1.24,hub:.05,arms:[[0,1.12]],deep:(y,z)=>.25+.55*(z-1.26)+.15*y*y},
+  room:['.42','2.95','-9.3','2.05','-7.2','1.05,1.0,.90'],
+  inside:[20.4,2.25,1.55],aisle:[[8.0,.1],[5.4,-.1],[13.4,.05],[18.6,-.05],[11.6,.1],[24.6,0],[28.0,.05],[15.2,.2],[20.4,-.1],[22.0,.15],[6.5,.3],[27.2,-.1]]}
 }
 // The order in the menu, and what each kind of line starts with.
-export const order=['12','18','14','9','99','s18','s12','i280','i260']
-const usual={troll:'12',buss:'s18'},stored={troll:'troll-masin',buss:'buss-masin'}
+export const order=['12','18','14','9','99','s18','s12','i280','i260','caf']
+const usual={troll:'12',buss:'s18',tramm:'caf'},stored={troll:'troll-masin',buss:'buss-masin',tramm:'tramm-masin'}
 // Lines that the city runs with a shorter bus.
 const own={11:'s12',73:'s12'}
 // The number and the direction of a run such as 81v, 5t or 24Av.
@@ -78,7 +87,10 @@ export const numberOf=run=>run.slice(0,-1),wayOf=run=>run.at(-1)
 // with POOLELI=1. The published page knows nothing of them.
 export const unfinished=[]
 // Tallinn's trolley lines are these five; every other line is a bus.
-export const kindOf=run=>/^(72|81|83|84|85)$/.test(numberOf(run))?'troll':'buss'
+// A tram line has a T in front of its number, so that tram 3 is never taken for bus 3.
+export const kindOf=run=>/^T\d$/.test(numberOf(run))?'tramm':/^(72|81|83|84|85)$/.test(numberOf(run))?'troll':'buss'
+// The number as people know it.
+export const shown=no=>no.replace(/^T(?=\d)/,'')
 export const choices=run=>order.filter(k=>machines[k].kind===kindOf(run))
 export const store=run=>stored[kindOf(run)]
 // Which vehicle drives a run: trolleys and buses are remembered apart, so that trying the one
@@ -86,7 +98,8 @@ export const store=run=>stored[kindOf(run)]
 // on one's own computer so may the address (?masin=s18).
 export function pickMachine(run,g=globalThis){
  const free=g.process?.env?.MASIN||(g.location?.hostname==='localhost'?new URLSearchParams(g.location.search).get('masin'):null)
- if(free&&Object.hasOwn(machines,free))return free
+ // A tram stays on its rails, and nothing else can drive on them.
+ if(free&&Object.hasOwn(machines,free)&&(machines[free].kind==='tramm')===(kindOf(run)==='tramm'))return free
  let k;try{k=g.localStorage?.getItem(store(run))}catch{}
  return choices(run).includes(k)?k:own[numberOf(run)]||usual[kindOf(run)]
 }

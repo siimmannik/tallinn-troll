@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {main,opp,stops,map,lines,signals,wire,guide,wireOffset,aspect,wired as old,buss,machine,kit,ground,run} from './src/road.js'
+import {main,opp,stops,map,lines,signals,wire,guide,wireOffset,aspect,wired as old,buss,machine,kit,ground,run,railed} from './src/road.js'
 import {Trolley,size,within,hitch} from './src/trolley.js'
 import {Shift,autopilot,waiting,parts} from './src/shift.js'
 import {pick} from './src/talk.js'
@@ -11,6 +11,8 @@ import {readFileSync,existsSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {setRelief} from './src/relief.js'
 setRelief(gunzipSync(readFileSync('public/'+ground)))
+// A tram has rules of its own.
+if(railed){await import('./tests_tramm.js');process.exit()}
 import {flaws,oppFlaws} from './src/surface.js'
 // Places in the older tests are counted from the beginning of the first trial section of line 81. Another line takes
 // a place like it: about O+1000 its street runs straight and level, with the oncoming half beside it and nothing to stop for.
