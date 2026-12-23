@@ -282,8 +282,8 @@ export function autopilot(g){
  // A car just ahead in a lane that is about to end comes over in front of a bus: cars reckon with the same 28 m. (The trolleys
  // keep the rides they have always had.)
  if(buss)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+3&&c.s-b.s<24&&!(town==='16'&&c.turn)&&c.k>main.laneCount(c.s+28)-1&&main.laneCount(c.s+28)>0)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
- // On line 16 it does not go alongside a car that has stopped in a tight bend: there is no room for both.
- if(town==='16')for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.v<1&&c.k+c.drift>.3&&c.s-c.length>b.s+1&&c.s-b.s<45&&main.value(main.swing,c.s-c.length/2)>.6)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
+ // On line 16 it does not go alongside a car that has stopped or crawls in a tight bend: there is no room for both.
+ if(town==='16')for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.v<4&&c.k+c.drift>.3&&c.s-c.length>b.s+1&&c.s-b.s<45&&main.value(main.swing,c.s-c.length/2)>.4)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // Anything that turns across our half of the street, or a tram on its way over.
  // On line 5, and on snow everywhere, also whoever is still where our turn goes through the oncoming lane.
  const turning=(town==='5'||g.weather.grip<5)&&cuts.some(c=>c[1]-b.s>-6&&c[1]-b.s<40)
