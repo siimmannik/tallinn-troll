@@ -1,7 +1,7 @@
 // Trees of five kinds, at their mapped places. A crown is a cloud of small sprays of
 // leaves, lit as one round body; a spruce is built in tiers and a pine in flat clumps.
 import * as T from 'three'
-import {main,city} from './road.js'
+import {main,city,town} from './road.js'
 import {wood as slopes} from './toompea.js'
 import {height} from './relief.js'
 import {Batch,canvas,mats,rand} from './mesh.js'
@@ -139,7 +139,7 @@ export function trees(scene){
   for(const m of made[k+v+close]??=grow(k,+v,near)){
    const leaves=m.material===mats[kinds[k].mat],inst=new T.InstancedMesh(!near&&mine.some(steep)?upright(m.geometry,mine):m.geometry,m.material,mine.length);inst.castShadow=near;inst.receiveShadow=!leaves
    mine.forEach(([x,y,i],j)=>{
-    const s=(i<city.omad?1.08:i>=city.trees.length?1.12:.8)+hash(x,y,7.3,3.1)*.5,w=.9+hash(x,y,3.7,9.1)*.26;o.position.set(x,0,-y);o.rotation.y=i*2.4;o.scale.set(s*w,s,s*w);o.updateMatrix();inst.setMatrixAt(j,o.matrix)
+    const s=(i<city.omad?1.08:i>=city.trees.length?1.12:.8)+(town==='10'&&k==='p'?.4:0)+hash(x,y,7.3,3.1)*.5,w=.9+hash(x,y,3.7,9.1)*.26;o.position.set(x,0,-y);o.rotation.y=i*2.4;o.scale.set(s*w,s,s*w);o.updateMatrix();inst.setMatrixAt(j,o.matrix)
     if(leaves){const g=hash(x,y,5.1,1.7);inst.setColorAt(j,tint.setRGB(.86+.32*g,.9+.18*g,.84+.2*g))}
    })
    inst.computeBoundingSphere();inst.userData.reach=near?AWAY:900;scene.add(inst)

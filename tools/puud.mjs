@@ -47,15 +47,15 @@ const mend=(name,list,on,inside)=>{
 }
 const apply=(fix,pairs)=>{const by=new Map((fix||[]).map(([x,y,...to])=>[x+','+y,to]));return pairs.flatMap(q=>{const to=by.get(q.x+','+q.y);return to?to.length?[{...q,x:to[0],y:to[1]}]:[]:[q]})}
 const hill=[];let count=0
-for(const town of ['81','84','83','72','24','5','2','16','36','63','11','73','T3','40','34','T4']){
- if(town==='5'||town==='2'||town==='16'||town==='36'||town==='63'||town==='73'||town==='40'||town==='34'||town==='T4')land('korgus'+town+'.bin')
+for(const town of ['81','84','83','72','24','5','2','16','36','63','11','73','T3','40','34','T4','10']){
+ if(town==='5'||town==='2'||town==='16'||town==='36'||town==='63'||town==='73'||town==='40'||town==='34'||town==='T4'||town==='10')land('korgus'+town+'.bin')
  if(town==='T3')land('korgus5.bin')
  const {C,on}=streets(town),houses=[...C.houses.map(h=>h.p),...C.distant.map(h=>h.slice(0,-1))].map(p=>({p,b:[0,1].map(o=>p.filter((_,i)=>i%2===o)).flatMap(l=>[Math.min(...l)-1,Math.max(...l)+1])}))
  const inside=(x,y)=>houses.some(({p,b})=>{if(x<b[0]||x>b[1]||y<b[2]||y>b[3])return false;let o=false;for(const [dx,dy] of [[0,0],[.8,0],[-.8,0],[0,.8],[0,-.8]])for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if(p[i+1]>y+dy!==p[j+1]>y+dy&&x+dx<(p[j]-p[i])*(y+dy-p[i+1])/(p[j+1]-p[i+1])+p[i])o=!o;return o})
- let list=C.trees.map(([x,y],i)=>({x,y,k:C.liigid?.[i]||'l',base:i<C.omad?1.08:.8,v:[0,1]}));if(only)list=apply(was[town],list)
+ let list=C.trees.map(([x,y],i)=>({x,y,k:C.liigid?.[i]||'l',base:(i<C.omad?1.08:.8)+(town==='10'&&C.liigid?.[i]==='p'?.4:0),v:[0,1]}));if(only)list=apply(was[town],list)
  out[town]=mend(town,list,on,inside);count+=out[town].length
  // Liin 5 möödub mäest samu tänavaid mööda nagu 81 ja 24 (16 ja 36 samuti), liin 2 nagu 84.
- if(town!=='72'&&town!=='5'&&town!=='2'&&town!=='16'&&town!=='36'&&town!=='63'&&town!=='11'&&town!=='73'&&town!=='T3'&&town!=='40'&&town!=='34'&&town!=='T4')hill.push([on,inside])
+ if(town!=='72'&&town!=='5'&&town!=='2'&&town!=='16'&&town!=='36'&&town!=='63'&&town!=='11'&&town!=='73'&&town!=='T3'&&town!=='40'&&town!=='34'&&town!=='T4'&&town!=='10')hill.push([on,inside])
 }
 land('korgus.bin')
 {const n=T.trees.length/2;let list=Array.from({length:n},(_,i)=>({x:T.trees[i*2],y:T.trees[i*2+1],k:'lm',base:1.12,v:[0]}));if(only)list=apply(was.toompea,list)

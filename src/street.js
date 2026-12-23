@@ -1,7 +1,7 @@
 // Everything that stands still along the section, from the OpenStreetMap extract.
 import {lite} from './lite.js'
 import * as T from 'three'
-import {street as main,across as opp,stops,oppStops,oppWired,outward,line,streetSignals as signals,acrossSignals as oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,city,uphill,town,railed} from './road.js'
+import {street as main,across as opp,stops,oppStops,oppWired,outward,line,streetSignals as signals,acrossSignals as oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,tracked,city,uphill,town,railed} from './road.js'
 import {tunnel,vault,sheltered} from './tunnel.js'
 import {tramway,laid,halts,own,beside,roomy} from './trammitee.js'
 import {shown as number} from './masinad.js'
@@ -289,7 +289,7 @@ function overhead(scene){
  // Street lamps on the stretch without wires.
  for(const [path,a,z] of [[main,over],[opp,oppOver]].flatMap(([p,w])=>[...w,[p.length+10]].map(([a],i)=>[p,i?w[i-1][1]+15:10,a-20])))for(let base=a;base<z;base+=32){
   // A post that would stand in a junction moves along to the nearest pavement.
-  const rusty=path===(outward?main:opp)&&/Paldiski/.test(path.nameAt(base)),s=[0,3,-3,6,-6,9,-9,12,-12].map(d=>base+d).find(s=>s>4&&s<path.length-4&&clear(path,s,rusty?1.1:.8)&&!roofed(...path.at(s)));if(s==null)continue
+  const rusty=path===(outward?main:opp)&&/Paldiski/.test(path.nameAt(base)),s=[0,3,-3,6,-6,9,-9,12,-12].map(d=>base+d).find(s=>s>4&&s<path.length-4&&clear(path,s,rusty?1.1:.8)&&!roofed(...path.at(s))&&!tracked(...path.at(s,path.halfAt(s)+.8)));if(s==null)continue
   if(rusty){
    // The rusty lattice masts that Paldiski maantee kept from its old overhead line.
    const at=frame(path,s,path.halfAt(s)+1.1),rust=0x7a4a38,H=9.6,leg=(i,y)=>{const w=.30-.19*y/H,[u,v]=at([-1,1,1,-1][i%4]*w,[-1,-1,1,1][i%4]*w);return [u,y,v]}
@@ -435,7 +435,7 @@ function lights(scene){
  const tone=keys.map(k=>[mean(dim[k].map),mean(on[k].map)]),lit=(a,k)=>a===k||a==='redamber'&&k!=='green',P=plain(),bulbs=basic({vertexColors:true}),shown={}
  const paint=(g,a)=>{const c=g.attributes.color,n=c.count/3;keys.forEach((k,j)=>{const t=tone[j][lit(a,k)?1:0],q=lit(a,k)?1:1-.78*night.dark.value;for(let i=0;i<n;i++)c.setXYZ(j*n+i,t.r*q,t.g*q,t.b*q)});c.needsUpdate=true;return g}
  const three=a=>shown[a]??=paint(mergeGeometries(lampY.map(y=>tinted(new T.CircleGeometry(.108,12).rotateY(-Math.PI/2).translate(face,y,0),0xffffff))),a)
- for(const [path,list,tram] of [[main,signals],[opp,oppSignals],...own.map(p=>[...p,true])])for(const l of list)for(const side of tram?[1]:[1,-1]){
+ for(const [path,list,tram] of [[main,signals],[opp,oppSignals],...own.map(p=>[...p,true])])for(const l of list)for(const side of tram?[1]:l.rail?[]:[1,-1]){
   // On the pavement nearest to the stop line; where there is none on the left, one is enough.
   const spot=tram?beside(path,l.s):post(path,l.s,side);if(!spot)continue
   const [s,o]=spot,at=frame(path,s,o),[x,y]=at(0,0)

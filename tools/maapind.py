@@ -34,8 +34,10 @@ from shapely.ops import unary_union
 from shapely.strtree import STRtree
 poly=lambda q:Polygon(np.array(q).reshape(-1,2)).buffer(0)
 hard=[Polygon(np.array(p[0]).reshape(-1,2),[np.array(h).reshape(-1,2) for h in p[1:]]).buffer(1.5) for c in C['cells'] for p in c['asphalt']]+[poly(h['p']).buffer(2) for h in C['houses']]+[poly(h[:-1]).buffer(2) for h in C['distant']]+[Polygon(np.array(p[0]).reshape(-1,2)).buffer(1) for c in C['cells'] for p in c['water']]
+# Rööbastel ega nende kõrval puid ei ole.
+if NO=='10':from shapely.geometry import LineString;hard+=[LineString(np.array(l).reshape(-1,2)).buffer(5) for k,l in C['rails'] if k=='rail']
 H=STRtree(hard);blocked=lambda q:any(hard[j].contains(q) for j in H.query(q));rng=np.random.default_rng(3)
-real=C['trees'][:C['omad']];add=[];grid={}
+real=C['trees'][:C['omad']];add=[];dark=[];grid={}
 def free(x,y,r):
     i,j=int(x//6),int(y//6);return all(math.hypot(x-a,y-b)>r for di in(-1,0,1) for dj in(-1,0,1) for a,b in grid.get((i+di,j+dj),()))
 for x,y in real:grid.setdefault((int(x//6),int(y//6)),[]).append((x,y))
@@ -56,17 +58,21 @@ for c in C['cells']:
     if not os.path.exists(f):Image.fromarray(out).save(f,quality=70,method=6)
     size+=os.path.getsize(f);c['tone']=[int(v) for v in np.median(out.reshape(-1,3),0)]
     # Kaardistamata puud sinna, kus fotol on võra: rohekas või pruun ja ebaühtlane pind.
-    q=10;g=out.astype('f4');L=g.mean(2);bx=lambda a:a.reshape(N//q,q,N//q,q).mean((1,3));mean=bx(L);var=np.sqrt(np.maximum(0,bx(L*L)-mean**2));green=bx(g[...,1]-g[...,2]);cand=np.argwhere((var>19)&(green>12)&(mean<150));rng.shuffle(cand);n=0;near=0
+    if NO=='10':MOST=260 if c['j']*S<-4900 else 150
+    q=10;g=out.astype('f4');L=g.mean(2);bx=lambda a:a.reshape(N//q,q,N//q,q).mean((1,3));mean=bx(L);var=np.sqrt(np.maximum(0,bx(L*L)-mean**2));green=bx(g[...,1]-g[...,2]);tint=bx(g[...,1]-g[...,0]);cand=np.argwhere((var>19)&(green>12)&(mean<150));rng.shuffle(cand);n=0;near=0
     for j,i in cand:
         x=X0+(i+.5)*q/N*S+rng.uniform(-1,1);y=Y1-(j+.5)*q/N*S+rng.uniform(-1,1);p=Point(x,y);d=both.distance(p)
         if d<11 or d>270 or KESK.contains(p) and d>60 or not free(x,y,5.8) or blocked(p):continue
         # Liin 63 sõidab Kadrioru pargi ja klindimetsa servas ning liin 34 läbi Kloostrimetsa: tee ääres on puid tihedamalt.
-        if NO in('63','34'):
+        if NO in('63','34','10'):
             if thick.query_ball_point((x,y),60,return_length=True)>14:continue
             if d<110:near+=1;n-=near<=MOST
             elif n>=110:continue
         grid.setdefault((int(x//6),int(y//6)),[]).append((x,y));add.append([round(x,1),round(y,1)]);n+=1
-        if n>=110 and(NO not in('63','34') or near>=MOST):break
+        # Kevadisel fotol on okaspuu võra tume, lehtpuu oma hele: Nõmme männid.
+        if mean[j,i]<84 or mean[j,i]<108 and tint[j,i]>2:dark.append(add[-1])
+        if n>=110 and(NO not in('63','34','10') or near>=MOST):break
+if NO=='10':json.dump(dark,open(os.path.join(ROOT,'andmed','osm_okas10.json'),'w'));print('tumedaid',len(dark))
 C['trees']=real+add;print('puid',len(real),'+',len(add),'maapind MB',size/1e6)
 asphalt=[]
 el=[e for f in(('osm3.json','osm85c.json') if NO=='81' else ('osm%sc.json'%NO,)) for e in json.load(open(os.path.join(ROOT,'andmed',f),encoding='utf8'))['elements']];hp=[Polygon(np.array(h['p']).reshape(-1,2)).buffer(0) for h in C['houses']]

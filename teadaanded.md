@@ -209,6 +209,7 @@ Salvestatud 23.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvest
 Lõpp-peatused: `et-end-241.mp3` „Kopli liinid. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“ ja `et-end-230.mp3` „Kitseküla. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“
 
 # Trammiliini 3 peatuseteadaanded
+# Liini 10 peatuseteadaanded
 
 Salvestatud 23.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvestused olid juba olemas.
 
@@ -290,3 +291,22 @@ Salvestatud 24.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvest
 | 345 | Ülemiste linnak | Järgmine peatus: Ülemiste linnak. | Ülemiste linnak. |
 
 Lõpp-peatus: `et-end-105.mp3` „Lennujaam. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“
+| 290 | Kullerkupu | Järgmine peatus: Kullerkupu. | Kullerkupu. |
+| 291 | Nurmenuku | Järgmine peatus: Nurmenuku. | Nurmenuku. |
+| 292 | Võsu | Järgmine peatus: Võsu. | Võsu. |
+| 293 | Hiiu jaam | Järgmine peatus: Hiiu jaam. | Hiiu jaam. |
+| 294 | Pidu | Järgmine peatus: Pidu. | Pidu. |
+| 295 | Vääna | Järgmine peatus: Vääna. | Vääna. |
+| 296 | Tähetorni | Järgmine peatus: Tähetorni. | Tähetorni. |
+| 297 | Kadaka puiestee | Järgmine peatus: Kadaka puiestee. | Kadaka puiestee. |
+| 298 | Kalda | Järgmine peatus: Kalda. | Kalda. |
+| 299 | Hommiku | Järgmine peatus: Hommiku. | Hommiku. |
+| 300 | Õitse | Järgmine peatus: Õitse. | Õitse. |
+| 301 | Sireli | Järgmine peatus: Sireli. | Sireli. |
+| 302 | Pääsküla | Järgmine peatus: Pääsküla. | Pääsküla. |
+| 303 | Rohula | Järgmine peatus: Rohula. | Rohula. |
+| 304 | Pärnu maantee | Järgmine peatus: Pärnu maantee. | Pärnu maantee. |
+| 305 | Vana-Pääsküla | Järgmine peatus: Vana-Pääsküla. | Vana-Pääsküla. |
+| 306 | Teelise | Järgmine peatus: Teelise. | Teelise. |
+
+Lõpp-peatus: `et-end-305.mp3` „Vana-Pääsküla. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“; Väike-Õismäe parkla lõputeade on liinist 16.

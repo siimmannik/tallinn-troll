@@ -19,7 +19,7 @@ const quarters=(ends,names)=>{
  const at=ends.map(n=>stops.findIndex(s=>s.name===n));if(!outward){at.reverse();names.reverse()}
  return Object.fromEntries([['koik',[0,end]],...names.map((n,i)=>[n,[i?at[i-1]:0,i<at.length?at[i]:end]])])
 }
-export const parts=town==='5'?quarters(['Järve','Viru','Saare'],['manniku','jarve','pirita','kose']):town==='16'?quarters(['Estonia','Löwenruh'],['vaike','tehnika','oismae']):town==='36'?quarters(['Järve','Tehnikaülikool'],['linn','nomme','mustoismae']):town==='63'?quarters(['Oru','Katleri'],['kadriorg','lasnamae','priisle']):town==='73'?quarters(['Viru','Lennusadam'],['vanalouna','kalamaja','kopliliinid']):town==='T3'?quarters(['Vabaduse väljak'],['tondi','kadriorg']):town==='40'?quarters(['Oru','Estonia'],['priisleoru','oruestonia','pelguranna']):town==='34'?quarters(['Lauluväljak','Pirita','Laiaküla'],['virulaulu','laulupirita','kloostrimets','muuga']):town==='T4'?quarters(['Vabaduse väljak','Bussijaam'],['tondi','bussijaam','lennujaam']):L<0||W<0?{koik:[0,end],algus:[0,end>>1],lopp:[end>>1,end]}:outward?{koik:[0,end],kesklinn:[0,L],kristiine:[L,W],mustamae:[W,end]}:{koik:[0,end],mustamae:[0,W],kristiine:[W,L],kesklinn:[L,end]}
+export const parts=town==='5'?quarters(['Järve','Viru','Saare'],['manniku','jarve','pirita','kose']):town==='16'?quarters(['Estonia','Löwenruh'],['vaike','tehnika','oismae']):town==='36'?quarters(['Järve','Tehnikaülikool'],['linn','nomme','mustoismae']):town==='63'?quarters(['Oru','Katleri'],['kadriorg','lasnamae','priisle']):town==='73'?quarters(['Viru','Lennusadam'],['vanalouna','kalamaja','kopliliinid']):town==='T3'?quarters(['Vabaduse väljak'],['tondi','kadriorg']):town==='40'?quarters(['Oru','Estonia'],['priisleoru','oruestonia','pelguranna']):town==='34'?quarters(['Lauluväljak','Pirita','Laiaküla'],['virulaulu','laulupirita','kloostrimets','muuga']):town==='T4'?quarters(['Vabaduse väljak','Bussijaam'],['tondi','bussijaam','lennujaam']):town==='10'?quarters(['E. Vilde tee','Nõmme'],['oismaevilde','vildenomme','paaskula']):L<0||W<0?{koik:[0,end],algus:[0,end>>1],lopp:[end>>1,end]}:outward?{koik:[0,end],kesklinn:[0,L],kristiine:[L,W],mustamae:[W,end]}:{koik:[0,end],mustamae:[0,W],kristiine:[W,L],kesklinn:[L,end]}
 // Metres of wire left ahead of the collectors.
 export const wireLeft=b=>(wireAt(b.poleAt)?.[1]??b.poleAt)-b.poleAt
 // Anywhere along the waiting area will do: metres short of the marker and past it.
@@ -34,7 +34,7 @@ class Flow{
  inAt(k){return this.turn+Math.floor(k/DOORS)*this.beat+k%DOORS*.1}
  get aboard(){let n=this.base;for(let j=0;j<this.out;j++)if(this.t>=this.outAt(j))n--;for(let k=0;k<this.into;k++)if(this.t>=this.inAt(k)+this.walk)n++;return n}
 }
-const slow=kit.power==='diesel'&&kit.hitch,slack=town==='5'?slow?.16:.12:town==='16'?outward?.08:slow?.15:.1:town==='36'?.08:town==='63'?outward&&slow?.08:.03:town==='73'?outward?.045:slow?.1:.085:town==='T3'||town==='T4'?.035:town==='40'?outward?.01:slow?.045:.02:town==='34'?outward?slow?.11:.1:slow?.13:.095:0
+const slow=kit.power==='diesel'&&kit.hitch,slack=town==='5'?slow?.16:.12:town==='16'?outward?.08:slow?.15:.1:town==='36'?.08:town==='63'?outward&&slow?.08:.03:town==='73'?outward?.045:slow?.1:.085:town==='T3'||town==='T4'?.035:town==='40'?outward?.01:slow?.045:.02:town==='34'?outward?slow?.11:.1:slow?.13:.095:town==='10'?outward?.06:slow?.15:.13:0
 // What the cars, the walkers and the police go by: the tram as it lies along the street beside its rails.
 const onStreet=b=>b.shade||b
 // Rail joints and points: a light knock as each axle goes over.
@@ -300,15 +300,15 @@ export function autopilot(g){
  let room=g.stop?g.left:200,hard=.55
  const l=g.light;if(l){const c=aspect(l,g.time),d=l.s-b.s;
   // On amber: stop if that is easy, or if the line can't be reached in time and the brakes allow it.
-  const late=c==='amber'&&d>b.v*2.5&&d>b.v*b.v/(narrow?5.4:4.4);if(c!=='green'&&(c!=='amber'||d>b.v*b.v/3.4||late||g.halting===l.s)&&d>-.4){room=Math.min(room,d-1);g.halting=l.s;const firm=town==='5'||town==='73'||narrow;if(d<b.v*b.v/(firm?2.5:3.2))hard=firm&&d<b.v*b.v/3||town==='16'&&d<b.v*b.v/4?.85:.68}else if(c==='green')g.halting=0}
+  const late=c==='amber'&&d>b.v*2.5&&d>b.v*b.v/(narrow?5.4:4.4);if(c!=='green'&&(c!=='amber'||d>b.v*b.v/3.4||late||g.halting===l.s)&&d>-.4){room=Math.min(room,d-1-(town==='10'&&b.grade<-.04?1.6:0));g.halting=l.s;const firm=town==='5'||town==='73'||town==='10'||narrow;if(d<b.v*b.v/(firm?2.5:3.2))hard=firm&&d<b.v*b.v/3||town==='16'&&d<b.v*b.v/4?.85:.68}else if(c==='green')g.halting=0}
  const people=g.walkers?.ahead(b.s,b.off);if(people!=null&&(b.v<.5||people-b.s>b.v*b.v/4.2))room=Math.min(room,people-b.s)
  for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+2.5&&c.s-b.s<90&&(main.value(main.swing,b.s+5)>.35&&c.s-c.length<b.s+3||Math.min(Math.abs(main.drive(c.s,c.k+c.drift)-b.off),Math.abs(main.drive(c.s+6,c.k+c.drift)-guide(c.s+6)-b.off+guide(b.s)))<2.45))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // A car just ahead in a lane that is about to end comes over in front of a bus: cars reckon with the same 28 m.
  for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+3&&c.s-b.s<24&&!(town==='16'&&c.turn)&&c.k>main.open(c.s+28)-1&&main.open(c.s+28)>0)room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // Where 70 is allowed a car can stop too near for the gentle brake (line 2: Järvevana tee, Tartu mnt past the airport).
  if(narrow&&g.traffic.cars.some(c=>!c.away&&c.v<2&&c.path===main&&c.s>b.s&&Math.abs(c.s-c.length-b.s-3-room)<.01)&&b.v>8&&room<b.v*b.v/3.6)hard=clamp(b.v*b.v/2/Math.max(1,room)/3,.55,.95)
- // On lines 16 and 40, and with a long bus on lines 2, 34 and 73, it does not go alongside a car that has stopped or crawls in a tight bend: there is no room for both.
- if(town==='16'||town==='40'||(town==='73'||town==='2'||town==='34')&&kit.hitch)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.v<4&&c.k+c.drift>.3&&c.s-c.length>b.s+1&&c.s-b.s<45&&main.value(main.swing,c.s-c.length/2)>(town==='16'?.4:.2))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
+ // On lines 16 and 40, and with a long bus on lines 2, 34, 73 and 10, it does not go alongside a car that has stopped or crawls in a tight bend: there is no room for both.
+ if(town==='16'||town==='40'||(town==='73'||town==='2'||town==='34'||town==='10')&&kit.hitch)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.v<4&&c.k+c.drift>.3&&c.s-c.length>b.s+1&&c.s-b.s<45&&main.value(main.swing,c.s-c.length/2)>(town==='16'?.4:.2))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // Anything that turns across our half of the street, or a tram on its way over.
  // Also whoever is still where our turn goes through the oncoming lane.
  const turning=cuts.some(c=>c[1]-b.s>-6&&c[1]-b.s<40)
@@ -316,16 +316,17 @@ export function autopilot(g){
   ||both&&outward&&b.s>both.end-60
  const over=g.traffic.boxes(b.x,b.y,75).filter(q=>q.of.branch||q.of.tram||turning&&q.of.path===opp);for(const t of g.traffic.trams.list)if(!t.away)for(const m of t.going)if(m.path===main){const d=m.lo-3.5-b.s;if(d>-3)room=Math.min(room,Math.max(0,d))}
  for(const q of over)if(q.of.branch)q.of.branch.meets.forEach((m,i)=>{const c=q.of,d=m.lo-2.5-b.s;if(m.path===main&&c.go>=i&&c.s>m.from-3&&c.s<m.to+c.length&&d>-2)room=Math.min(room,Math.max(0,d))})
- if(over.length)for(let d=1;d<60;d+=2){const [x,y]=main.at(b.s+d,guide(b.s+d)+(b.off-guide(b.s))*Math.max(0,1-d/25));if(over.some(q=>inside(q,x,y,q.of.v<.2?1.42:1.75))){room=Math.min(room,Math.max(0,d-3.5));break}}
+ if(over.length)for(let d=1;d<60;d+=2){const [x,y]=main.at(b.s+d,guide(b.s+d)+(b.off-guide(b.s))*Math.max(0,1-d/25));if(over.some(q=>inside(q,x,y,q.of.v<.2&&town!=='10'?1.42:1.75))){room=Math.min(room,Math.max(0,d-3.5));break}}
  if(both&&turning&&b.v>4&&room<b.v*b.v/3.6)hard=clamp(b.v*b.v/2/Math.max(1,room)/3,.55,.95)
  const slow=g.weather.pace,firm=Math.min(1,.45+g.weather.grip/10);let top=Math.min(g.limit,main.limitAt(b.s+12))/3.6*.95*slow
  for(let d=0;d<48;d+=3){const e=main.ease[Math.min(main.length,Math.round(b.s+d-3))];if(e<top)top=Math.min(top,Math.hypot(e*Math.min(1,.4+g.weather.grip/8),Math.sqrt(2*.8*firm*Math.max(0,d-2))))}
  // Too near an amber light to stop: over it at the same speed, also where a lower limit begins.
  if(narrow&&l&&!g.halting&&aspect(l,g.time)==='amber'&&l.s-b.s<b.v*3.2)top=Math.max(top,b.v)
- const safe=Math.min(top,Math.sqrt(Math.max(0,2*.95*Math.min(1,.45+g.weather.grip/10)*(room-.25))))
- // Kalasadama climbs so steeply that a full bus does not set off there with a light foot.
- if(b.v<safe-.5)out.gas=b.v<6&&!(town==='73'&&b.grade>.05)?.6:.85;else if(b.v>safe)out.brake=clamp((b.v-safe)*.5+.35,0,hard)
- if(room<.4&&b.v<.6)out.brake=.4
+ // Downhill to the lights at Kadaka puiestee (line 10) the brakes also carry the slope.
+ const down=town==='10'?Math.min(0,b.grade)*7:0,safe=Math.min(top,Math.sqrt(Math.max(0,2*(.95*Math.min(1,.45+g.weather.grip/10)+Math.max(-.5,down))*(room-.25))))
+ // Kalasadama, and the slope below Kadaka puiestee on line 10, climb so steeply that a full bus does not set off there with a light foot.
+ if(b.v<safe-.5)out.gas=b.v<6&&!((town==='73'||town==='10')&&b.grade>.05)?.6:.85;else if(b.v>safe)out.brake=clamp((b.v-safe)*.5+.35,0,hard)
+ if(room<.4&&b.v<.6)out.brake=town==='10'&&b.grade<-.04?.8:.4
  if(g.stop&&g.left<40&&g.left>-2&&b.v>.5&&Math.abs(main.curvature(b.s))<(g.left<12?.02:town==='36'?.017:.012)&&(!narrow||Math.abs(Math.sin(b.h-main.heading(b.s)))<.12)){const need=b.gap-(main.halfAt(b.s)<2?narrow?.36:.46:.24),slide=b.v*Math.sin(main.heading(b.s)-b.h);if(need-slide*.9>.05)out.turn=clamp((need-slide*.9)*.5,.03,.3)}
  return out
 }

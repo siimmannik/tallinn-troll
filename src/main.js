@@ -14,6 +14,8 @@ import {dressCar,cityBus,restingBuses,ownCar} from './fleet.js'
 import {patrolCar,constableOf,beat} from './patrol.js'
 import {dodging} from './dodge.js'
 import {tramcars} from './rails.js'
+import {railway as trains} from './railway.js'
+import {gardens} from './aiad.js'
 import {wrecker} from './wrecker.js'
 import {stranded} from './tow.js'
 import {cyclists} from './cyclists.js'
@@ -95,7 +97,7 @@ const service=serviceDay(),today=service.day,plans=departures(today),soonest=()=
 const light=()=>{when=hour==='kell'?lightAt(game?.trip?game.clock/60:trip?.at??720):hour}
 let part='koik';try{part=localStorage.getItem('troll-osa')||part}catch{}
 if(!parts[part])part='koik'
-let watched=false,towing,strolling,cycling,railway,weather,game=new Shift({weather:sort,part,trip}),mode=2,state='menu',auto=false,lights,bus,sky,pan=0,last=performance.now(),tipped=false,messageUntil=0,frame=0
+let watched=false,towing,strolling,cycling,railway,elron,weather,game=new Shift({weather:sort,part,trip}),mode=2,state='menu',auto=false,lights,bus,sky,pan=0,last=performance.now(),tipped=false,messageUntil=0,frame=0
 const cars=[],crowd=[],walkers=[],keys=new Set(),held=new Set(),input={gas:0,brake:0,turn:0,emergency:false}
 
 const passing='varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
@@ -160,7 +162,7 @@ async function load(){
  scene.environment=new T.PMREMGenerator(renderer).fromScene(env,.03).texture;scene.environmentIntensity=.55
  const autos=await modelFile('street/autod.glb?v=2'),resting=city.parked?.length?modelFile('street/pargitud.glb').catch(e=>(console.error(e),null)):null
  if(game.traffic.trams.list.length)railway=tramcars(scene,(await modelFile('street/tramm.glb?v=3')).scene,game.traffic.trams.list)
- lights=street(scene);bus=await vehicle(scene);const later=[]
+ lights=street(scene);if(town==='10'){elron=trains(scene);gardens(scene)};bus=await vehicle(scene);const later=[]
  if(resting)resting.then(async m=>{if(!m)return;
   // Cars in traffic change to the light model once they are far off.
   for(const r of cars){const c=r.userData.own;if(!c||c.shade>9)continue;const far=distant(m.scene,{8:0,9:1,7:2}[c.shade],c.paint||'#e9e9e6');far.visible=false;r.userData.fine=r.children[0];r.userData.far=far;r.add(far)}
@@ -602,7 +604,7 @@ function loop(now,once){
  bus.update(game,dt,game.crash?2:mode,input,game.aboard);lights(game.time)
  const poses=game.traffic.cars.map(c=>game.traffic.pose(c))
  game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];const away=Math.hypot(at[0]-game.bus.x,at[1]-game.bus.y);m.visible=!c.away&&away<340;if(m.userData.far){const far=away>55;m.userData.far.visible=far;m.userData.fine.visible=!far}m.position.set(at[0],0,-at[1]);m.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h));if(m.visible)m.userData.update?.(c,game.time,away)})
- railway?.(game.traffic.trams,game.bus);towing(game,dt)
+ railway?.(game.traffic.trams,game.bus);elron?.(game);towing(game,dt)
  surroundings(game.bus.x,-game.bus.y,frame%15);if(frame%15===0){stretch(scene,renderer,game.bus.s,game.bus.x,game.bus.y);hill(scene,renderer,game.bus.x,game.bus.y,ready1)}
  view(dt,mode);people(dt);looking(game,cam);beat(constable,game,bus,cam);strollers();if(state==='run'||state==='menu'){strolling(game,dt,cam);cycling(game,dt,cam,strolling.folk);const hit=dodging(game,dt,[...crowd,...walkers,...strolling.folk,...cycling.folk]);if(hit&&state==='run'&&!auto)game.scare(hit>1)};if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()
  bus.world(0,0,0,v);sun.target.position.set(v.x+Math.cos(b.h)*18,0,v.z-Math.sin(b.h)*18);sun.position.copy(sun.target.position).add(when==='hamar'?w.set(-150,44,-88):when==='oo'?w.set(88,78,112):w.set(70,105,82))

@@ -138,7 +138,7 @@ export class Traffic{
   })
   const left=c.path.length-c.s,[x,y]=c.path.at(c.s),far=Math.hypot(x-bus.x,y-bus.y)
   if(b.kind!=='on'&&left<60&&far<90)room=Math.min(room,Math.max(0,left-1))
-  if((town==='5'||town==='63'||town==='40'||narrow)&&b.kind==='on'&&b.path===main)for(const p of this.walkers?.people||[]){const d=left+p.c.s-b.s-1.8;if(p.state==='crossing'&&d>(town==='63'||town==='40'?-1.5:0))room=Math.min(room,Math.max(0,d))}
+  if((town==='5'||town==='63'||town==='40'||town==='10'||narrow)&&b.kind==='on'&&b.path===main)for(const p of this.walkers?.people||[]){const d=left+p.c.s-b.s-1.8;if(p.state==='crossing'&&d>(town==='63'||town==='40'||town==='10'?-1.5:0))room=Math.min(room,Math.max(0,d))}
   const curve=Math.max(...[0,4,9].map(d=>Math.abs(Math.sin(c.path.heading(c.s+d+2)-c.path.heading(c.s+d-2)))/4)),want=Math.min(10.5*c.haste*f.pace,Math.sqrt(1.9*Math.min(1,f.grip/6)/Math.max(.012,curve)),Math.sqrt(2*Math.min(2.1,f.grip*.5)*room))
   // Slid over the line and now stands in somebody's way: reverse to it, if there is room behind.
   // Those waiting close behind it give way backwards first, all together.
@@ -248,8 +248,8 @@ export class Traffic{
     // Beside the trolley: drop back or draw ahead when it moves over.
     // A long vehicle needs the whole width of a tight bend, and a lane that ends beside
     // it is no place to be: wait behind.
-    // Nobody comes beside our long bus on lines 73 and 34, or any bus on line 40, before a tight bend: its tail would sweep over them.
-    const far=(town==='40'||(town==='73'||town==='34')&&kit.hitch)&&[14,24,34].some(d=>main.value(main.swing,bus.s+d)>.35),long=town==='36'&&c.length>7&&[4,14,24,40,60,80].some(d=>main.value(main.swing,bus.s+d)>.09),tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35||far
+    // Nobody comes beside our long bus on lines 73 and 34, or any bus on line 40, before a tight bend, on line 10 before a gentler one: its tail would sweep over them.
+    const far=(town==='40'||(town==='73'||town==='34')&&kit.hitch)&&[14,24,34].some(d=>main.value(main.swing,bus.s+d)>.35)||town==='10'&&kit.hitch&&[4,14,24].some(d=>main.value(main.swing,bus.s+d)>.2),long=town==='36'&&c.length>7&&[4,14,24,40,60,80].some(d=>main.value(main.swing,bus.s+d)>.09),tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35||far
      // Two long buses do not fit side by side in a gentler bend either (line 36, Kaarli pst).
      ||long,ends=main.open(c.s+28)-1<c.k
     if((tight||ends)&&c.s<bus.s+(long?c.length:3)&&c.s>tail-14){if(c.s>tail-1){if(!this.room(c,bus))see(c.s+.3,Math.max(0,bus.pace-3.5))}else see(tail,bus.pace)}

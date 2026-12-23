@@ -130,6 +130,13 @@ rööpad paneb vajaliku vahega paika `tools/roopad.py`. Rööpaäärsed tänaval
 Trammi osad: `src/tramm.js` (sõit rööbastel, haare, liiv), `src/roobas.js` (foorid ja lõikumised teega), `src/trammijuht.js` (automaatjuht), `src/vastutrammid.js`,
 `src/trammimudel.js`, `src/trammitee.js` (platvormid, kontaktliin, mastid), `src/trammiheli.js` ja `src/trammitekst.js`. Mudeli `public/troll/urbos.glb` teeb `tools/tramm_glb.py`.
 Katsed on failis `tests_tramm.js` (`LIIN=T3v node tests.js`).
+Bussiliin 10 (Väike-Õismäe – Nõmme – Vana-Pääsküla, sõidud 10v ja 10t) käib nagu liin 73: kõrgused teeb `python tools/korgus5.py 10` faili `public/korgus10.bin`
+(liini 36 lähedal selle kõrgused), uued majade pildilehed algavad numbrist a1800 ja peatuste teadaanded numbrist 290 (`src/calls.js`).
+Nõmme aiad ja hekid teeb pärast maju `python tools/aiad.py 10` (`linn10.json` väli `aiad`; OSM-is on neid vähe, ülejäänud on välja mõeldud: puit-, võrk- ja
+postaed või hekk villakruntide tänavapoolsel serval) ja joonistab `src/aiad.js`. Männid annab kevadise ortofoto tume võra (`maapind.py` → `andmed/osm_okas10.json` → `puuliigid.py`).
+Raudtee, ülesõidukoha Pääsküla juures ja rongi teeb `src/railway.js`; ülesõidukoht on `road.js`-is foor (`rail:true`), mida autod ja sõitja peavad järgima nagu punast tuld.
+Rongi graafik ei ole päris: tõkkepuu sulgub iga 263 s järel üheks minutiks. Peatuste nihked telje suhtes (`more` failis `tools/kaart.py`) on ortofoto järgi;
+10t peatus Sireli on GTFS-is mujal kui OSM-is ja kehtib GTFS.
 
 Bussiliin 40 (Priisle – Estonia – Pelguranna, sõidud 40v ja 40t) käib nagu liin 73: kõrgused teeb `python tools/korgus5.py 40` faili `public/korgus40.bin`
 (varasemate liinide lähedal nende kõrgused), uued majade pildilehed on a1600–a1699 ja a1413–a1448 ning peatuste teadaanded numbrist 250 (`src/calls.js`). 40t algab

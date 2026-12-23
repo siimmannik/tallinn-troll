@@ -7,7 +7,7 @@ import {cutting,together,makeRoom,tramLights,beside as lateral,along} from './ro
 const all=Object.values(towns).map(t=>t.map),join=k=>Object.assign({},...all.map(m=>m[k])),map={lane:all[0].lane,paths:join('paths'),stops:join('stops'),wire:join('wire'),scenery:join('scenery')}
 // The runs that can be driven: out to Mustamäe (v) and back (t). 81 and 85 share their city,
 // the others have one each.
-export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'},'84v':{no:'84',to:'Keskuse'},'84t':{no:'84',to:'Balti jaam'},'83v':{no:'83',to:'Mustamäe'},'83t':{no:'83',to:'Kaubamaja'},'72v':{no:'72',to:'Mustamäe'},'72t':{no:'72',to:'Kopli'},'24v':{no:'24',to:'Kadaka'},'24t':{no:'24',to:'Estonia'},'5v':{no:'5',to:'Metsakooli tee'},'5t':{no:'5',to:'Männiku'},'2v':{no:'2',to:'Mõigu'},'2t':{no:'2',to:'Balti jaam'},'16v':{no:'16',to:'Väike-Õismäe'},'16t':{no:'16',to:'Tallinn-Väike'},'36v':{no:'36',to:'Väike-Õismäe'},'36t':{no:'36',to:'Viru'},'63v':{no:'63',to:'Priisle'},'63t':{no:'63',to:'Maneeži'},'11v':{no:'11',to:'Kadaka'},'11t':{no:'11',to:'Kaubamaja'},'73v':{no:'73',to:'Kopli liinid'},'73t':{no:'73',to:'Vana-Lõuna'},'40v':{no:'40',to:'Pelguranna'},'40t':{no:'40',to:'Priisle'},'34v':{no:'34',to:'Muuga aedlinn'},'34t':{no:'34',to:'Viru keskus'},'T3v':{no:'T3',to:'Kadriorg'},'T3t':{no:'T3',to:'Tondi'},'T4v':{no:'T4',to:'Lennujaam'},'T4t':{no:'T4',to:'Tondi'}}
+export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'},'84v':{no:'84',to:'Keskuse'},'84t':{no:'84',to:'Balti jaam'},'83v':{no:'83',to:'Mustamäe'},'83t':{no:'83',to:'Kaubamaja'},'72v':{no:'72',to:'Mustamäe'},'72t':{no:'72',to:'Kopli'},'24v':{no:'24',to:'Kadaka'},'24t':{no:'24',to:'Estonia'},'5v':{no:'5',to:'Metsakooli tee'},'5t':{no:'5',to:'Männiku'},'2v':{no:'2',to:'Mõigu'},'2t':{no:'2',to:'Balti jaam'},'16v':{no:'16',to:'Väike-Õismäe'},'16t':{no:'16',to:'Tallinn-Väike'},'36v':{no:'36',to:'Väike-Õismäe'},'36t':{no:'36',to:'Viru'},'63v':{no:'63',to:'Priisle'},'63t':{no:'63',to:'Maneeži'},'11v':{no:'11',to:'Kadaka'},'11t':{no:'11',to:'Kaubamaja'},'73v':{no:'73',to:'Kopli liinid'},'73t':{no:'73',to:'Vana-Lõuna'},'40v':{no:'40',to:'Pelguranna'},'40t':{no:'40',to:'Priisle'},'34v':{no:'34',to:'Muuga aedlinn'},'34t':{no:'34',to:'Viru keskus'},'10v':{no:'10',to:'Vana-Pääsküla'},'10t':{no:'10',to:'Väike-Õismäe'},'T3v':{no:'T3',to:'Kadriorg'},'T3t':{no:'T3',to:'Tondi'},'T4v':{no:'T4',to:'Lennujaam'},'T4t':{no:'T4',to:'Tondi'}}
 // A page built without the lines still being made has no streets for them.
 for(const k in lines)if(!map.paths[k])delete lines[k]
 export const numbers=[...new Set(Object.values(lines).map(l=>l.no))]
@@ -33,7 +33,7 @@ export const railed=kit.kind==='tramm'
 export const narrow=town==='2'||town==='36'
 // The heights of the ground; lines 5, 2, 16 and 36 go far beyond the others and have files of their own.
 // T3 runs where the heights of line 5 are known.
-export const ground=town==='T3'?'korgus5.bin':town==='5'||town==='16'||narrow||town==='63'||town==='73'||town==='40'||town==='34'||town==='T4'?'korgus'+town+'.bin':'korgus.bin'
+export const ground=town==='T3'?'korgus5.bin':town==='5'||town==='16'||narrow||town==='63'||town==='73'||town==='40'||town==='34'||town==='T4'||town==='10'?'korgus'+town+'.bin':'korgus.bin'
 export {map}
 export const LANE=map.lane
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
@@ -126,7 +126,9 @@ export const uphill=!!hill&&town!=='72'
 export function setCity(data){Object.assign(city,data,clear(data.trees||[],data.liigid,data.omad??1e9,town));if(uphill)city.parked=[...apart(city.parked||[]),...hill.cars.flatMap(([x,y,h,k])=>[Math.round(x*10),Math.round(y*10),h,k])];city.at=new Map(data.cells.map(c=>[c.i+','+c.j,c]))}
 // Ways down from Toompea that this town's map does not go on with: closed by a barrier.
 export const shut=()=>uphill?hill.ends.filter(([a,b,c,d])=>{const x=(a+c)/2,y=(b+d)/2,l=Math.hypot(x-1080,y-250);return !within('asphalt',x+(x-1080)/l*2.5,y+(y-250)/l*2.5)}).map(([a,b,c,d])=>{const x=(a+c)/2,y=(b+d)/2,l=Math.hypot(x-1080,y-250),u=(1080-x)/l*1.6,v=(250-y)/l*1.6;return [a+u,b+v,c+u,d+v]}):[]
-export const paved=(x,y)=>within('asphalt',x,y)||uphill&&hillway(x,y),lawn=(x,y)=>within('grass',x,y)
+export const paved=(x,y)=>within('asphalt',x,y)||uphill&&hillway(x,y),lawn=(x,y)=>within('grass',x,y),walked=(x,y)=>within('walk',x,y)
+// Whether the railway of line 10 passes this close: nothing is set up on its tracks.
+export const tracked=(x,y,d=3)=>town==='10'&&city.rails.some(([k,p])=>{if(k!=='rail')return false;for(let i=0;i+3<p.length;i+=2){const u=p[i+2]-p[i],v=p[i+3]-p[i+1],t=Math.max(0,Math.min(1,((x-p[i])*u+(y-p[i+1])*v)/(u*u+v*v||1)));if(Math.hypot(p[i]+u*t-x,p[i+1]+v*t-y)<d)return true}return false})
 function within(kind,x,y){
  let inside=false
  const c=city.at?.get(Math.floor(x/city.cell)+','+Math.floor(y/city.cell));if(!c)return false
@@ -142,7 +144,11 @@ function group(path){
   if(last&&s-last.end<48){last.end=s;continue}
   out.push({s:s-2.5,end:s})
  }
- return out.map((g,i)=>({...g,cycle:58+(i*7)%15,green:34+(i*5)%9,shift:(i*23)%58}))
+ const all=out.map((g,i)=>({...g,cycle:58+(i*7)%15,green:34+(i*5)%9,shift:(i*23)%58}))
+ // The level crossing by Pääsküla: red while the barriers are down for a train (railway.js), the same for both
+ // directions. Soon after line 10t sets out a train goes by, and the street is open again when the bus gets there.
+ if(town==='10'){const q=[[-5138,-7921],[-5136,-7932]].map(p=>path.project(...p).s);all.push({s:Math.min(...q)-9,end:Math.max(...q)+4,cycle:263,green:203,shift:175,rail:true});all.sort((a,b)=>a.s-b.s)}
+ return all
 }
 // The carriageway beside us and the one coming the other way. For everything but a tram that is the way itself.
 const sides=towns[town].map.streets
