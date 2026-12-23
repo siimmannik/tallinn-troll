@@ -238,7 +238,7 @@ $('openSetup').onclick=()=>{$('title').hidden=true;$('setup').hidden=false;$('se
 for(const [id,demo] of [['start',false],['demo',true]])$(id).onclick=()=>{if(ready)return begin(demo);if(LOAD){LOAD.want=id;for(const k of ['start','demo'])$(k).classList.toggle('wanted',k===id);LOAD.show()}}
 // ---- Which line to drive. The street is built for one run, so another one loads the page anew.
 const first=k=>map.stops[k][0][0]
-$('route').textContent=first(run)+' → '+line.to;document.querySelector('#next .line').textContent=line.no
+$('route').replaceChildren(...[first(run)+' →',line.to].flatMap((n,i)=>{const e=document.createElement('span');e.style.display='inline-block';e.textContent=n;return i?[' ',e]:[e]}));document.querySelector('#next .line').textContent=line.no
 // `go` starts driving as soon as the other street is there; the battery comes along.
 function take(k,go=false){
  if(k===run||state!=='menu'&&!go||$('start').disabled&&lights&&!go)return
@@ -248,7 +248,7 @@ function take(k,go=false){
  try{location.hash=k}catch{}
  setTimeout(()=>location.reload(),30)
 }
-$('lines').replaceChildren();$('lines').style.setProperty('--half',Math.ceil(numbers.length/2));if(numbers.length>8)$('lines').style.gridTemplateColumns='repeat(var(--half),1fr)'
+$('lines').replaceChildren();$('lines').style.setProperty('--half',Math.ceil(numbers.length/2));$('lines').classList.toggle('two',numbers.length>8)
 for(const no of numbers){
  const b=document.createElement('button'),way=wayOf(run);b.innerHTML='<b></b><span></span>';b.firstChild.textContent=no;b.title=b.lastChild.textContent=runs[no+'t'].to+' – '+runs[no+'v'].to
  b.setAttribute('aria-pressed',no===line.no);b.onclick=()=>take(no+way);$('lines').append(b)

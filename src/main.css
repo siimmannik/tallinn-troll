@@ -323,4 +323,7 @@ button:disabled{opacity:.45;cursor:wait}
  #demo{display:inline-block;width:54%;font-size:14px}
  #title .foot{margin-top:2px}
 }
+#lines.two{grid-template-columns:repeat(var(--half),1fr)}
 @media(max-width:560px){#lines{grid-template-columns:repeat(var(--half),1fr)}}
+/* A phone on its side has no height for a second row. */
+@media(max-height:460px) and (min-width:561px){#lines,#lines.two{grid-template-columns:repeat(auto-fit,minmax(28px,1fr));gap:6px}#lines button{padding-left:0;padding-right:0}}
