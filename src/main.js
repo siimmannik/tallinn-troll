@@ -3,8 +3,9 @@ import {lite,stay} from './lite.js'
 import {helm} from './helm.js'
 import {materials} from './materials.js'
 import {clearing} from './trees.js'
-import {street,surroundings,headroom,nearby,settled} from './street.js'
+import {street,surroundings,headroom,nearby,settled,shelters} from './street.js'
 import {parked,distant} from './parked.js'
+import {cityMap} from './kaart.js'
 import {leave as kerbCars} from './solid.js'
 import {buildings,stretch,clearView,foresee} from './city.js'
 import {vehicle,doorway,doors,deck} from './vehicle.js'
@@ -264,35 +265,9 @@ function diary(){
 $('openDiary').onclick=diary;$('diary').querySelector('button').onclick=()=>{$('diary').hidden=true;$('title').hidden=false}
 showBest()
 $('turn').onclick=()=>take(line.no+(outward?'t':'v'))
-// The map beside the menu: both lines, the chosen run with its stops.
-const tone={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c',24:'#c4e538',5:'#8f9bff',2:'#2fe0dc',16:'#e9eef5',36:'#ff9db8',63:'#d9a873'},shape=k=>{const p=map.paths[k],o=[];for(let i=0;i<p.x.length;i+=p.lite?1:12)o.push([p.x[i],p.y[i]]);return o}
-let drawn=[]
-function plan(){
- const c=$('plan'),w=c.clientWidth,h=c.clientHeight;if(!w||state!=='menu')return
- const r=Math.min(2,devicePixelRatio||1);c.width=w*r;c.height=h*r;const g=c.getContext('2d');g.scale(r,r)
- // Line 63 reaches so far east that the list of lines goes under the map, in two columns.
- const under=numbers.includes('63'),rows=Math.ceil(numbers.length/2),foot=under?rows*30+22:0
- const all=numbers.flatMap(no=>shape(no+'v')),x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1])),k=under?Math.min((w-60)/(x1-x0),(h-foot-50)/(y1-y0)):Math.min((w-190)/(x1-x0),(h-70)/(y1-y0)),left=under?(w-(x1-x0)*k)/2:numbers.includes('2')?Math.min(24,(w-(x1-x0)*k)/2-12):(w-(x1-x0)*k)/2-12,at=([x,y])=>[left+(x-x0)*k,h-(under?foot+24:36)-(y-y0)*k]
- g.lineCap=g.lineJoin='round';drawn=[]
- for(const no of [...numbers].sort((a,b)=>(a===line.no)-(b===line.no))){
-  const pts=shape(no+wayOf(run)).map(at),mine=no===line.no;drawn.push({no,pts});g.beginPath();pts.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y));g.strokeStyle=mine?tone[no]:tone[no]+'70';g.lineWidth=mine?7:4;g.stroke()
- }
- // Names step aside for one another; the ends are written first.
- const p=map.paths[run],list=map.stops[run],taken=[under?[0,h,w,h-foot]:[w-250,h-16,w,h-28-numbers.length*34]],order=[0,list.length-1,...list.keys()].filter((v,i,a)=>a.indexOf(v)===i)
- const dots=list.map(([,s])=>at([p.x[Math.round(s)],p.y[Math.round(s)]]));dots.forEach(([x,y],i)=>{const end=!i||i===list.length-1;g.beginPath();g.arc(x,y,end?7:4.5,0,7);g.fillStyle='#fff';g.fill();g.lineWidth=end?4:2.5;g.strokeStyle='#0d1a22';g.stroke()})
- for(const i of order){
-  const [name]=list[i],[x,y]=dots[i],end=!i||i===list.length-1
-  g.font=(end?'700 15px':'600 12.5px')+' Inter,Arial';const l=g.measureText(name).width,spots=[[12,4],[-l-12,4],[-l/2,-12],[-l/2,21],...(line.no==='2'&&end?[[4-l,24]]:line.no==='16'&&end?[[-8,26],[-8,36]]:[])].map(([a,b])=>[x+a,y+b,x+a+l,y+b-12]).filter(b=>b[0]>8&&b[2]<w-8&&!dots.some(([a,c])=>a>b[0]-6&&a<b[2]+6&&c>b[3]-5&&c<b[1]+6)&&!taken.some(t=>b[0]<t[2]+4&&b[2]>t[0]-4&&b[3]<t[1]+3&&b[1]>t[3]-3))
-  if(!spots.length)continue
-  // Not across the line itself.
-  const free=spots.map(b=>[drawn.at(-1).pts.filter(([a,c])=>a>b[0]-3&&a<b[2]+3&&c>b[3]-3&&c<b[1]+4).length,b]).sort((a,b)=>a[0]-b[0])[0][1]
-  taken.push(free);g.fillStyle=end?'#fff':'#c6d6df';g.fillText(name,free[0],free[1])
- }
- // Which line is which, in the empty corner or under the map.
- numbers.forEach((no,i)=>{const x=under?20+(i/rows|0)*(w-20)/2:w-248,y=under?h-foot+18+i%rows*30:h-28-(numbers.length-1-i)*34,mine=no===line.no;g.globalAlpha=mine?1:.6;g.fillStyle=tone[no];g.beginPath();g.roundRect(x,y-(under?13:14),42,under?26:29,6);g.fill();g.fillStyle='#0d1a22';g.font='800 24px Barlow';g.textAlign='center';g.fillText(no,x+21,y+9);g.textAlign='left';g.fillStyle='#fff';g.font=(mine?'700':'500')+' 15px Inter,Arial';g.fillText(runs[no+'t'].to+' – '+runs[no+'v'].to,x+54,y+6,under?(w-20)/2-62:186);g.globalAlpha=1})
-}
-$('plan').onclick=e=>{const b=$('plan').getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,far=d=>Math.min(...d.pts.map(([a,c])=>Math.hypot(a-x,c-y)));const [d]=drawn.slice().sort((a,b)=>far(a)-far(b));if(d&&far(d)<60)take(d.no+wayOf(run))}
-addEventListener('resize',plan);document.fonts?.ready.then(plan);plan()
+// The map of the city: any line can be chosen there and driven at once.
+const atlas=cityMap({map,runs,numbers,run,t,take,first,start:()=>$('start').click()})
+$('openMap').onclick=()=>atlas.show()
 // ---- The stops of this run and where the trolley is among them.
 function stopList(){
  $('list').querySelector('b').textContent=line.no+' '+first(run)+' → '+line.to
@@ -588,7 +563,7 @@ function view(dt,chosen){
   if(long)bus.world(pair?33.5:28.5,pair?-4.6:-4.2,pair?7:6.3,goal);else bus.world(21,-3.4,5.4,goal);if(eye.distanceTo(goal)>30)eye.copy(goal);eye.lerp(goal,1-Math.exp(-dt*5))
   bus.world(pair?10:long?8:3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));look(cam,v);fov=portrait?74:52
  }else if(mode===2){
-  bus.world(-9,5.2,2.1,w);bus.world(4.5,.2,1.7,v);cam.position.copy(w.sub(v).applyAxisAngle(up,pan).add(v));bus.world(-1.2,1.5,2,w);clearView(w,cam.position);cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));look(cam,v);fov=portrait?78:50
+  bus.world(-9,5.2,2.1,w);bus.world(4.5,.2,1.7,v);cam.position.copy(w.sub(v).applyAxisAngle(up,pan).add(v));{const d=Math.min(9,...shelters.map(([x,y])=>Math.hypot(x-cam.position.x,y+cam.position.z))),k=clamp((7.5-d)/3.5,0,1);cam.position.y+=2.3*k*k*(3-2*k)}bus.world(-1.2,1.5,2,w);clearView(w,cam.position);cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));look(cam,v);fov=portrait?78:50
  }else{const [x,y,z]=kit.inside;bus.world(x+lurch.x*.05,.1-lurch.y*.04,y,cam.position);bus.world(0,.15,z,v);look(cam,v);cam.rotateOnWorldAxis(up,-pan);fov=portrait?86:68}
  clearing.value=mode===1||mode===2?1:0
  if(game.crash){const k=Math.max(0,1-(game.time-game.crash.time)*1.6);cam.rotateZ(Math.sin(game.time*38)*.03*k)}
@@ -598,6 +573,8 @@ function view(dt,chosen){
 }
 function loop(now,once){
  if(once!==true)requestAnimationFrame(loop)
+ // Behind the map of the lines nothing is seen.
+ if(once!==true&&ready&&state==='menu'&&atlas.open){last=now;return}
  if(hour==='kell'&&frame%600===0&&state==='run')light()
  const took=now-last,dt=clamp(took/1000,0,.05);last=now;frame++
  if(state==='run'&&once!==true&&took<120){slow+=(took-slow)*.03;if(frame%180===0)ease()}

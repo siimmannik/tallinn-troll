@@ -87,8 +87,6 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;
 .route{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:650}
 #turn{background:#ffffff1a;border-radius:9px;width:48px;height:44px;flex:none;font-size:20px}
 #turn:hover{background:#ffffff33}
-#plan{display:none}
-@media(min-width:1220px) and (min-height:560px){.menu #plan{display:block;position:absolute;right:clamp(20px,4vw,70px);top:50%;transform:translateY(-50%);width:min(46vw,640px,calc(90vw - 460px));height:min(76vh,600px);background:#0d1a22ed;border-radius:16px;cursor:pointer}}
 #mic{left:50%;top:22%;transform:translateX(-50%);z-index:3;width:min(540px,92vw);padding:14px 16px;background:#0d1a22ed;border-radius:12px}
 #mic>b{display:block;font-size:15px;margin-bottom:10px}
 #mic div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -327,3 +325,30 @@ button:disabled{opacity:.45;cursor:wait}
 @media(max-width:560px){#lines{grid-template-columns:repeat(var(--half),1fr)}}
 /* A phone on its side has no height for a second row. */
 @media(max-height:460px) and (min-width:561px){#lines,#lines.two{grid-template-columns:repeat(auto-fit,minmax(28px,1fr));gap:6px}#lines button{padding-left:0;padding-right:0}}
+
+/* The map of the lines. */
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#openMap{display:flex;align-items:center;gap:7px;flex:none;min-height:44px;padding:0 13px 0 10px;border-radius:9px;background:#ffffff1a;font-weight:650}
+#openMap:hover{background:#ffffff33}
+#openMap svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+#citymap{position:absolute;inset:0;z-index:6;background:#14242d}
+#citymap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#citymap canvas:active{cursor:grabbing}
+#citymap .top{position:absolute;left:var(--left);right:var(--right);top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+#citymap h2{font:800 34px/1 Barlow;text-shadow:0 0 8px #0d1a22,0 0 3px #0d1a22}
+#citymap .shut,#citymap .zoom button{pointer-events:auto;width:46px;height:46px;border-radius:10px;background:#0d1a22ed;font-size:20px;font-weight:700}
+#citymap .shut:hover,#citymap .zoom button:hover{background:#1b3a4c}
+#citymap .zoom{position:absolute;left:0;bottom:calc(100% + 10px);display:flex;gap:6px}
+#citymap .card{position:absolute;left:var(--left);bottom:var(--low);width:360px;background:#0d1a22ed;border-radius:14px;padding:18px}
+#citymap .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:7px}
+#citymap .chips button{min-height:44px;border-radius:9px;background:#ffffff14;font:800 23px/1 Barlow;box-shadow:inset 0 -4px 0 var(--tone)}
+#citymap .chips button:hover{background:#ffffff2e}
+#citymap .chips button[aria-pressed=true]{background:var(--tone);color:#0d1a22}
+#citymap .route{margin:14px 0 12px}
+#citymap .route b{display:block;font-size:17px;font-weight:700;line-height:1.25}
+#citymap .route small{color:#b5c8d3;font-size:13.5px}
+#mapTurn{background:#ffffff1a;border-radius:9px;width:48px;height:44px;flex:none;font-size:20px}
+#mapTurn:hover{background:#ffffff33}
+#citymap .go{width:100%;margin:0}
+@media(max-width:560px){#citymap .zoom{left:auto;right:0}#citymap .card{width:auto;right:var(--right);padding:14px}#citymap .chips{grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}#citymap .chips button{min-height:42px}#citymap .route{margin:10px 0}#citymap h2{font-size:29px}}
+@media(max-height:460px) and (min-width:561px){#citymap .card{width:290px;padding:12px}#citymap .chips{grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:5px}#citymap .chips button{min-height:38px;font-size:20px}#citymap .route{margin:8px 0}#citymap .go{min-height:44px;padding:8px}}
