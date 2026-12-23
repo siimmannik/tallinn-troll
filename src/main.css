@@ -340,7 +340,7 @@ button:disabled{opacity:.45;cursor:wait}
 #citymap .shut:hover,#citymap .zoom button:hover{background:#1b3a4c}
 #citymap .zoom{position:absolute;left:0;bottom:calc(100% + 10px);display:flex;gap:6px}
 #citymap .card{position:absolute;left:var(--left);bottom:var(--low);width:360px;background:#0d1a22ed;border-radius:14px;padding:18px}
-#citymap .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:7px}
+#citymap .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:7px}
 #citymap .chips button{min-height:44px;border-radius:9px;background:#ffffff14;font:800 23px/1 Barlow;box-shadow:inset 0 -4px 0 var(--tone)}
 #citymap .chips button:hover{background:#ffffff2e}
 #citymap .chips button[aria-pressed=true]{background:var(--tone);color:#0d1a22}

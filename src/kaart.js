@@ -58,7 +58,7 @@ export function cityMap({map,runs,numbers,run,t,take,first,start}){
   g.textAlign='left'
   for(const i of [0,last,...[...list.keys()].slice(1,-1)]){
    const end=!i||i===last,[x,y]=dots[i];if(!end&&view.k<.05||x<-90||x>wide+90||y<-20||y>high+20)continue
-   g.font=(end?'750 15px':'600 12.5px')+' Inter,Arial';const m=g.measureText(list[i][0]).width,o=[[12,5],[-m-12,5],[-m/2,-13],[-m/2,24],...end?[[-m/2,-28],[-m/2,40],[-m/2,-42],[-m/2,56]]:[]].map(([a,b])=>{const u=end&&a<0&&a>-m?clamp(x+a,6,wide-m-6):x+a;return [u,y+b-12,u+m,y+b+3]}).filter(q=>!taken.some(z=>q[0]<z[2]+3&&q[2]>z[0]-3&&q[1]<z[3]+2&&q[3]>z[1]-2)&&(!end||q[0]>4&&q[2]<wide-4))
+   g.font=(end?'750 15px':'600 12.5px')+' Inter,Arial';const m=g.measureText(list[i][0]).width,o=[[12,5],[-m-12,5],[-m/2,-13],[-m/2,24],...end?[[-m/2,-28],[-m/2,40],[-m/2,-42],[-m/2,56]]:[]].map(([a,b])=>{const u=end&&a<0&&a>-m?clamp(x+a,6,wide-m-6):x+a;return [u,y+b-12,u+m,y+b+3]}).filter(q=>!taken.some(z=>q[0]<z[2]+3&&q[2]>z[0]-3&&q[1]<z[3]+2&&q[3]>z[1]-2)&&q[0]>4&&q[2]<wide-4)
    if(!o.length)continue
    const over=q=>pts[mine].filter(([a,b])=>a>q[0]-2&&a<q[2]+2&&b>q[1]-2&&b<q[3]+2).length+dots.filter(([a,b])=>a>q[0]-4&&a<q[2]+4&&b>q[1]-4&&b<q[3]+4).length*3,q=o.sort((a,b)=>over(a)-over(b))[0]
    taken.push(q);g.lineWidth=4;g.strokeStyle='#0d1a22e6';g.strokeText(list[i][0],q[0],q[3]-3);g.fillStyle=end?'#fff':'#d5e1e8';g.fillText(list[i][0],q[0],q[3]-3)
