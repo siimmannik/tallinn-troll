@@ -1,13 +1,13 @@
 # Lõikab liinide ümbruse OpenStreetMapi Eesti väljavõttest (https://download.geofabrik.de/europe/estonia.html):
 # python tools/osm_lae.py estonia-latest.osm.pbf 84 83 72 24
-# python tools/osm_lae.py estonia-latest.osm.pbf 5 2 16 63
+# python tools/osm_lae.py estonia-latest.osm.pbf 5 2 16 36 63
 # Tulemus andmed/osm<liin>a.json (teekond), b (tänavad, majad, puud), c (poed), d (mitmeosalised majad).
 import osmium,json,os,sys
 from shapely.geometry import LineString,Point
 from shapely.ops import unary_union
 from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PBF=sys.argv[1]
-REL={'63':(11776227,11776228),'16':(8678522,2104364),'2':(1774479,1781098),'5':(8775402,1773627),'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
+REL={'36':(8706967,3146201),'63':(11776227,11776228),'16':(8678522,2104364),'2':(1774479,1781098),'5':(8775402,1773627),'24':(9868714,9868716),'84':(18964848,18964849),'83':(18964846,18964847),'72':(11771578,11771579)};want=sys.argv[2:] or list(REL)
 ids={i for n in want for i in REL[n]}|set(REL['83']);X0,Y0,X1,Y1=24.55,59.35,24.93 if want==['63'] else 24.90,59.50
 PLACE={'fuel','restaurant','cafe','fast_food','pharmacy','bank','bar','school','kindergarten','theatre','cinema','library'}
 routes={};multi={}
@@ -39,6 +39,10 @@ if '2' in want:
 if '16' in want:
     # Väike-Õismäe parklas lõpeb kaardi teekond kohe peatuse juures ja algab teise juurest: bussid keeravad platsil ringi.
     W=lambda *i:[dict(type='way',ref=k,role='') for k in i];routes[8678522]['members']+=W(1068062209,157320520);routes[2104364]['members'][:0]=W(231838602)
+if '36' in want:
+    # Mõlemas otsas jätkub tänav peatuse taga: Viru peatuste kõrval ja ringiga läbi Väike-Õismäe bussiparkla.
+    W36=lambda *i:[dict(type='way',ref=k,role='') for k in i];v,t=routes[8706967]['members'],routes[3146201]['members'];i=next(i for i,m in enumerate(v) if m['type']=='way' and not m['role'].startswith('platform'));v[i:i]=W36(4852934);v+=W36(1068062209,157320520)
+    i=next(i for i,m in enumerate(t) if m['type']=='way' and not m['role'].startswith('platform'));t[i:i]=W36(231838602,382078681);t+=W36(132105052)
 if '63' in want:
     # Priislel keerab buss Kärberi tänavalt läbi kvartali tagasi: 63v sõidab peatusest edasi ja 63t tuleb esimesse peatusse sealt poolt.
     W=lambda *i:[dict(type='way',ref=k,role='') for k in i];routes[11776227]['members']+=W(859741798,227173848,227173847);routes[11776228]['members'][:0]=W(1346160415,37371344,1344430324)
@@ -66,7 +70,7 @@ xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
 line=lambda w:LineString([xy(p) for p in w['geometry']])
 # Mäng tunneb ainult ühte tasandit. Kus liin sõidab sillal üle teiste teede või raudtee, katkevad need silla all: muidu tekiks
 # sinna ristmik, fooriga ülekäik või rööpad sõiduteel. Sild ise on maastikus tamm (tools/korgus.py, `sirged`).
-UNDER=('5','63') # ja kus paistab meri
+UNDER=('5','36''63') # ja kus paistab meri
 def below(mine):
     decks=[]
     for i in mine:

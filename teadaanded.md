@@ -145,6 +145,25 @@ Salvestatud 23.12.2026 sama häälega nagu liin 5. Numbrid 96–105 on liini 2 p
 
 Lõpp-peatused: `et-end-125.mp3` „Väike-Õismäe parkla. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“ ja `et-end-65.mp3` „Tallinn-Väike. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“
 
+# Liini 36 peatuseteadaanded
+
+Salvestatud 23.12.2026 sama häälega nagu liin 5. Numbrid 106–128 on liini 16 päralt, sealt tulevad ka Väike-Õismäe ja Väike-Õismäe parkla. Ülejäänud peatuste salvestused olid juba olemas.
+
+| N | Peatus tabloos | et-next-N | et-stop-N |
+|---|---|---|---|
+| 129 | Järveotsa tee | Järgmine peatus: Järveotsa tee. | Järveotsa tee. |
+| 130 | Järveotsa kool | Järgmine peatus: Järveotsa kool. | Järveotsa kool. |
+| 131 | Pöörise | Järgmine peatus: Pöörise. | Pöörise. |
+| 132 | E. Vilde tee | Järgmine peatus: Eduard Vilde tee. | Eduard Vilde tee. |
+| 133 | Tehnikaülikool | Järgmine peatus: Tehnikaülikool. | Tehnikaülikool. |
+| 134 | Nõmme | Järgmine peatus: Nõmme. | Nõmme. |
+| 135 | Roheline | Järgmine peatus: Roheline. | Roheline. |
+| 136 | Rahumäe | Järgmine peatus: Rahumäe. | Rahumäe. |
+| 137 | Kirde | Järgmine peatus: Kirde. | Kirde. |
+| 138 | Kurni | Järgmine peatus: Kurni. | Kurni. |
+
+Lõpp-peatused: `et-end-68.mp3` „Viru. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“ ja liini 16 `et-end-125.mp3`.
+
 # Liini 63 peatuseteadaanded
 
 Salvestatud 23.12.2026 sama häälega nagu liin 5. Numbrid 129–199 on liini 36 päralt. Ülejäänud peatuste salvestused olid juba olemas.

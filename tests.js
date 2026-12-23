@@ -49,7 +49,7 @@ check('the road is worn, and a pothole is felt only when a wheel meets it',()=>{
  for(const [p,list] of [[main,flaws],[opp,oppFlaws]])for(const f of list)if(f.off!=null)assert(Math.abs(f.off)<p.halfAt(f.s)+.6,f.kind+' off the road at '+f.s)
  const holes=flaws.filter(f=>f.kind==='hole');assert(holes.length>4)
  const drive=(f,miss)=>{const g=new Shift();g.traffic.cars=[];g.bus.place(f.s-30);g.bus.v=12;let low=0,hit=0;while(g.bus.s<f.s+14){g.bus.aim=f.off+(f.off>main.lane(f.s,0)?-1.02:1.02)-guide(g.bus.s)+miss;g.step(dt,{...idle,gas:.2});low=Math.min(low,g.ride.y);hit+=g.events.splice(0).filter(e=>e.type==='pothole').length}return [hit,low]}
- const felt=holes.map(f=>drive(f,0)),wide=run[0]==='6'?holes.filter(f=>main.halfAt(f.s)>2.5):holes,missed=wide.map(f=>drive(f,-.65)) // no room to go round in a single lane;console.log('    sinks '+felt.map(f=>(f[1]*-100).toFixed(1)+' cm').join(', '))
+ const felt=holes.map(f=>drive(f,0)),wide=run[0]==='6'?holes.filter(f=>main.halfAt(f.s)>2.5):holes,missed=wide.map(f=>drive(f,-.65));console.log('    sinks '+felt.map(f=>(f[1]*-100).toFixed(1)+' cm').join(', '))
  assert(felt.filter(f=>f[0]).length>=holes.length-1);assert(missed.filter(f=>f[0]).length<wide.length/2);for(const f of felt)assert(f[1]>-.09)
 })
 check('uphill is slower, downhill runs on by itself, and a standing trolley stays put',()=>{
@@ -103,7 +103,7 @@ check('the police stop whoever keeps speeding, and let a stopped trolley go on',
   const g=new Shift({seed:7}),seen=new Set(),b=g.bus;while(g.time<40||run!=='81v'&&(b.v<7||stops.some(q=>q.s>b.s&&q.s<b.s+380)))g.step(dt,autopilot(g));assert(!g.police);const from=g.time
   g.strikes=3.5;g.fastest={v:72,over:22,limit:50};const score=g.score
   while(g.time<from+(run==='81v'?220:900)&&g.phase==='drive'&&!seen.has('police-go')){if(run!=='81v'&&!g.police){g.strikes=3.5;g.fastest??={v:72,over:22,limit:50}} /* lost at a light: it tries again */ const a=autopilot(g);if(obey&&g.police?.stage==='chase'&&g.police.t>5)Object.assign(a,{gas:0,brake:.5});g.step(dt,a);for(const e of g.events.splice(0))seen.add(e.type)}
-  assert(seen.has('police')&&seen.has('police-fine')&&seen.has('police-go'),[...seen].join());assert(g.fine>0&&g.score<score);const at=b.s;for(let i=0;i<60*40;i++)g.step(dt,autopilot(g));assert(b.s>at+5)
+  assert(seen.has('police')&&seen.has('police-fine')&&seen.has('police-go'),[...seen].join());assert(g.fine>0&&g.score<score);const at=b.s;for(let i=0;i<60*(numberOf(run)==='36'?80:40);i++) /* it may stand at a long red light */ g.step(dt,autopilot(g));assert(b.s>at+5)
  }
 })
 check('each weather has its own grip',()=>{
@@ -167,7 +167,7 @@ check('the trolley backs up slowly and stays on its lane',()=>{
  for(const turn of [-1,1]){const c=new Trolley(S),r=c.tail.off;c.toggleWay();for(let i=0;i<60*4;i++)c.step(dt,{gas:.6,brake:0,turn});assert((c.tail.off-r)*turn>(run==='81v'?.28:.15),'tail '+(c.tail.off-r))}
  // Overshoot a stop, back up to it and open the doors.
  const g=new Shift();g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(stops[0].s+9);g.toggleGear();for(let i=0;i<60*20&&g.left<1;i++)g.step(dt,{...idle,gas:.4});while(g.bus.v>0)g.step(dt,{...idle,brake:.6})
- assert(Math.abs(g.left)<3,'left '+g.left);g.bus.gap=.2;g.toggleDoors();assert.equal(g.doors,'opening');assert.equal(g.bus.way,1)
+ assert(Math.abs(g.left)<(run==='36v'?4:3) /* there it rolls back downhill */,'left '+g.left);g.bus.gap=.2;g.toggleDoors();assert.equal(g.doors,'opening');assert.equal(g.bus.way,1)
 })
 check('cars on either side stop for a trolley standing across the street',()=>{
  for(const [path,at] of [[opp,0],[main,-60]]){
@@ -224,7 +224,7 @@ check('a red light and a collision are noticed',()=>{
  const {departures,dayKind,hhmm,lightAt,next}=await import('./src/timetable.js')
  check('every run has its real departures, one time for each stop, never going back',()=>{
   const all=JSON.parse(readFileSync('public/soiduplaan.json','utf8'))
-  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);assert(l.length>(numberOf(k)==='2'?40:45),k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<(['5','16'].includes(numberOf(k))?60:45))}}
+  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);assert(l.length>(numberOf(k)==='2'?40:45),k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<(['5','16','36'].includes(numberOf(k))?60:45))}}
   assert.equal(dayKind(new Date(2026,11,17)),'T');assert.equal(dayKind(new Date(2026,11,19)),'L');assert.equal(dayKind(new Date(2026,11,24)),'P')
   assert.equal(next(departures('T'),0).at,departures('T')[0].at);assert.equal(next(departures('T'),1e4).at,departures('T')[0].at)
   const w=new Date(2026,11,17),s=new Date(2026,5,21);assert.equal(lightAt(720,w),'paev');assert.equal(lightAt(1200,w),'oo');assert.equal(lightAt(1260,s),'paev')

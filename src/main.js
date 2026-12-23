@@ -238,7 +238,7 @@ $('openSetup').onclick=()=>{$('title').hidden=true;$('setup').hidden=false;$('se
 for(const [id,demo] of [['start',false],['demo',true]])$(id).onclick=()=>{if(ready)return begin(demo);if(LOAD){LOAD.want=id;for(const k of ['start','demo'])$(k).classList.toggle('wanted',k===id);LOAD.show()}}
 // ---- Which line to drive. The street is built for one run, so another one loads the page anew.
 const first=k=>map.stops[k][0][0]
-$('route').textContent=first(run)+' → '+line.to;document.querySelector('#next .line').textContent=line.no
+$('route').replaceChildren(...[first(run)+' →',line.to].flatMap((n,i)=>{const e=document.createElement('span');e.style.display='inline-block';e.textContent=n;return i?[' ',e]:[e]}));document.querySelector('#next .line').textContent=line.no
 // `go` starts driving as soon as the other street is there; the battery comes along.
 function take(k,go=false){
  if(k===run||state!=='menu'&&!go||$('start').disabled&&lights&&!go)return
@@ -248,7 +248,7 @@ function take(k,go=false){
  try{location.hash=k}catch{}
  setTimeout(()=>location.reload(),30)
 }
-$('lines').replaceChildren();$('lines').style.setProperty('--half',Math.ceil(numbers.length/2));if(numbers.length>8)$('lines').style.gridTemplateColumns='repeat(var(--half),1fr)'
+$('lines').replaceChildren();$('lines').style.setProperty('--half',Math.ceil(numbers.length/2));$('lines').classList.toggle('two',numbers.length>8)
 for(const no of numbers){
  const b=document.createElement('button'),way=wayOf(run);b.innerHTML='<b></b><span></span>';b.firstChild.textContent=no;b.title=b.lastChild.textContent=runs[no+'t'].to+' – '+runs[no+'v'].to
  b.setAttribute('aria-pressed',no===line.no);b.onclick=()=>take(no+way);$('lines').append(b)
@@ -265,7 +265,7 @@ $('openDiary').onclick=diary;$('diary').querySelector('button').onclick=()=>{$('
 showBest()
 $('turn').onclick=()=>take(line.no+(outward?'t':'v'))
 // The map beside the menu: both lines, the chosen run with its stops.
-const tone={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c',24:'#c4e538',5:'#8f9bff',2:'#2fe0dc',16:'#e9eef5',63:'#ff6f9c'},shape=k=>{const p=map.paths[k],o=[];for(let i=0;i<p.x.length;i+=p.lite?1:12)o.push([p.x[i],p.y[i]]);return o}
+const tone={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c',24:'#c4e538',5:'#8f9bff',2:'#2fe0dc',16:'#e9eef5',36:'#ff9db8',63:'#d9a873'},shape=k=>{const p=map.paths[k],o=[];for(let i=0;i<p.x.length;i+=p.lite?1:12)o.push([p.x[i],p.y[i]]);return o}
 let drawn=[]
 function plan(){
  const c=$('plan'),w=c.clientWidth,h=c.clientHeight;if(!w||state!=='menu')return

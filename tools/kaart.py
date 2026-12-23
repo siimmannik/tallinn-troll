@@ -1,4 +1,4 @@
-# Koondab OpenStreetMapi andmetest ühe linna liinid mõlemas suunas: python tools/kaart.py [81|84|83|72|24|5|2|16|63]
+# Koondab OpenStreetMapi andmetest ühe linna liinid mõlemas suunas: python tools/kaart.py [81|84|83|72|24|5|2|16|36|63]
 # 81 ja 85 jagavad linna, teistel on igaühel oma (public/kaart84.json, linn84.json, majad84).
 # Iga sõit on üks telgjoon: 81v ja 85v Mustamäele, 81t ja 85t tagasi. Linn on kõigil ühine.
 # Koordinaadid on meetrites ida ja põhja suunas punktist 59.433 N, 24.72 E.
@@ -18,9 +18,9 @@ els={(e['type'],e['id']):e for f in BASE for e in load(f)}
 W={i:e for (t,i),e in els.items() if t=='way' and e.get('geometry')};N={i:e for (t,i),e in els.items() if t=='node'};R={i:e for (t,i),e in els.items() if t=='relation'}
 xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
 num=lambda v:float((re.findall(r'[\d.]+',v or '') or [0])[0])
-LANE=3.25;REL={'81':{'81v':18964844,'81t':18964845,'85v':18964843,'85t':18964842},'84':{'84v':18964849,'84t':18964848},'83':{'83v':18964846,'83t':18964847},'72':{'72v':11771578,'72t':11771579},'24':{'24v':9868714,'24t':9868716},'5':{'5v':8775402,'5t':1773627},'2':{'2v':1774479,'2t':1781098},'16':{'16v':8678522,'16t':2104364},'63':{'63v':11776227,'63t':11776228}}[NO]
+LANE=3.25;REL={'81':{'81v':18964844,'81t':18964845,'85v':18964843,'85t':18964842},'84':{'84v':18964849,'84t':18964848},'83':{'83v':18964846,'83t':18964847},'72':{'72v':11771578,'72t':11771579},'24':{'24v':9868714,'24t':9868716},'5':{'5v':8775402,'5t':1773627},'2':{'2v':1774479,'2t':1781098},'16':{'16v':8678522,'16t':2104364},'36':{'36v':8706967,'36t':3146201},'63':{'63v':11776227,'63t':11776228}}[NO]
 # Bussiliinid, mille kaart on tehtud täpsemate reeglitega; varasemate liinide kaardid jäävad, nagu nad on.
-EXACT=NO in('5','2','16','63')
+EXACT=NO in('5','2','16','36','63')
 BALTI=(863797382,1208121522,1545419021) # Balti jaama väljasõit
 def members(rel,first=()):
     # Liini teelõigud õiges järjekorras ja sõidusuunas. Ette võib anda teed, mis kaardil on lõpus või puudu.
@@ -254,7 +254,7 @@ for i,w in W.items():
     elif h in('footway','path','cycleway','pedestrian','steps') and t.get('footway')!='crossing':paths.append(g.buffer(1.5 if h!='path' else .8,cap_style=2))
 parking=[p for p in (Polygon([xy(p) for p in w['geometry']]).buffer(0) for w in W.values() if w['tags'].get('amenity')=='parking' and w['tags'].get('parking','surface')=='surface' and len(w['geometry'])>3) if PC.intersects(p)]
 # Väike-Õismäe bussiparkla (ortofotolt; kaardil on ainult teed üle platsi). Seal lõpevad liinid 16 ja 36.
-if NO=='16':parking.append(Polygon([(-4846,-2211),(-4752,-2246),(-4752,-2280),(-4759,-2295),(-4771,-2327),(-4780,-2352),(-4782,-2372),(-4789,-2389),(-4801,-2389),(-4879,-2360),(-4876,-2320),(-4866,-2270),(-4860,-2230),(-4854,-2211)]))
+if NO in('16','36'):parking.append(Polygon([(-4846,-2211),(-4752,-2246),(-4752,-2280),(-4759,-2295),(-4771,-2327),(-4780,-2352),(-4782,-2372),(-4789,-2389),(-4801,-2389),(-4879,-2360),(-4876,-2320),(-4866,-2270),(-4860,-2230),(-4854,-2211)]))
 # Kahesuunaline tänav, mida mööda käib ainult üks sõidusuund (Auru, Luite, Viadukti …): ka teine pool on sõidutee.
 if NO in('16','63'):
     for i in used:
@@ -276,6 +276,8 @@ for key,rel in REL.items():
             stopsAt[key].append([N[m['ref']]['tags']['name'],round(float(ax.project(p)),1)])
             # Platvorm algab kohe pärast pööret: buss peatub selle ülemises otsas, kus ta on juba sirge.
             if key=='2t' and stopsAt[key][-1][0]=='Kanali tee':stopsAt[key][-1][1]+=17
+            # Bussiparklas peatub buss alles siis, kui ta on kurvist väljas ja sirge.
+            if key=='36v' and stopsAt[key][-1][0]=='Väike-Õismäe parkla':stopsAt[key][-1][1]+=12
             if NO=='24' and stopsAt[key][-1][0]=='Estonia':stopsAt[key][-1][1]=round(float(ax.project(Point(A1+u*.5))),1)
     asphalt=asphalt.difference(unary_union(zone).difference(unary_union(carriage)));paths+=zone
 # Siseõuega ja mitmest joonest koosnevad majad (nt Estonia teater) on kaardil relatsioonid.
@@ -305,9 +307,9 @@ def crossing(no):
     return prep(unary_union(side+other).buffer(.5))
 junction={no:crossing(no) for no in {k[:-1] for k in P}}
 water=unary_union([Polygon([xy(p) for p in w['geometry']]).buffer(0) for w in W.values() if w['tags'].get('natural')=='water' and len(w['geometry'])>3])
-if NO=='2':
+if NO in('2','36'):
     # Tiigid, mis on kaardil relatsioonid.
-    water=unary_union([water]+[Polygon(p.exterior) for e in load('osm2d.json') if e['tags'].get('natural')=='water' for p in polygonize(unary_union([LineString([xy(q) for q in m['geometry']]) for m in e['members'] if m['type']=='way' and m.get('role')!='inner' and len(m['geometry'])>1]))])
+    water=unary_union([water]+[Polygon(p.exterior) for e in load('osm%sd.json'%NO) if e['tags'].get('natural')=='water' for p in polygonize(unary_union([LineString([xy(q) for q in m['geometry']]) for m in e['members'] if m['type']=='way' and m.get('role')!='inner' and len(m['geometry'])>1]))])
 if NO in('5','63'):
     # Tiigid, mis on kaardil relatsioonid, ja meri: rannajoonest paremal on vesi.
     from shapely.ops import linemerge

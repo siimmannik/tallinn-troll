@@ -6,7 +6,9 @@ const names=['Kaubamaja','Estonia','Vabaduse väljak','Tõnismägi','Hotell Tall
  // Line 2.
  'Tornimäe','Keskturg','Bussijaam','Sossimägi','Lindakivi','Pühamägi','Kanali tee','Kaabli','Mõigu','Lennujaam',
  // Line 16.
- 'Auru','Luite','Viadukti','Veskiposti','Varre','Õilme','Veerenni','Liivalaia','Hotell Olümpia','Laki','Joostimägi','Kadaka Selver','Autobussikoondis','Meistri','Karikakra','Sinilille','Meelespea','Rukkilille','Väike-Õismäe','Väike-Õismäe parkla','Mooni','Keskhaigla','Veduri']
+ 'Auru','Luite','Viadukti','Veskiposti','Varre','Õilme','Veerenni','Liivalaia','Hotell Olümpia','Laki','Joostimägi','Kadaka Selver','Autobussikoondis','Meistri','Karikakra','Sinilille','Meelespea','Rukkilille','Väike-Õismäe','Väike-Õismäe parkla','Mooni','Keskhaigla','Veduri',
+ // Line 36.
+ 'Järveotsa tee','Järveotsa kool','Pöörise','E. Vilde tee','Tehnikaülikool','Nõmme','Roheline','Rahumäe','Kirde','Kurni']
 // Line 63 starts at 200, the numbers before it are kept for line 36.
 for(const [i,n] of ['Maneeži','Oru','Oruvärava','Lasnamägi','Paevälja','Meeliku','Loopealse','Katleri','Jussi','Tondi mägi','Reidumägi','Ussimäe tee','Priisle'].entries())names[200+i]=n
 // [kind, number]. At the end of the line everyone is asked to get off; The first

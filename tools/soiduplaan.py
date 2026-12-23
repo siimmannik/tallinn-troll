@@ -5,7 +5,7 @@ import zipfile,csv,io,collections,json,sys,re
 sys.stdout.reconfigure(encoding='utf8')
 z=zipfile.ZipFile(sys.argv[1]);rd=lambda n:csv.DictReader(io.TextIOWrapper(z.open(n),'utf-8-sig'))
 stops={s['stop_id']:s['stop_name'] for s in rd('stops.txt')};# Trollid (route_type 800 või 11) ja linna bussid (3 või 700): number peab täpselt klappima, sest 24 ja 24A on eri liinid.
-route={r['route_id']:r for r in rd('routes.txt') if r['route_id'].startswith('tallinna-lin_')};BUS={'24','5','2','16','63'};OUT={'5':'0','2':'0'} # 5v on Metsakooli tee suund, avaandmetes 0
+route={r['route_id']:r for r in rd('routes.txt') if r['route_id'].startswith('tallinna-lin_')};BUS={'24','5','2','16','36','63'};OUT={'5':'0','2':'0'} # 5v on Metsakooli tee suund, avaandmetes 0
 tr={t['trip_id']:t for t in rd('trips.txt') if t['route_id'] in route and (route[t['route_id']]['route_type'] in('3','700') and route[t['route_id']]['route_short_name'] in BUS or t['route_id'].startswith('tallinna-lin_trol_'))}
 cal={c['service_id']:c for c in rd('calendar.txt')};ex=collections.defaultdict(dict)
 for c in rd('calendar_dates.txt'):ex[c['service_id']][c['date']]=c['exception_type']
@@ -13,7 +13,7 @@ st=collections.defaultdict(list)
 for s in rd('stop_times.txt'):
     if s['trip_id'] in tr:h,m,x=map(int,s['departure_time'].split(':'));st[s['trip_id']].append((int(s['stop_sequence']),stops[s['stop_id']],h*60+m+x/60))
 game={}
-for f in('kaart','kaart84','kaart83','kaart72','kaart24','kaart5','kaart2','kaart16','kaart63'):game.update(json.load(open('public/'+f+'.json',encoding='utf8'))['stops'])
+for f in('kaart','kaart84','kaart83','kaart72','kaart24','kaart5','kaart2','kaart16','kaart36','kaart63'):game.update(json.load(open('public/'+f+'.json',encoding='utf8'))['stops'])
 norm=lambda n:re.sub(r'[\s.]','',n).lower()
 def kind(c):return 'T' if c['monday']=='1' else 'L' if c['saturday']=='1' else 'P'
 out={'since':max(c['start_date'] for c in(cal[t['service_id']] for t in tr.values())),'runs':{},'days':{}}
@@ -31,6 +31,8 @@ for run,l in game.items():
         for i,(name,_) in enumerate(l):
             j=next((j for j in range(k,len(q)) if norm(q[j][1])==norm(name)),None)
             if j is None:at.append(None);odd.add(name);continue
+            # Liin 36 jõuab Virule ühte peatusesse ja väljub teisest: sõit algab väljumise peatusest.
+            while no=='36' and i==0 and norm(q[j+1][1])==norm(name):j+=1
             if i==len(l)-1 and no!='2':j=max(x for x in range(len(q)) if norm(q[x][1])==norm(name))
             at.append(q[j][2]);k=j+1
         # Kus liin on muutunud: alguses ja lõpus päris sõidu otsad, vahepeal keskmine.

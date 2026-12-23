@@ -1,5 +1,5 @@
 # Muu liiklus: trammiteed ühes tükis ja kõrvaltänavad, kuhu autod ristmikel pööravad või kust nad tulevad.
-# python tools/liiklus.py [81|84|83|72|24|5|2|16] → public/liiklus{N}.json (pärast kaart.py-d)
+# python tools/liiklus.py [81|84|83|72|24|5|2|16|36] → public/liiklus{N}.json (pärast kaart.py-d)
 import json,math,os,sys,collections
 import numpy as np
 from shapely.geometry import LineString,Polygon,Point,MultiLineString
@@ -8,7 +8,7 @@ from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NO=sys.argv[1] if len(sys.argv)>1 else '81';LAST='' if NO=='81' else NO
 BASE=('osm_kesk.json','osm85b.json','osm85a.json','osm2.json','osm.json') if NO=='81' else ('osm%sb.json'%NO,'osm%sa.json'%NO)
-EXACT=NO in('5','2','63');W={}
+EXACT=NO in('5','2','36','63');W={}
 for f in BASE:
     for e in json.load(open(os.path.join(ROOT,'andmed',f),encoding='utf8'))['elements']:
         if e['type']=='way' and e.get('geometry') and e.get('tags'):W[e['id']]=e
@@ -124,7 +124,7 @@ for a in list(inside):
             seen.add(key);f=p[min(12,len(p)-1)] if out else p[max(0,len(p)-13)]
             if min(project(k,f)[2] for k in A)<13:continue
             side.append((out,p))
-if EXACT:
+if EXACT and trams:
     # Hobujaamas sõidab tramm piki sama põiktänavat, millelt autod otse üle läheksid: trammid ja autod jäid seal üksteist ootama.
     rails=unary_union([l for t in trams if (l:=LineString(np.reshape(t,(-1,2)))).intersects(roads)]);n=len(side);side=[(o,p) for o,p in side if rails.is_empty or rails.distance(Point(p[0] if o else p[-1]))>14];print('  trammi kõrvalt haru ära',n-len(side))
 R={}

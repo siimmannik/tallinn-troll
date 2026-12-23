@@ -1,6 +1,6 @@
 // Other traffic on both carriageways. Each car follows the one ahead in its lane,
 // the signals and the trolley, using the intelligent driver model.
-import {main,opp,outward,signals,oppSignals,aspect,guide,clamp,town} from './road.js'
+import {main,opp,outward,signals,oppSignals,aspect,guide,clamp,town,narrow} from './road.js'
 import {branches,clear,outing} from './branches.js'
 import {Trams,inside} from './trams.js'
 // Cars that come out of side streets or drive straight over our street at the lights.
@@ -12,7 +12,18 @@ const CROSSING=7,ways=new Map([main,opp].map(p=>[p,branches.filter(b=>b.kind==='
 const edge=outward?town==='24'?opp.project(...main.at(6)).s:opp.length-102:opp.project(...main.at(44)).s
 // Places where the two directions cut across each other, as [opposite way, our way].
 export const cuts=[];for(let s=10;s<opp.length-10;s+=4){const [x,y]=opp.at(s),q=main.project(x,y),turn=Math.abs(Math.sin(main.heading(q.s)-opp.heading(s)));if(Math.abs(q.off)<2.2&&q.s>5&&q.s<main.length-5&&turn>.6&&!cuts.some(c=>Math.abs(c[0]-s)<30))cuts.push([s,q.s])}
-const endOf=path=>path===opp?edge:path.length
+// Line 36 goes along Õismäe tee to the roundabout and back again, and the runs of both directions use the same lanes there. A car is on
+// one path at a time: ours where we go too, [from, to] on the opposite path and where that is on ours. Nobody drives in the bus park.
+export const both=(()=>{
+ if(town!=='36')return null
+ const l=[];for(let s=0;s<opp.length;s+=2){const [x,y]=opp.at(s),q=main.project(x,y);if(Math.abs(q.off)<2.2&&q.s>5&&q.s<main.length-5&&Math.cos(main.heading(q.s)-opp.heading(s))>.9)l.push([s,q.s])}
+ return {from:l[0][0],to:l.at(-1)[0],ours:l[0][1],end:l.at(-1)[1]}
+})()
+const endOf=path=>path===opp?both&&!outward?both.from+30:edge:path.length
+// On the way out cars from the other path are left alone while our own are still far from there.
+const first=(path,bus)=>!both?0:path===main?outward?0:both.ours:outward?bus.s<both.ours-240?(both.from+both.to)/2:both.to:0
+// The first bends of line 63 at Maneeži are too tight for two long buses side by side: another line's bus joins the street after them.
+const from=(c,bus)=>first(c.path,bus)+(town==='63'&&!outward&&c.path===opp&&c.length>7?180:0)
 // The same few models in many colours; now and then a taxi or a city bus of another line.
 const paints=[null,'#c9ccd0','#1d2125','#7c1f24','#24508c','#e9e9e6','#5b6a58','#8d9298','#b4522c','#2f6d6a','#d8c79a','#3a3f63']
 function looks(i){
@@ -48,7 +59,7 @@ export class Traffic{
   const q=opp.project(...main.at(bus.s,0)).s;let a=0,b=0
   // Nobody starts inside the trolley or right on its tail: from there on they stand ahead of it.
   const gap=15/(this.out/2)
-  for(const c of this.cars){c.branch=c.turn=null;if(c.patrol||c.spare){c.away=true;continue}if(!c.home){c.away=true;c.path=null;c.rest=this.rnd()*4;continue}c.path=c.home;const n=(c.path===main?a++:b++)*gap;c.s=c.path===main?bus.s-150+n*46+(n*46-150>-bus.length-28?bus.length+42:0):q-560+n*50;c.s+=this.rnd()*16;c.k=Math.min(c.k,c.path.open(c.s)-1);c.away=c.s<4||c.s>endOf(c.path)-6;c.drift=0}
+  for(const c of this.cars){c.branch=c.turn=null;if(c.patrol||c.spare){c.away=true;continue}if(!c.home){c.away=true;c.path=null;c.rest=this.rnd()*4;continue}c.path=c.home;const n=(c.path===main?a++:b++)*gap;c.s=c.path===main?bus.s-150+n*46+(n*46-150>-bus.length-28?bus.length+42:0):q-560+n*50;c.s+=this.rnd()*16;c.k=Math.min(c.k,c.path.open(c.s)-1);c.away=c.s<from(c,bus)+4||c.s>endOf(c.path)-6;c.drift=0}
  }
  // While the trolley is towed its half of the street is closed, and the other one too
  // where the truck has to use it. Cars already past the barrier are gone by then.
@@ -87,6 +98,11 @@ export class Traffic{
  // A street that begins this near the corner is looked at before turning: further on there is no stopping. On snow that is longer for
  // those who turn across the trolley; one that waited so in front of it could hold it up for good.
  brink(c){return this.weather.grip<5&&c.path===opp?9:4}
+ // Lines 36 and 63: it stopped for the trolley and slid only a little over the place where it turns. It still waits before our lane.
+ late(c,b){
+  const m=b.meets[0],from=m.from;if(town!=='36'&&town!=='63'||c.path!==opp||c.v>2.5||from<4||from-3<c.v*c.v/this.weather.grip)return false
+  return !clear(m,(m.to-from+c.length)/5.2+1.2,this.seen,c,c.jam>5)
+ }
  // On a slippery road: will it be clear of the trolley's nose by the time its lane ends?
  first(c,bus){
   if(this.weather.grip>=5)return true
@@ -105,14 +121,14 @@ export class Traffic{
    const line=m.wait??m.from-2,d=line-c.s;if(c.go>=i||d>45||c.s>m.to)return
    if(d<-.4)back=Math.max(back,line)
    // Slid over the line and the trolley already waits for it: with nobody to give way to, it drives on.
-   if(town==='2'&&d<-.4&&b.kind==='on'&&b.path===main&&this.waited>5&&c.stuck>5)c.go=i
+   if(narrow&&d<-.4&&b.kind==='on'&&b.path===main&&this.waited>5&&c.stuck>5)c.go=i
    // No stopping between two halves that lie close together: both have to be free.
    const next=b.meets[i+1],both=next&&next.from-m.to<c.length+2?next:null,secs=((both||m).to-m.from+c.length+m.from-2-line)/5.2+1
    const slow=c.stuck>5;if(!clear(m,secs,this.seen,c,slow)||both&&!clear(both,secs+1,this.seen,c,slow))room=Math.min(room,Math.max(0,d-1));else if(d<1.2+c.v*c.v/8)c.go=both?i+1:i
   })
   const left=c.path.length-c.s,[x,y]=c.path.at(c.s),far=Math.hypot(x-bus.x,y-bus.y)
   if(b.kind!=='on'&&left<60&&far<90)room=Math.min(room,Math.max(0,left-1))
-  if((town==='5'||town==='2')&&b.kind==='on'&&b.path===main)for(const p of this.walkers?.people||[]){const d=left+p.c.s-b.s-1.8;if(p.state==='crossing'&&d>0)room=Math.min(room,d)}
+  if((town==='5'||narrow)&&b.kind==='on'&&b.path===main)for(const p of this.walkers?.people||[]){const d=left+p.c.s-b.s-1.8;if(p.state==='crossing'&&d>0)room=Math.min(room,d)}
   const curve=Math.max(...[0,4,9].map(d=>Math.abs(Math.sin(c.path.heading(c.s+d+2)-c.path.heading(c.s+d-2)))/4)),want=Math.min(10.5*c.haste*f.pace,Math.sqrt(1.9*Math.min(1,f.grip/6)/Math.max(.012,curve)),Math.sqrt(2*Math.min(2.1,f.grip*.5)*room))
   // Slid over the line and now stands in somebody's way: reverse to it, if there is room behind.
   // Those waiting close behind it give way backwards first, all together.
@@ -135,19 +151,26 @@ export class Traffic{
  }
  leave(c){c.away=true;c.hold=0;c.branch=c.turn=null;c.path=c.home;if(!c.home)c.rest=1+this.rnd()*5}
  recycle(c,bus){
-  if(this.here==null||Math.abs(this.hereAt-bus.s)>15){this.here=opp.project(...main.at(bus.s,0),this.here).s;this.hereAt=bus.s}
+  if(this.here==null||Math.abs(this.hereAt-bus.s)>15){const at=main.at(bus.s,0);let q=opp.project(...at,this.here);if(both&&Math.abs(q.off)>25)q=opp.project(...at);this.here=q.s;this.hereAt=bus.s}
   const at=c.path===main?bus.s:this.here,d=c.s-at,far=c.path===main?(d>560||d<-240):(d>260||d<-640)
-  if(!far&&!c.away)return
+  if(!far&&!c.away||both&&!c.away&&c.home&&Math.hypot(c.path.at(c.s)[0]-bus.x,c.path.at(c.s)[1]-bus.y)<200)return
   c.turn=null;if(!c.home){this.leave(c);return}
   // Come back at the edge of sight: slow streets feed cars in from behind, or from ahead.
   const s=c.path===main?(d>0&&this.rnd()<.55||bus.pace<3?at-200-this.rnd()*30:at+430+this.rnd()*110):at-520-this.rnd()*110
-  if(s<5||s>endOf(c.path)-8||Math.hypot(c.path.at(s)[0]-bus.x,c.path.at(s)[1]-bus.y)<75||this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&Math.abs(o.s-s)<15)){c.away=true;return}
+  if(s<from(c,bus)+5||s>endOf(c.path)-8||Math.hypot(c.path.at(s)[0]-bus.x,c.path.at(s)[1]-bus.y)<75||this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&Math.abs(o.s-s)<15)){c.away=true;return}
   Object.assign(c,{s,away:false,v:7,drift:0,k:this.rnd()<.45?0:Math.max(0,Math.min(1,c.path.open(s)-1))})
+ }
+ // Where both directions share their lanes a car goes over to the path that it belongs on.
+ swap(c,bus){
+  const to=c.path===opp?(outward?c.s>both.from&&c.s<both.to-12&&bus.s>both.ours-240:c.s>both.from+4)?main:null:outward&&c.s>both.end-6?opp:null;if(!to)return
+  const [x,y]=c.path.at(c.s),q=to.project(x,y,to===main?both.ours+c.s-both.from:both.to+c.s-both.end);c.path=to;c.s=q.s;c.k=Math.min(c.k,Math.max(0,to.laneCount(c.s)-1));c.turn=null;c.asked=null
  }
  pose(c){
   if(!c.path)return {at:[1e5,1e5],h:0}
   if(c.tram){const p=this.trams.parts(c);return {at:p[1].at,h:p[0].h}}
-  const off=c.path.drive(c.s,c.k+c.drift)
+  let off=c.path.drive(c.s,c.k+c.drift)
+  // Line 36: a long bus in the other lane keeps away from us in a bend, where the corners of both swing out.
+  if(town==='36'&&c.length>7&&c.path===main&&c.k>0)off-=Math.min(.35,3*Math.max(0,main.value(main.swing,c.s-c.length/2)))
   return {at:c.path.at(c.s-c.length/2,off),h:c.path.heading(c.s-c.length/2)}
  }
  step(dt,time,bus){
@@ -161,7 +184,11 @@ export class Traffic{
    if(!c.home&&c.away){this.emerge(c,bus,dt);continue}
    if(c.branch&&!c.away){this.roam(c,dt,bus);continue}
    if(!c.patrol)this.recycle(c,bus);if(c.away)continue
-   const limit=!outward&&c.path===opp&&c.s>edge-320?0:Math.max(0,c.path.laneCount(c.s)-1)
+   if(both&&!c.patrol&&!bus.free)this.swap(c,bus)
+   // Where a bay for the stop and a lane for turning open at once (line 36, Männi), who drives outside goes straight on and not towards the trolley.
+   const opens=town==='36'&&c.path.laneCount(c.s+30)>c.path.laneCount(c.s)+1
+   const limit=!outward&&c.path===opp&&c.s>edge-320?0:Math.max(0,c.path.laneCount(c.s)-(opens?0:1))
+   if(opens&&c.k>0&&c.k<limit&&c.drift===0){c.k++;c.drift=-1}
    if(c.k>limit&&c.drift===0){c.drift=c.k-limit;c.k=limit}
    // Before a turn that one lane takes cars come together in good time, wherever the trolley leaves them room.
    if(c.path.early&&c.drift===0&&c.k>c.path.open(c.s)-1&&(c.v>1||c.jam>2)&&(c.path!==main||bus.free||c.s<tail-9||c.s-c.length>bus.s+8+bus.v)&&!this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&Math.abs(o.k+o.drift-c.k+1)<.75&&o.s>c.s-c.length-6-o.v*.6&&o.s-o.length<c.s+5)){c.k--;c.drift=1}
@@ -177,9 +204,7 @@ export class Traffic{
     // At Laki the outer lane ends just after a side street: whoever waited there to turn left would hold up everybody.
     if(town==='16'&&b.k>0&&c.path.laneCount(b.s+25)<=b.k)continue
     c.asked=b.id;if(this.rnd()<(b.side>0?.30:.22)){c.turn=b;break}}
-   if(c.turn){const d=c.turn.s-c.s;if(c.k!==c.turn.k||d<-3)c.turn=null;else if(d<=0){const b=c.turn,m=b.meets[0];
-    // On line 63 one that slid up to the corner on snow still waits before the trolley's lane if it can.
-    const wait=town==='63'&&m?.from>5&&c.v<4&&!clear(m,(m.to-m.from+c.length)/5.2+1.2,this.seen,c,c.jam>5);Object.assign(c,{branch:b,go:!wait&&m?.from<this.brink(c)?0:-1,path:b.way,s:-d,k:0,drift:0,turn:null,stuck:0});this.roam(c,dt,bus);continue}}
+   if(c.turn){const d=c.turn.s-c.s;if(c.k!==c.turn.k||d<-3)c.turn=null;else if(d<=0){const b=c.turn;Object.assign(c,{branch:b,go:b.meets[0]?.from<this.brink(c)&&!this.late(c,b)?0:-1,path:b.way,s:-d,k:0,drift:0,turn:null,stuck:0});this.roam(c,dt,bus);continue}}
    // Two who turn left across each other could wait for ever: after half a minute they drive straight on.
    if(town==='16'&&c.turn&&c.jam>30)c.turn=null
    // A turn across the other half waits in its own lane.
@@ -198,6 +223,8 @@ export class Traffic{
    const join=c.path.open(c.s+32)-1;if(join>=0&&c.k>join)for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.k===join&&o.s-o.length>c.s+3)see(o.s-o.length,o.v)
    // Where the streets cross, the trolley goes first.
    if(c.path===opp&&!bus.free)for(const [at,ours] of cuts){const d=ours-bus.s;if(c.s<at-5&&at-c.s<60&&d>-15&&(d<9||d/Math.max(1.5,bus.v)<Math.max(6,1.5+(at-c.s+c.length+6)/Math.max(3,c.v*.8))))see(at-8,0)}
+   // Out of the bus park at Väike-Õismäe the street is let free for us.
+   if(both&&!outward&&c.path===opp&&!bus.free&&c.s<both.from-5&&both.from-c.s<70&&bus.s>both.ours-(bus.v>.3?36:24)&&bus.s<both.ours+20)see(Math.max(both.from-9,c.s+.2),0)
    // At Kose the line turns left through the oncoming lane: a queue leaves that place open.
    if(town==='5'&&c.path===opp&&!bus.free)for(const [at] of cuts)if(c.s<at-5&&at-c.s<60&&this.cars.some(o=>o!==c&&!o.away&&o.path===opp&&o.s>c.s&&o.s-o.length<at+c.length+7&&o.v<3))see(at-8,0)
    if(c.path===main&&!bus.free){
@@ -207,8 +234,10 @@ export class Traffic{
     // Beside the trolley: drop back or draw ahead when it moves over.
     // A long vehicle needs the whole width of a tight bend, and a lane that ends beside
     // it is no place to be: wait behind.
-    const tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35,ends=main.open(c.s+28)-1<c.k
-    if((tight||ends)&&c.s<bus.s+3&&c.s>tail-14){if(c.s>tail-1){if(!this.room(c,bus))see(c.s+.3,Math.max(0,bus.pace-3.5))}else see(tail,bus.pace)}
+    const long=town==='36'&&c.length>7&&[4,14,24,40,60,80].some(d=>main.value(main.swing,bus.s+d)>.09),tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35
+     // Two long buses do not fit side by side in a gentler bend either (line 36, Kaarli pst).
+     ||long,ends=main.open(c.s+28)-1<c.k
+    if((tight||ends)&&c.s<bus.s+(long?c.length:3)&&c.s>tail-14){if(c.s>tail-1){if(!this.room(c,bus))see(c.s+.3,Math.max(0,bus.pace-3.5))}else see(tail,bus.pace)}
     if(!clear&&c.s>tail&&c.s-c.length<bus.s){
      const off=c.path.drive(c.s,c.k+c.drift),
       // Where its lane is about to lead it counts too.
@@ -223,8 +252,8 @@ export class Traffic{
     if(Math.min(Math.abs(bus.off-off),Math.abs(bus.tail.off-off),Math.abs(bus.tail.off-then))<2.55){
      see(tail,bus.pace)
      // Pull out around a trolley standing at a stop when the next lane is free.
-     // On line 5 it also needs the room to get across at the speed it has.
-     if(bus.pace<2&&!c.lights&&tail-c.s<34&&tail-c.s>(town==='5'?6+c.v*2.2:6)&&c.k<limit&&!this.cars.some(o=>o!==c&&o.path===main&&o.k===c.k+1&&Math.abs(o.s-c.s)<14)){c.k++;c.drift=-1}
+     // On lines 5 and 36 it also needs the room to get across at the speed it has.
+     if(bus.pace<2&&!c.lights&&tail-c.s<34&&tail-c.s>(town==='5'||town==='36'?6+c.v*2.2:6)&&c.k<limit&&!this.cars.some(o=>o!==c&&o.path===main&&o.k===c.k+1&&Math.abs(o.s-c.s)<14)){c.k++;c.drift=-1}
     }
    }
    const way=this.blocked(c,bus);if(way!=null)see(c.s+way,0)
@@ -251,8 +280,8 @@ export class Traffic{
   if(!(this.waited>4))return false
   for(let d=-1;d<bus.s-c.s+c.length+3;d+=1){
    // The whole car stands where the lane of its nose is: on line 2, where lanes shift towards the kerb after a bend, that is nearer.
-   const s=c.s+d,lane=c.path.drive(s,c.k+c.drift),[x,y]=c.path.at(s,town==='2'?Math.max(lane,c.path.drive(s+c.length,c.k+c.drift)):lane),h=c.path.heading(s)
-   for(const q of bus.boxes){const dx=x-q.at[0],dy=y-q.at[1],cos=Math.cos(q.h),sin=Math.sin(q.h),side=(town==='2'?1.3:1.05)+.35*Math.abs(Math.sin(h-q.h));if(Math.abs(dx*cos+dy*sin)<q.half+side&&Math.abs(dx*sin-dy*cos)<1.275+side)return false}
+   const s=c.s+d,lane=c.path.drive(s,c.k+c.drift),[x,y]=c.path.at(s,narrow?Math.max(lane,c.path.drive(s+c.length,c.k+c.drift)):lane),h=c.path.heading(s)
+   for(const q of bus.boxes){const dx=x-q.at[0],dy=y-q.at[1],cos=Math.cos(q.h),sin=Math.sin(q.h),side=(narrow?1.3:1.05)+.35*Math.abs(Math.sin(h-q.h));if(Math.abs(dx*cos+dy*sin)<q.half+side&&Math.abs(dx*sin-dy*cos)<1.275+side)return false}
   }
   return true
  }
