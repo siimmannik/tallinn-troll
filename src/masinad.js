@@ -74,10 +74,19 @@ export const machines={
   cab:{eye:[1.75,0,1.93],aim:[-6,0,.10],pilot:[1.6,0,0],hands:0,saloon:[.6,2.5,1.62],mirror:[.2,2.2,200]},
   glass:{half:.98,low:1.24,high:2.50,foot:1.24,hub:.05,arms:[[0,1.12]],deep:(y,z)=>.25+.55*(z-1.26)+.15*y*y},
   room:['.42','2.95','-9.3','2.05','-7.2','1.05,1.0,.90'],
-  inside:[20.4,2.25,1.55],aisle:[[8.0,.1],[5.4,-.1],[13.4,.05],[18.6,-.05],[11.6,.1],[24.6,0],[28.0,.05],[15.2,.2],[20.4,-.1],[22.0,.15],[6.5,.3],[27.2,-.1]]}
+  inside:[20.4,2.25,1.55],aisle:[[8.0,.1],[5.4,-.1],[13.4,.05],[18.6,-.05],[11.6,.1],[24.6,0],[28.0,.05],[15.2,.2],[20.4,-.1],[22.0,.15],[6.5,.3],[27.2,-.1]]},
+ // Tatra KT4SU of the eighties (tools/tatra.py): 4 × 40 kW in 19.5 tonnes, two halves on one bogie each, whose
+ // centres are `pivots`. `chase`: how far behind the view from outside flies, and what it looks at.
+ kt4:{kind:'tramm',power:'rail',motor:'tatra',name:'kt4',model:'troll/tatra.glb?v=1',poles:null,sign:'#181816',board:'#eceae2',joints:[0,9.055,18.11],pivots:[4.605,13.505],outside:true,shake:.5,chase:[30,-4.4,6.4,8],
+  size:{length:18.11,width:2.2,height:3.1,base:5.6,front:3.65,rear:8.86},axles:[4.605,13.505],wheel:.35,deck:.9,doorway:[2.61,7.08,11.03,15.5],
+  mount:4.45,poleTime:0,launch:1.0,brakes:1.24,bite:1,punch:7.5,
+  cab:{eye:[1.32,-.12,2.16],aim:[-6,-.06,.55],pilot:[1.30,.62,.12],hands:0,saloon:[2.02,2.58,1.5],mirror:[.98,2.16,196]},
+  glass:{half:.70,low:1.68,high:2.92,foot:1.62,hub:.05,arms:[[-.05,.62],[.52,1.02]],deep:(y,z)=>.03+.216*(z-1.64)+.11*y*y},
+  room:['.5','3.0','-9.4','-.2','-7.25','.76,.71,.60'],
+  inside:[16.4,2.30,1.9],aisle:[[7.2,.15],[3.0,.1],[11.0,.2],[5.1,.05],[15.3,.15],[8.2,.05],[12.6,.05],[14.1,.05],[6.1,.05],[4.2,.0]]}
 }
 // The order in the menu, and what each kind of line starts with.
-export const order=['12','18','14','9','99','s18','s12','i280','i260','caf']
+export const order=['12','18','14','9','99','s18','s12','i280','i260','caf','kt4']
 const usual={troll:'12',buss:'s18',tramm:'caf'},stored={troll:'troll-masin',buss:'buss-masin',tramm:'tramm-masin'}
 // Lines that the city runs with a shorter bus.
 const own={10:'s12',11:'s12',73:'s12',34:'s12'}

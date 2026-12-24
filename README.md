@@ -37,6 +37,9 @@ mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustam
   (salong `tools/solaris_salong.py`, kabiin `tools/solaris_kabiin.py`; `--pildid kaust` teeb kontrollpildid); kopeeri `troll3d/solaris.glb` kausta `public/troll`.
 - `python tools/ikarus_varvid.py` ja `blender --background --python tools/ikarus.py -- troll3d` teevad Ikaruse 260 ja 280 ühise mudeli
   (salong `tools/ikarus_salong.py`, kabiin `tools/ikarus_kabiin.py`); kopeeri `troll3d/ikarus.glb` kausta `public/troll`.
+- `python tools/tatra_varvid.py` ja `blender --background --python tools/tatra.py -- troll3d` teevad trammi Tatra KT4 mudeli
+  (mõõdud `tools/tatra_kuju.py`, salong `tools/tatra_salong.py`, kabiin `tools/tatra_kabiin.py`, nurkade varjud `tools/tatra_varjud.py`);
+  kopeeri `troll3d/tatra.glb` kausta `public/troll`. Mudeliskriptid salvestavad .blend-faili `tools/nimeta.py` kaudu, mis võtab sealt arvuti kaustateed välja.
 - `blender --background --python tools/puksiir.py -- public/street/puksiir.glb` teeb puksiirauto. Abi kutsumine ja vedamine on failis `src/tow.js`,
   joonistamine failis `src/wrecker.js`.
 - `python tools/soiduplaan.py gtfs.zip` teeb Tallinna avaandmetest (https://transport.tallinn.ee/data/gtfs.zip)
@@ -214,7 +217,9 @@ istuvad reisijad ja teised bussid tulevad pärast starti. Avapilt on `public/ava
 
 Kõik sõidukid on ühes tabelis failis `src/masinad.js`: jõuallikas, mõõdud, uksed, liigend, kaamerad ja see, millistel liinidel
 sõiduk sõidab (trollid trolliliinidel, bussid bussiliinidel). Gaasibussi mootor ja automaatkast ning Ikaruse diisel, sidur ja viis käiku on failis `src/kast.js`, heli
-failis `src/bussiheli.js`; iga pöörete kihi saab seal asendada oma salvestisega. Oma arvutis saab sõiduki valida ka aadressis
+failis `src/bussiheli.js`; iga pöörete kihi saab seal asendada oma salvestisega. Vana tramm Tatra KT4 (`kt4`) seisab
+kahe poolena kummagi pöördvankri peal (`pivots`, `stand` failis `src/tramm.js`), selle vaade on failis `src/tatra.js`, kontaktorid ja mootorid
+failis `src/tatramootor.js`, heli failis `src/tatraheli.js`. Oma arvutis saab sõiduki valida ka aadressis
 (`?masin=s18#81v`), testides muutujaga `MASIN=s18 node tests.js`.
 
 Vana 14Tr sarvi liigutab juht väljas nööridest (`src/ropes.js`). Rataste kõrgus kõnniteel ja murul tuleb failist `src/ride.js`.

@@ -18,10 +18,11 @@ import {fuse,join} from './merge.js'
 import {coat,indoors} from './paint.js'
 import {machines} from './masinad.js'
 import {tramVehicle} from './trammimudel.js'
+import {tatraVehicle} from './tatra.js'
 // The pictures of the small cameras are drawn just like the one on the screen, tones and all,
 // so that both share their shaders; here they are shown as they are.
-const small=(w,h)=>{const t=new T.WebGLRenderTarget(w,h);t.isXRRenderTarget=true;t.texture.colorSpace=T.SRGBColorSpace;t.texture.wrapS=t.texture.wrapT=T.RepeatWrapping;return t}
-const pictured=t=>{const m=new T.MeshBasicMaterial({map:t.texture,toneMapped:false});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=sRGBTransferEOTF(vec4(diffuseColor.rgb,1.)).rgb;')};m.customProgramCacheKey=()=>'peegel';return m}
+export const small=(w,h)=>{const t=new T.WebGLRenderTarget(w,h);t.isXRRenderTarget=true;t.texture.colorSpace=T.SRGBColorSpace;t.texture.wrapS=t.texture.wrapT=T.RepeatWrapping;return t}
+export const pictured=t=>{const m=new T.MeshBasicMaterial({map:t.texture,toneMapped:false});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=sRGBTransferEOTF(vec4(diffuseColor.rgb,1.)).rgb;')};m.customProgramCacheKey=()=>'peegel';return m}
 // The monitor beside the driver. With the doors open it shows all three doorways, in
 // reverse gear the road behind, and otherwise the kerb side.
 export function screenOf(mesh){
@@ -65,7 +66,7 @@ export const deck=kit.deck
 const stand=deck+.012
 export const doorway=kit.doorway,doors=doorway.length
 export async function vehicle(scene){
- if(railed)return tramVehicle(scene)
+ if(railed)return kit.pivots?tatraVehicle(scene):tramVehicle(scene)
  const gltf=await loadModel(kit.model),model=gltf.scene,get=n=>model.getObjectByName(n),mat={}
  // One file with two buses in it: what the other one has goes.
  if(kit.drop)for(const n of long?['Ainult_260']:kit.drop)get(n)?.removeFromParent()

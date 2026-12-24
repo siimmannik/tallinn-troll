@@ -5,6 +5,8 @@ import {inside} from './trams.js'
 import {rail} from './tramm.js'
 // How far before a signal it aims to stop: line 2 has one at the foot of a slope, where it came to stand just behind it in the rain.
 const SHORT=kopli?2.2:1
+// How far the nose of a tram on two bogies swings out over the rails in a bend.
+const nose=kit.pivots?.[0],swing=s=>nose?Math.abs(Math.sin(main.heading(s)-main.heading(Math.max(0,s-nose))))*nose/2:0
 export function drive(g){
  const b=g.bus,out={gas:0,brake:0,turn:0}
  if(g.doors==='open'&&g.board<=0){if(!g.elsewhere&&g.ahead>25)return out;if(g.runner?.state!=='coming')g.toggleDoors();return out}
@@ -18,7 +20,7 @@ export function drive(g){
  const u=b.shade,seen=g.walkers.ahead(u.s,u.off),folk=seen!=null&&Math.abs(beyond<12?course(seen+2.6):u.off)<beyond+(beyond<12?1:0)?seen:null;if(folk!=null&&(b.v<.5||folk-u.s>b.v*b.v/(2.2*firm)))near(folk-u.s-.5)
  // Whatever stands or drives on the rails, with the way that somebody driving ahead needs to stop himself; from further off the faster the tram goes.
  const reach=Math.min(110,14+b.v*b.v/(2*soft)+b.v*2),[x0,y0]=main.at(b.s+reach/2),boxes=g.traffic.boxes(x0,y0,reach/2+18).filter(q=>q.of!==u&&!q.of.tram)
- if(boxes.length)for(let d=.5;d<reach;d+=1.5){const s=b.s+d;if(s>main.length)break;const [x,y]=main.at(s),q=boxes.find(q=>inside(q,x,y,1.42));if(q){near(d-3+(q.of.v>1&&Math.cos(q.h-main.heading(s))>.8?Math.max(q.of.v*1.2,q.of.v*q.of.v/2.6):0));break}}
+ if(boxes.length)for(let d=.5;d<reach;d+=1.5){const s=b.s+d;if(s>main.length)break;const [x,y]=main.at(s),by=1.42+swing(s),q=boxes.find(q=>inside(q,x,y,by));if(q){near(d-3+(q.of.v>1&&Math.cos(q.h-main.heading(s))>.8?Math.max(q.of.v*1.2,q.of.v*q.of.v/2.6):0));break}}
  // One that has stood still for a while beside the rails waits for the tram: go.
  for(const c of g.traffic.cars)if(!c.away&&c.branch&&!(c.stuck>5&&b.v<1))c.branch.meets.forEach((m,i)=>{if(c.go>=i&&c.s<m.to+c.length)for(const r of m.rails||[]){const d=r.lo-2.5-b.s;if(r.path===main&&d>-2&&d<reach)near(d)}})
  // Cars still in the carriageway that the rails cut across.

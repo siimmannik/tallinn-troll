@@ -1,20 +1,20 @@
-// The checks for a tram line; tests.js hands over to them: LIIN=T3v node tests.js
+// The checks for a tram line; tests.js hands over to them: LIIN=T3v node tests.js, with MASIN=kt4 for the old tram
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync} from 'node:fs'
-import {main,opp,stops,signals,aspect,map,run,line,machine} from './src/road.js'
+import {main,opp,stops,signals,aspect,map,run,line,machine,kit} from './src/road.js'
 import {Tram,joints} from './src/tramm.js'
 import {Shift,autopilot,parts,waiting} from './src/shift.js'
 import {heard} from './src/calls.js'
 import {pick} from './src/talk.js'
 import {kindOf,choices,shown,numberOf,wayOf} from './src/masinad.js'
-const dt=1/60,idle={gas:0,brake:0,turn:0},LONG=3000,check=(name,fn)=>{fn();console.log('ok  '+name)}
+const dt=1/60,idle={gas:0,brake:0,turn:0},LONG=3000,onRail=kit.pivots||joints,lead=onRail[0],check=(name,fn)=>{fn();console.log('ok  '+name)}
 check('nobody on a tram says that this is a trolley',()=>{
  const said=JSON.parse(readFileSync(new URL('./src/voices.json',import.meta.url),'utf8')),text=([k,n])=>said[k].find(v=>v[0]===n)[1]
  for(const p of [null,...stops])for(let i=0;i<300;i++)for(const l of pick({kind:'kuiv',stop:p,bus:{live:true,v:3},left:300,aboard:30},new Set())||[])assert(!/troll|sarve/i.test(text(l)),text(l))
 })
 check('a tram is never taken for the bus of the same number',()=>{
  assert.equal(kindOf(run),'tramm');assert.equal(kindOf('3v'),'buss');assert.equal(shown(numberOf(run)),line.no.slice(1));assert.equal(numberOf('T3t'),'T3');assert.equal(wayOf('T3t'),'t')
- assert.deepEqual(choices(run),['caf']);assert(!choices('5v').includes('caf')&&!choices('81v').includes('caf'));assert.equal(machine,'caf');assert.equal(line.no,numberOf(run))
+ assert.deepEqual(choices(run),['caf','kt4']);assert(!choices('5v').includes('caf')&&!choices('81v').includes('caf'));assert.equal(machine,process.env.MASIN||'caf');assert.equal(line.no,numberOf(run))
 })
 check('map: rails without kinks, stops in order, an announcement for each',()=>{
  assert.equal(stops.length,map.stops[run].length);for(let i=1;i<stops.length;i++)assert(stops[i].s>stops[i-1].s+90)
@@ -25,7 +25,7 @@ check('map: rails without kinks, stops in order, an announcement for each',()=>{
 })
 check('the body stays on the rails and in one piece all the way',()=>{
  const t=new Tram(60);let worst=0;while(t.s<main.length-3){t.v=8;t.step(dt,{...idle,gas:.3});if(Math.round(t.s)%3)continue
-  for(const b of joints)worst=Math.max(worst,Math.abs(main.project(...t.point(b),t.s-b>31?t.s-b:null).off));for(let i=1;i<t.boxes.length;i++){const a=t.boxes[i-1],b=t.boxes[i],turn=Math.abs(Math.atan2(Math.sin(a.h-b.h),Math.cos(a.h-b.h)));assert(turn<.62,'folds '+turn.toFixed(2)+' at '+t.s.toFixed(0))}}
+  for(const b of onRail)worst=Math.max(worst,Math.abs(main.project(...t.point(b),t.s-b>31||kit.pivots?t.s-b:null).off));for(let i=1;i<t.boxes.length;i++){const a=t.boxes[i-1],b=t.boxes[i],turn=Math.abs(Math.atan2(Math.sin(a.h-b.h),Math.cos(a.h-b.h)));assert(turn<.62,'folds '+turn.toFixed(2)+' at '+t.s.toFixed(0))}}
  assert(worst<.12,'off the rails by '+worst.toFixed(2))
 })
 check('speed and braking on steel, by weather',()=>{
@@ -41,7 +41,7 @@ check('speed and braking on steel, by weather',()=>{
 check('sand runs out, and nothing on a tram steers, reverses or raises poles',()=>{
  const g=new Shift({seed:3});g.traffic.cars=[];const said=()=>g.events.splice(0).map(e=>e.type);g.sand();assert(said().includes('sand'));g.sand();assert(said().includes('sand-on'))
  g.bus.sands=0;g.bus.sandUntil=-1;g.togglePoles();assert(said().includes('sand-empty'));g.toggleGear();assert(said().includes('gear-rail'));assert.equal(g.bus.way,1)
- const b=g.bus;b.place(1500);b.v=6;for(let i=0;i<120;i++)b.step(dt,{...idle,turn:1});assert(Math.abs(main.project(...b.point(0)).off)<.05)
+ const b=g.bus;b.place(1500);b.v=6;for(let i=0;i<120;i++)b.step(dt,{...idle,turn:1});assert(Math.abs(main.project(...b.point(lead)).off)<.05)
 })
 check('far too fast in a bend it leaves the rails, at the posted speed it does not',()=>{
  let best=0,at=0;for(let s=100;s<main.length-60;s++){const k=Math.abs(main.curvature(s));if(k>best){best=k;at=s}}
@@ -59,7 +59,7 @@ const drive=(seed,weather='kuiv',part='koik',step=1/30)=>{
  const g=new Shift({seed,weather,part}),got={skid:0,marks:[],lost:[],worst:0,ran:0,through:0,open:0};let n=0
  while(g.phase!=='over'&&g.phase!=='crash'&&g.time<LONG){
   const was=g.bus.s;g.step(step,autopilot(g));for(const e of g.events.splice(0)){if(e.type==='skid')got.skid++;if(e.type==='mark')got.marks.push(e);else if(e.points)got.lost.push(e.type+'@'+Math.round(g.bus.s))}
-  got.worst=Math.max(got.worst,Math.abs(main.project(...g.bus.point(0),g.bus.s).off));for(const l of signals)if(was<=l.s&&g.bus.s>l.s&&aspect(l,g.time)==='red')got.ran++
+  got.worst=Math.max(got.worst,Math.abs(main.project(...g.bus.point(lead),g.bus.s-lead).off));for(const l of signals)if(was<=l.s&&g.bus.s>l.s&&aspect(l,g.time)==='red')got.ran++
   if(n++%3===0)for(const c of g.traffic.cars){if(c.away)continue;const {at,h}=g.traffic.pose(c);if(Math.hypot(at[0]-g.bus.x,at[1]-g.bus.y)>45)continue
    for(const q of g.bus.boxes)for(const [f,r] of [[0,0],[c.length/2,0],[-c.length/2,0]]){const x=at[0]+Math.cos(h)*f-q.at[0]+Math.sin(h)*r,y=at[1]+Math.sin(h)*f-q.at[1]-Math.cos(h)*r,a=x*Math.cos(q.h)+y*Math.sin(q.h),o=x*Math.sin(q.h)-y*Math.cos(q.h);if(Math.abs(a)<q.half&&Math.abs(o)<1.1)got.through++}}
  }
