@@ -108,8 +108,8 @@ export class Traffic{
  }
  // A street that begins this near the corner is looked at before turning: further on there is no stopping. On snow that is longer for
  // those who turn across the trolley; one that waited so in front of it could hold it up for good.
- // How fast a car gets across: on snow it takes the bend more slowly (line 40, Vana-Kuuli).
- get across(){return(town==='40'||town==='42')&&this.weather.grip<5?3.6:5.2}
+ // How fast a car gets across: on snow it takes the bend more slowly (line 40, Vana-Kuuli; line 63, the turn at 5.6 km).
+ get across(){return(town==='40'||town==='63'||town==='42')&&this.weather.grip<5?3.6:5.2}
  brink(c){return this.weather.grip<5&&c.path===opp?9:4}
  // Lines 36 and 63: it stopped for the trolley and slid only a little over the place where it turns. It still waits before our lane.
  late(c,b){
