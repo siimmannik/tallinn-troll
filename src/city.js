@@ -12,7 +12,8 @@ import {Fronts} from './fronts.js'
 import {standing,join,gather} from './merge.js'
 import {setRelief,rises} from './relief.js'
 import {skyline} from './skyline.js'
-import {reach,OFF} from './lehed.js'
+import {reach,OFF,fits,CLOSE,SOON} from './lehed.js'
+import {lay,weight} from './pakk.js'
 import {hollow} from './viru.js'
 export {crisp,send as sent}
 export const list=towns[town].homes
@@ -30,7 +31,7 @@ export const walls=[]
 // Sheets are fetched some way ahead of the trolley and let go behind it.
 // `runs` tells which triangles of the sheet are this line's own: so many left out, so many shown
 // and so on; nothing means all.
-const sheets=list.sheets.map(([i,runs,parts])=>({i,runs,parts,mesh:null})),byId=new Map(sheets.map(s=>[s.i,s]));let names
+const sheets=list.sheets.map(([i,runs,parts])=>({i,runs,parts,mesh:null,bytes:0,kept:false,away:0,small:false,plan:undefined})),byId=new Map(sheets.map(s=>[s.i,s]));let names
 // The height of the ground. That of every house comes with its sheet.
 async function hill(){
  const land=await bytes(ground);const xs=[...main.x,...opp.x],ys=[...main.y,...opp.y],least=l=>l.reduce((a,v)=>Math.min(a,v)),most=l=>l.reduce((a,v)=>Math.max(a,v)),far=1300;setRelief(gunzipSync(new Uint8Array(land)),[least(xs)-far,least(ys)-far,most(xs)+far,most(ys)+far])
@@ -38,14 +39,15 @@ async function hill(){
 export const buildings=hill
 // The houses of a sheet: columns of differences, low bytes before high ones, for the corners
 // (east, north, up, and the place in the picture) and for the height of each triangle's ground.
-async function shapes(s){
+// `seen`: the picture; when only a few of its pieces are wanted they are laid closer together (pakk.js).
+async function shapes(s,seen){
  const b=gunzipSync(new Uint8Array(await bytes(folder+'a'+s.i+'.bin',true))),v=new DataView(b.buffer,b.byteOffset),n=v.getInt32(0,true),x0=v.getInt32(4,true)/1e3,y0=v.getInt32(8,true)/1e3,q=v.getInt32(12,true)/1e3
  const column=(o,l)=>{const c=new Uint16Array(l);let k=0;for(let i=0;i<l;i++)c[i]=k=k+(b[o+i]|b[o+l+i]<<8)&65535;return c},c=[0,1,2,3,4].map(k=>column(16+k*n*2,n)),ground=column(16+n*10,n/3)
  const spans=[];if(s.runs)for(let i=0,at=0;i<s.runs.length;i+=2){at+=s.runs[i];spans.push([at,at+=s.runs[i+1]])}else spans.push([0,n/3])
  const own=spans.reduce((a,[f,e])=>a+e-f,0)*3,pos=new Float32Array(own*3),uv=new Uint16Array(own*2),rise=new Float32Array(own);let o=0
  for(const [f,e] of spans)for(let i=f*3;i<e*3;i++,o++){pos[o*3]=x0+c[0][i]*q;pos[o*3+1]=c[2][i]*q-1;pos[o*3+2]=-(y0+c[1][i]*q);uv[o*2]=c[3][i];uv[o*2+1]=c[4][i];rise[o]=1+ground[i/3|0]/20}
  // Line 34 drives out from under Viru keskus.
- const cut=town==='34'&&x0>1000&&x0<2110&&y0>-500&&y0<450?hollow(pos,uv,rise):null,g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(cut?cut[0]:pos,3));g.setAttribute('uv',new T.BufferAttribute(cut?cut[1]:uv,2,true));g.setAttribute('rise',new T.BufferAttribute(cut?cut[2]:rise,1));g.computeVertexNormals();return g
+ const cut=town==='34'&&x0>1000&&x0<2110&&y0>-500&&y0<450?hollow(pos,uv,rise):null,g=new T.BufferGeometry(),{width,height}=(await seen).image;if(!rush)await frame();s.plan=lay(cut?cut[1]:uv,width,height);g.setAttribute('position',new T.BufferAttribute(cut?cut[0]:pos,3));g.setAttribute('uv',new T.BufferAttribute(cut?cut[1]:uv,2,true));g.setAttribute('rise',new T.BufferAttribute(cut?cut[2]:rise,1));g.computeVertexNormals();return g
 }
 const load=new T.TextureLoader()
 // The photographs were taken from the air and are soft from close by. Their edges are
@@ -69,11 +71,32 @@ function crisp(m){
 // into the picture of a stretch that was let go when there is one: a new one costs a pause
 // of its own. `rush` counts the sheets the start is waiting for; then nothing is held back.
 const frame=()=>new Promise(r=>{let once=()=>{once=()=>{};r()};globalThis.requestAnimationFrame?.(()=>once());setTimeout(()=>once(),120)})
+let table=null
+// Cuts the wanted pieces out of a sheet and lays them on the table, all of it at half the size when `half`:
+// a little in each frame, and in ordinary memory, from where the strips below are taken.
+async function cutOut(b,plan,half){
+ table??=document.createElement('canvas').getContext('2d',{alpha:false,willReadFrequently:true});const k=half?.5:1,c=plan?plan.cuts:[0,0,b.width,b.height,0,0];table.canvas.width=(plan?plan.w:b.width)*k;table.canvas.height=(plan?plan.h:b.height)*k
+ // At exactly half the size this is the mean of every four points.
+ table.imageSmoothingEnabled=half;table.imageSmoothingQuality='low';let from=performance.now()
+ for(let i=0;i<c.length;i+=6){if(!rush&&i%96===0&&performance.now()-from>3){await frame();from=performance.now()}table.drawImage(b,c[i],c[i+1],c[i+2],c[i+3],c[i+4]*k,c[i+5]*k,c[i+2]*k,c[i+3]*k)}
+ return table.canvas
+}
 const spare=[],plain={imageOrientation:'none',premultiplyAlpha:'none',colorSpaceConversion:'none'};let line=Promise.resolve(),rush=0
-export function send(renderer,map){
- const job=line.then(async()=>{
-  const b=map.image,gl=renderer.getContext(),w=b.width,h=b.height
-  if(lite||!unpack||!gl.texStorage2D||!globalThis.ImageBitmap||!(b instanceof ImageBitmap)){if(!rush)await frame();renderer.initTexture(map);return map}
+// `sheet`: whose picture it is; how large it may be is settled only now, when its turn has come.
+export function send(renderer,map,sheet=null){
+ const turn=sheet?.turn,past=()=>sheet&&(!sheet.wanted||sheet.turn!==turn),job=line.then(async()=>{
+  const whole=map.image;let b=whole;if(past())return map
+  if(sheet){
+   const {w,h}=sheet.plan||{w:b.width,h:b.height},full=weight(w,h);sheet.bytes=0;sheet.small=!fits(sheets,full,lower)&&sheet.away>CLOSE&&w*h>65536
+   sheet.full=full;sheet.bytes=sheet.small?full/4:full;if(sheet.plan||sheet.small)b=await cutOut(whole,sheet.plan,sheet.small)
+  }
+  try{return await put(b,whole)}finally{if(sheet&&!sheet.wanted)sheet.bytes=0}
+ });line=job.catch(()=>{});return job
+ async function put(b,whole){
+  const gl=renderer.getContext(),w=b.width,h=b.height
+  // What was cut out goes up as it is; the places of the walls no longer fit the whole sheet.
+  const plainly=()=>{if(b!==whole){const t=new T.CanvasTexture(b);t.colorSpace=T.SRGBColorSpace;t.flipY=false;t.anisotropy=map.anisotropy;map.dispose();map=t}renderer.initTexture(map);return map}
+  if(lite||!unpack||!gl.texStorage2D||!globalThis.ImageBitmap||b===whole&&!(b instanceof ImageBitmap)){if(!rush)await frame();return plainly()}
   const at=spare.findIndex(t=>t.w===w&&t.h===h),old=at>=0?spare.splice(at,1)[0].tex:null,tex=old||gl.createTexture()
   const bind=()=>{renderer.state.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE)}
   try{
@@ -87,9 +110,9 @@ export function send(renderer,map){
     bind();gl.texSubImage2D(gl.TEXTURE_2D,0,0,y,gl.RGBA,gl.UNSIGNED_BYTE,part);part.close()
    }
    if(!rush)await frame();bind();gl.generateMipmap(gl.TEXTURE_2D)
-  }catch(e){gl.deleteTexture(tex);renderer.initTexture(map);return map}
-  b.close();const t=new T.ExternalTexture(tex);t.addEventListener('dispose',()=>{if(spare.length<4)spare.push({tex,w,h});else gl.deleteTexture(tex)});return t
- });line=job.catch(()=>{});return job
+  }catch(e){gl.deleteTexture(tex);return plainly()}
+  whole.close?.();const t=new T.ExternalTexture(tex);t.addEventListener('dispose',()=>{spare.push({tex,w,h});if(spare.length>4)gl.deleteTexture(spare.shift().tex)});return t
+ }
 }
 // `turn` tells this request from a later one for the same sheet: only the latest is put up.
 async function raise(scene,renderer,s){
@@ -97,14 +120,29 @@ async function raise(scene,renderer,s){
  try{await rise(scene,renderer,s,turn)}finally{if(s.turn===turn){s.rising=false;if(s.soon){s.soon=false;rush--}}}
 }
 async function rise(scene,renderer,s,turn){
- const shape=shapes(s);shape.catch(()=>{})
- const seen=await photo(load,folder+'a'+s.i+'.webp',false,1024);seen.colorSpace=T.SRGBColorSpace;seen.flipY=false;seen.anisotropy=8
+ const pic=photo(load,folder+'a'+s.i+'.webp',false,1024),shape=shapes(s,pic);shape.catch(()=>{});const seen=await pic;seen.colorSpace=T.SRGBColorSpace;seen.flipY=false;seen.anisotropy=8
  if(!s.wanted||s.turn!==turn){seen.dispose();return}
- const map=await send(renderer,seen);map.colorSpace=T.SRGBColorSpace;map.flipY=false
- if(!s.wanted||s.turn!==turn){map.dispose();return}
- const g=await shape;if(!s.wanted||s.turn!==turn){map.dispose();g.dispose();return}
+ const g=await shape;if(!s.wanted||s.turn!==turn){seen.dispose();g.dispose();return}
+ const map=await send(renderer,seen,s);map.colorSpace=T.SRGBColorSpace;map.flipY=false
+ if(!s.wanted||s.turn!==turn){map.dispose();g.dispose();return}
  const m=new T.Mesh(g,crisp(new T.MeshLambertMaterial({name:'linnamaja',map,side:T.DoubleSide,color:new T.Color(1.28,1.25,1.2)})));weathered(m.material,'build')
  m.castShadow=m.receiveShadow=true;m.updateMatrixWorld();scene.add(standing(m));walls.push(m);s.mesh=m
+}
+// A house whose picture came at half the size gets the sharp one before the trolley is there.
+async function sharpen(renderer,s){
+ const turn=s.turn;s.rising=true
+ try{
+  const seen=await photo(load,folder+'a'+s.i+'.webp',false,1024);seen.colorSpace=T.SRGBColorSpace;seen.flipY=false;seen.anisotropy=8
+  if(s.turn!==turn||!s.mesh){seen.dispose();return}
+  const map=await send(renderer,seen,s);map.colorSpace=T.SRGBColorSpace;map.flipY=false
+  if(s.turn!==turn||!s.mesh){map.dispose();return}
+  const old=s.mesh.material.map;s.mesh.material.map=map;old.dispose()
+ }catch(e){console.error(e);s.later=performance.now()+2e4}finally{if(s.turn===turn)s.rising=false}
+}
+// Takes the houses of a sheet down.
+function lower(s){
+ s.wanted=s.kept=false;s.bytes=0;const m=s.mesh;s.mesh=null
+ if(m){m.removeFromParent();m.geometry.dispose();m.material.map.dispose();m.material.dispose();walls.splice(walls.indexOf(m),1)}
 }
 // Asks for the pictures the start will wait for, while everything else is still on its way.
 export function foresee(place){
@@ -113,15 +151,14 @@ export function foresee(place){
 // Resolves once everything beside the given place is standing.
 export function stretch(scene,renderer,place,x=null,y=null){
  const at=refAt(place),[px,py]=x==null?way.at(place):[x,y]
- const near=[]
- for(const s of sheets){
-  const r=reach(s.parts,at,px,py)
+ const near=[],far=new Map();for(const s of sheets){const r=reach(s.parts,at,px,py);far.set(s,r);s.away=r.away;s.kept=s.wanted&&!r.want}
+ // The nearest are asked for first.
+ for(const s of [...sheets].sort((a,b)=>a.away-b.away)){
+  const r=far.get(s)
   if(s.mesh)s.mesh.layers.set(r.full?0:1)
-  if(r.want&&!s.wanted){s.wanted=true;s.ready=raise(scene,renderer,s).catch(e=>{console.error(e);if(!s.mesh)s.wanted=false})}
-  else if(!r.want&&s.wanted&&!r.hold){
-   s.wanted=false;const m=s.mesh;s.mesh=null
-   if(m){scene.remove(m);m.geometry.dispose();m.material.map.dispose();m.material.dispose();walls.splice(walls.indexOf(m),1)}
-  }
+  if(r.want&&!s.wanted){s.wanted=true;s.ready=raise(scene,renderer,s).catch(e=>{console.error(e);if(!s.mesh){s.wanted=false;s.bytes=0}})}
+  else if(!r.want&&s.wanted&&!r.hold)lower(s)
+  else if(s.small&&s.mesh&&!s.rising&&s.away<SOON&&!(s.later>performance.now())&&(s.away<=CLOSE||fits(sheets,s.full-s.bytes,lower)))sharpen(renderer,s)
   if(s.wanted&&r.close){near.push(s.ready);if(s.rising&&!s.soon){s.soon=true;rush++}}
  }
  if(x!=null)skyline(scene,renderer,px,py,byId,!rush&&!sheets.some(s=>s.rising))

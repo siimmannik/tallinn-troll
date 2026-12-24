@@ -64,6 +64,11 @@ ise läbi. Peatuseteadaannete numbrid on failis `src/calls.js`.
 (`src/lehed.js` otsustab, millal leht tuleb ja läheb). Maapinna fotod `public/street/maa_i_j.webp` on 400 m ruutudes, samuti kõigil ühised.
 Olemasolevat lehte ei muudeta kunagi: uus liin lisab ainult lehed majadega, mida hoidlas veel ei ole, ja teiste liinide failid jäävad samaks.
 
+Kui liin vajab lehest ainult mõnda maja, lõikab `src/pakk.js` need laadimisel välja ja paneb graafikakaardile väiksema pildi, sama teravalt.
+Majapiltide kogumahul on ülempiir (`ROOM` failis `src/lehed.js`, telefonil väiksem kui arvutil): kui see saab täis, lähevad enne ära möödasõidetud
+lehed ja kaugemad majad tulevad poole väiksema pildiga, kuni sõiduk nende juurde jõuab. Ükski maja ei jää välja.
+`TELEFON=1 node tools/malu.mjs` arvutab iga liini suurima mahu ja annab vea, kui telefonil läheb üle 300 MB (`LIIN=T2v` ainult ühe); käivita see pärast uue liini lisamist.
+
 ### Uue liini lisamine
 
 ```
