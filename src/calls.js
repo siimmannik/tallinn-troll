@@ -25,6 +25,8 @@ for(const [i,n] of ['Majaka','Sikupilli','Majaka põik','Ülemiste jaam','Ülemi
 for(const [i,n] of ['Sitsi','Angerja','Krulli','Volta','Salme','Telliskivi','Põhja puiestee','Suur Rannavärav','Vanasadam','Laeva','A. Laikmaa'].entries())names[350+i]=n
 // Tram line T1.
 names[380]='Kanuti'
+// Tram line T5.
+names[381]='Vana-Lõuna'
 // Line 10.
 for(const [i,n] of ['Kullerkupu','Nurmenuku','Võsu','Hiiu jaam','Pidu','Vääna','Tähetorni','Kadaka puiestee','Kalda','Hommiku','Õitse','Sireli','Pääsküla','Rohula','Pärnu maantee','Vana-Pääsküla','Teelise'].entries())names[290+i]=n
 // Line 42.

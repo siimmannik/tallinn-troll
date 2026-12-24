@@ -4,7 +4,7 @@
 
 ![Tallinna juht](public/avaleht.webp)
 
-Trolliliinid 81, 83 (Kaubamaja – Mustamäe), 85 (Balti jaam – Mustamäe), 84 (Balti jaam – Keskuse) ja 72 (Kopli – Mustamäe) mõlemas suunas, bussiliinid ja trammiliinid 1 (Kopli – Kadriorg), 2 (Kopli – Lennujaam), 3 (Tondi – Kadriorg) ja 4 (Tondi – Lennujaam). Majad ja maapinna fotod
+Trolliliinid 81, 83 (Kaubamaja – Mustamäe), 85 (Balti jaam – Mustamäe), 84 (Balti jaam – Keskuse) ja 72 (Kopli – Mustamäe) mõlemas suunas, bussiliinid ja trammiliinid 1 (Kopli – Kadriorg), 2 (Kopli – Lennujaam), 3 (Tondi – Kadriorg), 4 (Tondi – Lennujaam) ja 5 (Kopli – Vana-Lõuna). Majad ja maapinna fotod
 laaditakse sõidu ajal jupikaupa. Troll on Škoda 32Tr,
 mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustamäe teel kontaktliiniga.
 
@@ -168,6 +168,10 @@ Kadriorgu samadel kui liin 3; oma on ainult Mere puiestee peatustega Kanuti ja M
 paika ainult majad. Uued majade lehed algavad numbrist a2200, teadaanded numbrist 380. Liinidel 2 ja 1 ei ilmu vastutulev tramm ega auto teineteise peale (`busy` failis `src/vastutrammid.js`).
 Narva maanteel lõikab vastutuleva trammi tee kahe sõidurea vahele: liinil 1 hoiab teine rida seal kuni pool meetrit paremale (`leaveRoom` failis `src/roobas.js`) ja auto ei sõida trammi kõrval,
 kui see äärest keskele läheb (`swerve` failis `src/vastutrammid.js`).
+
+Trammiliin 5 (Kopli – Vana-Lõuna, sõidud T5v ja T5t) on Mere puiesteeni samadel rööbastel kui liin 1 ja Virust Vineerini samadel kui liin 3 (vastassuunas, `SAME` failis `tools/kaart.py`);
+oma on ainult pööre üle Viru väljaku ning tee Vineerist depoo juurde Vana-Lõunale, kus lõpus on pöörderingiga ots. Kõrgused tulevad liini 2 ruudustikust, uued majade lehed algavad numbrist
+a2300, teadaanne on number 381. Liinide 2 ja 1 reeglid vastutulevate trammide ja autode kohta kehtivad ka siin.
 
 Balti jaama turg ja Tõnismäe nurk (Toompuiestee 3, Endla 2, Vabamu, Toompea 8/2) on joonistatud failis `src/majad.js`: põhiplaanid on OpenStreetMapist,
 korruste ja räästa kõrgused piltide järgi hinnatud. Kõik need majad kasutavad üht pilti ja materjali (`eri`).

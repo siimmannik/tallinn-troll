@@ -363,3 +363,13 @@ Salvestatud 24.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvest
 | N | Peatus tabloos | et-next-N | et-stop-N |
 |---|---|---|---|
 | 380 | Kanuti | Järgmine peatus: Kanuti. | Kanuti. |
+
+# Trammiliini 5 peatuseteadaanded
+
+Salvestatud 24.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvestused ja Kopli lõpp-peatus (`et-end-40.mp3`) olid juba olemas.
+
+| N | Peatus tabloos | et-next-N | et-stop-N |
+|---|---|---|---|
+| 381 | Vana-Lõuna | Järgmine peatus: Vana-Lõuna. | Vana-Lõuna. |
+
+Lõpp-peatus: `et-end-381.mp3` „Vana-Lõuna. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“
