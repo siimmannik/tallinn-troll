@@ -8,7 +8,7 @@ import {vault} from './tunnel.js'
 import {street as main,across as opp,beside as stops,paved,kit,buss,long,railed} from './road.js'
 import {puddles,oppPuddles} from './surface.js'
 import {mats,canvas,rand,Batch} from './mesh.js'
-import {roofed,dryInside} from './viru.js'
+import {roofed,dryInside,underRoof} from './viru.js'
 // One set of values shared by every surface shader.
 export const air={wet:{value:0},snow:{value:0},slush:{value:0},rain:{value:0},clock:{value:0},mirror:{value:null},cloudy:{value:null},project:{value:new T.Matrix4()}}
 // Wet ground: left out of the picture it mirrors. Ground that comes later adds itself.
@@ -101,6 +101,7 @@ export function weathered(m,kind){
   }else if(kind==='leaves'){
    head+='uniform sampler2D twigs;\n';s.uniforms.twigs={value:twigs()}
   }
+  if(['road','walk','ground','paint','decal','track','puddle'].includes(kind)){early=underRoof(early);late=underRoof(late)}
   s.fragmentShader=head+s.fragmentShader
   if(kind==='leaves')s.fragmentShader=s.fragmentShader.replace('#include <alphatest_fragment>',`
     // Trees are bare in winter: twigs stand in for the leaves.
@@ -273,14 +274,16 @@ function windscreen(bus,renderer){
   for(const {hub,y,L,to} of arms){const dy=Math.sin(b)*L*to,up=Math.cos(b)*L;hub.quaternion.setFromUnitVectors(UP,lean.set((deep(y-dy,foot+up)-deep(y,foot))*(.65+.35*Math.cos(b)),up,dy).normalize())}
   if(!glass.visible){lens.visible=false;return}
   // The film thickens faster at speed. Without wipers it hides the road in some fifteen seconds.
-  if(on&&dt>0){
+  // Under a roof nothing new falls on it.
+  const under=roofed(g.bus.x,g.bus.y)||vault(g.bus.x,g.bus.y)<=0
+  if(on&&dt>0&&!under){
    owed+=dt*(.045+g.bus.v*.0042)*(weather.slush?1.35:weather.snow?1.1:1);wet=g.wiper?Math.max(0,wet-dt*.8):Math.min(1,wet+dt*.07)
    if(owed>.025){f.globalAlpha=Math.min(.2,owed);f.fillStyle='#fff';f.fillRect(0,0,vw,vh);f.globalAlpha=1;owed=0;film.needsUpdate=true}
   }
   lens.visible=glass.visible
   if(a!==b)film.needsUpdate=true
   if(a!==b)for(const {y,L,to} of arms)sector(y,L,Math.min(a,b)-.03,Math.max(a,b)+.03,to)
-  const heavy=weather.slush?1:0,flake=weather.snow&&!heavy,rate=(flake?46:heavy?60:95)*(.45+g.bus.v/13);if(vault(g.bus.x,g.bus.y)>0)drops+=rate*dt
+  const heavy=weather.slush?1:0,flake=weather.snow&&!heavy,rate=(flake?46:heavy?60:95)*(.45+g.bus.v/13);if(!under)drops+=rate*dt
   while(drops>1){
    drops--;const x=r()*W,y=r()*H
    if(flake){c.fillStyle='rgba(238,243,250,.8)';c.beginPath();c.arc(x,y,3+r()*6,0,7);c.fill()}

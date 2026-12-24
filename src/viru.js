@@ -14,6 +14,10 @@ const mid=[2067,376],wide=hall.map(([x,y])=>{const d=Math.hypot(x-mid[0],y-mid[1
 export const roofed=(x,y)=>here&&within(wide,x,y)
 // The same for a vertex shader: no rain or snow falls at `p` in the hall.
 export const dryInside=here?'{bool on=false;'+wide.map(([x,y],i)=>{const [u,v]=wide.at(i-1),g=n=>n.toFixed(2);return `if((${g(y)}>-p.z)!=(${g(v)}>-p.z)&&p.x<${g((u-x)/(v-y||1e-6))}*(-p.z-(${g(y)}))+${g(x)})on=!on;`}).join('')+'if(on)fade=0.;}':''
+// And for the ground in a fragment shader: `open` is nought under the roof, where the floor stays dry and free of snow.
+// The box round the hall is looked at first, for the shader runs along the whole line.
+const box=[0,1].map(k=>wide.map(p=>p[k])).map(l=>[Math.min(...l),Math.max(...l)])
+export const underRoof=code=>here&&code?`float open=1.;if(vPlace.x>${box[0][0].toFixed(1)}&&vPlace.x<${box[0][1].toFixed(1)}&&-vPlace.z>${box[1][0].toFixed(1)}&&-vPlace.z<${box[1][1].toFixed(1)}){vec3 p=vPlace;float fade=1.;${dryInside}open=fade;}\n`+code.replace(/\b(snow|slush|wet)\b/g,'($1*open)'):code
 // Cuts the hall out of a sheet of houses: triangles that reach into it are split small, and what lies in it is left out.
 export function hollow(pos,uv,rise){
  const top=height(...mid)+HIGH+1.05;let any=false

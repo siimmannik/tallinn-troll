@@ -102,11 +102,21 @@ const kerbGap=.55,halfBus=1.275
 // At a stop itself it stays by the kerb even when the street bends.
 const straight=stops.map(p=>p.s)
 const settle=s=>{let k=1;for(const p of straight){const d=s-p;if(d>-20&&d<22)k=Math.min(k,d<-6?(-6-d)/14:d>5?(d-5)/17:0)}return k}
+// Right behind a turn the rear of a bus is still in the bend when its nose is at the sign. Coming to these stops the nose
+// therefore goes further out, along the outer kerb but clear of it: metres, every 4 m from 60 m before the sign. A bus
+// without a joint needs half of it.
+const yard=[.6,1.2,1.5,1.4,.95,.6,.4,.3,.22,.17,.13,.13,.13],outer={
+ '16v':[['Viadukti',[.2,.2,.1,.1,.35,.8,1.35,.9,.3,.28,.2,.12,.12]],['Väike-Õismäe parkla',yard]],
+ '34t':[['Pirita',[.6,1.2,1.75,2.05,2.05,1.8,1.2,.95,.8,.6,.28,.14,.14]]],
+ '36v':[['Kosmos',[.25,.3,.35,.4,.45,.48,.48,.44,.36,.23,.2,.18,.2]],['Väike-Õismäe parkla',yard]],
+ '36t':[['Risti',[.45,.34,.26,.2,.16,.15,.16,.16,.15,.14,.15,.16,.16]]],
+ '73t':[['Maleva',[.6,1.2,1.25,1.17,1,.62,.4,.38,.35,.2,.18,.18,.25]]]}[run]?.map(([n,l])=>[stops.find(p=>p.name===n).s-64,[0,...l,0,0]])
+const out=s=>{for(const [from,l] of outer||[]){const d=(s-from)/4,i=Math.floor(d);if(i>=0&&i<l.length-1)return (l[i]+(l[i+1]-l[i])*(d-i))*(!long?.5:kit.power==='diesel'?1.12:1)}return 0}
 // The stop by the Estonia (line 24) lies between two tight left turns: how far right of the axis
 // the nose may be at so many metres from the sign, to stand along the kerb and leave it clean.
 const ring=[[-46,1],[-39,1.6],[-32,4.6],[-27,4.8],[-21,2.2],[-14,2.2],[-9,2.275],[1,2.275],[5,1.8],[9,1.4],[18,1.4],[30,2.2]],theatre=town==='24'?stops.find(p=>p.name==='Estonia').s:1e6
 const nose=s=>{const d=s-theatre,i=ring.findIndex(r=>r[0]>d);if(i<1)return 99;const [a,u]=ring[i-1],[b,v]=ring[i];return u+(v-u)*(d-a)/(b-a)}
-export const guide=s=>{const r=nose(s),k=main.halfAt(s)-kerbGap-halfBus;return r<99?Math.min(r,k):k-settle(s)*Math.min(main.value(main.swing,s)*(long?1.4:1),Math.max(0,2*main.halfAt(s)-3.3))}
+export const guide=s=>{const r=nose(s),k=main.halfAt(s)-kerbGap-halfBus;return r<99?Math.min(r,k):k+out(s)-settle(s)*Math.min(main.value(main.swing,s)*(long?1.4:1),Math.max(0,2*main.halfAt(s)-3.3))}
 // The old trolley has no battery. In its day the wire ran the whole way.
 const strung=(k,p)=>wired&&!map.scenery[k]?[[-12,p.length+12]]:map.wire[k]||[]
 // The wire comes in one or more stretches; `from` and `to` are those of the longest.

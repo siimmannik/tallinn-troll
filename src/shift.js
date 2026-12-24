@@ -1,6 +1,6 @@
 // One run of the line, independent of the screen: stops, doors, signals,
 // rules and the final mark.
-import {wired,poled,buss,kit,axles,main,opp,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide,town,narrow,railed} from './road.js'
+import {wired,poled,buss,kit,axles,main,opp,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide,town,narrow,railed,run} from './road.js'
 import {conditions} from './conditions.js'
 import {caught,step as police,held,drop} from './police.js'
 import {blows,unevenness,splash,hazard} from './surface.js'
@@ -35,6 +35,9 @@ class Flow{
  get aboard(){let n=this.base;for(let j=0;j<this.out;j++)if(this.t>=this.outAt(j))n--;for(let k=0;k<this.into;k++)if(this.t>=this.inAt(k)+this.walk)n++;return n}
 }
 const slow=kit.power==='diesel'&&kit.hitch,slack=town==='5'?slow?.16:.12:town==='16'?outward?.08:slow?.15:.1:town==='36'?.08:town==='63'?outward&&slow?.08:.03:town==='73'?outward?.045:slow?.1:.085:town==='T3'||town==='T4'?.035:town==='40'?outward?.01:slow?.045:.02:town==='34'?outward?slow?.11:.1:slow?.13:.095:town==='10'?outward?.06:slow?.15:.13:town==='42'?outward?.04:.06:0
+// In the evening and at dawn the plan of these lines is up to a quarter shorter than by day, though the limits and the lights
+// stay the same: minutes that the ride takes by day, and what a shorter plan is forgiven for.
+const daily={'2v':27,'2t':25,'5v':46,'5t':52,'16v':44,'16t':44,'34v':35,'34t':34,'36v':39,'36t':44,'40v':53,'40t':51,'63v':29,'63t':25,'73v':31,'73t':31}[run],brisk=trip=>daily?Math.max(0,daily/(trip.stops.at(-1)-trip.stops[0])-1)*.6:0
 // What the cars, the walkers and the police go by: the tram as it lies along the street beside its rails.
 const onStreet=b=>b.shade||b
 // Rail joints and points: a light knock as each axle goes over.
@@ -43,7 +46,7 @@ export class Shift{
  constructor({assist=true,seed=7,weather='kuiv',part='koik',trip=null}={}){
   const [from,to]=parts[part];this.last=to
   // A real departure: the run begins a minute before it is due to leave its first stop.
-  this.trip=trip;this.from=from;this.clock0=trip?(trip.at+trip.stops[from]-1)*60:12*3600
+  this.trip=trip;this.brisk=trip?brisk(trip):0;this.from=from;this.clock0=trip?(trip.at+trip.stops[from]-1)*60:12*3600
   this.kind=weather;this.weather=conditions[weather];this.wiper=0
   // At Supelranna (40t) 78 m is still in the bend: the ride begins after it.
   const at=Math.max(town==='40'&&!outward?90:78,stops[from].s-78);this.bus=new (railed?Tram:Trolley)(at);this.bus.charge=from||!outward?46:27;this.bus.heat=this.weather.heat;this.bus.assist=assist;this.bus.grip=this.weather.grip
@@ -80,7 +83,7 @@ export class Shift{
  // Seconds behind the timetable that count: bad weather is an excuse.
  // The real timetable of line 5 is tighter than its lights and limits allow here, so more of the delay is forgiven the longer it lasts.
  // So is line 16's, towards Tallinn-Väike on Sunday evenings above all.
- get behind(){return this.time-this.due-(this.trip?30+this.time*(1/this.weather.pace-1+slack):0)-(this.excuse||0)}
+ get behind(){return this.time-this.due-(this.trip?30+this.time*(1/this.weather.pace-1+slack+this.brisk):0)-(this.excuse||0)}
  // Seconds too early to leave the stop the trolley stands at.
  get ahead(){return this.trip&&this.i<this.last?this.due-this.time:0}
  get light(){return signals.find(l=>l.s>this.bus.s-.5)}
@@ -300,7 +303,7 @@ export function autopilot(g){
  let room=g.stop?g.left:200,hard=.55
  const l=g.light;if(l){const c=aspect(l,g.time),d=l.s-b.s;
   // On amber: stop if that is easy, or if the line can't be reached in time and the brakes allow it.
-  const late=c==='amber'&&d>b.v*2.5&&d>b.v*b.v/(narrow?5.4:4.4);if(c!=='green'&&(c!=='amber'||d>b.v*b.v/3.4||late||g.halting===l.s)&&d>-.4){room=Math.min(room,d-1-(town==='10'&&b.grade<-.04?1.6:0));g.halting=l.s;const firm=town==='5'||town==='73'||town==='10'||narrow;if(d<b.v*b.v/(firm?2.5:3.2))hard=firm&&d<b.v*b.v/3||town==='16'&&d<b.v*b.v/4?.85:.68}else if(c==='green')g.halting=0}
+  const late=c==='amber'&&d>b.v*2.5&&d>b.v*b.v/(narrow?5.4:4.4);if(c!=='green'&&(c!=='amber'||d>b.v*b.v/3.4||late||g.halting===l.s)&&d>-.4){room=Math.min(room,d-1-(town==='10'&&b.grade<-.04?1.6:0));g.halting=l.s;const firm=town==='5'||town==='73'||town==='34'&&kit.hitch||town==='10'||narrow;if(d<b.v*b.v/(firm?2.5:3.2))hard=firm&&d<b.v*b.v/3||town==='16'&&d<b.v*b.v/4?.85:.68}else if(c==='green')g.halting=0}
  const people=g.walkers?.ahead(b.s,b.off);if(people!=null&&(b.v<.5||people-b.s>b.v*b.v/4.2))room=Math.min(room,people-b.s)
  for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+2.5&&c.s-b.s<90&&(main.value(main.swing,b.s+5)>.35&&c.s-c.length<b.s+3||Math.min(Math.abs(main.drive(c.s,c.k+c.drift)-b.off),Math.abs(main.drive(c.s+6,c.k+c.drift)-guide(c.s+6)-b.off+guide(b.s)))<2.45))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // A car just ahead in a lane that is about to end comes over in front of a bus: cars reckon with the same 28 m.
