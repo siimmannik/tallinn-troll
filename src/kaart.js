@@ -109,6 +109,8 @@ export function cityMap({map,runs,numbers,run,t,take,first,start}){
  addEventListener('resize',size)
  return {
   get open(){return !box.hidden},
+  // For a game controller: so many pixels along, and larger or smaller.
+  move(x,y,by){view.x+=x/view.k;view.y-=y/view.k;zoom(...middle(),by)},
   show(){box.hidden=false;lines??=lay();pick(no,way);size();if(!land)fetch('linnakaart.json').then(r=>r.json()).then(d=>{land=d;redraw()}).catch(()=>{});document.fonts?.ready.then(redraw)}
  }
 }

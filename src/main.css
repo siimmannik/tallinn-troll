@@ -408,3 +408,31 @@ button:disabled{opacity:.45;cursor:wait}
 /* Small screens: only the sign of each kind, in the row with its numbers, and the map stays visible. */
 @media(max-width:560px),(max-height:460px){#citymap .chips{max-height:40vh;overflow-y:auto;touch-action:pan-y}#citymap .chips span{grid-column:auto;font-size:0;gap:0;justify-content:center;margin:0}}
 @media(max-height:460px) and (min-width:561px){#citymap .zoom{left:calc(100% + 10px);right:auto;top:auto;bottom:0}#citymap .card{width:320px;padding:12px}#citymap .chips{grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px 5px}#citymap .chips button{min-height:36px;font-size:20px}#citymap .route{margin:8px 0}#citymap .go{min-height:44px;padding:8px}}
+
+/* A game controller (pult.js): its buttons in place of the keys, and a frame around where one is. */
+.pult,.pult *{cursor:none!important}
+.nupp{display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:23px;padding:0 6px;border-radius:7px;background:#0b151c;box-shadow:inset 0 0 0 1.5px #ffffff59;color:#fff;font:700 12.5px/1 Inter,Arial;white-space:nowrap;vertical-align:middle;margin-top:-2px}
+.nupp.ring{padding:0;width:23px;border-radius:50%}
+.nupp svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.nupp .cross4{stroke:none;width:19px;height:19px}.nupp .arms{fill:#ffffff4d}.nupp .arm{fill:#fff}
+.nupp .A{color:#6fdc6a}.nupp .B{color:#ff7a6e}.nupp .X{color:#6db8ff}.nupp .Y{color:#ffd24a}
+.nupp .cross{stroke:#8fc1ff}.nupp .ring{stroke:#ff8a84}.nupp .square{stroke:#f5a3dc}.nupp .triangle{stroke:#74e0c0}
+.pult :is(button,select):focus,.pult label:has(:focus){outline:4px solid #ffe04a;outline-offset:2px}
+.pult label:has(:focus){border-radius:6px}.pult .switch :focus{outline:0}
+.pult #steer,.pult #pedals{display:none!important}
+.pult #mic kbd,.pult #again:not(:focus) .nupp{display:none}
+.pult #actions button{display:flex;align-items:center;gap:9px}
+.pult #actions kbd.nupp,.pult #hint kbd.nupp,.pult #again kbd.nupp{display:inline-flex;background:#0b151c;color:#fff;font:700 12.5px/1 Inter,Arial}
+.pult #hint kbd.nupp,.pult #again kbd.nupp{padding:0 6px;border-radius:7px;margin-left:9px}.pult #hint kbd.ring,.pult #again kbd.ring{padding:0;border-radius:50%}
+#pult{margin-top:4px}
+#pult>b{display:block;margin:0 0 8px}
+#pult ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px 12px;font-size:13.5px;color:#cfe0ea}
+#pult li{display:flex;align-items:center;gap:8px}
+#pult .switch{margin-bottom:14px}
+#abi{position:absolute;right:var(--right);bottom:var(--low);z-index:8;display:flex;gap:16px;background:#0d1a22d9;border-radius:10px;padding:8px 13px;font-size:14px;pointer-events:none}
+#abi>span{display:flex;align-items:center;gap:7px}#abi .nupp+.nupp{margin-left:-3px}
+#valik{z-index:9;background:#0d1a22;box-shadow:0 0 0 100vmax #0d1a2266;width:min(340px,calc(100vw - 32px));display:flex;flex-direction:column;gap:6px;padding:20px 22px}
+#valik h2{font:800 28px/1 Barlow;margin-bottom:6px}
+#valik button{min-height:44px;padding:8px 14px;border-radius:9px;background:#ffffff17;text-align:left;font-variant-numeric:tabular-nums;flex:none}
+#valik button[aria-pressed=true]{background:#e9f1f5;color:#0d1a22;font-weight:700}
+@media(max-width:760px){#abi{display:none}}

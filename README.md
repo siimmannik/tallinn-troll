@@ -214,6 +214,11 @@ failis `src/bussiheli.js`; iga pöörete kihi saab seal asendada oma salvestiseg
 
 Vana 14Tr sarvi liigutab juht väljas nööridest (`src/ropes.js`). Rataste kõrgus kõnniteel ja murul tuleb failist `src/ride.js`.
 
+Mängupult (Xbox, PlayStation, Steam Deck) on failis `src/pult.js`, sõnad failis `src/pultitekst.js`. Nupud teevad sama, mis klahvid (`act` failis `src/main.js`), ja päästikud lähevad samasse
+kohta kus klaviatuur ja puutepedaalid (`controls`). Menüüs liigutab pult lehe tavalist fookust: uus paneel klassiga `panel` ja tavalised nupud töötavad ise, tagasi viib
+`.shut` või `.go`. Silt, millel on klahv, tuleb teha käsuga `pult.key('E')`, siis näitab see puldiga õiget nuppu; teates piisab sulgudes tähest, näiteks (E).
+Pult, mille `mapping` ei ole `standard`, jääb tähelepanuta. Ilma pärispuldita saab katsetada nii, et `navigator.getGamepads` annab võltspuldi ja lehele saadetakse sündmus `gamepadconnected`.
+
 Liinilt kõrvale: akuga trolliga saab ristmikul ära keerata ja hiljem tagasi tulla. Tänavavõrk on failis `public/tanavad*.json`
 (`python tools/tanavad.py`), tänava leidmine failis `src/byways.js`, lahkumine ja naasmine failis `src/trolley.js` (`wander`, `roam`),
 sõiduplaani ootamine failis `src/shift.js` (`stray`, `rejoin`). Kesklinna ala piir on failis `tools/kesk.py`, andmed `andmed/osm_kesk*.json`.

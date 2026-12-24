@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {lite,stay} from './lite.js'
 import {helm} from './helm.js'
+import {pult} from './pult.js'
 import {materials} from './materials.js'
 import {clearing} from './trees.js'
 import {street,surroundings,headroom,nearby,settled,shelters} from './street.js'
@@ -317,7 +318,7 @@ function hint(dt){
  advised=k;const e=$('hint');
  // On a phone the button itself comes up when it is wanted.
  e.className=k&&!(lite&&/^(open|close|raise|lowerNow|off|tow)$/.test(k))?'on':'';if(!k)return
- const [text,key]=t('hints')[k];e.textContent=text.replace('%',hhmm(game.leaves()??0));if(key)e.append(Object.assign(document.createElement('kbd'),{textContent:key}))
+ const [text,key]=t('hints')[k];e.textContent=text.replace('%',hhmm(game.leaves()??0));if(key)e.append(pult.key(key))
 }
 function home(){
  state='menu';mode=2;auto=false;keys.clear();held.clear();$('end').hidden=$('list').hidden=true;talk(false);$('hint').className='';advised=null
@@ -330,8 +331,8 @@ const tool={pause:()=>pause(),leave:()=>pause(true),mute(){act.mute()},list(){$(
 for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{if(state==='run'){if(b.dataset.tool!=='more')$('hud').classList.remove('more');tool[b.dataset.tool]()}b.blur()}
 const olds=new Set(['live','raising','lowering','pole-nowire'])
 function message(k,kind='',seconds=3.4,...fill){
- const text=say(k==='tip1'?(wired?'tipOld':k)+(lite?'Touch':''):wired&&olds.has(k)?k+'Old':k);if(!text)return
- $('message').textContent=(lite?text.replace(/ \([A-Z]\)/g,''):text).replace('%',fill[0]??'%').replace('#',fill[1]??'#');$('message').className='on '+kind;messageUntil=performance.now()+seconds*1000
+ const touch=lite&&!pult.on,id=k==='tip1'?(wired?'tipOld':k)+(touch?'Touch':''):wired&&olds.has(k)?k+'Old':k,text=pult.tip(id)||say(id);if(!text)return
+ pult.write($('message'),touch?text.replace(/ \([A-Z]\)/g,''):text,s=>s.replace('%',fill[0]??'%').replace('#',fill[1]??'#'));$('message').className='on '+kind;messageUntil=performance.now()+seconds*1000
 }
 const act={
  doors(){game.toggleDoors()},poles(){game.togglePoles()},gear(){if(!auto)game.toggleGear()},camera(){mode=(mode+1)%4;pan=0;backTo=null},horn(){sound.horn()},
@@ -394,7 +395,7 @@ function pause(leaving=false){
  if(state!=='run'||game.phase==='crash'&&leaving!==true)return
  state='paused';keys.clear();held.clear();wheel.reset();$('list').hidden=true;talk(false)
  panel(leaving===true?t('leave')+'?':t('paused'),leaving===true?t('quitText'):'',t('go'),()=>{keep();sound.wake();state='run';$('end').hidden=true;$('again').blur();last=performance.now()})
- $('again').append(Object.assign(document.createElement('kbd'),{textContent:t('space')}))
+ $('again').append(pult.key('go',t('space')))
 }
 addEventListener('blur',()=>pause())
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();sound.sleep()}else if(state==='run')sound.wake()})
@@ -407,9 +408,11 @@ function controls(dt){
  const on=(...k)=>k.some(c=>keys.has(c)),gas=on('KeyW','ArrowUp')||held.has('gas'),brake=on('KeyS','ArrowDown')||held.has('brake')
  // Pedals travel instead of switching, so a short press gives a gentle response.
  // They also come back at a human pace, so tapping a key holds a pedal part of the way.
- input.gas=clamp(input.gas+(gas?dt*(brake?0:.8):brake?-dt*6:-dt*1.7),0,1);input.brake=clamp(input.brake+(brake?dt*.95:gas?-dt*6:-dt*1.9),0,1)
- input.emergency=on('Space')
- const want=wheel.held?wheel.turn:(on('KeyD','ArrowRight')?1:0)-(on('KeyA','ArrowLeft')?1:0),quick=wheel.held?8:4
+ // The triggers of a game controller say how far the foot goes, and it gets there a little sooner.
+ if(pult.on){const foot=(is,to,up)=>is+clamp(to-is,-dt*6,dt*up);input.brake=foot(input.brake,pult.brake,3);input.gas=foot(input.gas,pult.brake>.05?0:pult.gas,2.6)}
+ else{input.gas=clamp(input.gas+(gas?dt*(brake?0:.8):brake?-dt*6:-dt*1.7),0,1);input.brake=clamp(input.brake+(brake?dt*.95:gas?-dt*6:-dt*1.9),0,1)}
+ input.emergency=on('Space')||pult.stop;if(input.emergency&&game.bus.v>.5)pult.feel('stop')
+ const want=wheel.held?wheel.turn:pult.on?pult.turn:(on('KeyD','ArrowRight')?1:0)-(on('KeyA','ArrowLeft')?1:0),quick=wheel.held||pult.on?8:4
  input.turn+=clamp(want-input.turn,-dt*quick,dt*quick)
 }
 // Passengers answer in turn, and never over one another.
@@ -450,6 +453,7 @@ function handle(){
  for(const e of game.events.splice(0)){
   if(state!=='run')continue
   if(!watched)prizes.note(game,e,ride)
+  if(!auto)pult.feel(e.type)
   if(e.type==='tow-come'){if(mode===0){mode=1;backTo=0}}
   if((e.type==='tow-done'||e.type==='tow-charged')&&backTo!=null){mode=backTo;backTo=null}
   // The work at the back of the old trolley is watched from behind.
@@ -457,7 +461,7 @@ function handle(){
   if(wired&&(e.type==='live'||e.type==='stowed')&&backTo!=null&&!game.tow){mode=backTo;backTo=null}
   if(e.type==='announce'){
    // The driver has the loudspeakers now: whoever was talking stops.
-   const [,et0,en0]=voices.driver[e.id],[et,en]=t('driver')?.[e.id]||[et0,en0];sound.line?.stop();sound.line=null;chat.lines=[];chat.pa=null;chat.busy=Math.max(chat.busy,game.micUntil+3.5);captionUntil=0;if(et===et0)sound.announce('driver',e.id);else sound.chime()
+   const [,et0,en0]=voices.driver[e.id],own=t('driver'),[et,en]=own!=='driver'&&own[e.id]||[et0,en0];sound.line?.stop();sound.line=null;chat.lines=[];chat.pa=null;chat.busy=Math.max(chat.busy,game.micUntil+3.5);captionUntil=0;if(et===et0)sound.announce('driver',e.id);else sound.chime()
    $('message').textContent='“'+(language()==='en'?en:et)+'”';$('message').className='on';messageUntil=performance.now()+4200;continue
   }
   if(e.type==='bump'){sound.bump(e.force);continue}
@@ -590,7 +594,7 @@ function view(dt,chosen){
  clearing.value=mode===1||mode===2?1:0
  if(game.crash){const k=Math.max(0,1-(game.time-game.crash.time)*1.6);cam.rotateZ(Math.sin(game.time*38)*.03*k)}
  // A view from outside stays the way it was turned.
- if(!drag&&(mode===0||mode===3))pan*=Math.exp(-dt*(b.v>1?1.6:.25))
+ if(pult.looks)pan=pult.look(pan,dt,mode===1||mode===2);else if(!drag&&(mode===0||mode===3))pan*=Math.exp(-dt*(b.v>1?1.6:.25))
  if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
 }
 function loop(now,once){
@@ -631,4 +635,6 @@ function loop(now,once){
  renderer.render(scene,cam);scene.matrixWorldAutoUpdate=true
 }
 prizes.start(()=>sound.chime())
+// A game controller does what the keys do, and moves about on the page (pult.js).
+pult.join({state:()=>state,act,pause:()=>pause(),take(){if(auto){auto=false;mode=0}},map:atlas,sound(){if(sound.ac?.state==='suspended')sound.wake()},lost(text){pause();if(state==='paused')$('endText').textContent=text}})
 load().catch(e=>{console.error(e);$('title').append(Object.assign(document.createElement('p'),{textContent:e.message}))})
