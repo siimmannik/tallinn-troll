@@ -8,7 +8,7 @@ from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NO=sys.argv[1] if len(sys.argv)>1 else '81';LAST='' if NO=='81' else NO
 BASE=('osm_kesk.json','osm85b.json','osm85a.json','osm2.json','osm.json') if NO=='81' else ('osm%sb.json'%NO,'osm%sa.json'%NO)
-EXACT=NO in('5','2','36','63','11','73','T3','40','34');W={}
+EXACT=NO in('5','2','36','63','11','73','T3','40','34','T4');W={}
 for f in BASE:
     for e in json.load(open(os.path.join(ROOT,'andmed',f),encoding='utf8'))['elements']:
         if e['type']=='way' and e.get('geometry') and e.get('tags'):W[e['id']]=e
@@ -76,7 +76,7 @@ if EXACT:
     trams=kept
 print(NO,'trammiteid',len(trams),[len(t)*2 for t in trams])
 # --- Kõrvaltänavad: suunatud graaf kõigist autoteedest.
-SIZE=('primary','secondary','tertiary','residential','unclassified','living_street','primary_link','secondary_link','tertiary_link')
+SIZE=('primary','secondary','tertiary','residential','unclassified','living_street','primary_link','secondary_link','tertiary_link',*(('trunk','trunk_link') if NO=='T4' else ()))
 go=collections.defaultdict(list);come=collections.defaultdict(list)
 for e in W.values():
     t=e['tags']

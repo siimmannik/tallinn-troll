@@ -7,9 +7,9 @@ import {Shift,autopilot,parts,waiting} from './src/shift.js'
 import {heard} from './src/calls.js'
 import {kindOf,choices,shown,numberOf,wayOf} from './src/masinad.js'
 const dt=1/60,idle={gas:0,brake:0,turn:0},LONG=3000,check=(name,fn)=>{fn();console.log('ok  '+name)}
-check('tram 3 is never taken for bus 3',()=>{
- assert.equal(kindOf(run),'tramm');assert.equal(kindOf('3v'),'buss');assert.equal(shown(numberOf(run)),'3');assert.equal(numberOf('T3t'),'T3');assert.equal(wayOf('T3t'),'t')
- assert.deepEqual(choices(run),['caf']);assert(!choices('5v').includes('caf')&&!choices('81v').includes('caf'));assert.equal(machine,'caf');assert.equal(line.no,'T3')
+check('a tram is never taken for the bus of the same number',()=>{
+ assert.equal(kindOf(run),'tramm');assert.equal(kindOf('3v'),'buss');assert.equal(shown(numberOf(run)),line.no.slice(1));assert.equal(numberOf('T3t'),'T3');assert.equal(wayOf('T3t'),'t')
+ assert.deepEqual(choices(run),['caf']);assert(!choices('5v').includes('caf')&&!choices('81v').includes('caf'));assert.equal(machine,'caf');assert.equal(line.no,numberOf(run))
 })
 check('map: rails without kinks, stops in order, an announcement for each',()=>{
  assert.equal(stops.length,map.stops[run].length);for(let i=1;i<stops.length;i++)assert(stops[i].s>stops[i-1].s+90)

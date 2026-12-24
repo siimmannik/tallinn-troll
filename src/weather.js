@@ -4,6 +4,7 @@
 import {night,tone,follow,shine,lanterns} from './night.js'
 import * as T from 'three'
 import {conditions} from './conditions.js'
+import {vault} from './tunnel.js'
 import {street as main,across as opp,beside as stops,paved,kit,buss,long,railed} from './road.js'
 import {puddles,oppPuddles} from './surface.js'
 import {mats,canvas,rand,Batch} from './mesh.js'
@@ -279,7 +280,7 @@ function windscreen(bus,renderer){
   lens.visible=glass.visible
   if(a!==b)film.needsUpdate=true
   if(a!==b)for(const {y,L,to} of arms)sector(y,L,Math.min(a,b)-.03,Math.max(a,b)+.03,to)
-  const heavy=weather.slush?1:0,flake=weather.snow&&!heavy,rate=(flake?46:heavy?60:95)*(.45+g.bus.v/13);drops+=rate*dt
+  const heavy=weather.slush?1:0,flake=weather.snow&&!heavy,rate=(flake?46:heavy?60:95)*(.45+g.bus.v/13);if(vault(g.bus.x,g.bus.y)>0)drops+=rate*dt
   while(drops>1){
    drops--;const x=r()*W,y=r()*H
    if(flake){c.fillStyle='rgba(238,243,250,.8)';c.beginPath();c.arc(x,y,3+r()*6,0,7);c.fill()}
@@ -345,7 +346,9 @@ export function weatherSystem(scene,renderer,bus,sky,sun,hemi,carCount){
    }
    bank((g.bus.shade||g.bus).s,w)
    const inside=mode===0,saloon=mode===3;renderer.getDrawingBufferSize(size)
-   for(const [o,on] of [[fall.rain,g.kind==='vihm'||g.kind==='lorts'],[fall.snow,w.snow>0]]){o.visible=on;const u=o.material.uniforms;u.eye.value.copy(cam.position);u.near.value=inside?2.1:saloon?10.2:.4;u.tall.value=size.y;u.drift.value.set(1.1,0,.5)}
+   // In a tunnel nothing falls; the outside camera is above its lid.
+   const open=mode===1||vault(cam.position.x,-cam.position.z)>0
+   for(const [o,on] of [[fall.rain,g.kind==='vihm'||g.kind==='lorts'],[fall.snow,w.snow>0]]){o.visible=on&&open;const u=o.material.uniforms;u.eye.value.copy(cam.position);u.near.value=inside?2.1:saloon?10.2:.4;u.tall.value=size.y;u.drift.value.set(1.1,0,.5)}
    // Wheels of the trolley and of nearby cars throw up what lies on the road.
    const b=g.bus,on=b.shade||b;let splat=0
    if(w.wet>.5&&dt>0){

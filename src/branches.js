@@ -116,6 +116,8 @@ if(railed)for(const b of branches)for(const path of [rail,oppRail]){
  for(const r of found){
   // Only along the rails in its own lane: that is following, not crossing.
   if(r.to-r.from>26)continue
+  // A side street that ends on the rails or just past them: its cars stay clear, they would wait there with the nose on the rail.
+  if(b.kind!=='on'&&r.to>w.length-9&&r.from>40){w.x.length=w.y.length=Math.floor(r.from-4)+1;w.length=r.from-4;break}
   const m=b.meets.filter(m=>r.to>m.from-13&&r.from<m.to+13).sort((x,y)=>Math.abs(x.from-r.from)-Math.abs(y.from-r.from))[0]
   if(m){(m.rails??=[]).push(r);if(b.kind!=='on'||r.from<m.from){m.from=Math.min(m.from,r.from);m.to=Math.max(m.to,r.to)}}
   else b.meets.push({path:null,from:r.from,to:r.to,lo:-1e6,hi:-1e6,s:-1e6,rails:[r]})

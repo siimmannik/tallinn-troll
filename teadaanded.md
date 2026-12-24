@@ -276,3 +276,17 @@ Salvestatud 23.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvest
 | 288 | Pirnipuu puiestee | Järgmine peatus: Pirnipuu puiestee. | Pirnipuu puiestee. |
 
 Lõpp-peatused: `et-end-285.mp3` „Õunapuu puiestee. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“ ja `et-end-93.mp3` (Hobujaama).
+
+# Trammiliini 4 peatuseteadaanded
+
+Salvestatud 24.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvestused olid juba olemas.
+
+| N | Peatus tabloos | et-next-N | et-stop-N |
+|---|---|---|---|
+| 341 | Majaka | Järgmine peatus: Majaka. | Majaka. |
+| 342 | Sikupilli | Järgmine peatus: Sikupilli. | Sikupilli. |
+| 343 | Majaka põik | Järgmine peatus: Majaka põik. | Majaka põik. |
+| 344 | Ülemiste jaam | Järgmine peatus: Ülemiste jaam. | Ülemiste jaam. |
+| 345 | Ülemiste linnak | Järgmine peatus: Ülemiste linnak. | Ülemiste linnak. |
+
+Lõpp-peatus: `et-end-105.mp3` „Lennujaam. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“

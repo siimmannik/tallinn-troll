@@ -19,7 +19,7 @@ const quarters=(ends,names)=>{
  const at=ends.map(n=>stops.findIndex(s=>s.name===n));if(!outward){at.reverse();names.reverse()}
  return Object.fromEntries([['koik',[0,end]],...names.map((n,i)=>[n,[i?at[i-1]:0,i<at.length?at[i]:end]])])
 }
-export const parts=town==='5'?quarters(['Järve','Viru','Saare'],['manniku','jarve','pirita','kose']):town==='16'?quarters(['Estonia','Löwenruh'],['vaike','tehnika','oismae']):town==='36'?quarters(['Järve','Tehnikaülikool'],['linn','nomme','mustoismae']):town==='63'?quarters(['Oru','Katleri'],['kadriorg','lasnamae','priisle']):town==='73'?quarters(['Viru','Lennusadam'],['vanalouna','kalamaja','kopliliinid']):town==='T3'?quarters(['Vabaduse väljak'],['tondi','kadriorg']):town==='40'?quarters(['Oru','Estonia'],['priisleoru','oruestonia','pelguranna']):town==='34'?quarters(['Lauluväljak','Pirita','Laiaküla'],['virulaulu','laulupirita','kloostrimets','muuga']):L<0||W<0?{koik:[0,end],algus:[0,end>>1],lopp:[end>>1,end]}:outward?{koik:[0,end],kesklinn:[0,L],kristiine:[L,W],mustamae:[W,end]}:{koik:[0,end],mustamae:[0,W],kristiine:[W,L],kesklinn:[L,end]}
+export const parts=town==='5'?quarters(['Järve','Viru','Saare'],['manniku','jarve','pirita','kose']):town==='16'?quarters(['Estonia','Löwenruh'],['vaike','tehnika','oismae']):town==='36'?quarters(['Järve','Tehnikaülikool'],['linn','nomme','mustoismae']):town==='63'?quarters(['Oru','Katleri'],['kadriorg','lasnamae','priisle']):town==='73'?quarters(['Viru','Lennusadam'],['vanalouna','kalamaja','kopliliinid']):town==='T3'?quarters(['Vabaduse väljak'],['tondi','kadriorg']):town==='40'?quarters(['Oru','Estonia'],['priisleoru','oruestonia','pelguranna']):town==='34'?quarters(['Lauluväljak','Pirita','Laiaküla'],['virulaulu','laulupirita','kloostrimets','muuga']):town==='T4'?quarters(['Vabaduse väljak','Bussijaam'],['tondi','bussijaam','lennujaam']):L<0||W<0?{koik:[0,end],algus:[0,end>>1],lopp:[end>>1,end]}:outward?{koik:[0,end],kesklinn:[0,L],kristiine:[L,W],mustamae:[W,end]}:{koik:[0,end],mustamae:[0,W],kristiine:[W,L],kesklinn:[L,end]}
 // Metres of wire left ahead of the collectors.
 export const wireLeft=b=>(wireAt(b.poleAt)?.[1]??b.poleAt)-b.poleAt
 // Anywhere along the waiting area will do: metres short of the marker and past it.
@@ -34,7 +34,7 @@ class Flow{
  inAt(k){return this.turn+Math.floor(k/DOORS)*this.beat+k%DOORS*.1}
  get aboard(){let n=this.base;for(let j=0;j<this.out;j++)if(this.t>=this.outAt(j))n--;for(let k=0;k<this.into;k++)if(this.t>=this.inAt(k)+this.walk)n++;return n}
 }
-const slow=kit.power==='diesel'&&kit.hitch,slack=town==='5'?slow?.16:.12:town==='16'?outward?.08:slow?.15:.1:town==='36'?.08:town==='63'?outward&&slow?.08:.03:town==='73'?outward?.045:slow?.1:.085:town==='T3'?.035:town==='40'?outward?.01:slow?.045:.02:town==='34'?outward?slow?.11:.1:slow?.13:.095:0
+const slow=kit.power==='diesel'&&kit.hitch,slack=town==='5'?slow?.16:.12:town==='16'?outward?.08:slow?.15:.1:town==='36'?.08:town==='63'?outward&&slow?.08:.03:town==='73'?outward?.045:slow?.1:.085:town==='T3'||town==='T4'?.035:town==='40'?outward?.01:slow?.045:.02:town==='34'?outward?slow?.11:.1:slow?.13:.095:0
 // What the cars, the walkers and the police go by: the tram as it lies along the street beside its rails.
 const onStreet=b=>b.shade||b
 // Rail joints and points: a light knock as each axle goes over.
