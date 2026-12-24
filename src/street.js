@@ -26,7 +26,7 @@ import {lamplight} from './plats.js'
 import {roofed} from './viru.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 // Lines that see the open sea.
-const sea=town==='5'||town==='73'||town==='40'||town==='34'
+const sea=town==='5'||town==='73'||town==='40'||town==='34'||town==='42'
 // Two sheds on a pier off Pirita tee; the pier is not in the map, so they would stand in the sea.
 const afloat=new Set([2601,2602])
 const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}
@@ -509,13 +509,13 @@ function bridges(scene){
    b.quad(fore(-2.6,a.top),fore(2.6,a.top),a.point(2.6,a.top),a.point(-2.6,a.top),'beton',[0,0,1,1],0x77726a)
   }
  }
- viaducts(b);b.finish(scene,{cast:['beton']})
+ viaducts(b);if(town==='42')limestone(b);b.finish(scene,{cast:['beton']})
 }
 // Streets that go over ours (city.viaducts, line 2 at Ülemiste): half the width, then points of the middle with the height of
 // the road above the sea and whether the way on from there is open below. The rest stands on walls down to the ground.
 function viaducts(b){
  for(const [W,...P] of city.viaducts||[]){
-  const base=P[0][2],n=P.length,DEEP=1.15,road=0x5b5e61,stone=0xa09d95,edge=0xb4b1a8;b.rise=base+1
+  const base=P[0][2],n=P.length,foot=W<4,DEEP=foot?.8:1.15,road=foot?0x9a978f:0x5b5e61,stone=0xa09d95,edge=0xb4b1a8;b.rise=base+1
   const side=P.map(([x,y],i)=>{const p=P[Math.max(0,i-1)],q=P[Math.min(n-1,i+1)],d=Math.hypot(q[0]-p[0],q[1]-p[1]);return [(q[1]-p[1])/d,-(q[0]-p[0])/d]})
   const put=(i,k,r,up)=>{const j=Math.min(n-1,i+1),[x,y,z]=P[i],[u,v,w]=P[j],nx=side[i][0]+(side[j][0]-side[i][0])*k,ny=side[i][1]+(side[j][1]-side[i][1])*k;return [x+(u-x)*k+nx*r,z+(w-z)*k+up-base,y+(v-y)*k+ny*r]}
   const floor=p=>[p[0],height(p[0],p[2])-base-.25,p[2]]
@@ -523,7 +523,7 @@ function viaducts(b){
    const open=P[i][3],l=Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]),m=Math.max(1,Math.round(l/(open?18:9)))
    for(let j=0;j<m;j++){
     const f=j/m,g=(j+1)/m,q=(r,up)=>[put(i,f,r,up),put(i,g,r,up)],[a,c]=q(-W,0),[d,e]=q(W,0);b.quad(a,d,e,c,'beton',[0,0,1,1],road)
-    for(const r of [-.12,W-.45,.45-W]){const [o,p]=q(r,.02),[t,u]=q(r+.12,.02);b.quad(o,t,u,p,'beton',[0,0,1,1],0xd8d8d2)}
+    if(!foot)for(const r of [-.12,W-.45,.45-W]){const [o,p]=q(r,.02),[t,u]=q(r+.12,.02);b.quad(o,t,u,p,'beton',[0,0,1,1],0xd8d8d2)}
     for(const s of [-1,1]){
      // Outer face, the kerb with its inner face, and the rail on top.
      const [o,p]=q(s*W,.55),low=open?q(s*W,-DEEP):q(s*W,0).map(floor),[r,t]=low;b.quad(...(s>0?[r,t,p,o]:[o,p,t,r]),'beton',[0,0,1,1],stone)
@@ -539,6 +539,28 @@ function viaducts(b){
     const at=[-.6,0,.6].map(r=>put(i,f/l,W*r,-DEEP));if(f-last<14||at.some(([x,,y])=>[0,1,2,3,4,5,6,7].some(k=>paved(x+Math.cos(k*.785)*1.1,y+Math.sin(k*.785)*1.1))))continue
     last=f;for(const p of at)b.beam(floor(p),p,.45,'beton',0x9a978f,10)
    }
+  }
+  b.rise=0
+ }
+}
+// Laagna tee (line 42) lies in a cutting. Its sides are mostly grass; where the aerial photo shows a sheer edge there is a wall of
+// limestone, in layers, on the right of the road: opposite Kumu and below two car parks. [way out?, from, to].
+function limestone(b){
+ for(const [out,from,to] of [[0,11412,11852],[0,14300,14396],[1,3400,3516]]){
+  const path=out===(outward?1:0)?main:opp,n=Math.round((to-from)/4),noise=i=>{const v=Math.sin(i*12.9898)*43758.5453;return v-Math.floor(v)}
+  const raw=Array.from({length:n+1},(_,i)=>{const s=from+(to-from)*i/n,h=path.halfAt(s);return {s,h,foot:height(...path.at(s,h+3)),back:height(...path.at(s,h+17))}})
+  const base=raw[0].foot;b.rise=base+1
+  const mid=(k,i,w)=>{let a=0,m=0;for(let j=Math.max(0,i-w);j<=Math.min(n,i+w);j++){a+=raw[j][k];m++}return a/m}
+  const line=raw.map((q,i)=>{const near=Math.min(1,Math.min(i,n-i)/3),foot=q.foot-.15,top=foot+.15+Math.max(.2,(mid('back',i,4)-q.foot)*near);return {s:q.s,off:mid('h',i,3)+5.6,foot,top}})
+  const at=(q,off,up)=>{const [x,y]=path.at(q.s,off);return [x,up-base,y]}
+  for(let i=0;i<n;i++){
+   const p=line[i],q=line[i+1],rows=Math.max(2,Math.round((Math.max(p.top,q.top)-p.foot)/.55))
+   // Each layer stands a hand's breadth further in or out than the next one.
+   for(let j=0;j<rows;j++){
+    const f=j/rows,g=(j+1)/rows,o=.12*noise(j*7+Math.floor(i/5)*3)+f*.5,A=p.foot+(p.top-p.foot)*f,B=q.foot+(q.top-q.foot)*f,C=p.foot+(p.top-p.foot)*g,D=q.foot+(q.top-q.foot)*g
+    b.quad(at(p,p.off+o,A),at(q,q.off+o,B),at(q,q.off+o+.08,D),at(p,p.off+o+.08,C),'beton',[0,f,1,g],[0xa39a88,0x8f8776,0xb1a893,0x9b9280,0x857e6f][Math.floor(noise(j*31+Math.floor(i/3)*17)*5)])
+   }
+   const back=r=>height(...path.at(r.s,r.off+11))+.1;b.quad(at(p,p.off+.5,p.top),at(q,q.off+.5,q.top),at(q,q.off+11,Math.max(back(q),q.top-1)),at(p,p.off+11,Math.max(back(p),p.top-1)),'beton',[0,0,1,2],from===11412?noise(i)>.5?0x66733a:0x707a42:0x6b6a66)
   }
   b.rise=0
  }

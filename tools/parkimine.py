@@ -88,6 +88,8 @@ for NO in sys.argv[1:] or ('81','84','83','72','24'):
             l,w=side[i]
             if l.distance(B)<max(1.75,w/2-2.2):return False
         return not any(houses[i].intersects(B) for i in ht.query(B))
+    # Laagna tee paekiviseinte kohal algab plats kaugemal kui seina serv.
+    edge=cKDTree(np.concatenate([np.stack([K['paths'][k]['x'],K['paths'][k]['y']],1)[a-12:b+13] for k,a,b in(('42t',14300,14396),('42v',3400,3516))])) if NO=='42' else None
     def ahead(x,y,h):
         """Piki tänavat seisev auto vaatab sõidusuunas: paremal pool teed tee suunas."""
         i=rt.nearest(Point(x,y));l,e=roads[i];s=l.project(Point(x,y));a,b=l.interpolate(max(0,s-1)),l.interpolate(min(l.length,s+1));d=math.atan2(b.y-a.y,b.x-a.x)
@@ -143,11 +145,11 @@ for NO in sys.argv[1:] or ('81','84','83','72','24'):
             for k in range(1,13):
                 m=.15*k;spot=next(((x+math.cos(h)*m*g,y+math.sin(h)*m*g) for g in(1,-1) if onwalk(x+math.cos(h)*m*g,y+math.sin(h)*m*g,h,l)<=.05 and free(x+math.cos(h)*m*g,y+math.sin(h)*m*g,h,l,90)),None)
                 if spot:x,y=spot;moved+=1;break
-        if not keep or not free(x,y,h,l,90 if kind=='row' else 170):continue
+        if not keep or not free(x,y,h,l,90 if kind=='row' else 170) or edge and edge.query((x,y))[0]<26:continue
         B=car(x,y,h,l+.3)
         if any(B.intersects(q) for q in taken[-400:] if abs(q.centroid.x-x)<8 and abs(q.centroid.y-y)<8):continue
         taken.append(B);out+=[round(x*10),round(y*10),round((h%(2*math.pi))*100),model+4*colour]
     # Väike-Õismäe bussiparklas puhkavad bussid seal, kus nad ortofotol seisavad: keskkoht ja nina suund.
-    if NO in('16','36','10'):C['resting']=[[-4800.1,-2331.3,-.32],[-4802.1,-2334.7,-.32],[-4803.8,-2338,-.32],[-4805.6,-2341.4,-.32],[-4806.4,-2345,-.32],[-4808.1,-2348.4,-.32],[-4808.9,-2309.4,-1.25],[-4804,-2310.6,-1.12],[-4823,-2322,-.3]]
+    if NO in('16','36','10','42'):C['resting']=[[-4800.1,-2331.3,-.32],[-4802.1,-2334.7,-.32],[-4803.8,-2338,-.32],[-4805.6,-2341.4,-.32],[-4806.4,-2345,-.32],[-4808.1,-2348.4,-.32],[-4808.9,-2309.4,-1.25],[-4804,-2310.6,-1.12],[-4823,-2322,-.3]]
     C['parked']=out;json.dump(C,open(F,'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
     print(NO,'kõnniteelt eest',moved,'kohti',len(found),'autosid',len(out)//4)

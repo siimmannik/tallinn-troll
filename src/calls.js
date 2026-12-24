@@ -23,6 +23,8 @@ for(const [i,n] of ['Viru keskus','Rummukõrtsi','Rummu','Pirita','Kalmuse tee',
 for(const [i,n] of ['Majaka','Sikupilli','Majaka põik','Ülemiste jaam','Ülemiste linnak'].entries())names[341+i]=n
 // Line 10.
 for(const [i,n] of ['Kullerkupu','Nurmenuku','Võsu','Hiiu jaam','Pidu','Vääna','Tähetorni','Kadaka puiestee','Kalda','Hommiku','Õitse','Sireli','Pääsküla','Rohula','Pärnu maantee','Vana-Pääsküla','Teelise'].entries())names[290+i]=n
+// Line 42.
+for(const [i,n] of ['Kullerkupu','Nurmenuku','Haabersti','Zoo','Looga','Mustjõe','Humala','Pirni','Kivisilla','Ringhäälingu','Laulupeo','Vesivärava','Kumu','Paesilla','Kotka kauplus','Laagna','Taevakivi','Sabatähe','Mehaanikakool','Päevalille'].entries())names[310+i]=n
 // [kind, number]. At the end of the line everyone is asked to get off; The first
 // recording of Mustamäe already does, so its plain name is kept apart.
 export const heard=(name,last=false)=>{const n=names.indexOf(name);return [name==='Mustamäe'?last?'stop':'here':last?'end':'stop',n]}

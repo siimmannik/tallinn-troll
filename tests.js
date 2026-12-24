@@ -230,7 +230,7 @@ check('a red light and a collision are noticed',()=>{
  const {departures,dayKind,hhmm,lightAt,next,serviceDay}=await import('./src/timetable.js')
  check('every run has its real departures, one time for each stop, never going back',()=>{
   const all=JSON.parse(readFileSync('public/soiduplaan.json','utf8'))
-  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);if(numberOf(k)==='11'&&day!=='T'){assert.equal(l.length,0,k+day);continue}assert(l.length>(['2','63'].includes(numberOf(k))?40:45),k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<(numberOf(k)==='40'?61:['5','16','36'].includes(numberOf(k))?60:45))}}
+  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);if(numberOf(k)==='11'&&day!=='T'){assert.equal(l.length,0,k+day);continue}assert(l.length>(['2','63'].includes(numberOf(k))?40:45),k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<(['40','42'].includes(numberOf(k))?61:['5','16','36'].includes(numberOf(k))?60:45))}}
   assert.equal(dayKind(new Date(2026,11,17)),'T');assert.equal(dayKind(new Date(2026,11,19)),'L');assert.equal(dayKind(new Date(2026,11,24)),'P')
   assert.equal(next(departures('T'),0).at,departures('T')[0].at);assert.equal(next(departures('T'),1e4).at,departures('T')[0].at)
   const w=new Date(2026,11,17),s=new Date(2026,5,21);assert.equal(lightAt(720,w),'paev');assert.equal(lightAt(1200,w),'oo');assert.equal(lightAt(1260,s),'paev')
@@ -283,7 +283,7 @@ if(!old)check('off the line the timetable waits, and the ride goes on once back'
  const {machines,pickMachine,choices,store,numberOf,wayOf}=await import('./src/masinad.js')
  check('each kind of line has its own vehicles and its own memory of the last one',()=>{
   const g=saved=>({localStorage:{getItem:k=>saved[k]??null}})
-  assert.equal(pickMachine('81v',g({})),'12');assert.equal(pickMachine('24t',g({})),'s18');assert.equal(pickMachine('11v',g({})),'s12');assert.equal(pickMachine('73v',g({})),'s12');assert.equal(pickMachine('40v',g({})),'s18');assert.equal(pickMachine('34v',g({})),'s12');assert.equal(pickMachine('10v',g({})),'s12');assert.equal(pickMachine('11t',g({'buss-masin':'i280'})),'i280')
+  assert.equal(pickMachine('81v',g({})),'12');assert.equal(pickMachine('24t',g({})),'s18');assert.equal(pickMachine('11v',g({})),'s12');assert.equal(pickMachine('73v',g({})),'s12');assert.equal(pickMachine('40v',g({})),'s18');assert.equal(pickMachine('34v',g({})),'s12');assert.equal(pickMachine('10v',g({})),'s12');assert.equal(pickMachine('42v',g({})),'s18');assert.equal(pickMachine('11t',g({'buss-masin':'i280'})),'i280')
   const both={'troll-masin':'14','buss-masin':'s12'};assert.equal(pickMachine('72t',g(both)),'14');assert.equal(pickMachine('24v',g(both)),'s12')
   assert.equal(pickMachine('24v',g({'troll-masin':'99'})),'s18');assert.equal(pickMachine('85v',g({'troll-masin':'s18'})),'12')
   assert.equal(pickMachine('81v',{location:{hostname:'tallinn.cofoundergame.com',search:'?masin=s18'},...g({})}),'12')

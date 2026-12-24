@@ -155,6 +155,10 @@ tunneli põrandani, paneb järsud seinad 4 m ruudustikku ja kirjutab tunneli rea
 Maja- ja maapinnafotosid ei laaditud selle liini jaoks juurde: `KOHALIK=<kaustad>` ütleb käskudele `majad_lae.py` ja `maapind.py`, kust kohalikke koopiaid võtta, ja mida seal ei ole, jääb OSM-i
 põhjal tehtud majaks või ilma fotota maapinnaks.
 
+Bussiliin 42 (Priisle – Estonia – Väike-Õismäe, sõidud 42v ja 42t) on tehtud samamoodi (`python tools/korgus5.py 42`), uued majade pildilehed on a1900–a1999
+ja peatuste teadaanded numbrist 310. Laagna tee sõidab paekivisse raiutud süvendis: selle kohal on failis `public/korgus42.bin` täpsem 4 m ruudustik (muidu ainult
+Toompeal), ja üle süvendi viivad sillad on failis `tools/kaart.py` (`viaducts`), kohad kaardilt ja laiused ortofotolt.
+
 Pooleli liini saab panna nimekirja `unfinished` (`src/masinad.js`): siis tuleb ta menüüsse ainult nii, et `POOLELI=1 node build.js`.
 
 Allikad ja litsentsid: `public/credits.txt`.

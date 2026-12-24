@@ -310,3 +310,30 @@ Lõpp-peatus: `et-end-105.mp3` „Lennujaam. Lõpp-peatus. Palume kõigil välju
 | 306 | Teelise | Järgmine peatus: Teelise. | Teelise. |
 
 Lõpp-peatus: `et-end-305.mp3` „Vana-Pääsküla. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“; Väike-Õismäe parkla lõputeade on liinist 16.
+
+# Liini 42 peatuseteadaanded
+
+Salvestatud 24.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvestused ja mõlemad lõpp-peatused (`et-end-125.mp3`, `et-end-212.mp3`) olid juba olemas.
+
+| N | Peatus tabloos | et-next-N | et-stop-N |
+|---|---|---|---|
+| 310 | Kullerkupu | Järgmine peatus: Kullerkupu. | Kullerkupu. |
+| 311 | Nurmenuku | Järgmine peatus: Nurmenuku. | Nurmenuku. |
+| 312 | Haabersti | Järgmine peatus: Haabersti. | Haabersti. |
+| 313 | Zoo | Järgmine peatus: Zoo. | Zoo. |
+| 314 | Looga | Järgmine peatus: Looga. | Looga. |
+| 315 | Mustjõe | Järgmine peatus: Mustjõe. | Mustjõe. |
+| 316 | Humala | Järgmine peatus: Humala. | Humala. |
+| 317 | Pirni | Järgmine peatus: Pirni. | Pirni. |
+| 318 | Kivisilla | Järgmine peatus: Kivisilla. | Kivisilla. |
+| 319 | Ringhäälingu | Järgmine peatus: Ringhäälingu. | Ringhäälingu. |
+| 320 | Laulupeo | Järgmine peatus: Laulupeo. | Laulupeo. |
+| 321 | Vesivärava | Järgmine peatus: Vesivärava. | Vesivärava. |
+| 322 | Kumu | Järgmine peatus: Kumu. | Kumu. |
+| 323 | Paesilla | Järgmine peatus: Paesilla. | Paesilla. |
+| 324 | Kotka kauplus | Järgmine peatus: Kotka kauplus. | Kotka kauplus. |
+| 325 | Laagna | Järgmine peatus: Laagna. | Laagna. |
+| 326 | Taevakivi | Järgmine peatus: Taevakivi. | Taevakivi. |
+| 327 | Sabatähe | Järgmine peatus: Sabatähe. | Sabatähe. |
+| 328 | Mehaanikakool | Järgmine peatus: Mehaanikakool. | Mehaanikakool. |
+| 329 | Päevalille | Järgmine peatus: Päevalille. | Päevalille. |
