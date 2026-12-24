@@ -231,7 +231,7 @@ export class Traffic{
    if(beside&&c.k>0&&main.laneCount(c.s+3)-1<c.k&&c.s<bus.s+1)see(c.s+.2,0)
    // Behind the open doors of a tram, where its passengers step onto the street.
    if(railed)for(const [path,from,to] of this.trams.gates){const q=c.path.project(...path.at(from),c.s),e=c.path.project(...path.at(to),c.s);if(Math.abs(q.off)<14&&Math.cos(c.path.heading(q.s)-path.heading(from))>.7&&c.s<e.s-3)see(Math.max(q.s,c.s+.2),0)}
-   if(town==='T1'||town==='T5'){const r=this.trams.swerve(c);if(r)see(r[0],r[1])}
+   if(town==='T1'||town==='T5'||town==='T6'){const r=this.trams.swerve(c);if(r)see(r[0],r[1])}
    // The rails of a street tram lie in one of the lanes (line 36).
    if(along){const r=this.trams.bar(c.path,c.s,c.v,c.length,s=>c.path.drive(s,c.k+c.drift),CAR,this.weather.grip);if(r)see(Math.max(r[0],c.s+.2),r[1])}
    // Whoever found no gap waits before the bend, not beside the trolley in it; with the trolley standing behind it, it goes on.

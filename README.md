@@ -4,7 +4,7 @@
 
 ![Tallinna juht](public/avaleht.webp)
 
-Trolliliinid 81, 83 (Kaubamaja – Mustamäe), 85 (Balti jaam – Mustamäe), 84 (Balti jaam – Keskuse) ja 72 (Kopli – Mustamäe) mõlemas suunas, bussiliinid ja trammiliinid 1 (Kopli – Kadriorg), 2 (Kopli – Lennujaam), 3 (Tondi – Kadriorg), 4 (Tondi – Lennujaam) ja 5 (Kopli – Vana-Lõuna). Majad ja maapinna fotod
+Trolliliinid 81, 83 (Kaubamaja – Mustamäe), 85 (Balti jaam – Mustamäe), 84 (Balti jaam – Keskuse) ja 72 (Kopli – Mustamäe) mõlemas suunas, bussiliinid ja trammiliinid 1 (Kopli – Kadriorg), 2 (Kopli – Lennujaam), 3 (Tondi – Kadriorg), 4 (Tondi – Lennujaam), 5 (Kopli – Vana-Lõuna) ja 6 (Kopli – Suur-Paala). Majad ja maapinna fotod
 laaditakse sõidu ajal jupikaupa. Troll on Škoda 32Tr,
 mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustamäe teel kontaktliiniga.
 
@@ -180,6 +180,11 @@ kui see äärest keskele läheb (`swerve` failis `src/vastutrammid.js`).
 Trammiliin 5 (Kopli – Vana-Lõuna, sõidud T5v ja T5t) on Mere puiesteeni samadel rööbastel kui liin 1 ja Virust Vineerini samadel kui liin 3 (vastassuunas, `SAME` failis `tools/kaart.py`);
 oma on ainult pööre üle Viru väljaku ning tee Vineerist depoo juurde Vana-Lõunale, kus lõpus on pöörderingiga ots. Kõrgused tulevad liini 2 ruudustikust, uued majade lehed algavad numbrist
 a2300, teadaanne on number 381. Liinide 2 ja 1 reeglid vastutulevate trammide ja autode kohta kehtivad ka siin.
+
+Trammiliin 6 (Kopli – Suur-Paala, sõidud T6v ja T6t) on Mere puiesteeni samadel rööbastel kui liin 1 ja Hobujaamast Majaka põiguni samadel kui liin 4; oma on rööbastee Peterburi tee ääres
+Suur-Paala pöörderinguni. Kaardil käib liin 6 veel Tondilt, sellepärast paneb `tools/osm_lae.py` teekonna kokku liinide 6 ja 1 relatsioonidest. Majaka tänava ja Peterburi tee vahel sõidavad päriselt
+ainult bussid, osalt rööbastel: autodel on seal mängus oma rada, mis linna poole läheb Pae tänava juures üle rööbaste. Kõrgused tulevad liini 2 ruudustikust, uued majade lehed algavad numbrist
+a2400, teadaanded on numbrid 382–384. Koplist sõitvate trammiliinide ühised reeglid on koodis nime `kopli` all (`src/road.js`).
 
 Balti jaama turg ja Tõnismäe nurk (Toompuiestee 3, Endla 2, Vabamu, Toompea 8/2) on joonistatud failis `src/majad.js`: põhiplaanid on OpenStreetMapist,
 korruste ja räästa kõrgused piltide järgi hinnatud. Kõik need majad kasutavad üht pilti ja materjali (`eri`).

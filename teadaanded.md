@@ -373,3 +373,15 @@ Salvestatud 24.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvest
 | 381 | Vana-Lõuna | Järgmine peatus: Vana-Lõuna. | Vana-Lõuna. |
 
 Lõpp-peatus: `et-end-381.mp3` „Vana-Lõuna. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“
+
+# Trammiliini 6 peatuseteadaanded
+
+Salvestatud 24.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvestused ja Kopli lõpp-peatus (`et-end-40.mp3`) olid juba olemas.
+
+| N | Peatus tabloos | et-next-N | et-stop-N |
+|---|---|---|---|
+| 382 | Pae | Järgmine peatus: Pae. | Pae. |
+| 383 | Väike-Paala | Järgmine peatus: Väike-Paala. | Väike-Paala. |
+| 384 | Suur-Paala | Järgmine peatus: Suur-Paala. | Suur-Paala. |
+
+Lõpp-peatus: `et-end-384.mp3` „Suur-Paala. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“

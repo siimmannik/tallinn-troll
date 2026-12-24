@@ -6,7 +6,7 @@ import {joints,inside,LONG} from './trams.js'
 const N=3
 // Where both directions use one track (in the loops) nobody comes the other way.
 const alone=s=>{const q=main.project(...opp.at(s));return Math.abs(q.off)<2.5},ends=(()=>{let a=LONG+4,b=opp.length-6;while(a<b/2&&(alone(a)||alone(a-LONG)))a+=2;while(b>a&&alone(b))b-=2;return [a,b-4]})()
-const shift=town==='T1'||town==='T5'?{off:lateral(opp,across),at:along(opp,across)}:null
+const shift=town==='T1'||town==='T5'||town==='T6'?{off:lateral(opp,across),at:along(opp,across)}:null
 // How long until the light before a place lets a tram go, 0 when it does already or there is none.
 // On the lines from Kopli a tram that is too near to stop on amber counts as coming.
 const barred=(list,from,to,time,v=0)=>{for(const l of list)if(l.s>=from-.5&&l.s<to){const c=aspect(l,time);if(c!=='green'&&!(kopli&&c==='amber'&&v>1&&l.s-from<=v*v/2+3))return l.cycle-(time+l.shift)%l.cycle}return 0}
