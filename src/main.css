@@ -335,7 +335,7 @@ button:disabled{opacity:.45;cursor:wait}
  #demo{display:inline-block;width:54%;font-size:14px}
  #title .foot{margin-top:2px}
 }
-#lines.two{grid-template-columns:repeat(var(--half),1fr)}
+#lines.two{grid-template-columns:repeat(var(--half),minmax(0,1fr));gap:6px}#lines.two button{padding-left:0;padding-right:0}
 @media(max-width:560px){#lines,#lines.two{grid-template-columns:repeat(var(--half),minmax(0,1fr));gap:6px}#lines button{padding-left:0;padding-right:0}}
 /* A phone on its side has little height: two low rows. */
 @media(max-height:460px) and (min-width:561px){#lines,#lines.two{grid-template-columns:repeat(var(--half),1fr);gap:5px}#lines button{padding-left:0;padding-right:0}
