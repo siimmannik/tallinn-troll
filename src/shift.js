@@ -298,7 +298,7 @@ export class Shift{
 export function autopilot(g){
  if(railed)return drive(g)
  const b=g.bus,out={gas:0,brake:0,turn:0}
- if(g.doors==='open'&&g.board<=0){if(!g.elsewhere&&g.ahead>(shared&&g.traffic.trams.queued?.(b)?58:25))return out;if(g.runner?.state!=='coming')g.toggleDoors();return out}
+ if(g.doors==='open'&&g.board<=0){if(!g.elsewhere&&g.ahead>(shared&&g.traffic.trams.queued?.(b)?34:25))return out;if(g.runner?.state!=='coming')g.toggleDoors();return out}
  if(g.doors!=='closed')return {...out,brake:1}
  const pending=g.stop&&g.atStop
  if(pending&&Math.abs(g.left)<1.5){

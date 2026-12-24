@@ -41,7 +41,7 @@ if(shared){
  const doors=own.stops.filter(p=>p[1])
  if(doors.length)check('whoever gets off a tram in the middle of the street is let over',()=>{
   for(const [place] of doors){
-   const g=alone(),t=put(g,place-4,1),line=main.project(...own.way.at(place-31)).s;at(g,line-60);let near=99,stood=0,over=0,most=0
+   const g=alone(),t=put(g,place-4,1),line=main.project(...own.way.at(place-31)).s;at(g,line-42);let near=99,stood=0,over=0,most=0
    while(g.time<150&&g.bus.s<line+70){g.step(1/60,autopilot(g));if(t.gate){near=Math.min(near,line-g.bus.s);if(g.bus.v<.1)stood+=1/60}for(const p of g.traffic.trams.folk)if(p.state==='cross'){over++;most=Math.max(most,g.bus.boxes.some(q=>Math.hypot(q.at[0]-p.path.at(p.s,p.off)[0],q.at[1]-p.path.at(p.s,p.off)[1])<1.5)?1:0)}}
    console.log('    waits '+stood.toFixed(0)+' s, '+near.toFixed(1)+' m behind the last door, '+g.score+' points');assert(over>0);assert.equal(most,0);assert(near>.8);assert(stood>2&&stood<40);assert.equal(g.faults.yield,0);assert(g.bus.s>line+60);assert(g.excuse>stood*.8)
    // The same place without looking.

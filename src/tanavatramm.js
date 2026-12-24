@@ -105,8 +105,8 @@ export class StreetTrams{
   const lane=s=>guide(s)+(b.off-guide(b.s))*Math.max(0,1-(s-b.s)/30),r=this.bar(main,b.s,b.v,b.length,lane,BUS)
   return r&&r[0]-b.s<90?{d:r[0]-3-b.s,v:r[1],t:r[2]}:null
  }
- // One that stands right behind us, waiting for the stop.
- queued(b){return this.list.some(t=>{const p=!t.away&&t.line.own===main&&t.wait>3&&this.span(t,main);return !!p&&p.head<b.s-b.length+2&&p.head>b.s-b.length-22})}
+ // One that stands right behind us, waiting for the stop that we share with it.
+ queued(b){return this.list.some(t=>{const p=!t.away&&t.line.own===main&&t.wait>3&&this.span(t,main);return !!p&&p.head<b.s-b.length+2&&p.head>b.s-b.length-22&&this.meet(t.line,main,b.s-b.length,b.s,()=>b.off,BUS)!=null})}
  held(b){const r=this.room(b);return !!r&&r.d<14&&b.v<Math.max(3,r.v+1)}
  // The place behind which everybody waits while people get on and off across our lane.
  gates(path){return this.list.filter(t=>!t.away&&t.gate&&t.line.own===path).map(t=>({t,at:this.span(t,path)?.tail??-1e6}))}
