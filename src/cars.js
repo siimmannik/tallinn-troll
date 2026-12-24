@@ -110,12 +110,13 @@ export class Traffic{
  // A street that begins this near the corner is looked at before turning: further on there is no stopping. On snow that is longer for
  // those who turn across the trolley; one that waited so in front of it could hold it up for good.
  // How fast a car gets across: on snow it takes the bend more slowly (line 40, Vana-Kuuli; line 63, the turn at 5.6 km).
- get across(){return(town==='40'||town==='63'||town==='42')&&this.weather.grip<5?3.6:5.2}
+ // On the other lines this counts only for our half of the street: whoever turns off in front of the bus would hold it up for longer.
+ across(m){return this.weather.grip<5&&(m.path===main&&!railed||town==='40'||town==='63'||town==='42')?3.6:5.2}
  brink(c){return this.weather.grip<5&&c.path===opp?9:4}
  // Lines 36 and 63: it stopped for the trolley and slid only a little over the place where it turns. It still waits before our lane.
  late(c,b){
   const m=b.meets[0],from=m.from;if(town!=='36'&&town!=='63'||c.path!==opp||c.v>2.5||from<4||from-3<c.v*c.v/this.weather.grip)return false
-  return !clear(m,(m.to-from+c.length)/this.across+1.2,this.seen,c,c.jam>5)
+  return !clear(m,(m.to-from+c.length)/this.across(m)+1.2,this.seen,c,c.jam>5)
  }
  // On a slippery road: will it be clear of the trolley's nose by the time its lane ends?
  first(c,bus){
@@ -140,7 +141,7 @@ export class Traffic{
    // Slid over the line and the trolley already waits for it: with nobody to give way to, it drives on.
    if(narrow&&d<-.4&&b.kind==='on'&&b.path===main&&this.waited>5&&c.stuck>5)c.go=i
    // No stopping between two halves that lie close together: both have to be free.
-   const next=b.meets[i+1],both=next&&next.from-m.to<c.length+2?next:null,secs=((both||m).to-m.from+c.length+m.from-2-line)/this.across+1
+   const next=b.meets[i+1],both=next&&next.from-m.to<c.length+2?next:null,secs=((both||m).to-m.from+c.length+m.from-2-line)/this.across(both?.path===main?both:m)+1
    const slow=c.stuck>5;if(!clear(m,secs,this.seen,c,slow)||both&&!clear(both,secs+1,this.seen,c,slow))room=Math.min(room,Math.max(0,d-1));else if(d<1.2+c.v*c.v/8)c.go=both?i+1:i
   })
   const left=c.path.length-c.s,[x,y]=c.path.at(c.s),far=Math.hypot(x-bus.x,y-bus.y)
@@ -245,7 +246,7 @@ export class Traffic{
    // On a tram line it is the whole tram behind it that waits, so it gives up sooner.
    if((town==='16'||town==='73'||railed||town==='34'||along)&&c.turn&&c.jam>(railed?22:30))c.turn=null
    // A turn across the other half waits in its own lane.
-   if(c.turn){const m=c.turn.meets[0],d=c.turn.s-c.s;if(m&&m.from<this.brink(c)&&d<25&&!clear(m,(m.to-m.from+c.length)/this.across+1.2,this.seen,c,c.jam>5))see(c.turn.s+.6,0)}
+   if(c.turn){const m=c.turn.meets[0],d=c.turn.s-c.s;if(m&&m.from<this.brink(c)&&d<25&&!clear(m,(m.to-m.from+c.length)/this.across(m)+1.2,this.seen,c,c.jam>5))see(c.turn.s+.6,0)}
    // Turning swings the tail out: not while the trolley goes past in the next lane.
    if(c.turn&&c.path===main&&!bus.free&&c.turn.s-c.s<9&&bus.v>1.5&&bus.s>c.s-c.length-bus.v*1.6&&tail<c.s+1&&Math.abs(bus.off-main.drive(c.s,c.k))<3.6)see(c.turn.s+.6,0)
    // Vehicles across the street, and a tram that is about to go over.
