@@ -199,7 +199,7 @@ def merge(towns,where):
     if towns in(['40'],['42']): # pikk liin riivab paljusid lehti: kui vanast lehest läheks vaja alla LEAN osa, pakitakse need tükid uuesti ja lehte ei laadita
         k=np.nonzero(old&(aud[C]>0))[0];old&=(np.bincount(own[k],pa[k],N)>=LEAN*np.bincount(own[live],pa[live],N))[own]
     k=np.nonzero(old)[0];home[C[k]]=k # mis hoidlas juba on
-    if towns in(['T4'],['T2']):
+    if towns in(['T4'],['T2'],['T1']):
         # Liin 4 kohtub paljude varasemate liinidega ja laadiks igaühelt mõne lehe, millest ta ise vajab vähe. Tükk, mis on mitmel lehel, võetakse lehelt,
         # mida niikuinii vaja on; lehed, millest kasutataks kõige väiksem osa, jäävad ära ja nende tükid pakitakse uuesti, kuni laadida jääb MOST baiti.
         MOST=58e6;k=k[aud[C[k]]>0];pair=np.unique(np.stack([C[k],own[k]],1),axis=0);many=np.bincount(pair[:,0],minlength=n);must=np.zeros(N,bool);must[pair[many[pair[:,0]]==1,1]]=True;gain=np.bincount(own[k],pa[k],N)
@@ -212,7 +212,7 @@ def merge(towns,where):
         c=np.unique(C[h[np.isin(own[h],drop)]]);home[c]=-1;print('neist jääb ära',len(drop),'kasutatud osa kuni',round(float(part[drop].max()),2) if drop else 0,'pakitakse uuesti MB',round(float((weigh*part)[drop].sum())/1e6,1))
     need=(aud>0)&(home<0);cl=[np.unique(C[(own==i)&ok]) if i>=first else np.zeros(0,int) for i in range(N)];cl=[c[need[c]] for c in cl];keep=choose(cl,cost,size,aud,n)
     print('kolmnurki',int(live.sum()),'erinevaid',int((aud>0).sum()),'hoidlas olemas',int(((aud>0)&(home>=0)).sum()),'terveid lehti',len(keep),'MB',round(sum(size[i] for i in keep)/1e6,1))
-    free=2100 if 'T2' in towns else 1900 if '42' in towns else max(max(have,default=-1)+1,2050 if 'T4' in towns else 2000 if 'T3' in towns else 1600 if '40' in towns else 1700 if '34' in towns else 1800 if '10' in towns else 1500 if '73' in towns else 1400 if '11' in towns else 1100 if '36' in towns else 1300 if '63' in towns else 900 if '16' in towns else 0);fate=np.full(len(P),-1);slot=np.full(len(P),-1);wrote=[]
+    free=2200 if 'T1' in towns else 2100 if 'T2' in towns else 1900 if '42' in towns else max(max(have,default=-1)+1,2050 if 'T4' in towns else 2000 if 'T3' in towns else 1600 if '40' in towns else 1700 if '34' in towns else 1800 if '10' in towns else 1500 if '73' in towns else 1400 if '11' in towns else 1100 if '36' in towns else 1300 if '63' in towns else 900 if '16' in towns else 0);fate=np.full(len(P),-1);slot=np.full(len(P),-1);wrote=[]
     for i in range(first):j=np.nonzero(own==i)[0];fate[j]=sheets[i]['id'];slot[j]=np.arange(len(j))
     for i in sorted(keep):
         s=sheets[i];j=np.nonzero((own==i)&ok)[0];j=j[np.isin(C[j],keep[i])];_,u=np.unique(C[j],return_index=True);j=j[np.sort(u)];home[C[j]]=j;at=j-np.nonzero(own==i)[0][0]
@@ -229,7 +229,7 @@ def merge(towns,where):
     again=0;tiles=rooms(charts) if charts else []
     for l in tiles:
         for p in pack(l):
-            G=next(h for h in HIGH if h>=p['y']);f=os.path.join(STORE,'a%d.webp'%free);p['im'].crop((0,0,2048,G)).save(f,quality=62 if sys.argv[1:] in(['73'],['T3'],['40'],['34'],['T4'],['10'],['42'],['T2']) else 70,method=6);again+=os.path.getsize(f);t=np.concatenate([c['t'] for c in p['charts']])
+            G=next(h for h in HIGH if h>=p['y']);f=os.path.join(STORE,'a%d.webp'%free);p['im'].crop((0,0,2048,G)).save(f,quality=62 if sys.argv[1:] in(['73'],['T3'],['40'],['34'],['T4'],['10'],['42'],['T2'],['T1']) else 70,method=6);again+=os.path.getsize(f);t=np.concatenate([c['t'] for c in p['charts']])
             uv=np.concatenate([(UV[c['t']]-[c['x0'],c['y0']]+[c['x'],c['y']])/[2048,G] for c in p['charts']]);o=np.append(np.floor(P[t][:,:,:2].reshape(-1,2).min(0))-1,-1.);q=.11;V=np.concatenate([np.round((P[t]-o)/q),np.round(np.clip(uv,0,1)*65535)],2).astype(int);assert V.min()>=0 and V.max()<65536
             sheet_write(f[:-5]+'.bin',V,o,q,H[t]);home[C[t]]=t;fate[t]=free;slot[t]=np.arange(len(t));wrote.append(free);free=after(free)
     print('uued lehed',len(wrote),'neist uuesti pakitud',len(wrote)-len(keep),'MB',round(again/1e6,1),'hoidla MB',round(sum(os.path.getsize(os.path.join(STORE,f)) for f in os.listdir(STORE))/1e6,1))

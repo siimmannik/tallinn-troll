@@ -1,10 +1,10 @@
 // Drives the tram by itself, for the tests and the demonstration ride. Like a careful driver it looks
 // at the rails ahead, the lights, the people at the crossings and whoever is about to go over the rails.
-import {main,kit,street,crossed,aspect,clamp,town} from './road.js'
+import {main,kit,street,crossed,aspect,clamp,town,beyond,course} from './road.js'
 import {inside} from './trams.js'
 import {rail} from './tramm.js'
 // How far before a signal it aims to stop: line 2 has one at the foot of a slope, where it came to stand just behind it in the rain.
-const SHORT=town==='T2'?2.2:1
+const SHORT=town==='T2'||town==='T1'?2.2:1
 export function drive(g){
  const b=g.bus,out={gas:0,brake:0,turn:0}
  if(g.doors==='open'&&g.board<=0){if(!g.elsewhere&&g.ahead>25)return out;if(g.runner?.state!=='coming')g.toggleDoors();return out}
@@ -15,7 +15,7 @@ export function drive(g){
  const near=d=>{if(d<room)room=Math.max(0,d);if(d<b.v*b.v/1.7)hard=.9}
  // On amber it goes on only if it cannot stop, or gets there before the red even when it slows for a stop behind the light.
  const l=g.light;if(l){const c=aspect(l,g.time),d=l.s-b.s,late=c==='amber'&&d/Math.max(.5,b.v*.72)>l.green+(l.amber||3)-(g.time+l.shift)%l.cycle&&d>b.v*b.v/(3*f-3.4*dip);if(c!=='green'&&d>-.4&&(c!=='amber'||late||d>b.v*b.v/(1.8*firm)||g.halting===l.s)){near(d-SHORT);if(hard>.8)hard=1;g.halting=l.s}else if(c==='green')g.halting=0}
- const u=b.shade,folk=Math.abs(u.off)<12?g.walkers.ahead(u.s,u.off):null;if(folk!=null&&(b.v<.5||folk-u.s>b.v*b.v/(2.2*firm)))near(folk-u.s-.5)
+ const u=b.shade,seen=g.walkers.ahead(u.s,u.off),folk=seen!=null&&Math.abs(beyond<12?course(seen+2.6):u.off)<beyond+(beyond<12?1:0)?seen:null;if(folk!=null&&(b.v<.5||folk-u.s>b.v*b.v/(2.2*firm)))near(folk-u.s-.5)
  // Whatever stands or drives on the rails, with the way that somebody driving ahead needs to stop himself; from further off the faster the tram goes.
  const reach=Math.min(110,14+b.v*b.v/(2*soft)+b.v*2),[x0,y0]=main.at(b.s+reach/2),boxes=g.traffic.boxes(x0,y0,reach/2+18).filter(q=>q.of!==u&&!q.of.tram)
  if(boxes.length)for(let d=.5;d<reach;d+=1.5){const s=b.s+d;if(s>main.length)break;const [x,y]=main.at(s),q=boxes.find(q=>inside(q,x,y,1.42));if(q){near(d-3+(q.of.v>1&&Math.cos(q.h-main.heading(s))>.8?Math.max(q.of.v*1.2,q.of.v*q.of.v/2.6):0));break}}

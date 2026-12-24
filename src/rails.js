@@ -5,7 +5,7 @@ import {joints} from './trams.js'
 import {town,paved,railed,outward} from './road.js'
 import {night} from './night.js'
 import {coat} from './paint.js'
-const numbers=town==='T2'?[['2',outward?'KOPLI':'LENNUJAAM']]:town==='T4'?[['4',outward?'TONDI':'LENNUJAAM']]:town==='T3'?(outward?[['3','TONDI'],['4','TONDI'],['3','TONDI']]:[['3','KADRIORG'],['4','LENNUJAAM'],['3','KADRIORG']]):town==='72'?[['1','KOPLI'],['2','KOPLI'],['1','KADRIORG']]:town==='73'?[['2','KOPLI'],['1','KADRIORG'],['4','TONDI'],['1','KOPLI']]:[['2','ÜLEMISTE'],['4','LENNUJAAM'],['3','KADRIORG'],['4','TONDI']]
+const numbers=town==='T1'?[['1',outward?'KOPLI':'KADRIORG']]:town==='T2'?[['2',outward?'KOPLI':'LENNUJAAM']]:town==='T4'?[['4',outward?'TONDI':'LENNUJAAM']]:town==='T3'?(outward?[['3','TONDI'],['4','TONDI'],['3','TONDI']]:[['3','KADRIORG'],['4','LENNUJAAM'],['3','KADRIORG']]):town==='72'?[['1','KOPLI'],['2','KOPLI'],['1','KADRIORG']]:town==='73'?[['2','KOPLI'],['1','KADRIORG'],['4','TONDI'],['1','KOPLI']]:[['2','ÜLEMISTE'],['4','LENNUJAAM'],['3','KADRIORG'],['4','TONDI']]
 export function tramcars(scene,model,list){
  const get=n=>model.getObjectByName('Osa_'+n),shade=new T.MeshBasicMaterial({map:mats.shadow.map,depthWrite:false,transparent:true,opacity:.9}),panes=[]
  // The same body, paint and glass as the player's own tram (tools/tramm.py); only the skin throws a shadow.

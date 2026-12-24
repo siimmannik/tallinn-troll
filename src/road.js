@@ -3,11 +3,11 @@
 import {towns} from './linnad.js'
 import {machines,pickMachine,numberOf,wayOf} from './masinad.js'
 import {hill,street as hillway,clear,apart} from './plats.js'
-import {cutting,together,makeRoom,tramLights,beside as lateral,along} from './roobas.js'
+import {cutting,together,makeRoom,leaveRoom,tramLights,beside as lateral,along} from './roobas.js'
 const all=Object.values(towns).map(t=>t.map),join=k=>Object.assign({},...all.map(m=>m[k])),map={lane:all[0].lane,paths:join('paths'),stops:join('stops'),wire:join('wire'),scenery:join('scenery')}
 // The runs that can be driven: out to Mustamäe (v) and back (t). 81 and 85 share their city,
 // the others have one each.
-export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'},'84v':{no:'84',to:'Keskuse'},'84t':{no:'84',to:'Balti jaam'},'83v':{no:'83',to:'Mustamäe'},'83t':{no:'83',to:'Kaubamaja'},'72v':{no:'72',to:'Mustamäe'},'72t':{no:'72',to:'Kopli'},'24v':{no:'24',to:'Kadaka'},'24t':{no:'24',to:'Estonia'},'5v':{no:'5',to:'Metsakooli tee'},'5t':{no:'5',to:'Männiku'},'2v':{no:'2',to:'Mõigu'},'2t':{no:'2',to:'Balti jaam'},'16v':{no:'16',to:'Väike-Õismäe'},'16t':{no:'16',to:'Tallinn-Väike'},'36v':{no:'36',to:'Väike-Õismäe'},'36t':{no:'36',to:'Viru'},'63v':{no:'63',to:'Priisle'},'63t':{no:'63',to:'Maneeži'},'11v':{no:'11',to:'Kadaka'},'11t':{no:'11',to:'Kaubamaja'},'73v':{no:'73',to:'Kopli liinid'},'73t':{no:'73',to:'Vana-Lõuna'},'40v':{no:'40',to:'Pelguranna'},'40t':{no:'40',to:'Priisle'},'34v':{no:'34',to:'Muuga aedlinn'},'34t':{no:'34',to:'Viru keskus'},'10v':{no:'10',to:'Vana-Pääsküla'},'10t':{no:'10',to:'Väike-Õismäe'},'42v':{no:'42',to:'Väike-Õismäe'},'42t':{no:'42',to:'Priisle'},'T3v':{no:'T3',to:'Kadriorg'},'T3t':{no:'T3',to:'Tondi'},'T4v':{no:'T4',to:'Lennujaam'},'T4t':{no:'T4',to:'Tondi'},'T2v':{no:'T2',to:'Lennujaam'},'T2t':{no:'T2',to:'Kopli'}}
+export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'},'84v':{no:'84',to:'Keskuse'},'84t':{no:'84',to:'Balti jaam'},'83v':{no:'83',to:'Mustamäe'},'83t':{no:'83',to:'Kaubamaja'},'72v':{no:'72',to:'Mustamäe'},'72t':{no:'72',to:'Kopli'},'24v':{no:'24',to:'Kadaka'},'24t':{no:'24',to:'Estonia'},'5v':{no:'5',to:'Metsakooli tee'},'5t':{no:'5',to:'Männiku'},'2v':{no:'2',to:'Mõigu'},'2t':{no:'2',to:'Balti jaam'},'16v':{no:'16',to:'Väike-Õismäe'},'16t':{no:'16',to:'Tallinn-Väike'},'36v':{no:'36',to:'Väike-Õismäe'},'36t':{no:'36',to:'Viru'},'63v':{no:'63',to:'Priisle'},'63t':{no:'63',to:'Maneeži'},'11v':{no:'11',to:'Kadaka'},'11t':{no:'11',to:'Kaubamaja'},'73v':{no:'73',to:'Kopli liinid'},'73t':{no:'73',to:'Vana-Lõuna'},'40v':{no:'40',to:'Pelguranna'},'40t':{no:'40',to:'Priisle'},'34v':{no:'34',to:'Muuga aedlinn'},'34t':{no:'34',to:'Viru keskus'},'10v':{no:'10',to:'Vana-Pääsküla'},'10t':{no:'10',to:'Väike-Õismäe'},'42v':{no:'42',to:'Väike-Õismäe'},'42t':{no:'42',to:'Priisle'},'T3v':{no:'T3',to:'Kadriorg'},'T3t':{no:'T3',to:'Tondi'},'T4v':{no:'T4',to:'Lennujaam'},'T4t':{no:'T4',to:'Tondi'},'T1v':{no:'T1',to:'Kadriorg'},'T1t':{no:'T1',to:'Kopli'},'T2v':{no:'T2',to:'Lennujaam'},'T2t':{no:'T2',to:'Kopli'}}
 // A page built without the lines still being made has no streets for them.
 for(const k in lines)if(!map.paths[k])delete lines[k]
 export const numbers=[...new Set(Object.values(lines).map(l=>l.no))]
@@ -33,7 +33,7 @@ export const railed=kit.kind==='tramm'
 export const narrow=town==='2'||town==='36'
 // The heights of the ground; lines 5, 2, 16 and 36 go far beyond the others and have files of their own.
 // T3 runs where the heights of line 5 are known.
-export const ground=town==='T3'?'korgus5.bin':town==='5'||town==='16'||narrow||town==='63'||town==='73'||town==='40'||town==='34'||town==='T4'||town==='10'||town==='42'||town==='T2'?'korgus'+town+'.bin':'korgus.bin'
+export const ground=town==='T3'?'korgus5.bin':town==='T1'?'korgusT2.bin':town==='5'||town==='16'||narrow||town==='63'||town==='73'||town==='40'||town==='34'||town==='T4'||town==='10'||town==='42'||town==='T2'?'korgus'+town+'.bin':'korgus.bin'
 export {map}
 export const LANE=map.lane
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
@@ -162,16 +162,21 @@ function group(path){
 }
 // The carriageway beside us and the one coming the other way. For everything but a tram that is the way itself.
 const sides=towns[town].map.streets
+// On lines 2 and 1 a street of a single lane cuts straight over the rails too (Suurtüki).
+if(town==='T2'||town==='T1')cutting.least=3
 export const street=railed?new Path(map.paths[sides[run]]):main,across=railed?new Path(map.paths[sides[back]]):opp
 export const streetSignals=group(street),acrossSignals=group(across)
 if(railed){together(streetSignals,acrossSignals,street,across);for(const r of [main,opp])makeRoom(r,street,streetSignals,across,acrossSignals)}
 export const signals=railed?tramLights(main,street,streetSignals,across,acrossSignals):streetSignals,oppSignals=railed?tramLights(opp,across,acrossSignals,street,streetSignals):acrossSignals
+if(town==='T1')for(const p of [street,across])leaveRoom(p,[main,opp])
 // Where our rail and the opposite one cut across the carriageways.
 export const crossed=railed?cutting(main,[street,across]):[],oppCrossed=railed?cutting(opp,[street,across]):[]
-// On line 2 a car stops before both tracks, not between them: on one it would keep the other tram waiting for good.
-if(town==='T2')for(const m of crossed)for(const n of oppCrossed)if(m.path===n.path&&Math.abs(m.lo-n.lo)<16)m.lo=n.lo=Math.min(m.lo,n.lo)
+// On lines 2 and 1 a car stops before both tracks, not between them: on one it would keep the other tram waiting for good.
+if(town==='T2'||town==='T1')for(const m of crossed)for(const n of oppCrossed)if(m.path===n.path&&Math.abs(m.lo-n.lo)<16)m.lo=n.lo=Math.min(m.lo,n.lo)
 // Where our vehicle goes, measured on the street that the cars use; and for each metre of our rail the place on that street.
 export const course=railed?lateral(main,street):guide,level=railed?along(main,street):null
+// Whoever waits to cross the street this far from the rails does not wait for the tram; by Balti jaam (lines 2 and 1) they are 10 m apart.
+export const beyond=town==='T2'||town==='T1'?10:12
 // The stops as they lie along the street.
 export const beside=railed?stops.map(p=>({...p,s:level(p.s)[0]})):stops
 // The names of the runs whose side streets and corners belong to those two.

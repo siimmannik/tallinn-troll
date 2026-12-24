@@ -13,8 +13,9 @@ export function cutting(rail,streets){
   }
  }
  // The body is wider than the rail and its corners swing out.
- return out.filter(m=>m.to-m.from>5).map(m=>({...m,from:m.from-2,to:m.to+2,lo:m.lo-2.4,hi:m.hi+2.4})).sort((a,b)=>a.from-b.from)
+ return out.filter(m=>m.to-m.from>cutting.least).map(m=>({...m,from:m.from-2,to:m.to+2,lo:m.lo-2.4,hi:m.hi+2.4})).sort((a,b)=>a.from-b.from)
 }
+cutting.least=5
 // Both halves of one crossing work together: the far half takes the times of the near one.
 export function together(near,far,a,b){
  for(const l of far){const [x,y]=b.at(l.s);const o=near.map(n=>[Math.hypot(a.at(n.s)[0]-x,a.at(n.s)[1]-y),n]).sort((p,q)=>p[0]-q[0])[0];if(o&&o[0]<62)Object.assign(l,{cycle:o[1].cycle,green:o[1].green,shift:o[1].shift})}
@@ -43,6 +44,16 @@ export function tramLights(rail,street,own,across,other){
   near=null
  }
  return out.sort((a,b)=>a.s-b.s)
+}
+// Where a tram has its rails just beside the second lane, the cars of that lane keep a little to the right (line 1, Narva maantee).
+export function leaveRoom(path,rails){
+ const n=path.spare.length,need=new Float32Array(n),wide=new Float32Array(n)
+ for(const rail of rails)for(let s=2,near=null;s<rail.length-2;s++){
+  const q=path.project(...rail.at(s),near);near=Math.abs(q.off)>30?null:q.s;const i=Math.round(q.s);if(i<0||i>=n||path.laneCount(i)<2||Math.abs(Math.cos(turn(path.heading(i),rail.heading(s))))<.9)continue
+  const gap=path.drive(i,1)-q.off;if(gap>1.3&&gap<2.6)need[i]=Math.max(need[i],Math.min(.5,2.6-gap))
+ }
+ for(let i=0;i<n;i++)for(let k=-12;k<=12;k++)wide[i]=Math.max(wide[i],need[i+k]||0)
+ for(let i=0;i<n;i++){let v=0;for(let k=-10;k<=10;k++)v+=wide[Math.max(0,Math.min(n-1,i+k))];path.spare[i]-=v/21}
 }
 // How far to the side of the street the rail lies, for each metre of the street.
 export function beside(rail,street){

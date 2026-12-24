@@ -355,3 +355,11 @@ Salvestatud 24.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvest
 | 358 | Vanasadam | Järgmine peatus: Vanasadam. | Vanasadam. |
 | 359 | Laeva | Järgmine peatus: Laeva. | Laeva. |
 | 360 | A. Laikmaa | Järgmine peatus: A. Laikmaa. | A. Laikmaa. |
+
+# Trammiliini 1 peatuseteadaanded
+
+Salvestatud 24.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvestused ja mõlemad lõpp-peatused (`et-end-40.mp3`, `et-end-330.mp3`) olid juba olemas.
+
+| N | Peatus tabloos | et-next-N | et-stop-N |
+|---|---|---|---|
+| 380 | Kanuti | Järgmine peatus: Kanuti. | Kanuti. |

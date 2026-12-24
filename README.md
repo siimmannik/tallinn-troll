@@ -4,7 +4,7 @@
 
 ![Tallinna juht](public/avaleht.webp)
 
-Trolliliinid 81, 83 (Kaubamaja – Mustamäe), 85 (Balti jaam – Mustamäe), 84 (Balti jaam – Keskuse) ja 72 (Kopli – Mustamäe) mõlemas suunas, bussiliinid ja trammiliinid 2 (Kopli – Lennujaam), 3 (Tondi – Kadriorg) ja 4 (Tondi – Lennujaam). Majad ja maapinna fotod
+Trolliliinid 81, 83 (Kaubamaja – Mustamäe), 85 (Balti jaam – Mustamäe), 84 (Balti jaam – Keskuse) ja 72 (Kopli – Mustamäe) mõlemas suunas, bussiliinid ja trammiliinid 1 (Kopli – Kadriorg), 2 (Kopli – Lennujaam), 3 (Tondi – Kadriorg) ja 4 (Tondi – Lennujaam). Majad ja maapinna fotod
 laaditakse sõidu ajal jupikaupa. Troll on Škoda 32Tr,
 mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustamäe teel kontaktliiniga.
 
@@ -162,6 +162,12 @@ a2100, teadaanded numbrist 350, puuduvad fotod jäävad `KOHALIK` abil välja. T
 ja Hobujaama tänav rööbaste vahel on failis `tools/kaart.py` punktidena antud. Linnahalli trepp, mille alt tramm, rattatee ja Rumbi tänav läbi lähevad, on failis `src/viru.js`
 (`passage`); selle mõõdud on kaardi ja kõrguste järgi hinnatud. Paavli ristmikul ei pööra autod üle rööbaste vasakule (`tools/liiklus.py`) ja ristuvatel tänavatel
 peatuvad autod enne mõlemat rööbasteed (`src/road.js`, `src/vastutrammid.js`).
+
+Trammiliin 1 (Kopli – Kadriorg, sõidud T1v ja T1t) on Suure Rannaväravani samadel rööbastel ja tänavatel kui liin 2 (`KOPLI` failis `tools/kaart.py`) ning Hobujaamast
+Kadriorgu samadel kui liin 3; oma on ainult Mere puiestee peatustega Kanuti ja Mere puiestee. Kõrgused tulevad liini 2 ruudustikust `public/korgusT2.bin`, nii et `korgus5.py T1` paneb
+paika ainult majad. Uued majade lehed algavad numbrist a2200, teadaanded numbrist 380. Liinidel 2 ja 1 ei ilmu vastutulev tramm ega auto teineteise peale (`busy` failis `src/vastutrammid.js`).
+Narva maanteel lõikab vastutuleva trammi tee kahe sõidurea vahele: liinil 1 hoiab teine rida seal kuni pool meetrit paremale (`leaveRoom` failis `src/roobas.js`) ja auto ei sõida trammi kõrval,
+kui see äärest keskele läheb (`swerve` failis `src/vastutrammid.js`).
 
 Bussiliin 42 (Priisle – Estonia – Väike-Õismäe, sõidud 42v ja 42t) on tehtud samamoodi (`python tools/korgus5.py 42`), uued majade pildilehed on a1900–a1999
 ja peatuste teadaanded numbrist 310. Laagna tee sõidab paekivisse raiutud süvendis: selle kohal on failis `public/korgus42.bin` täpsem 4 m ruudustik (muidu ainult
