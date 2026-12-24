@@ -22,7 +22,7 @@ if NO=='36':
     if 'trammid' in sys.argv[2:]:
         f=os.path.join(ROOT,'public','liiklus36.json');d=json.load(open(f,encoding='utf8'));d.update(MORE);json.dump(d,open(f,'w'),separators=(',',':'));print(os.path.getsize(f)//1024,'KB');sys.exit()
 BASE=('osm_kesk.json','osm85b.json','osm85a.json','osm2.json','osm.json') if NO=='81' else ('osm%sb.json'%NO,'osm%sa.json'%NO)
-EXACT=NO in('5','2','36','63','11','73','T3','40','34','T4','10','42');W={}
+EXACT=NO in('5','2','36','63','11','73','T3','40','34','T4','10','42','T2');W={}
 for f in BASE:
     for e in json.load(open(os.path.join(ROOT,'andmed',f),encoding='utf8'))['elements']:
         if e['type']=='way' and e.get('geometry') and e.get('tags'):W[e['id']]=e
@@ -90,7 +90,7 @@ if EXACT:
     trams=kept
 print(NO,'trammiteid',len(trams),[len(t)*2 for t in trams])
 # --- Kõrvaltänavad: suunatud graaf kõigist autoteedest.
-SIZE=('primary','secondary','tertiary','residential','unclassified','living_street','primary_link','secondary_link','tertiary_link',*(('trunk','trunk_link') if NO=='T4' else ()))
+SIZE=('primary','secondary','tertiary','residential','unclassified','living_street','primary_link','secondary_link','tertiary_link',*(('trunk','trunk_link') if NO in('T4','T2') else ()))
 go=collections.defaultdict(list);come=collections.defaultdict(list)
 for e in W.values():
     t=e['tags']
@@ -154,6 +154,8 @@ for k in A:
         # Paevälja ringristmikul läheks vasakpööre otse üle saare: seal sõidavad autod ainult paremale ja paremalt.
         if NO=='63' and o<0 and math.dist((P['x'][i],P['y'][i]),(5905,1614))<60:continue
         h=ang(nxt,tip) if not out else ang(tip,nxt);t=turn(H[k][i],h)
+        # Paavli ristmikul jäi vasakpööraja rööbastele seisma: vastutulevad autod, tema ja kaks trammi ootasid üksteist.
+        if NO=='T2' and out and o<0 and t>.7 and math.dist((P['x'][i],P['y'][i]),(-455,1711))<35:continue
         R[k].append(dict(s=i,out=int(out),off=round(o,1),turn=round(t,2),xy=[round(float(v),2) for q in p for v in q]))
     R[k].sort(key=lambda r:r['s']);print(k,'harusid',len(R[k]),'välja paremale',sum(r['out'] and -2.2<r['turn']<-.7 and r['off']>0 for r in R[k]),'välja vasakule',sum(r['out'] and .7<r['turn']<2.2 and r['off']<0 for r in R[k]),'sisse paremalt',sum(not r['out'] and .7<r['turn']<2.2 and r['off']>0 for r in R[k]),'sisse vasakult',sum(not r['out'] and -2.2<r['turn']<-.7 and r['off']<0 for r in R[k]))
 json.dump(dict(trams=trams,side=R,**MORE),open(os.path.join(ROOT,'public','liiklus%s.json'%LAST),'w'),separators=(',',':'));print(os.path.getsize(os.path.join(ROOT,'public','liiklus%s.json'%LAST))//1024,'KB')

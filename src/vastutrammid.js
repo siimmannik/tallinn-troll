@@ -1,6 +1,6 @@
 // The other trams on the player's own tram line: they come towards it on the other track, keep to
 // its lights and stops, and give the cars the same signs as the player's tram does.
-import {main,opp,oppStops,oppSignals,signals,oppCrossed,crossed,stops,aspect,clamp,edgeAt} from './road.js'
+import {main,opp,oppStops,oppSignals,signals,oppCrossed,crossed,stops,aspect,clamp,edgeAt,town} from './road.js'
 import {joints,inside,LONG} from './trams.js'
 const N=3
 // Where both directions use one track (in the loops) nobody comes the other way.
@@ -35,6 +35,8 @@ export class Fleet{
    for(const o of this.list)if(o!==t&&!o.away&&o.s>t.s)room=Math.min(room,Math.max(0,o.s-LONG-9-t.s))
    const reach=Math.min(46,8+t.v*4.2),near=g.boxes(...opp.at(t.s),reach+16).filter(q=>q.of!==t&&(!q.of.tram||q.of===g.bus))
    if(near.length)for(let d=1;d<reach;d+=1.5){const [x,y]=opp.at(t.s+d);if(near.some(q=>inside({wide:1.2,...q},x,y,q.of===g.bus?1.05:1.3))){room=Math.min(room,Math.max(0,d-3));break}}
+   // On line 2 the rails go slantwise over long pieces of carriageway: cars that are still there are let off first.
+   if(town==='T2')for(const m of oppCrossed){const d=m.from-2.5-t.s;if(d>-1&&d<reach&&g.cars.some(c=>!c.away&&c.path===m.path&&!(t.wait>20&&c.v<1.5)&&c.halt!==m&&c.s>m.lo-3-c.v*c.v/(6*Math.min(1,g.grip/5))&&c.s-c.length<m.hi+1))room=Math.min(room,Math.max(0,d))}
    let want=Math.min(opp.limitAt(t.s)/3.6*.9*g.pace,Math.sqrt(2*.85*Math.min(1,.5+g.grip/14)*room));for(const d of [0,8,18,30])want=Math.min(want,Math.hypot(opp.ease[Math.round(clamp(t.s+d,0,opp.length))],Math.sqrt(1.5*d)))
    const was=t.v;t.v=Math.max(0,t.v+clamp((want-t.v)*1.6,-1.9,.85)*dt);t.slowing+=((was-t.v>dt*.4||t.v<.2?1:0)-t.slowing)*Math.min(1,dt*6)
    t.s+=t.v*dt;t.wait=t.v<.2?t.wait+dt:0;t.claims=this.ask(oppCrossed,oppSignals,t.s,t.v,g.time)

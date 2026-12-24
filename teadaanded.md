@@ -337,3 +337,21 @@ Salvestatud 24.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvest
 | 327 | Sabatähe | Järgmine peatus: Sabatähe. | Sabatähe. |
 | 328 | Mehaanikakool | Järgmine peatus: Mehaanikakool. | Mehaanikakool. |
 | 329 | Päevalille | Järgmine peatus: Päevalille. | Päevalille. |
+
+# Trammiliini 2 peatuseteadaanded
+
+Salvestatud 24.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvestused ja mõlemad lõpp-peatused (`et-end-40.mp3`, `et-end-105.mp3`) olid juba olemas.
+
+| N | Peatus tabloos | et-next-N | et-stop-N |
+|---|---|---|---|
+| 350 | Sitsi | Järgmine peatus: Sitsi. | Sitsi. |
+| 351 | Angerja | Järgmine peatus: Angerja. | Angerja. |
+| 352 | Krulli | Järgmine peatus: Krulli. | Krulli. |
+| 353 | Volta | Järgmine peatus: Volta. | Volta. |
+| 354 | Salme | Järgmine peatus: Salme. | Salme. |
+| 355 | Telliskivi | Järgmine peatus: Telliskivi. | Telliskivi. |
+| 356 | Põhja puiestee | Järgmine peatus: Põhja puiestee. | Põhja puiestee. |
+| 357 | Suur Rannavärav | Järgmine peatus: Suur Rannavärav. | Suur Rannavärav. |
+| 358 | Vanasadam | Järgmine peatus: Vanasadam. | Vanasadam. |
+| 359 | Laeva | Järgmine peatus: Laeva. | Laeva. |
+| 360 | A. Laikmaa | Järgmine peatus: A. Laikmaa. | A. Laikmaa. |

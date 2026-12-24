@@ -4,7 +4,7 @@
 
 ![Tallinna juht](public/avaleht.webp)
 
-Trolliliinid 81, 83 (Kaubamaja – Mustamäe), 85 (Balti jaam – Mustamäe), 84 (Balti jaam – Keskuse) ja 72 (Kopli – Mustamäe) mõlemas suunas, bussiliinid ja trammiliinid 3 (Tondi – Kadriorg) ja 4 (Tondi – Lennujaam). Majad ja maapinna fotod
+Trolliliinid 81, 83 (Kaubamaja – Mustamäe), 85 (Balti jaam – Mustamäe), 84 (Balti jaam – Keskuse) ja 72 (Kopli – Mustamäe) mõlemas suunas, bussiliinid ja trammiliinid 2 (Kopli – Lennujaam), 3 (Tondi – Kadriorg) ja 4 (Tondi – Lennujaam). Majad ja maapinna fotod
 laaditakse sõidu ajal jupikaupa. Troll on Škoda 32Tr,
 mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustamäe teel kontaktliiniga.
 
@@ -156,6 +156,12 @@ tunneli põrandani, paneb järsud seinad 4 m ruudustikku ja kirjutab tunneli rea
 `src/tunnel.js`. Kui `kaart.py T4` uuesti käib, tuleb ka `korgus5.py T4` uuesti teha. Uued majade lehed algavad numbrist a2050, teadaanded numbrist 341.
 Maja- ja maapinnafotosid ei laaditud selle liini jaoks juurde: `KOHALIK=<kaustad>` ütleb käskudele `majad_lae.py` ja `maapind.py`, kust kohalikke koopiaid võtta, ja mida seal ei ole, jääb OSM-i
 põhjal tehtud majaks või ilma fotota maapinnaks.
+
+Trammiliin 2 (Kopli – Lennujaam, sõidud T2v ja T2t) käib nagu liin 4: `python tools/korgus5.py T2` teeb faili `public/korgusT2.bin` ja tunneli read, uued majade lehed algavad numbrist
+a2100, teadaanded numbrist 350, puuduvad fotod jäävad `KOHALIK` abil välja. Tänavalõigud, mille OSM-i lõik kaugemale ulatub kui väljavõte (Tööstuse, Vabriku, Kungla, Ahtri, Mere puiestee),
+ja Hobujaama tänav rööbaste vahel on failis `tools/kaart.py` punktidena antud. Linnahalli trepp, mille alt tramm, rattatee ja Rumbi tänav läbi lähevad, on failis `src/viru.js`
+(`passage`); selle mõõdud on kaardi ja kõrguste järgi hinnatud. Paavli ristmikul ei pööra autod üle rööbaste vasakule (`tools/liiklus.py`) ja ristuvatel tänavatel
+peatuvad autod enne mõlemat rööbasteed (`src/road.js`, `src/vastutrammid.js`).
 
 Bussiliin 42 (Priisle – Estonia – Väike-Õismäe, sõidud 42v ja 42t) on tehtud samamoodi (`python tools/korgus5.py 42`), uued majade pildilehed on a1900–a1999
 ja peatuste teadaanded numbrist 310. Laagna tee sõidab paekivisse raiutud süvendis: selle kohal on failis `public/korgus42.bin` täpsem 4 m ruudustik (muidu ainult

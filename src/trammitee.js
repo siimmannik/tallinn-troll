@@ -6,6 +6,7 @@ import {post as fixed} from './solid.js'
 import {hanging} from './night.js'
 import {towns} from './linnad.js'
 import {sunk} from './tunnel.js'
+import {roofed} from './viru.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 const pair=[[main,opp],[opp,main]],step=4
 // How far a spot is from the nearer of the two tracks.
@@ -72,7 +73,7 @@ export function tramway(scene){
  const W0=5.5
  const place=(path,s)=>{for(const o of [2.35,2.9,3.6,4.6,5.8,7.2,-2.35,-2.9,-3.6]){const [x,y]=path.at(s,o);if([[0,0],[.35,0],[-.35,0],[0,.35],[0,-.35]].every(([a,c])=>!paved(x+a,y+c))&&off(x,y,path)>1.5&&Math.abs(path.project(x,y).off)>1.5&&!stops.concat().some(p=>Math.abs(p.s-14-s)<22&&path===main&&o>0&&o<p.kerb+3.2))return o}return null}
  for(let s=14;s<main.length-8;s+=30){
-  let q=null,o=null;for(const d of [0,4,-4,8,-8,12,-12]){o=place(main,s+d);if(o!=null){q=s+d;break}}if(q==null||sunk(...main.at(q)))continue
+  let q=null,o=null;for(const d of [0,4,-4,8,-8,12,-12]){o=place(main,s+d);if(o!=null){q=s+d;break}}if(q==null||sunk(...main.at(q))||roofed(...main.at(q)))continue
   const up=bed(q),W=W0+up
   const at=frame(main,q,o),[x,y]=at(0,0),mid=main.project(x,y);fixed(x,y)
   b.post(x,y,[[0,.125],[7.4,.085]],'plain',0x5d6568);near.post(x,y,[[0,.2],[.12,.2],[.14,.13]],'plain',0x7d8386)
@@ -85,7 +86,7 @@ export function tramway(scene){
  // Lamps of the paths and squares by the rails (tools/lambid.py), where no lamp of a street reaches.
  const L=towns[town].map.lamps||[],lit=hanging.map(([x,,z])=>[x,-z])
  for(let i=0;i<L.length;i+=2){
-  const x=L[i]/10,y=L[i+1]/10;if(paved(x,y)||off(x,y)<1.6||sunk(x,y)||lit.some(([u,v])=>Math.hypot(u-x,v-y)<17)||within(x,y))continue
+  const x=L[i]/10,y=L[i+1]/10;if(paved(x,y)||off(x,y)<1.6||sunk(x,y)||roofed(x,y)||lit.some(([u,v])=>Math.hypot(u-x,v-y)<17)||within(x,y))continue
   const q=[main,opp].map(p=>p.at(p.project(x,y).s)).sort((a,c)=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(c[0]-x,c[1]-y))[0],d=Math.hypot(q[0]-x,q[1]-y)||1,arm=Math.min(1.1,d-1.5),u=(q[0]-x)/d,v=(q[1]-y)/d,to=k=>[x+u*k,y+v*k]
   lit.push([x,y]);fixed(x,y);b.post(x,y,[[0,.075],[1.1,.075],[1.16,.058],[6.6,.045]],'plain',0x8d9498);const [a,c]=to(arm*.45),[e,f]=to(arm);b.beam([x,6.5,y],[a,6.86,c],.03,'plain',0x8d9498,5);b.beam([a,6.86,c],[e,6.88,f],.08,'plain',0xd7dadb,4);hanging.push([to(arm*.8)[0],6.78,-to(arm*.8)[1],hanging.length])
  }

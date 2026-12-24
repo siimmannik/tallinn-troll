@@ -23,7 +23,7 @@ import {gone} from './toompea.js'
 import {claims,concrete,landmarks,plastered} from './landmarks.js'
 import {pave,carve,ours} from './lossiplats.js'
 import {lamplight} from './plats.js'
-import {roofed} from './viru.js'
+import {roofed,deck} from './viru.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 // Lines that see the open sea.
 const sea=town==='5'||town==='73'||town==='40'||town==='34'||town==='42'
@@ -568,7 +568,7 @@ function limestone(b){
 // How high the outside camera may be here without ending up inside a bridge.
 export function headroom(x,z){
  if(roofed(x,-z))return 4
- const y=-z;let d=vault(x,y)
+ const y=-z;let d=Math.min(vault(x,y),deck(x,y))
  for(const [w,...p] of city.viaducts||[])for(let i=0;i+1<p.length;i++){const [a,b]=p[i],u=p[i+1][0]-a,v=p[i+1][1]-b,k=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v)));d=Math.min(d,Math.max(0,Math.hypot(a+u*k-x,b+v*k-y)-w+2))}
  for(const {A,u,l,street} of spans()){if(street)continue;const k=Math.max(0,Math.min(l,(x-A[0])*u[0]+(y-A[1])*u[1]));d=Math.min(d,Math.hypot(A[0]+u[0]*k-x,A[1]+u[1]*k-y))}
  return 3.9+Math.max(0,d-4)*.45

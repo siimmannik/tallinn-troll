@@ -1,4 +1,4 @@
-# Maapinna kõrgus liini ümber, mis läheb vana ruudustiku servast üle: python tools/korgus5.py [5|2|16|36|63|73|T3|40|34|T4|10|42] (pärast kaart.py-d ja korgus.py-d)
+# Maapinna kõrgus liini ümber, mis läheb vana ruudustiku servast üle: python tools/korgus5.py [5|2|16|36|63|73|T3|40|34|T4|10|42|T2] (pärast kaart.py-d ja korgus.py-d)
 # → public/korgus5.bin, korgus2.bin, korgus16.bin, korgus63.bin …
 # Sama kuju ja sama ruudustiku samm nagu korgus.bin (tools/korgus.py), aga oma ala: vanade liinide avafail ei kasva ega muutu.
 # Seal, kus lähedal on mõni varasem liin, on kõrgused samad mis korgus.bin-is (EARLIER), et ühised majad jääksid paika.
@@ -12,9 +12,9 @@ to=Transformer.from_crs(4326,3301,always_xy=True);load=lambda *p:json.load(open(
 NO=sys.argv[1] if len(sys.argv)>1 else '5';STEP,UNIT,fine=16,50,4
 # Ala peab klappima vana ruudustikuga (-4800, -5200, samm 16). EARLIER: varasemad ruudustikud ja nende liinid, viimane on kõige tähtsam.
 SAME={'T3':'5'}.get(NO) # Trammiliin sõidab seal, kus liini 5 ruudustik juba on: tehakse ainult majade kõrgused.
-X0,Y0,X1,Y1={'5':(-1504,-8912,10496,4560),'2':(-1504,-4912,7488,3088),'16':(-6400,-4000,4000,2000),'36':(-6400,-6400,3200,1600),'63':(1008,-1504,11504,4000),'73':(-3808,-3008,3008,4512),'40':(-3808,-1504,11504,4000),'34':(1008,-304,13808,6000),'T4':(-1504,-4912,7488,3088),'10':(-6400,-9840,-400,-608),'42':(-6400,-4000,11504,4000)}[SAME or NO]
+X0,Y0,X1,Y1={'5':(-1504,-8912,10496,4560),'2':(-1504,-4912,7488,3088),'16':(-6400,-4000,4000,2000),'36':(-6400,-6400,3200,1600),'63':(1008,-1504,11504,4000),'73':(-3808,-3008,3008,4512),'40':(-3808,-1504,11504,4000),'34':(1008,-304,13808,6000),'T4':(-1504,-4912,7488,3088),'T2':(-3808,-4000,7488,4512),'10':(-6400,-9840,-400,-608),'42':(-6400,-4000,11504,4000)}[SAME or NO]
 OLD=('','84','83','72','24')
-EARLIER={'T4':(('korgus2.bin',('2',)),('korgus5.bin',(*OLD,'5','T3'))),'5':(('korgus.bin',OLD),),'2':(('korgus5.bin',(*OLD,'5')),),'36':(('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',OLD)),'63':(('korgus2.bin',('2',)),('korgus5.bin',(*OLD,'5'))),'73':(('korgus36.bin',('36',)),('korgus2.bin',('2',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11'))),'40':(('korgus73.bin',('73',)),('korgus63.bin',('63',)),('korgus2.bin',('2',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11'))),'34':(('korgus73.bin',('73',)),('korgus63.bin',('63',)),('korgus2.bin',('2',)),('korgus5.bin',(*OLD,'5'))),'10':(('korgus36.bin',('36',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11'))),'42':(('korgus63.bin',('63',)),('korgus40.bin',('40',)),('korgus73.bin',('73',)),('korgus36.bin',('36',)),('korgus2.bin',('2',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11')))}.get(NO,(('korgus5.bin',('5',)),('korgus.bin',OLD)))
+EARLIER={'T2':(('korgus73.bin',('73',)),('korgus40.bin',('40',)),('korgus2.bin',('2',)),('korgus5.bin',('5','T3')),('korgus.bin',(*OLD,'11')),('korgusT4.bin',('T4',))),'T4':(('korgus2.bin',('2',)),('korgus5.bin',(*OLD,'5','T3'))),'5':(('korgus.bin',OLD),),'2':(('korgus5.bin',(*OLD,'5')),),'36':(('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',OLD)),'63':(('korgus2.bin',('2',)),('korgus5.bin',(*OLD,'5'))),'73':(('korgus36.bin',('36',)),('korgus2.bin',('2',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11'))),'40':(('korgus73.bin',('73',)),('korgus63.bin',('63',)),('korgus2.bin',('2',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11'))),'34':(('korgus73.bin',('73',)),('korgus63.bin',('63',)),('korgus2.bin',('2',)),('korgus5.bin',(*OLD,'5'))),'10':(('korgus36.bin',('36',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11'))),'42':(('korgus63.bin',('63',)),('korgus40.bin',('40',)),('korgus73.bin',('73',)),('korgus36.bin',('36',)),('korgus2.bin',('2',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11')))}.get(NO,(('korgus5.bin',('5',)),('korgus.bin',OLD)))
 sheets=[]
 for f in sorted(os.listdir(os.path.join(ROOT,'andmed','korgus'))):
     if len(f)!=9:continue
@@ -36,9 +36,9 @@ decks=[np.array([xy(g) for g in e['geometry']]) for (t,_),e in els.items() if t=
 road=[];level=[]
 # Liin 4 läheb Ülemistel raudtee ja Suur-Sõjamäe tänava alt läbi: lahtine kaldtee põhja poolt, tunnel (y NORTH–SOUTH) ja kaldtee üles kuni END.
 # Rööpa kõrgus on mudeli järgi ainult lahtistes kohtades teada, tunnelis on see nende vahel sirge.
-NORTH,SOUTH,END=-1043,-1199,-1274
-if NO=='T4':
-    V=np.stack([K['T4v']['x'],K['T4v']['y']],1);at=lambda y:int(np.abs(np.where(V[:,0]>4380,V[:,1],0)-y).argmin());sN,sS,sE=at(NORTH),at(SOUTH),at(END);VT=cKDTree(V);hv=gaussian_filter1d(dtm(V[:,0],V[:,1]),4)
+NORTH,SOUTH,END=-1043,-1199,-1274;TUNNEL=NO in('T4','T2') # liin 2 sõidab samast tunnelist läbi
+if TUNNEL:
+    V=np.stack([K[NO+'v']['x'],K[NO+'v']['y']],1);at=lambda y:int(np.abs(np.where(V[:,0]>4380,V[:,1],0)-y).argmin());sN,sS,sE=at(NORTH),at(SOUTH),at(END);VT=cKDTree(V);hv=gaussian_filter1d(dtm(V[:,0],V[:,1]),4)
     KNOT=[sN-240,sN-45,sN+140,sE];down=lambda s:np.interp(s,KNOT,[hv[KNOT[0]],37.4,37.3,hv[sE]]);print('tunnel',sN,sS,'kaldtee',KNOT,'kõrgus',[round(float(down(s)),1) for s in(*KNOT,sS)],'kalle %% %.1f %.1f'%(100*(hv[KNOT[0]]-37.4)/195,100*(hv[sE]-37.3)/(sE-sN-140)))
 for k,p in K.items():
     P=np.stack([p['x'],p['y']],1);h=gaussian_filter1d(dtm(P[:,0],P[:,1]),4);on=np.zeros(len(P),bool);g=np.gradient(P,axis=0)
@@ -50,7 +50,7 @@ for k,p in K.items():
     if NO=='2':
         # Ülemistel sõidetakse raudtee ja Peterburi tee alt läbi: maapinna mudelisse on sildadest jäänud kuni 2 m mügarikke.
         a=int(np.hypot(*(P-[3716,-985]).T).argmin());b=int(np.hypot(*(P-[3812,-1118]).T).argmin());a,b=min(a,b),max(a,b);h[a:b]=np.minimum(np.interp(np.arange(a,b),[a,b],[h[a],h[b]]),37.6+np.abs(np.linspace(-1,1,b-a))**2*.7)
-    if NO=='T4' and k in('T4v','T4t'):
+    if TUNNEL and k in(NO+'v',NO+'t'):
         d,i=VT.query(P);low=(d<9)&(i>KNOT[0])&(i<KNOT[-1]);h[low]=down(i[low]);on=low&(i>sN);h=gaussian_filter1d(h,3);road.append(P[~on][::3]);level.append(h[~on][::3]);continue
     road.append(P[::3]);level.append(gaussian_filter1d(h,6)[::3])
 road=np.concatenate(road);level=np.concatenate(level);T=cKDTree(road)
@@ -61,7 +61,7 @@ if bare.any():
 for a in range(0,len(z),200):
     d,i=T.query(np.stack([gx[a:a+200].ravel(),gy[a:a+200].ravel()],1),k=4,workers=8,distance_upper_bound=48);d=d.reshape(-1,gx.shape[1],4);i=np.minimum(i,len(level)-1).reshape(d.shape)
     f=1/(np.minimum(d,1e6)**2+4);h=(level[i]*f).sum(2)/f.sum(2);w=np.clip((46-d[:,:,0])/22,0,1);w=w*w*(3-2*w)
-    if NO=='T4':w[(gy[a:a+200]<NORTH)&(gy[a:a+200]>END)&(abs(gx[a:a+200]-4510)<120)]=0
+    if TUNNEL:w[(gy[a:a+200]<NORTH)&(gy[a:a+200]>END)&(abs(gx[a:a+200]-4510)<120)]=0
     z[a:a+200]=z[a:a+200]*(1-w)+h*w
 d,_=T.query(np.stack([gx[::8,::8].ravel(),gy[::8,::8].ravel()],1),workers=8);d=d.reshape(gx[::8,::8].shape);up=lambda v:map_coordinates(v,[(gy-Y0)/32,(gx-X0)/32],order=1,mode='nearest')
 raw_=z.copy()
@@ -81,35 +81,34 @@ if NO=='34':
     hall=Polygon([(2071,285),(2086,318),(2084,412),(2071,429),(2052,428),(2045,416),(2053,318)])
     for j,i in zip(*np.nonzero((np.abs(px-2067)<80)&(np.abs(py-365)<120))):w=np.clip((hall.distance(Point(px[j,i],py[j,i]))-14)/22,0,1);w=w*w*(3-2*w);new[j,i]=new[j,i]*w+5.05*UNIT*(1-w)
 out=np.round(new).astype('<i2');tail=b[16+2*n:]
-if NO=='T4':
+if TUNNEL:
     # Tunneli ümber on kõrgused 4 m sammuga nagu Toompeal: samasse lisaruudustikku (ristkülik mõlema ümber) lähevad ka järsud seinad.
     ax,ay,mw,mh=struct.unpack('<hhHH',tail[:8]);m=mw*mh;pull=lambda t,n,w:np.cumsum(np.cumsum((np.frombuffer(t,'u1',n).astype(int)|np.frombuffer(t,'u1',n,n).astype(int)<<8).astype('<i2').reshape(-1,w),0,dtype='<i2'),1,dtype='<i2')
     hill=pull(tail[8:],m,mw);unit=struct.unpack('<H',tail[8+2*m:10+2*m])[0] if len(tail)>8+2*m else 20;bx0,by0,bx1,by1=4392,-1296,4640,-980
     ox,oy=min(ax,bx0),min(ay,by0);W2,H2=(max(ax+4*(mw-1),bx1)-ox)//4+1,(max(ay+4*(mh-1),by1)-oy)//4+1;big=np.zeros((H2,W2));big[(ay-oy)//4:(ay-oy)//4+mh,(ax-ox)//4:(ax-ox)//4+mw]=hill
     qx,qy=np.meshgrid(np.arange(bx0,bx1+1,4),np.arange(by0,by1+1,4));near=gaussian_filter(raw_,.6)[((qy-Y0)//4),((qx-X0)//4)];base=map_coordinates(out/float(UNIT),[(qy-Y0)/STEP,(qx-X0)/STEP],order=3,mode='nearest',prefilter=False)
     rim=np.clip(np.minimum(np.minimum(qx-bx0,bx1-qx),np.minimum(qy-by0,by1-qy))/40,0,1);nat=base+(near-base)*rim;cut=nat.copy()
-    for k in('T4v','T4t'):
+    for k in(NO+'v',NO+'t'):
         P=np.stack([K[k]['x'],K[k]['y']],1);d,i=VT.query(P);on=np.nonzero((d<9)&(i>=sN)&(i<sE+4))[0]
         for j in on:k_=(abs(qx-P[j,0])<5.4)&(abs(qy-P[j,1])<5.4)&(qy<NORTH+2);cut[k_]=down(i[j])
     put=lambda v:(lambda g:(g.__setitem__((slice((by0-oy)//4,(by1-oy)//4+1),slice((bx0-ox)//4,(bx1-ox)//4+1)),np.round((v-base)*unit)),g)[1])(big.copy()).astype('<i2')
     hold=put(nat);g=put(cut);e=g.copy();e[:,1:]-=g[:,:-1];ee=e.copy();ee[1:]-=e[:-1];tail=struct.pack('<hhHH',ox,oy,W2,H2)+ee.astype('<i2').view('u1').reshape(-1,2).T.tobytes()+struct.pack('<H',unit);print('lisaruudustik',W2,H2,'ühik',unit)
     # Mida mäng tunneli kohta teab: read [y, põrand, maapind läänes, maapind idas].
-    side_=lambda k:[(x,y) for x,y in zip(K[k]['x'],K[k]['y']) if abs(x-4510)<60 and END<y<NORTH+4][::1 if k=='T4v' else -1]
-    top=lambda x,y:float(map_coordinates(nat,[[(y-by0)/4],[(x-bx0)/4]],order=1)[0]);C=load('public','linnT4.json')
+    side_=lambda k:[(x,y) for x,y in zip(K[k]['x'],K[k]['y']) if abs(x-4510)<60 and END<y<NORTH+4][::1 if k==NO+'v' else -1]
+    top=lambda x,y:float(map_coordinates(nat,[[(y-by0)/4],[(x-bx0)/4]],order=1)[0]);C=load('public','linn%s.json'%NO)
     C['tunnel']=dict(north=NORTH,south=SOUTH,end=END,rows=[[y,round(float(down(at(y))),2),round(top(4496,y),2),round(top(4525,y),2)] for y in range(NORTH-1,END-1,-4)]);out_=lambda x,y:4494<x<4528 and END-2<y<NORTH+3;keep_=[i for i,q in enumerate(C['trees']) if not out_(*q[:2])];C['omad']=sum(i<C['omad'] for i in keep_)
     if 'liigid' in C:C['liigid']=''.join(C['liigid'][i] for i in keep_)
     C['trees']=[C['trees'][i] for i in keep_];q=C.get('parked',[]);C['parked']=[v for i in range(0,len(q),4) if not out_(q[i]/10,q[i+1]/10) for v in q[i:i+4]]
     # Majad, mis kaardil ulatuvad tunneli kohale, lõpevad selle seina taga: muidu paistaks nende keldrikorrus tunnelis.
     from shapely.geometry import Polygon,box
-    way_=Polygon([(x-3.9,y) for x,y in side_('T4v')]+[(x+3.9,y) for x,y in side_('T4t')[::-1]]).buffer(0)
+    way_=Polygon([(x-3.9,y) for x,y in side_(NO+'v')]+[(x+3.9,y) for x,y in side_(NO+'t')[::-1]]).buffer(0)
     for h in C['houses']:
         p=Polygon(np.array(h['p']).reshape(-1,2)).buffer(0)
         off=way_.buffer(2.2) if h.get('k')=='construction' else way_ # ehitusplatsi piire seisab majast väljaspool
         if p.intersects(off):
             q=p.difference(off);q=max(getattr(q,'geoms',[q]),key=lambda g:g.area).simplify(.05);print('maja tunneli kõrval',h.get('k'),round(p.area),round(q.area));h['p']=[round(v,2) for c in list(q.exterior.coords)[:-1] for v in c]
-    json.dump(C,open(os.path.join(PUB,'linnT4.json'),'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'));print(C['tunnel'])
+    json.dump(C,open(os.path.join(PUB,'linn%s.json'%NO),'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'));print(C['tunnel'])
 for file,old,k in sure:print('erinevus vanade liinide ääres (kuni 200 m)',file,'suurim m',np.abs(out-old)[k].max()/UNIT if k.any() else '-')
-tail=b[16+2*n:]
 def finer(t):
     ax,ay,mw,mh=struct.unpack('<hhHH',t[:8]);m=mw*mh;q=np.frombuffer(t,'u1',m,8).astype(int)|np.frombuffer(t,'u1',m,8+m).astype(int)<<8;return ax,ay,np.cumsum(np.cumsum(q.astype('<i2').reshape(mh,mw),0,dtype='<i2'),1,dtype='<i2')/float(struct.unpack('<H',t[8+2*m:10+2*m])[0])
 if NO=='42':
@@ -137,7 +136,7 @@ for k,p in K.items():
 if os.path.exists(os.path.join(ROOT,'andmed','linnad','majad'+NO,'majad.json')):
     from majakorgus import houses
     t=tail;ax,ay,mw,mh=struct.unpack('<hhHH',t[:8]);m=mw*mh;more=np.frombuffer(t,'u1',m,8).astype(int)|np.frombuffer(t,'u1',m,8+m).astype(int)<<8;more=np.cumsum(np.cumsum(more.astype('<i2').reshape(mh,mw),0,dtype='<i2'),1,dtype='<i2')/float(struct.unpack('<H',t[8+2*m:10+2*m])[0])
-    if NO=='T4':ax,ay,more=ox,oy,hold/float(unit) # majad seisavad päris maapinnal, mitte tunneli põrandal
+    if TUNNEL:ax,ay,more=ox,oy,hold/float(unit) # majad seisavad päris maapinnal, mitte tunneli põrandal
     def height(px,py):
         px=np.asarray(px,float);py=np.asarray(py,float);return map_coordinates(out/float(UNIT),[(py-Y0)/STEP,(px-X0)/STEP],order=3,mode='nearest',prefilter=False)+map_coordinates(more,[(py-ay)/4,(px-ax)/4],order=1,cval=0)
     houses(NO,height,(X0,Y0,X1,Y1),True)
