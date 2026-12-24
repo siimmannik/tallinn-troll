@@ -8,6 +8,7 @@ import {height} from './relief.js'
 import {weathered} from './weather.js'
 import {pirita,stands} from './pirita.js'
 import {terminal} from './viru.js'
+import {known,special} from './majad.js'
 // Blocks being built: a point inside, storeys standing at the end of 2026 (reckoned from when
 // each is due, not measured), how many are closed in, how much of the plot the tower takes.
 const sites=[[2104,-67,14,3,.42],[2385,149,16,9,.6],[-1828,-2658,21,14,1]]
@@ -19,7 +20,7 @@ export const plastered=(p,n)=>calm.some(q=>inside(p,n,...q))
 const plots=[]
 // Takes over a mapped box: true when something better is drawn in its place.
 export function claims(p,n,building=false){
- if(chimneys.some(q=>inside(p,n,q[0],q[1]))||stands(p,n,inside))return true
+ if(chimneys.some(q=>inside(p,n,q[0],q[1]))||stands(p,n,inside)||known(p,n,inside))return true
  const at=sites.find(q=>inside(p,n,q[0],q[1]));if(!at&&!building)return false
  plots.push([p.slice(0,n*2),at||[0,0,2,0,.8]]);return true
 }
@@ -117,6 +118,6 @@ export function landmarks(scene){
  if(near(-843,380,1300))mast(scene,-843,380,81)
  if(near(1330,60,300))victory(scene)
  if(near(876,685,350))engine(scene,876.1,685.4,.577)
- pirita(scene)
+ pirita(scene);special(scene)
  make('hallituli',{}).userData.glow=1.5;make('hall',{}).userData.glow=.05;terminal(scene)
 }
