@@ -6,6 +6,8 @@
 import bpy,sys,os,math
 import numpy as np
 from mathutils import Matrix,Vector
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import nimeta
 A=sys.argv[sys.argv.index('--')+1:];SRC=A[0];OUT=os.path.abspath(A[1]);TEX=os.path.join(OUT,'tekstuurid')
 bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.gltf(filepath=SRC);sc=bpy.context.scene;VL=bpy.context.view_layer
 # Mudeli ühik on pool sentimeetrit: laius 2,5 m ja pikkus 11 m tulevad siis õiged.
@@ -204,7 +206,7 @@ for m in bpy.data.materials:
 tris=sum(len(p.vertices)-2 for o in sc.objects if o.type=='MESH' for p in o.data.polygons)
 allp=np.concatenate([pts(o) for o in sc.objects if o.type=='MESH' and o.name=='Kere'])
 print('VALMIS kolmnurki',tris,'pikkus',round(float(allp[:,0].max()),2),'teljed',[round(v,3) for v in AX],'ratas',round(RW,3),'uksed',DOORS,'sarvealus',[round(v,3) for v in PB],'varras',round(LV,2),'rool',[round(v,3) for v in at['steering_wheel']],round(RR,3),'porand',round(FL,3),'katus ees',round(ZR,3),'istmeid',len(SEATS))
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,'troll9.blend'))
+nimeta.salvesta(os.path.join(OUT,'troll9.blend'))
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,'troll9.glb'),export_format='GLB',export_yup=True,export_image_format='WEBP',export_image_quality=76)
 if '--pildid' in A:
     wl=bpy.data.worlds.new('W');sc.world=wl;wl.use_nodes=True;wl.node_tree.nodes['Background'].inputs[0].default_value=(.62,.74,.9,1);wl.node_tree.nodes['Background'].inputs[1].default_value=.9

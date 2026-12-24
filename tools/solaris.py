@@ -5,7 +5,7 @@
 # 18 m buss lõigatakse sellest failis src/joint.js: esiosa kuni x=9.55, tagaosa alates x=4.66.
 import bpy,sys,os,math
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-import vork
+import vork,nimeta
 from vork import MB,Vector,Euler,Matrix,PI
 A=sys.argv[sys.argv.index('--')+1:];OUT=os.path.abspath(A[0]);TEX=os.path.join(OUT,'tekstuurid');SOL=os.path.join(TEX,'solaris')
 bpy.ops.wm.read_factory_settings(use_empty=True);scene=vork.scene=bpy.context.scene
@@ -310,7 +310,7 @@ SEATS=solaris_salong.build(obj,mat,M,root,G)
 solaris_kabiin.build(obj,mat,M,root,G)
 for k,(x,y,z,f) in enumerate(SEATS):
     o=bpy.data.objects.new('Koht_%d'%k,None);scene.collection.objects.link(o);o.location=(x,y,z);o.rotation_euler=(0,0,0 if f>0 else PI);o.parent=root
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,'solaris.blend'))
+nimeta.salvesta(os.path.join(OUT,'solaris.blend'))
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,'solaris.glb'),export_format='GLB',export_yup=True,export_image_format='WEBP',export_image_quality=86)
 print('VALMIS kohti',len(SEATS),'kolmnurki',sum(len(p.vertices)-2 for o in scene.objects if o.type=='MESH' for p in o.data.polygons),{o.name:sum(len(p.vertices)-2 for p in o.data.polygons) for o in scene.objects if o.type=='MESH' and len(o.data.polygons)>1500})
 if '--pildid' in A:

@@ -3,7 +3,7 @@
 # Teljed: X = pikkus (nina x=0, saba x=12), +Y = parem külg (uksed), Z üles teepinnast.
 import bpy,sys,os,math
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-import vork
+import vork,nimeta
 from vork import MB,Vector,Euler,Matrix,PI
 A=sys.argv[sys.argv.index('--')+1:];OUT=os.path.abspath(A[0]);TEX=os.path.join(OUT,'tekstuurid')
 bpy.ops.wm.read_factory_settings(use_empty=True);scene=vork.scene=bpy.context.scene
@@ -304,7 +304,7 @@ kabiin.build(obj,mat,dict(plast=plast,pult=pult,hall=hall,hele=hele,puit=puit,ka
 obj(sc,'Ekr_salong',parent=root)
 for k,(x,y,z,f) in enumerate(SEATS):
     o=bpy.data.objects.new('Koht_%d'%k,None);scene.collection.objects.link(o);o.location=(x,y,z);o.rotation_euler=(0,0,0 if f>0 else PI);o.parent=root
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,'troll.blend'))
+nimeta.salvesta(os.path.join(OUT,'troll.blend'))
 for im in bpy.data.images:
     if im.size[0]>2048:pass
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,'troll.glb'),export_format='GLB',export_yup=True,export_image_format='WEBP',export_image_quality=88)

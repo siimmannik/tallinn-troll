@@ -8,7 +8,7 @@
 #   Saba_280    järelosa oma mõõdus x' = x - 6,20 (kolmas telg x'=7,86); failis nihutatud 6,20 m taha.
 import bpy,sys,os,math,bmesh
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-import vork
+import vork,nimeta
 from vork import MB,Vector,Euler,Matrix,PI
 A=sys.argv[sys.argv.index('--')+1:];OUT=os.path.abspath(A[0]);TEX=os.path.join(OUT,'tekstuurid');IK=os.path.join(TEX,'ikarus')
 bpy.ops.wm.read_factory_settings(use_empty=True);scene=vork.scene=bpy.context.scene
@@ -376,7 +376,7 @@ M=dict(koll=koll,uksv=uksv,must=must,kklaas=kklaas,klaas=klaas,kumm=kumm,tihend=
 import ikarus_salong,ikarus_kabiin
 SEATS=ikarus_salong.build(obj,mat,M,root,A260,A280,S280,G);ikarus_kabiin.build(obj,mat,M,root,G)
 for k,(x,y,z,f,par) in enumerate(SEATS):o=tyhi('Koht_%d'%k,par,(x,y,z));o.rotation_euler=(0,0,0 if f>0 else PI)
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,'ikarus.blend'))
+nimeta.salvesta(os.path.join(OUT,'ikarus.blend'))
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,'ikarus.glb'),export_format='GLB',export_yup=True,export_image_format='WEBP',export_image_quality=84)
 def kolm(o):return sum(len(p.vertices)-2 for p in o.data.polygons) if o.type=='MESH' else 0
 def all_(o):return kolm(o)+sum(all_(c) for c in o.children)
