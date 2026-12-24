@@ -31,6 +31,8 @@ const home=(town||'81')+'v'
 // A tram line: the way of the run is its rail, and the cars have streets of their own beside it.
 export const railed=kit.kind==='tramm'
 export const narrow=town==='2'||town==='36'
+// The tram lines from Kopli. Their rails go slantwise over the carriageways, and there trams and cars follow stricter rules.
+export const kopli=town==='T1'||town==='T2'||town==='T5'
 // The heights of the ground; lines 5, 2, 16 and 36 go far beyond the others and have files of their own.
 // T3 runs where the heights of line 5 are known.
 export const ground=town==='T3'?'korgus5.bin':town==='T1'||town==='T5'?'korgusT2.bin':town==='5'||town==='16'||narrow||town==='63'||town==='73'||town==='40'||town==='34'||town==='T4'||town==='10'||town==='42'||town==='T2'?'korgus'+town+'.bin':'korgus.bin'
@@ -162,8 +164,8 @@ function group(path){
 }
 // The carriageway beside us and the one coming the other way. For everything but a tram that is the way itself.
 const sides=towns[town].map.streets
-// On lines 2 and 1 a street of a single lane cuts straight over the rails too (Suurtüki).
-if(town==='T2'||town==='T1'||town==='T5')cutting.least=3
+// On the lines from Kopli a street of a single lane cuts straight over the rails too (Suurtüki).
+if(kopli)cutting.least=3
 export const street=railed?new Path(map.paths[sides[run]]):main,across=railed?new Path(map.paths[sides[back]]):opp
 export const streetSignals=group(street),acrossSignals=group(across)
 if(railed){together(streetSignals,acrossSignals,street,across);for(const r of [main,opp])makeRoom(r,street,streetSignals,across,acrossSignals)}
@@ -171,12 +173,12 @@ export const signals=railed?tramLights(main,street,streetSignals,across,acrossSi
 if(town==='T1')for(const p of [street,across])leaveRoom(p,[main,opp])
 // Where our rail and the opposite one cut across the carriageways.
 export const crossed=railed?cutting(main,[street,across]):[],oppCrossed=railed?cutting(opp,[street,across]):[]
-// On lines 2 and 1 a car stops before both tracks, not between them: on one it would keep the other tram waiting for good.
-if(town==='T2'||town==='T1'||town==='T5')for(const m of crossed)for(const n of oppCrossed)if(m.path===n.path&&Math.abs(m.lo-n.lo)<16)m.lo=n.lo=Math.min(m.lo,n.lo)
+// On the lines from Kopli a car stops before both tracks, not between them: on one it would keep the other tram waiting for good.
+if(kopli)for(const m of crossed)for(const n of oppCrossed)if(m.path===n.path&&Math.abs(m.lo-n.lo)<16)m.lo=n.lo=Math.min(m.lo,n.lo)
 // Where our vehicle goes, measured on the street that the cars use; and for each metre of our rail the place on that street.
 export const course=railed?lateral(main,street):guide,level=railed?along(main,street):null
-// Whoever waits to cross the street this far from the rails does not wait for the tram; by Balti jaam (lines 2 and 1) they are 10 m apart.
-export const beyond=town==='T2'||town==='T1'||town==='T5'?10:12
+// Whoever waits to cross the street this far from the rails does not wait for the tram; by Balti jaam (the lines from Kopli) they are 10 m apart.
+export const beyond=kopli?10:12
 // The stops as they lie along the street.
 export const beside=railed?stops.map(p=>({...p,s:level(p.s)[0]})):stops
 // The names of the runs whose side streets and corners belong to those two.

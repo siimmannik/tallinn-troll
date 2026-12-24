@@ -1,6 +1,6 @@
 // Other traffic on both carriageways. Each car follows the one ahead in its lane,
 // the signals and the trolley, using the intelligent driver model.
-import {street as main,across as opp,outward,streetSignals as signals,acrossSignals as oppSignals,aspect,course as guide,clamp,town,narrow,kit,railed,main as rail,run} from './road.js'
+import {street as main,across as opp,outward,streetSignals as signals,acrossSignals as oppSignals,aspect,course as guide,clamp,town,narrow,kopli,kit,railed,main as rail,run} from './road.js'
 import {branches,clear,outing,along} from './branches.js'
 import {Trams,inside} from './trams.js'
 import {StreetTrams,CAR} from './tanavatramm.js'
@@ -252,11 +252,11 @@ export class Traffic{
    // Vehicles across the street, and a tram that is about to go over.
    c.jam=c.v<.2?Math.min(40,(c.jam||0)+dt):Math.max(0,(c.jam||0)-dt*2);c.push=c.jam>=20?5:Math.max(0,(c.push||0)-dt)
    if(turned){const way=this.free(c,38,q=>q.of.branch&&!(c.push>0)||q.of.tram&&(c.jam<30||q.of.v>.3),0,odd);if(way!=null)see(c.s+way+1.5,0)
-    // Somebody who has waited long to turn is let through (on line T2 not while a tram keeps him: he, the cars and the tram would wait for each other).
-    if(c.jam<24)for(const o of patient)if(o.branch)for(const m of o.branch.meets.slice(o.go+1))if(m.path===c.path&&!((town==='T2'||town==='T1'||town==='T5')&&m.rails&&!this.trams.open(m,4,this.seen,o))){const d=m.lo-2-c.s;if(d>c.v*c.v/5&&d<60)see(c.s+d+2,0)}
+    // Somebody who has waited long to turn is let through (on the lines from Kopli not while a tram keeps him: he, the cars and the tram would wait for each other).
+    if(c.jam<24)for(const o of patient)if(o.branch)for(const m of o.branch.meets.slice(o.go+1))if(m.path===c.path&&!(kopli&&m.rails&&!this.trams.open(m,4,this.seen,o))){const d=m.lo-2-c.s;if(d>c.v*c.v/5&&d<60)see(c.s+d+2,0)}
     // A tram that is already over the edge of the carriageway has it, however long somebody has waited.
-    // On line 2 whoever has begun to brake for it does not change his mind, and on a slippery street he begins earlier.
-    const held=town==='T2'||town==='T1'||town==='T5'?c.halt:0,sure=held==null?6*Math.min(1,this.weather.grip/5):6;if(held!==0)c.halt=null
+    // On the lines from Kopli whoever has begun to brake for it does not change his mind, and on a slippery street he begins earlier.
+    const held=kopli?c.halt:0,sure=held==null?6*Math.min(1,this.weather.grip/5):6;if(held!==0)c.halt=null
     for(const t of this.trams.over)if(!t.away)for(const m of t.claims)if(m.path===c.path&&(c.jam<34||t.v>.3||railed&&t.s>m.from-1)){const d=m.lo-2.5-c.s;if(d>-1.5&&d<60&&(d>c.v*c.v/(held===m?14:sure)||t.s>m.from-2)){see(c.s+Math.max(0,d)+2,0);if(held!==0)c.halt=m}}}
    // Where a lane ends cars let each other in, one at a time.
    const less=c.path.open(c.s+14)-1;if(less>=0&&c.k>less)for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.k===less&&(o.s>c.s||o.s===c.s&&o.id<c.id)&&o.s-c.s<o.length+3)see(Math.max(c.s+.2,o.s-o.length),o.v)

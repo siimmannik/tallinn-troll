@@ -1,10 +1,10 @@
 // Drives the tram by itself, for the tests and the demonstration ride. Like a careful driver it looks
 // at the rails ahead, the lights, the people at the crossings and whoever is about to go over the rails.
-import {main,kit,street,crossed,aspect,clamp,town,beyond,course} from './road.js'
+import {main,kit,street,crossed,aspect,clamp,kopli,beyond,course} from './road.js'
 import {inside} from './trams.js'
 import {rail} from './tramm.js'
 // How far before a signal it aims to stop: line 2 has one at the foot of a slope, where it came to stand just behind it in the rain.
-const SHORT=town==='T2'||town==='T1'||town==='T5'?2.2:1
+const SHORT=kopli?2.2:1
 export function drive(g){
  const b=g.bus,out={gas:0,brake:0,turn:0}
  if(g.doors==='open'&&g.board<=0){if(!g.elsewhere&&g.ahead>25)return out;if(g.runner?.state!=='coming')g.toggleDoors();return out}

@@ -35,7 +35,7 @@ class Flow{
  inAt(k){return this.turn+Math.floor(k/DOORS)*this.beat+k%DOORS*.1}
  get aboard(){let n=this.base;for(let j=0;j<this.out;j++)if(this.t>=this.outAt(j))n--;for(let k=0;k<this.into;k++)if(this.t>=this.inAt(k)+this.walk)n++;return n}
 }
-const slow=kit.power==='diesel'&&kit.hitch,slack=town==='5'?slow?.16:.12:town==='16'?outward?.08:slow?.15:.1:town==='36'?.08:town==='63'?outward&&slow?.08:.03:town==='73'?outward?.045:slow?.1:.085:town==='T3'||town==='T4'||town==='T2'||town==='T1'||town==='T5'?.035:town==='40'?outward?.01:slow?.045:.02:town==='34'?outward?slow?.11:.1:slow?.13:.095:town==='10'?outward?.06:slow?.15:.13:town==='42'?outward?.04:.06:0
+const slow=kit.power==='diesel'&&kit.hitch,slack=town==='5'?slow?.16:.12:town==='16'?outward?.08:slow?.15:.1:town==='36'?.08:town==='63'?outward&&slow?.08:.03:town==='73'?outward?.045:slow?.1:.085:railed?.035:town==='40'?outward?.01:slow?.045:.02:town==='34'?outward?slow?.11:.1:slow?.13:.095:town==='10'?outward?.06:slow?.15:.13:town==='42'?outward?.04:.06:0
 // In the evening and at dawn the plan of these lines is up to a quarter shorter than by day, though the limits and the lights
 // stay the same: minutes that the ride takes by day, and what a shorter plan is forgiven for.
 const daily={'2v':27,'2t':25,'5v':46,'5t':52,'10v':39,'10t':40,'16v':44,'16t':44,'24v':25,'24t':25,'34v':35,'34t':34,'36v':39,'36t':44,'40v':53,'40t':51,'42v':52,'42t':51,'63v':29,'63t':25,'73v':31,'73t':31}[run],brisk=trip=>daily?Math.max(0,daily/(trip.stops.at(-1)-trip.stops[0])-1)*.6:0

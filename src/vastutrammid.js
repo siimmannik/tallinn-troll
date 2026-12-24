@@ -1,17 +1,15 @@
 // The other trams on the player's own tram line: they come towards it on the other track, keep to
 // its lights and stops, and give the cars the same signs as the player's tram does.
-import {main,opp,oppStops,oppSignals,signals,oppCrossed,crossed,stops,aspect,clamp,edgeAt,town,across} from './road.js'
+import {main,opp,oppStops,oppSignals,signals,oppCrossed,crossed,stops,aspect,clamp,edgeAt,town,kopli,across} from './road.js'
 import {beside as lateral,along} from './roobas.js'
 import {joints,inside,LONG} from './trams.js'
 const N=3
-// Lines 2 and 1 go slantwise over long pieces of carriageway: there nobody is set down on top of somebody else.
-const strict=town==='T2'||town==='T1'||town==='T5'
 // Where both directions use one track (in the loops) nobody comes the other way.
 const alone=s=>{const q=main.project(...opp.at(s));return Math.abs(q.off)<2.5},ends=(()=>{let a=LONG+4,b=opp.length-6;while(a<b/2&&(alone(a)||alone(a-LONG)))a+=2;while(b>a&&alone(b))b-=2;return [a,b-4]})()
 const shift=town==='T1'||town==='T5'?{off:lateral(opp,across),at:along(opp,across)}:null
 // How long until the light before a place lets a tram go, 0 when it does already or there is none.
-// On lines 2 and 1 a tram that is too near to stop on amber counts as coming.
-const barred=(list,from,to,time,v=0)=>{for(const l of list)if(l.s>=from-.5&&l.s<to){const c=aspect(l,time);if(c!=='green'&&!(strict&&c==='amber'&&v>1&&l.s-from<=v*v/2+3))return l.cycle-(time+l.shift)%l.cycle}return 0}
+// On the lines from Kopli a tram that is too near to stop on amber counts as coming.
+const barred=(list,from,to,time,v=0)=>{for(const l of list)if(l.s>=from-.5&&l.s<to){const c=aspect(l,time);if(c!=='green'&&!(kopli&&c==='amber'&&v>1&&l.s-from<=v*v/2+3))return l.cycle-(time+l.shift)%l.cycle}return 0}
 export class Fleet{
  constructor(rnd){
   this.rnd=rnd;this.list=Array.from({length:N},(_,i)=>({way:{at:s=>opp.at(s),length:opp.length},meets:[],s:0,v:0,length:LONG,tram:true,away:true,rest:i*25+rnd()*20,slowing:0,claims:[],going:[],wait:0}))
@@ -30,7 +28,8 @@ export class Fleet{
     if((t.rest-=dt)>0)continue
     // Out of sight, some way before the place where they will meet.
     const s=clamp(here-430-this.rnd()*160,ends[0],ends[1]),[x,y]=opp.at(s)
-    if(here-s<120||Math.hypot(x-b.x,y-b.y)<150&&g.time>2||this.list.some(o=>!o.away&&Math.abs(o.s-s)<190)||this.off(s,g)||strict&&oppCrossed.some(m=>s>m.from-30&&s-LONG<m.to+2&&g.cars.some(c=>!c.away&&c.path===m.path&&c.s>m.lo-25&&c.s-c.length<m.hi+2))){t.rest=4+this.rnd()*8;continue}
+    // The lines from Kopli go slantwise over long pieces of carriageway: there nobody is set down on top of somebody else.
+    if(here-s<120||Math.hypot(x-b.x,y-b.y)<150&&g.time>2||this.list.some(o=>!o.away&&Math.abs(o.s-s)<190)||this.off(s,g)||kopli&&oppCrossed.some(m=>s>m.from-30&&s-LONG<m.to+2&&g.cars.some(c=>!c.away&&c.path===m.path&&c.s>m.lo-25&&c.s-c.length<m.hi+2))){t.rest=4+this.rnd()*8;continue}
     Object.assign(t,{s,v:7,away:false,wait:0,dwell:0,next:oppStops.findIndex(p=>p.s>s+45),door:0});continue
    }
    let room=1e3;const stop=t.next>=0?oppStops[t.next]:null
@@ -40,8 +39,8 @@ export class Fleet{
    for(const o of this.list)if(o!==t&&!o.away&&o.s>t.s)room=Math.min(room,Math.max(0,o.s-LONG-9-t.s))
    const reach=Math.min(46,8+t.v*4.2),near=g.boxes(...opp.at(t.s),reach+16).filter(q=>q.of!==t&&(!q.of.tram||q.of===g.bus))
    if(near.length)for(let d=1;d<reach;d+=1.5){const [x,y]=opp.at(t.s+d);if(near.some(q=>inside({wide:1.2,...q},x,y,q.of===g.bus?1.05:1.3))){room=Math.min(room,Math.max(0,d-3));break}}
-   // On lines 2 and 1 the rails go slantwise over long pieces of carriageway: cars that are still there are let off first.
-   if(strict)for(const m of oppCrossed){const d=m.from-2.5-t.s;if(d>-1&&d<reach&&g.cars.some(c=>!c.away&&c.path===m.path&&!(t.wait>20&&c.v<1.5)&&c.halt!==m&&c.s>m.lo-3-c.v*c.v/(6*Math.min(1,g.grip/5))&&c.s-c.length<m.hi+1))room=Math.min(room,Math.max(0,d))}
+   // On the lines from Kopli the rails go slantwise over long pieces of carriageway: cars that are still there are let off first.
+   if(kopli)for(const m of oppCrossed){const d=m.from-2.5-t.s;if(d>-1&&d<reach&&g.cars.some(c=>!c.away&&c.path===m.path&&!(t.wait>20&&c.v<1.5)&&c.halt!==m&&c.s>m.lo-3-c.v*c.v/(6*Math.min(1,g.grip/5))&&c.s-c.length<m.hi+1))room=Math.min(room,Math.max(0,d))}
    let want=Math.min(opp.limitAt(t.s)/3.6*.9*g.pace,Math.sqrt(2*.85*Math.min(1,.5+g.grip/14)*room));for(const d of [0,8,18,30])want=Math.min(want,Math.hypot(opp.ease[Math.round(clamp(t.s+d,0,opp.length))],Math.sqrt(1.5*d)))
    const was=t.v;t.v=Math.max(0,t.v+clamp((want-t.v)*1.6,-1.9,.85)*dt);t.slowing+=((was-t.v>dt*.4||t.v<.2?1:0)-t.slowing)*Math.min(1,dt*6)
    t.s+=t.v*dt;t.wait=t.v<.2?t.wait+dt:0;t.claims=this.ask(oppCrossed,oppSignals,t.s,t.v,g.time)
@@ -51,7 +50,7 @@ export class Fleet{
  off(s,g){for(let d=-LONG;d<14;d+=3){const [x,y]=opp.at(s+d);if(g.boxes(x,y,20).some(q=>inside({wide:1.2,...q},x,y,1.6)))return true}return false}
  // Whether a car set down at `s` would stand on a tram, or on a crossing that one is about to use.
  busy(path,s,length,b){
-  if(!strict)return false
+  if(!kopli)return false
   const [x,y]=path.at(s-length/2)
   return this.list.some(t=>!t.away&&this.parts(t).some(p=>Math.hypot(p.at[0]-x,p.at[1]-y)<12+length/2))||[[crossed,b.tram],...this.list.filter(t=>!t.away).map(t=>[oppCrossed,t])].some(([l,t])=>l.some(m=>m.path===path&&s>m.lo-25&&s-length<m.hi+2&&t.s>m.from-60&&t.s-LONG<m.to+2))
  }
