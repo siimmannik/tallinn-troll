@@ -20,7 +20,7 @@ const draw=[
  ['liistud',(c,r)=>{c.fillStyle='#4a3526';c.fillRect(0,0,I,I);for(let y=0;y<I;y+=12){c.fillStyle=['#c99a68','#b98752','#d5aa7a','#a97a4a'][r()*4|0];c.fillRect(0,y+1,I,7);c.fillStyle='#ffffff22';c.fillRect(0,y+1,I,2)}for(const x of [0,118]){c.fillStyle='#5b3a28';c.fillRect(x,0,5,I)}}],
  ['klaas',(c,r)=>{glass(c,0,0,I,I);c.fillStyle='#a9b3b5';c.fillRect(0,0,7,I);c.fillRect(I-7,0,7,I);c.fillRect(0,0,I,7);c.fillRect(0,I-7,I,7);c.fillRect(0,I*.66,I,6)}],
  // Tall window of six panes; window with small panes above and long ones below; a plain modern one.
- ['aken',c=>{c.fillStyle='#5b5348';c.fillRect(0,0,I,I);for(let i=0;i<2;i++)for(const [y,h] of [[10,64],[82,70],[160,70]])glass(c,14+i*110,y,102,h)}],
+ ['aken',c=>{c.fillStyle='#ece8dd';c.fillRect(0,0,I,I);for(let i=0;i<2;i++)for(const [y,h] of [[10,64],[82,70],[160,70]])glass(c,14+i*110,y,102,h)}],
  ['jugend',c=>{c.fillStyle='#8b8580';c.fillRect(0,0,I,I);for(let i=0;i<4;i++)for(let j=0;j<2;j++)glass(c,14+i*54,10+j*40,48,34);for(let i=0;i<2;i++)glass(c,14+i*110,98,102,132)}],
  ['lai',c=>{c.fillStyle='#e9e9e4';c.fillRect(0,0,I,I);glass(c,12,12,64,I-24);glass(c,86,12,68,I-24);glass(c,164,12,64,I-24)}],
  ['uks',(c,r)=>{c.fillStyle='#f4efe8';c.fillRect(0,0,I,I);speck(c,r,700,.05);c.fillStyle='#0009';c.fillRect(I/2-2,58,4,I);c.fillRect(0,54,I,5);for(const x of [16,I/2+12])for(const [y,h] of [[72,70],[156,66]]){c.fillStyle='#0004';c.fillRect(x,y,92,h);c.fillStyle='#fff6';c.fillRect(x+5,y+h-6,87,6)}glass(c,12,8,I-24,40)}],
@@ -86,6 +86,11 @@ class House extends Batch{
   const L=(p,q,k)=>p.map((v,i)=>v+(q[i]-v)*k),far=(p,q)=>Math.hypot(...p.map((v,i)=>v-q[i])),n=Math.max(1,Math.round(Math.max(far(a,b),far(d,c))/M)),m=Math.max(1,Math.round(Math.max(far(a,d),far(b,c))/M)),uv=part(t,0,1,0,1,home)
   const P=(i,j)=>L(L(a,b,i/n),L(d,c,i/n),j/m);for(let i=0;i<n;i++)for(let j=0;j<m;j++)this.quad(P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1),'eri',uv,ink)
  }
+ // A level lid over any plan [[east, north], ...].
+ lid(q,z,ink){const e=this.part('eri').uv,n=e.length,u=part('krohv',.5,.5,.5,.5);this.flat([q.flat()],z,'eri',4,ink);for(let i=n;i<e.length;i+=2){e[i]=u[0];e[i+1]=u[1]}}
+ // Hipped roof on four corners, the first side a long one; and a slope from one ring of corners up to another.
+ hip([A,B,C,D],z,h,t,ink){const m=(p,q,k)=>p.map((v,i)=>v+(q[i]-v)*k),far=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),a=m(A,D,.5),b=m(B,C,.5),k=Math.min(.49,far(A,D)/2/far(a,b)),r=m(a,b,k),s=m(b,a,k),P=(q,y)=>[q[0],y,q[1]];for(const q of [[A,B,s,r],[B,C,s,s],[C,D,r,s],[D,A,r,r]])this.sheet(P(q[0],z),P(q[1],z),P(q[2],z+h),P(q[3],z+h),t,ink,4)}
+ slope(q,w,z,y,t,ink){q.forEach((a,i)=>{const j=(i+1)%q.length;this.sheet([a[0],z,a[1]],[q[j][0],z,q[j][1]],[w[j][0],y,w[j][1]],[w[i][0],y,w[i][1]],t,ink)})}
  done(scene,reach=900){this.finish(scene,{cast:['eri'],reach})}
 }
 // ---- Balti jaama turg (Koko, 2017): old limestone warehouses under one folded tin roof that runs out into points at both ends.
@@ -148,8 +153,97 @@ function market(scene){
   for(const x of [.2,.8])b.rod(q(x,1,.05),q(x,1.9,.05),.03,0x24282a,3)}
  b.done(scene)
 }
+// ---- The corner of Tõnismägi. Plans run clockwise, so a wall seen from outside goes from its next corner to this one.
+const pairs=l=>{const o=[];for(let i=0;i<l.length;i+=2)o.push([l[i],l[i+1]]);return o},walls=q=>q.map((a,i)=>side(q[(i+1)%q.length],a))
+// The same plan with every side moved in by `d` metres.
+const inset=(q,d)=>q.map((b,i)=>{const a=q.at(i-1),c=q[(i+1)%q.length],n=(p,q)=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1]);return [(q[1]-p[1])/l,(p[0]-q[0])/l]},u=n(a,b),v=n(b,c),k=d/(1+u[0]*v[0]+u[1]*v[1]);return [b[0]+(u[0]+v[0])*k,b[1]+(u[1]+v[1])*k]})
+// Windows in `n` even bays, on each of the storeys whose sills are given.
+const bays=(l,n,sills,w,h,t,o,a=0)=>sills.flatMap(z=>Array.from({length:n},(_,i)=>{const m=a+(i+.5)*(l-a*2)/n;return [m-w/2,m+w/2,z,z+h,t,o]}))
+// Toompuiestee 3: ochre ground floor, two pale storeys with white pilasters, middle part with an attic, hipped blue tin roof.
+function toompuiestee(scene){
+ const q=pairs([1008.65,-231.43,1002.7,-236.21,996.39,-228.38,1001.97,-224.23,1005.91,-228.28,1012.04,-222.97,995.83,-206.49,985.71,-211.24,975.99,-199.34,1005.3,-189.11,1037.11,-219.46,1036.55,-221.14,1015.19,-238.15])
+ const b=new House([[1028,-211]],903),W=walls(q),OCHRE=0xdcb679,PALE=0xeed9b8,WHITE=0xf6f1e6,TIN=0x7f959f,top=12.2,o={trim:[.16,WHITE],deep:.2,jamb:WHITE},g={deep:.25,jamb:OCHRE}
+ W.forEach((f,i)=>{
+  const front=i===9,wing=i===8,n=front?11:wing?8:Math.floor(f.l/3.6),H=[...bays(f.l,n,[1.7],1.35,2,'aken',g),...bays(f.l,n,[5.3,8.95],1.35,2.1,'aken',o)]
+  if(front){const door=H.findIndex(h=>h[0]<f.l/2&&h[1]>f.l/2);H.splice(door,1)}
+  b.wall(f,-3.2,.8,'betoon',0xb5b0a4);b.wall(f,.8,4.5,'krohv',OCHRE,H.filter(h=>h[2]<4));b.wall(f,4.5,top,'krohv',PALE,H.filter(h=>h[2]>4))
+  b.block(f,-.06,f.l+.06,.65,.85,.1,0xa9a498);b.block(f,-.08,f.l+.08,4.4,4.72,.16,WHITE);b.block(f,-.05,f.l+.05,8.2,8.36,.09,WHITE);b.block(f,-.2,f.l+.2,11.75,12,.28,WHITE);b.block(f,-.4,f.l+.4,12,12.25,.5,WHITE)
+  if(!front&&!wing)return
+  for(const u of front?[.35,4,16,20,24,28,40,f.l-.35]:[.35,f.l/4,f.l/2,f.l*.75,f.l-.35])b.block(f,u-.32,u+.32,4.72,11.75,.14,WHITE)
+  if(!front)return
+  // The middle: a step forward, the attic over it and the red door.
+  b.block(f,16,28,12.25,14,.3,PALE,'krohv',-1.2);b.block(f,15.8,28.2,14,14.3,.5,WHITE,'krohv',-1.3);for(const u of [17.2,21,24.4])b.block(f,u,u+2.4,12.6,13.7,.36,WHITE,'krohv',.3)
+  b.block(f,f.l/2-1.5,f.l/2-1,-.6,4.4,.3,WHITE);b.block(f,f.l/2+1,f.l/2+1.5,-.6,4.4,.3,WHITE);b.block(f,f.l/2-1.7,f.l/2+1.7,3.7,4.4,.42,WHITE);b.face(f,f.l/2-1,f.l/2+1,.2,3.7,.12,'uks',0x9c3a2c,part('uks'));b.block(f,f.l/2-1.6,f.l/2+1.6,-.6,.2,1,0xa9a498,'betoon')
+ })
+ b.lid(q,top-.1,TIN)
+ const F=W[9],at=(u,d)=>{const [x,,y]=F(u,0,-d);return [x,y]},roof=(l,h)=>b.hip(inset(l,-.45),top,h,'plekk',TIN)
+ roof([at(44,0),at(0,0),at(0,19.2),at(44,19.2)],5.6);roof([q[8],q[9],at(41,19),q[7]],4.4);roof([at(1.5,8),at(3,28.6),at(15.4,28.4),at(15.4,8)],4.2)
+ // Windows in the slope towards the street.
+ for(let u=6;u<40;u+=4)if(u<15||u>28)b.quad(...[[u-.45,2.2],[u+.45,2.2],[u+.45,3.9],[u-.45,3.9]].map(([x,d])=>{const p=at(x,d);return [p[0],top+.08+(d+.45)*5.6/10.05,p[1]]}),'eri',part('klaas',0,1,0,1,b.home()),0xffffff)
+ b.done(scene)
+}
+// Endla 2: a plain pale block of six storeys with a flat roof and a rail. Its street side is not known better than that.
+function endla(scene){
+ const q=pairs([987.05,-235.87,996.39,-228.38,1002.7,-236.21,1008.65,-231.43,1014.76,-238.03,998.93,-250.63]),b=new House([[1010,-243]],904),INK=0xdfdcd3
+ walls(q).forEach((f,i)=>{
+  const n=Math.max(1,Math.floor(f.l/3.1)),low=i===1||i===2,H=bays(f.l,n,[1.6,4.8,8,11.2,14.4,17.4],1.9,1.65,'lai',{deep:.14,jamb:INK},.5).filter(h=>!low||h[2]>14)
+  if(i===4){H.splice(3,1);H.push([f.l/2+.1,f.l/2+2.1,.1,2.7,'uks',{ink:0x5a5f62,home:0,deep:.4,jamb:INK}])}
+  b.wall(f,-2,.8,'betoon',0xa8a59d,H.filter(h=>h[2]<.8).map(h=>[h[0],h[1],h[2],.8,'krohv',{ink:0x3a3d3f,home:0}]));b.wall(f,.8,20,'krohv',INK,H.map(h=>h[2]<.8?[h[0],h[1],.8,h[3],h[4],h[5]]:h));b.block(f,-.1,f.l+.1,19.75,20.1,.14,0x8f9494,'krohv',-.3)
+  if(i===4)b.block(f,f.l/2-.4,f.l/2+2.6,2.9,3.1,1.3,0x8f9494)
+  for(let u=.2;u<f.l;u+=2)b.rod(f(u,20,-.15),f(u,21,-.15),.03,0x5c6163,3);b.rod(f(0,21,-.15),f(f.l,21,-.15),.03,0x5c6163,3);b.rod(f(0,20.55,-.15),f(f.l,20.55,-.15),.02,0x5c6163,3)
+ })
+ b.lid(q,19.95,0x6b6e6f);b.done(scene)
+}
+// Vabamu (2003): a glass storey with thin mullions and slanting braces on a base of concrete that rises off the ground at the street corner.
+function vabamu(scene){
+ const q=pairs([1080.86,-62.56,1073.48,-42.43,1101.01,-32.11,1116.57,-29.58,1120,-48.1]),b=new House([[1112,-42]],905),W=walls(q),CON=0xd9d7d0,z0=3.3,z1=6.9
+ W.forEach((f,i)=>{
+  const free=i===3?[0,11.5]:i===4?[f.l-17,f.l]:null
+  if(!free)b.wall(f,-1.5,z0,'betoon',CON,i===1||i===2?bays(f.l,2,[.4],2.6,2.2,'pikk',{deep:.3,jamb:CON,home:1},2):[])
+  else{
+   // The base gets thinner towards the corner; under it is the way in, with glass at the back.
+   const [a,c]=i===3?[11.5,f.l]:[0,f.l-17],lift=u=>i===3?(11.5-u)/11.5*2.3:(u-(f.l-17))/17*2.3;b.wall(f,-1.5,z0,'betoon',CON,[],a,c)
+   const n=6;for(let k=0;k<n;k++){const u=free[0]+(free[1]-free[0])*k/n,U=free[0]+(free[1]-free[0])*(k+1)/n;b.slant([f(u,lift(u)),f(U,lift(U)),f(U,z0),f(u,z0)],[[k/n*.9,lift(u)/4],[(k+1)/n*.9,lift(U)/4],[(k+1)/n*.9,z0/4],[k/n*.9,z0/4]],'betoon',CON);b.quad(f(u,lift(u)),f(U,lift(U)),f(U,lift(U)+.4,-5),f(u,lift(u)+.4,-5),'eri',part('betoon',.1,.8,.1,.8),0x9b9992)}
+   for(let u=free[0];u<free[1]-.5;u+=2.9){const U=Math.min(free[1],u+2.9);b.face(f,u,U,-1,3,-5,'pikk',0xffffff,part('pikk',0,1,0,1,2))}
+   if(i===3)b.face(f,13,17.6,1.1,2.7,.03,'kiri',CON,part('kiri',0,1,.3,.7))
+  }
+  // Glass: panes of 3 m with their mullions, one rail, braces behind.
+  const n=Math.round(f.l/3);for(let k=0;k<n;k++){const u=f.l*k/n,U=f.l*(k+1)/n;b.face(f,u,U,z0,z1,0,'pikk',0xe9f2f4,part('pikk',0,1,0,1,b.home()));if(k%2)b.rod(f(u,z0,.05),f(U,z1,.05),.045,0xb9bfc0,3)}
+  b.block(f,0,f.l,z0+1.15,z0+1.22,.07,0xb9bfc0);b.block(f,-.25,f.l+.25,z1,z1+.32,.35,0xc9cbc8);b.block(f,-.03,f.l+.03,z0-.12,z0,.08,0xb9bfc0)
+ })
+ b.lid(inset(q,-.3),z1+.3,0x7f8483);b.done(scene)
+}
+// Toompea 8/2 (about 1910): rough limestone below, three pale storeys, round oriel, curved gable over the door, mansard of dark tin.
+function kaitseliit(scene){
+ const q=pairs([1091.88,-1.49,1100.35,.66,1099.89,2.43,1111.48,4.22,1114.68,-16.02,1099.59,-19.77,1097.56,-10.93,1094.59,-11.66,1094.25,-10.25,1091.06,-10.81,1090.08,-9.67,1090.42,-8.07,1093.29,-7.13]),b=new House([[1112,-6]],906)
+ const INK=0xdddcae,EDGE=0xb9adb0,TIN=0x3d4247,top=15.2,o={trim:[.14,EDGE],deep:.22,jamb:EDGE},low={deep:.35,jamb:0xb3a993},two=(m,z,h,w=1.05)=>[[m-w-.2,m-.2,z,z+h,'jugend',o],[m+.2,m+w+.2,z,z+h,'jugend',o]]
+ walls(q).forEach((f,i)=>{
+  const front=i===3;let H=[],G=[]
+  if(front){for(const m of [7.4,17.3]){for(const z of [5.2,8.8,12.3])H.push(...two(m,z,2.1));for(const d of [-.75,.75])G.push([m+d-.4,m+d+.4,1.5,2.9,'klaas',low])}for(const z of [5.6,9,12.4])H.push(...two(12.4,z,1.9,.9))}
+  else if(f.l>7&&i!==0){const n=Math.round(f.l/3.3);H=bays(f.l,n,[5.2,8.8,12.3],1.1,2.1,'jugend',o);G=bays(f.l,n,[1.5],.9,1.4,'klaas',low)}
+  b.wall(f,-1.5,4.2,'rustik',0xffffff,G);b.wall(f,4.2,top,'krohv',INK,H);b.block(f,-.1,f.l+.1,4.1,4.4,.18,0xc9c1ae);b.block(f,-.3,f.l+.3,top-.3,top,.4,EDGE)
+  if(!front)return
+  // The way in: a brown door under an arch of stone.
+  const m=12.4,arc=(r,k)=>[m+Math.cos(k)*r,1.9+Math.sin(k)*r];b.face(f,m-1,m+1,-.1,1.9,.06,'uks',0x6b4a35,part('uks',0,1,0,.75))
+  for(let k=0;k<8;k++){const a=k/8*Math.PI,c=(k+1)/8*Math.PI,P=(r,t,d)=>f(...arc(r,t),d);b.quad(P(0,a,.06),P(1,a,.06),P(1,c,.06),P(0,c,.06),'eri',part('klaas',.2,.8,.2,.5,2),0x9a8a7c);b.quad(P(1,a,.32),P(1.5,a,.32),P(1.5,c,.32),P(1,c,.32),'eri',part('rustik',.1,.3,.1,.3),0xffffff);b.quad(P(1.5,a,.32),P(1.5,a,0),P(1.5,c,0),P(1.5,c,.32),'eri',part('krohv'),0xb3a993)}
+  for(const u of [m-1.5,m+1])b.block(f,u,u+.5,-1.5,1.9,.32,0xffffff,'rustik')
+  // Curved gable over it.
+  const g=u=>top+3.6*Math.pow(Math.max(0,Math.cos((u-m)/3.5*Math.PI/2)),.6);for(let k=0;k<14;k++){const u=m-3.5+k*.5,U=u+.5;b.slant([f(u,top-.3,.45),f(U,top-.3,.45),f(U,g(U),.45),f(u,g(u),.45)],[[.1,.1],[.2,.1],[.2,.2],[.1,.2]],'krohv',INK);b.quad(f(u,g(u),.6),f(U,g(U),.6),f(U,g(U),-4),f(u,g(u),-4),'eri',part('plekk',.3,.45),EDGE)}
+  b.face(f,m-.8,m+.8,top+.5,top+2.2,.48,'jugend',0xffffff,part('jugend',0,1,0,1,b.home()));b.block(f,m-.95,m+.95,top+.35,top+.5,.6,EDGE)
+  // The round oriel at the southern end.
+  const R=1.9,c=2.7,P=(k,z,r=R)=>f(c-Math.cos(k/8*Math.PI)*r,z,Math.sin(k/8*Math.PI)*r)
+  for(let k=0;k<8;k++){
+   const Q=(z,y,t,ink,uv,r=R,s=r)=>b.quad(P(k,z,r),P(k+1,z,r),P(k+1,y,s),P(k,y,s),'eri',uv||part(t,.1,.35,.1,.4),ink)
+   Q(3.2,4.4,'krohv',0xc9c1ae,0,.7,R);for(const [z,y] of [[4.4,5.3],[7.3,8.9],[10.9,12.4],[14.4,top+.5]])Q(z,y,'krohv',INK);for(const z of [5.3,8.9,12.4])Q(z,z+2,'jugend',0xffffff,part('jugend',0,.5,0,1,k%2?b.home():0));for(const z of [7.6,11.2])Q(z,z+.25,'krohv',EDGE,0,R+.08);Q(top+.4,top+.7,'krohv',EDGE,0,R+.2);Q(top+.7,top+2,'plekk',TIN,0,R+.25,R*.8);Q(top+2,top+3.4,'plekk',TIN,0,R*.8,.05)
+  }
+ })
+ // Mansard over the main part, the small part behind it is flat.
+ b.lid(q,top-.05,TIN);const r=inset([q[2],q[3],q[4],q[5]],-.25),m1=inset(r,1.7),m2=inset(r,5);b.slope(r,m1,top,top+4,'plekk',TIN);b.slope(m1,m2,top+4,top+5.9,'plekk',0x4a5055);b.lid(m2,top+5.9,TIN)
+ for(const [f,l] of [[side(q[4],q[3]),[7.4,17.3]],[side(q[5],q[4]),[4.4,10.6]],[side(q[3],q[2]),[5.8]]])for(const u of l){b.block(f,u-1,u+1,top+.6,top+3,-.05,TIN,'krohv',-2.4);b.block(f,u-1.15,u+1.15,top+3,top+3.15,.1,EDGE,'krohv',-2.6);b.face(f,u-.75,u+.75,top+.9,top+2.7,-.02,'jugend',0xffffff,part('jugend',0,1,0,1,b.home()))}
+ b.done(scene)
+}
 // ---- Which mapped houses these stand in for: a point inside each, and who draws it.
-const drawn=[[864,900,market],[800,955,null]]
+const drawn=[[864,900,market],[800,955,null],[1009,-212,toompuiestee],[1000,-239,endla],[1097,-45,vabamu],[1104,-8,kaitseliit]]
 const found=new Set()
 export function known(p,n,inside){const at=drawn.find(q=>inside(p,n,q[0],q[1]));if(!at)return false;if(at[2])found.add(at[2]);return true}
 export function special(scene){if(!found.size)return;skin();for(const f of found)f(scene)}

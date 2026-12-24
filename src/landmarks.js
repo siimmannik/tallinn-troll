@@ -14,7 +14,7 @@ import {known,special} from './majad.js'
 const sites=[[2104,-67,14,3,.42],[2385,149,16,9,.6],[-1828,-2658,21,14,1]]
 const chimneys=[[-1968,-2073,59,2.6],[-1498,-1125,95,4.7],[1754,1302,102.5,4.2]]
 // Houses the city has no photograph of, with their mapped heights, in calm plaster.
-const calm=[[1009,-212],[1000,-239],[1097,-45],[1090,13],[1104,-8],[1742,-38],[760,-97],[-77,73]]
+const calm=[[1090,13],[1742,-38],[760,-97],[-77,73]]
 const inside=(p,n,x,y)=>{let on=false;for(let i=0,j=n-1;i<n;j=i++)if(p[i*2+1]>y!==p[j*2+1]>y&&x<(p[j*2]-p[i*2])*(y-p[i*2+1])/(p[j*2+1]-p[i*2+1])+p[i*2])on=!on;return on}
 export const plastered=(p,n)=>calm.some(q=>inside(p,n,...q))
 const plots=[]
