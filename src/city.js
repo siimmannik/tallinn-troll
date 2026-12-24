@@ -63,8 +63,8 @@ function crisp(m){
   vec3 up=normalize(vUpward);float wall=1.-smoothstep(.35,.6,abs(up.y));
   // Shade in the photographs is lit by the blue sky alone, and comes out teal: neutral asphalt is .5 : 1 : 1.1 there. The game
   // has a sky of its own, so on walls that light is taken out, the more the darker, and never more than it can have been. As bright as before, which also decides
-  // which windows are lit at night.
-  {float y=dot(seen.rgb,vec3(.21,.72,.07)),cold=min(seen.g,seen.b)-seen.r,k=wall*(1.-smoothstep(.09,.34,y))*step(0.,cold);
+  // which windows are lit at night. Paint that is truly blue has far more blue than green, and stays.
+  {float y=dot(seen.rgb,vec3(.21,.72,.07)),cold=min(seen.g,seen.b)-seen.r,k=wall*(1.-smoothstep(.09,.34,y))*step(0.,cold)*(1.-smoothstep(1.25,1.45,seen.b/max(seen.g,1e-4)));
   vec3 grey=vec3(seen.r+min(cold*.85,seen.r*.95),seen.g,mix(seen.b,min(seen.b,seen.g*1.02),.7));grey*=dot(seen.rgb,vec3(1.))/max(dot(grey,vec3(1.)),1e-4);seen.rgb=mix(seen.rgb,grey,k);}
   float close=wall*(1.-smoothstep(14.,46.,distance(cameraPosition,vPlace)));
   vec2 p=vec2(vPlace.x*up.z-vPlace.z*up.x,vPlace.y);float grain=texture2D(cloudy,p*.83).r*.5+texture2D(cloudy,p*3.1+.4).r*.5,stain=texture2D(cloudy,vec2(p.x*.31,p.y*.045)).r;
