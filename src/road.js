@@ -105,7 +105,7 @@ const settle=s=>{let k=1;for(const p of straight){const d=s-p;if(d>-20&&d<22)k=M
 // Right behind a turn the rear of a bus is still in the bend when its nose is at the sign. Coming to these stops the nose
 // therefore goes further out, along the outer kerb but clear of it: metres, every 4 m from 60 m before the sign. A bus
 // without a joint needs half of it.
-const yard=[.6,1.2,1.5,1.4,.95,.6,.4,.3,.22,.17,.13,.13,.13],outer={
+const yard=[.6,1.2,.83,.53,.33,.26,.2,.14,.14,.14,.14,.15,.17],outer={
  '16v':[['Viadukti',[.2,.2,.1,.1,.35,.8,1.35,.9,.3,.28,.2,.12,.12]],['Väike-Õismäe parkla',yard]],
  '34t':[['Pirita',[.6,1.2,1.75,2.05,2.05,1.8,1.2,.95,.8,.6,.28,.14,.14]]],
  '36v':[['Kosmos',[.25,.3,.35,.4,.45,.48,.48,.44,.36,.23,.2,.18,.2]],['Väike-Õismäe parkla',yard]],
