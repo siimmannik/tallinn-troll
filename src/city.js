@@ -13,6 +13,7 @@ import {standing,join,gather} from './merge.js'
 import {setRelief,rises} from './relief.js'
 import {skyline} from './skyline.js'
 import {reach,OFF} from './lehed.js'
+import {hollow} from './viru.js'
 export {crisp,send as sent}
 export const list=towns[town].homes
 const folder='majad/'
@@ -43,7 +44,8 @@ async function shapes(s){
  const spans=[];if(s.runs)for(let i=0,at=0;i<s.runs.length;i+=2){at+=s.runs[i];spans.push([at,at+=s.runs[i+1]])}else spans.push([0,n/3])
  const own=spans.reduce((a,[f,e])=>a+e-f,0)*3,pos=new Float32Array(own*3),uv=new Uint16Array(own*2),rise=new Float32Array(own);let o=0
  for(const [f,e] of spans)for(let i=f*3;i<e*3;i++,o++){pos[o*3]=x0+c[0][i]*q;pos[o*3+1]=c[2][i]*q-1;pos[o*3+2]=-(y0+c[1][i]*q);uv[o*2]=c[3][i];uv[o*2+1]=c[4][i];rise[o]=1+ground[i/3|0]/20}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2,true));g.setAttribute('rise',new T.BufferAttribute(rise,1));g.computeVertexNormals();return g
+ // Line 34 drives out from under Viru keskus.
+ const cut=town==='34'&&x0>1000&&x0<2110&&y0>-500&&y0<450?hollow(pos,uv,rise):null,g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(cut?cut[0]:pos,3));g.setAttribute('uv',new T.BufferAttribute(cut?cut[1]:uv,2,true));g.setAttribute('rise',new T.BufferAttribute(cut?cut[2]:rise,1));g.computeVertexNormals();return g
 }
 const load=new T.TextureLoader()
 // The photographs were taken from the air and are soft from close by. Their edges are

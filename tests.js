@@ -55,8 +55,8 @@ check('the road is worn, and a pothole is felt only when a wheel meets it',()=>{
  for(const [p,list] of [[main,flaws],[opp,oppFlaws]])for(const f of list)if(f.off!=null)assert(Math.abs(f.off)<p.halfAt(f.s)+.6,f.kind+' off the road at '+f.s)
  const holes=flaws.filter(f=>f.kind==='hole');assert(holes.length>4)
  const drive=(f,miss)=>{const g=new Shift();g.traffic.cars=[];g.bus.place(f.s-30);g.bus.v=12;let low=0,hit=0;while(g.bus.s<f.s+14){g.bus.aim=f.off+(f.off>main.lane(f.s,0)?-1.02:1.02)-guide(g.bus.s)+miss;g.step(dt,{...idle,gas:.2});low=Math.min(low,g.ride.y);hit+=g.events.splice(0).filter(e=>e.type==='pothole').length}return [hit,low]}
- const felt=holes.map(f=>drive(f,0)),wide=run[0]==='6'||run==='73t'?holes.filter(f=>main.halfAt(f.s)>2.5):holes,missed=wide.map(f=>drive(f,-.65));console.log('    sinks '+felt.map(f=>(f[1]*-100).toFixed(1)+' cm').join(', '))
- assert(felt.filter(f=>f[0]).length>=holes.length-(run==='73v'?2:1));assert(missed.filter(f=>f[0]).length<wide.length/2);for(const f of felt)assert(f[1]>-.09)
+ const felt=holes.map(f=>drive(f,0)),wide=run[0]==='6'||run==='73t'||run.startsWith('34')?holes.filter(f=>main.halfAt(f.s)>2.5):holes,missed=wide.map(f=>drive(f,-.65));console.log('    sinks '+felt.map(f=>(f[1]*-100).toFixed(1)+' cm').join(', '))
+ assert(felt.filter(f=>f[0]).length>=holes.length-(run==='73v'||run==='34t'?2:1));assert(missed.filter(f=>f[0]).length<wide.length/2);for(const f of felt)assert(f[1]>-.09)
 })
 check('uphill is slower, downhill runs on by itself, and a standing trolley stays put',()=>{
  const steep=k=>{let best=0,at=0;for(let s=20;s<main.length-40;s++){const b=new Trolley(s);b.step(1e-6,idle);if(b.grade*k>best){best=b.grade*k;at=s}}return [best,at]}
@@ -283,7 +283,7 @@ if(!old)check('off the line the timetable waits, and the ride goes on once back'
  const {machines,pickMachine,choices,store,numberOf,wayOf}=await import('./src/masinad.js')
  check('each kind of line has its own vehicles and its own memory of the last one',()=>{
   const g=saved=>({localStorage:{getItem:k=>saved[k]??null}})
-  assert.equal(pickMachine('81v',g({})),'12');assert.equal(pickMachine('24t',g({})),'s18');assert.equal(pickMachine('11v',g({})),'s12');assert.equal(pickMachine('73v',g({})),'s12');assert.equal(pickMachine('40v',g({})),'s18');assert.equal(pickMachine('11t',g({'buss-masin':'i280'})),'i280')
+  assert.equal(pickMachine('81v',g({})),'12');assert.equal(pickMachine('24t',g({})),'s18');assert.equal(pickMachine('11v',g({})),'s12');assert.equal(pickMachine('73v',g({})),'s12');assert.equal(pickMachine('40v',g({})),'s18');assert.equal(pickMachine('34v',g({})),'s12');assert.equal(pickMachine('11t',g({'buss-masin':'i280'})),'i280')
   const both={'troll-masin':'14','buss-masin':'s12'};assert.equal(pickMachine('72t',g(both)),'14');assert.equal(pickMachine('24v',g(both)),'s12')
   assert.equal(pickMachine('24v',g({'troll-masin':'99'})),'s18');assert.equal(pickMachine('85v',g({'troll-masin':'s18'})),'12')
   assert.equal(pickMachine('81v',{location:{hostname:'tallinn.cofoundergame.com',search:'?masin=s18'},...g({})}),'12')

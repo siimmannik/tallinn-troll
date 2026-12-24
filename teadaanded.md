@@ -248,3 +248,31 @@ Salvestatud 23.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvest
 | 269 | Kiviku | Järgmine peatus: Kiviku. | Kiviku. |
 
 Lõpp-peatused: `et-end-266.mp3` „Supelranna. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“ ja varasem `et-end-212.mp3` (Priisle).
+
+# Liini 34 peatuseteadaanded
+
+Salvestatud 23.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvestused olid juba olemas.
+
+| N | Peatus tabloos | et-next-N | et-stop-N |
+|---|---|---|---|
+| 270 | Viru keskus | Järgmine peatus: Viru keskus. | Viru keskus. |
+| 271 | Rummukõrtsi | Järgmine peatus: Rummukõrtsi. | Rummukõrtsi. |
+| 272 | Rummu | Järgmine peatus: Rummu. | Rummu. |
+| 273 | Pirita | Järgmine peatus: Pirita. | Pirita. |
+| 274 | Kalmuse tee | Järgmine peatus: Kalmuse tee. | Kalmuse tee. |
+| 275 | Metsakalmistu | Järgmine peatus: Metsakalmistu. | Metsakalmistu. |
+| 276 | Kloostrimetsa | Järgmine peatus: Kloostrimetsa. | Kloostrimetsa. |
+| 277 | Teletorn | Järgmine peatus: Teletorn. | Teletorn. |
+| 278 | Pärnamäe tee | Järgmine peatus: Pärnamäe tee. | Pärnamäe tee. |
+| 279 | Laiaküla | Järgmine peatus: Laiaküla. | Laiaküla. |
+| 280 | Ristaia | Järgmine peatus: Ristaia. | Ristaia. |
+| 281 | Käära | Järgmine peatus: Käära. | Käära. |
+| 282 | Muuga aedlinn | Järgmine peatus: Muuga aedlinn. | Muuga aedlinn. |
+| 283 | Kirsipuu puiestee | Järgmine peatus: Kirsipuu puiestee. | Kirsipuu puiestee. |
+| 284 | Hiireherne tee | Järgmine peatus: Hiireherne tee. | Hiireherne tee. |
+| 285 | Õunapuu puiestee | Järgmine peatus: Õunapuu puiestee. | Õunapuu puiestee. |
+| 286 | Kabelikivi | Järgmine peatus: Kabelikivi. | Kabelikivi. |
+| 287 | Kardheina tee | Järgmine peatus: Kardheina tee. | Kardheina tee. |
+| 288 | Pirnipuu puiestee | Järgmine peatus: Pirnipuu puiestee. | Pirnipuu puiestee. |
+
+Lõpp-peatused: `et-end-285.mp3` „Õunapuu puiestee. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“ ja `et-end-93.mp3` (Hobujaama).

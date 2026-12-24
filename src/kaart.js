@@ -1,7 +1,7 @@
 // The map of the city with every line that can be driven. It is made from the lines
 // themselves: a new one turns up here on its own.
 import {kindOf,shown as people} from './masinad.js'
-const known={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c',24:'#c4e538',5:'#8f9bff',2:'#2fe0dc',16:'#f2f5f8',36:'#ff9db8',63:'#d9a066',11:'#b83dff',73:'#30e030',T3:'#ff4a3d',40:'#ff0080'}
+const known={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c',24:'#c4e538',5:'#8f9bff',2:'#2fe0dc',16:'#f2f5f8',36:'#ff9db8',63:'#d9a066',11:'#b83dff',73:'#30e030',T3:'#ff4a3d',40:'#ff0080',34:'#0d9488'}
 const STEP=36,$=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 export function cityMap({map,runs,numbers,run,t,take,first,start}){
  const wired=no=>kindOf(no+'v')==='troll',railway=no=>kindOf(no+'v')==='tramm',tone=no=>known[no]||'hsl('+numbers.indexOf(no)*137%360+' 75% 68%)'
@@ -31,7 +31,7 @@ export function cityMap({map,runs,numbers,run,t,take,first,start}){
   const x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1])),[a,b,e,d]=free(),pad=Math.min(56,wide*.06)
   const k=Math.min((e-a-pad*2)/(x1-x0),(d-b-pad*2)/(y1-y0));if(all.length>=lines.flat().length)room=k;view={k,x:(x0+x1)/2-((a+e)/2-wide/2)/k,y:(y0+y1)/2+((b+d)/2-high/2)/k}
  }
- function hold(){view.k=clamp(view.k,room*.8,room*14);view.x=clamp(view.x,-7500,11500);view.y=clamp(view.y,-9000,8500)}
+ function hold(){view.k=clamp(view.k,room*.8,room*14);view.x=clamp(view.x,-7500,13500);view.y=clamp(view.y,-9000,8500)}
  function trace(l,close){for(let i=0;i<l.length;i+=2){const x=(l[i]-view.x)*view.k+wide/2,y=high/2-(l[i+1]-view.y)*view.k;g[i?'lineTo':'moveTo'](x,y)}if(close)g.closePath()}
  // Each number stands on its own line where the others are far.
  function place(){

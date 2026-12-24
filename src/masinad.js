@@ -80,7 +80,7 @@ export const machines={
 export const order=['12','18','14','9','99','s18','s12','i280','i260','caf']
 const usual={troll:'12',buss:'s18',tramm:'caf'},stored={troll:'troll-masin',buss:'buss-masin',tramm:'tramm-masin'}
 // Lines that the city runs with a shorter bus.
-const own={11:'s12',73:'s12'}
+const own={11:'s12',73:'s12',34:'s12'}
 // The number and the direction of a run such as 81v, 5t or 24Av.
 export const numberOf=run=>run.slice(0,-1),wayOf=run=>run.at(-1)
 // Lines that are still being made: they run in the tests, and on the page only when it was built

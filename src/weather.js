@@ -7,6 +7,7 @@ import {conditions} from './conditions.js'
 import {street as main,across as opp,beside as stops,paved,kit,buss,long,railed} from './road.js'
 import {puddles,oppPuddles} from './surface.js'
 import {mats,canvas,rand,Batch} from './mesh.js'
+import {roofed,dryInside} from './viru.js'
 // One set of values shared by every surface shader.
 export const air={wet:{value:0},snow:{value:0},slush:{value:0},rain:{value:0},clock:{value:0},mirror:{value:null},cloudy:{value:null},project:{value:new T.Matrix4()}}
 // Wet ground: left out of the picture it mirrors. Ground that comes later adds itself.
@@ -154,7 +155,7 @@ function banks(scene){
    let z=.34+rnd(key+.7)*.5
    if(t<4||t>path.length-6||path.cross[Math.round(t)]||path===main&&side>0&&stops.some(p=>t>p.s-24&&t<p.s+5)||path.crossings.some(c=>Math.abs(c-t)<3.5))z=0
    if(weather.slush)z*=.6
-   const [x,y]=path.at(t,side*(path.halfAt(t)+.5+rnd(key+.3)*.3));if(z&&paved(x,y))z=0
+   const [x,y]=path.at(t,side*(path.halfAt(t)+.5+rnd(key+.3)*.3));if(z&&(paved(x,y)||roofed(x,y)))z=0
    o.position.set(x,.05,-y);o.rotation.y=path.heading(t)+rnd(key+.5)*.6;o.scale.set((1.2+rnd(key+.9)*.8)*z,.52*z,.62*z);o.updateMatrix();mesh.setMatrixAt(n,o.matrix)
    const g=weather.slush?.40+rnd(key+.2)*.2:.82+rnd(key+.2)*.18;mesh.setColorAt(n++,tone.setRGB(g,g*.99,g*(weather.slush?.95:1.02)))
   }
@@ -175,7 +176,7 @@ function falling(scene){
      vec3 p=seed.xyz*box;p.y-=clock*fall;p.xz+=drift.xz*clock${rain?'':'+vec2(sin(clock*1.1+seed.w*40.),cos(clock*.9+seed.w*31.))*.5'};
      p=mod(p-eye+box*.5,box)-box*.5+eye;
      ${rain?'p.y+=seed.w*(.34+seed.y*.22);p.xz-=drift.xz*seed.w*.03;':''}
-     vec4 v=viewMatrix*vec4(p,1.);float d=-v.z;fade=step(near,d)*(1.-smoothstep(9.,19.,d))*step(0.,p.y);
+     vec4 v=viewMatrix*vec4(p,1.);float d=-v.z;fade=step(near,d)*(1.-smoothstep(9.,19.,d))*step(0.,p.y);${dryInside}
      gl_Position=projectionMatrix*v;${rain?'':'gl_PointSize=min(13.,tall*(.028+.03*seed.w)*(1.+mushy*.5)/max(.4,d));'}
     }`,
    fragmentShader:rain?'varying float fade;void main(){gl_FragColor=vec4(.80,.86,.92,fade*.30);}':'varying float fade;uniform float mushy;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(mix(.97,.80,mushy)),fade*(1.-smoothstep(.2,.5,d))*.92);}'})

@@ -32,7 +32,7 @@ real=C['trees'][:C['omad']];add=[];grid={}
 def free(x,y,r):
     i,j=int(x//6),int(y//6);return all(math.hypot(x-a,y-b)>r for di in(-1,0,1) for dj in(-1,0,1) for a,b in grid.get((i+di,j+dj),()))
 for x,y in real:grid.setdefault((int(x//6),int(y//6)),[]).append((x,y))
-size=0
+size=0;MOST=140
 from scipy.spatial import cKDTree;thick=cKDTree(np.array([t[:2] for t in real]))
 for c in C['cells']:
     X0,Y1=c['i']*S,(c['j']+1)*S;gx,gy=np.meshgrid((np.arange(N)+.5)/N*S+X0,Y1-(np.arange(N)+.5)/N*S);E,M=lest(gx,gy);px=(E-40500)/R;py=(M-5993000)/R;tx=(px//256).astype(int);ty=(py//256).astype(int)
@@ -41,6 +41,7 @@ for c in C['cells']:
     for (u,v),a in got:
         if a is None:continue
         k=(tx==u)&(ty==v);out[k]=a[255-(py[k]%256).astype(int).clip(0,255),(px[k]%256).astype(int).clip(0,255)]
+    if NO=='34':MOST=420 if 6700<X0+S/2<11200 else 110
     f=os.path.join(ROOT,'public','street','maa_%d_%d.webp'%(c['i'],c['j']));# Ruudud on liinidel ühised: olemasolevat pilti ei tehta üle (uue foto jaoks kustuta fail).
     if not os.path.exists(f):Image.fromarray(out).save(f,quality=70,method=6)
     size+=os.path.getsize(f);c['tone']=[int(v) for v in np.median(out.reshape(-1,3),0)]
@@ -49,13 +50,13 @@ for c in C['cells']:
     for j,i in cand:
         x=X0+(i+.5)*q/N*S+rng.uniform(-1,1);y=Y1-(j+.5)*q/N*S+rng.uniform(-1,1);p=Point(x,y);d=both.distance(p)
         if d<11 or d>270 or KESK.contains(p) and d>60 or not free(x,y,5.8) or blocked(p):continue
-        # Liin 63 sõidab Kadrioru pargi ja klindimetsa servas: tee ääres on puid tihedamalt.
-        if NO=='63':
+        # Liin 63 sõidab Kadrioru pargi ja klindimetsa servas ning liin 34 läbi Kloostrimetsa: tee ääres on puid tihedamalt.
+        if NO in('63','34'):
             if thick.query_ball_point((x,y),60,return_length=True)>14:continue
-            if d<110:near+=1;n-=near<=140
+            if d<110:near+=1;n-=near<=MOST
             elif n>=110:continue
         grid.setdefault((int(x//6),int(y//6)),[]).append((x,y));add.append([round(x,1),round(y,1)]);n+=1
-        if n>=110 and(NO!='63' or near>=140):break
+        if n>=110 and(NO not in('63','34') or near>=MOST):break
 C['trees']=real+add;print('puid',len(real),'+',len(add),'maapind MB',size/1e6)
 asphalt=[]
 el=[e for f in(('osm3.json','osm85c.json') if NO=='81' else ('osm%sc.json'%NO,)) for e in json.load(open(os.path.join(ROOT,'andmed',f),encoding='utf8'))['elements']];hp=[Polygon(np.array(h['p']).reshape(-1,2)).buffer(0) for h in C['houses']]

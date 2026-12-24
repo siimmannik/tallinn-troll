@@ -1,4 +1,4 @@
-# Koondab OpenStreetMapi andmetest ühe linna liinid mõlemas suunas: python tools/kaart.py [81|84|83|72|24|5|2|16|36|63|11|73|T3|40]
+# Koondab OpenStreetMapi andmetest ühe linna liinid mõlemas suunas: python tools/kaart.py [81|84|83|72|24|5|2|16|36|63|11|73|T3|40|34]
 # 81 ja 85 jagavad linna, teistel on igaühel oma (public/kaart84.json, linn84.json, majad84).
 # Iga sõit on üks telgjoon: 81v ja 85v Mustamäele, 81t ja 85t tagasi. Linn on kõigil ühine.
 # Koordinaadid on meetrites ida ja põhja suunas punktist 59.433 N, 24.72 E.
@@ -18,9 +18,9 @@ els={(e['type'],e['id']):e for f in BASE for e in load(f)}
 W={i:e for (t,i),e in els.items() if t=='way' and e.get('geometry')};N={i:e for (t,i),e in els.items() if t=='node'};R={i:e for (t,i),e in els.items() if t=='relation'}
 xy=lambda p:((p['lon']-24.72)*56750,(p['lat']-59.433)*111400)
 num=lambda v:float((re.findall(r'[\d.]+',v or '') or [0])[0])
-SEPA=(-2411.9,3213.1);LANE=3.25;REL={'81':{'81v':18964844,'81t':18964845,'85v':18964843,'85t':18964842},'84':{'84v':18964849,'84t':18964848},'83':{'83v':18964846,'83t':18964847},'72':{'72v':11771578,'72t':11771579},'24':{'24v':9868714,'24t':9868716},'5':{'5v':8775402,'5t':1773627},'2':{'2v':1774479,'2t':1781098},'16':{'16v':8678522,'16t':2104364},'36':{'36v':8706967,'36t':3146201},'63':{'63v':11776227,'63t':11776228},'11':{'11v':8760690,'11t':2370455},'73':{'73v':11774336,'73t':11774337},'T3':{'T3a':'a','T3b':'b'},'40':{'40v':3132010,'40t':11771633}}[NO]
+SEPA=(-2411.9,3213.1);LANE=3.25;REL={'81':{'81v':18964844,'81t':18964845,'85v':18964843,'85t':18964842},'84':{'84v':18964849,'84t':18964848},'83':{'83v':18964846,'83t':18964847},'72':{'72v':11771578,'72t':11771579},'24':{'24v':9868714,'24t':9868716},'5':{'5v':8775402,'5t':1773627},'2':{'2v':1774479,'2t':1781098},'16':{'16v':8678522,'16t':2104364},'36':{'36v':8706967,'36t':3146201},'63':{'63v':11776227,'63t':11776228},'11':{'11v':8760690,'11t':2370455},'73':{'73v':11774336,'73t':11774337},'T3':{'T3a':'a','T3b':'b'},'40':{'40v':3132010,'40t':11771633},'34':{'34v':3170404,'34t':11783378}}[NO]
 # Bussiliinid, mille kaart on tehtud täpsemate reeglitega; varasemate liinide kaardid jäävad, nagu nad on.
-EXACT=NO in('5','2','16','36','63','11','73','T3','40')
+EXACT=NO in('5','2','16','36','63','11','73','T3','40','34')
 BALTI=(863797382,1208121522,1545419021) # Balti jaama väljasõit
 # Tramm sõidab oma rööbastel (tools/rööpad on relatsioonides RAIL), autod selle kõrval kahel sõiduteel: T3a Tondilt Kadriorgu (Pärnu mnt, Narva mnt)
 # ja T3b tagasi. Sõiduteed on kaardil teelõikude jadana, sest ükski liin ei sõida täpselt nii.
@@ -174,6 +174,14 @@ elif NO=='40':
     s=at('40v','Priisle');M['40v']=until(M['40v'],named('40v','Supelranna')[0],80);M['40v']=ending(M['40v'],far('40v')-s+95)
     s=at('40t','Supelranna');M['40t']=until(M['40t'],named('40t','Priisle')[0],56);M['40t']=ending(M['40t'],far('40t')-s+95)
     tour={k:route(M[k]) for k in REL}
+elif NO=='34':
+    # Viru keskuse all algab sõit platvormilt 5. Muugal teeb buss ringi: 34t algab samast Õunapuu puiestee peatusest, kuhu 34v jõuab, ja sõidab edasi.
+    # Pirital peatub 34t ringi sees hoone ääres sirgel platvormil (ortofoto); kaardi joon lookleb seal ja buss jääks viltu äärest eemale.
+    l=LineString([(6414,3803.2),(6406,3802.2),(6400,3801.2),*((6392.5+13.5*math.cos(math.radians(a)),3786.3+13.5*math.sin(math.radians(a))) for a in range(90,226,9)),(6405,3754.7),(6408,3751),(6410.2,3746),(6411.1,3741)])
+    def along(g):
+        g=LineString(g);g=[g.interpolate(d) for d in np.arange(0,g.length,1.)]+[Point(g.coords[-1])];on=[0<l.project(p)<l.length and l.distance(p)<9 for p in g];return [(q.x,q.y) for q in (l.interpolate(l.project(p)) if o else p for p,o in zip(g,on))]
+    M['34t']=[(w,along(g),f) if LineString(g).distance(Point(6388,3775))<30 and LineString(g).length>1 else (w,g,f) for w,g,f in M['34t']]
+    tour={'34v':route(M['34v']+beginning(M['34t'],60),head=95),'34t':route(ending(M['34v'],92)+M['34t'],tail=52)}
 else:tour={k:whole(k) for k in REL}
 P={k:finish(tour[k],[p for _,p in halt(REL[k])]) for k in REL}
 if EXACT:
@@ -185,6 +193,8 @@ if EXACT:
         for k,x0,y0,far,by in(('73t',-1704,2454,22,.8),('73v',1934,609,30,-.12),('73t',1562,1423,30,-.15),('73t',-2404,3068,28,-.08),('73t',-1996,2817,30,-.03)):r=P[k];r['half']+=by*r['smooth'](np.where(np.hypot(r['x']-x0,r['y']-y0)<far,1.,0),6)
         # Maleva peatuse ees on äärekivi sirge kuni järgmise kurvini.
         r=P['73t'];w=r['smooth'](np.where((abs(r['x']+1727)<17)&(abs(r['y']-2417.5)<2.5),1.,0),3);r['half']=r['half']*(1-w)+1.88*w
+    # Muuga aedlinna peatuse eel riivas 18 m bussi tagaratas pöördest tulles äärekivi.
+    if NO=='34':r=P['34t'];w=r['smooth'](np.where(np.hypot(r['x']-6396,r['y']-3764)<18,1.,0),3);r['half']=r['half']*(1-w)+3.1*w;r=P['34v'];r['half']+=.3*r['smooth'](np.where(np.hypot(r['x']-11368,r['y']-4916)<14,1.,0),6)
     if NO=='40':
         # Randla tänavalt Kari tänavale ja Pelguranna tänavalt Puhangule pöörates käisid pikema bussi tagarattad üle äärekivi.
         for k,x0,y0,w in(('40v',-1655,1503,.7),('40v',-1829,1241,.7),('40t',-1829,1241,1.1)):r=P[k];r['half']+=w*r['smooth'](np.where(np.hypot(r['x']-x0,r['y']-y0)<7,1.,0),4)
@@ -306,7 +316,7 @@ parking=[p for p in (Polygon([xy(p) for p in w['geometry']]).buffer(0) for w in 
 # Väike-Õismäe bussiparkla (ortofotolt; kaardil on ainult teed üle platsi). Seal lõpevad liinid 16 ja 36.
 if NO in('16','36'):parking.append(Polygon([(-4846,-2211),(-4752,-2246),(-4752,-2280),(-4759,-2295),(-4771,-2327),(-4780,-2352),(-4782,-2372),(-4789,-2389),(-4801,-2389),(-4879,-2360),(-4876,-2320),(-4866,-2270),(-4860,-2230),(-4854,-2211)]))
 # Kahesuunaline tänav, mida mööda käib ainult üks sõidusuund (Auru, Luite, Viadukti …): ka teine pool on sõidutee.
-if NO in('16','63','73','40'):
+if NO in('16','63','73','40','34'):
     for i in used:
         t=W[i]['tags']
         if sum(any(w['id']==i for w,_,_ in m) for m in M.values())==1 and t.get('oneway') not in('yes','-1') and t.get('junction')!='roundabout' and t.get('highway')!='service':
@@ -318,7 +328,7 @@ for key,rel in REL.items():
     for m,p in halt(rel):
         # Kohe pärast kurvi ei saa pikk buss sirgelt äärde: need peatused on mõne meetri võrra edasi.
         # Hipodroomis peatub 16v sõiduplaani järgi trollipeatuses (07906-1), OSM-is veel endises kohas 242 m eespool.
-        more={('16v','Hipodroom'):242,('16v','Viadukti'):12,('16v','Liivalaia'):5,('16v','Hotell Olümpia'):5,('16v','Väike-Õismäe parkla'):12,('63t','Reidumägi'):44,('63v','Maneeži'):17,('63t','Maneeži'):17,('63t','Kose tee'):11,('63v','Ussimäe tee'):9,('11t','Keemia'):12,('73v','Mere puiestee'):14,('73v','Kopli liinid'):-10,('73t','Kopli liinid'):-14,('73t','Maleva'):13,('73t','Kalarand'):10,('40v','Maisi'):17,('40v','Kolde puiestee'):13,('40v','Kelmiküla'):6,('40v','Supelranna'):24,('40t','Supelranna'):24,('40v','Tõnismägi'):10,('40t','Tõnismägi'):29,('40t','Vana-Kuuli'):18,('40t','Kolde puiestee'):24,('40t','Härjapea'):18,('40t','Loitsu'):-5}.get((key,N[m['ref']]['tags']['name']))
+        more={('16v','Hipodroom'):242,('16v','Viadukti'):12,('16v','Liivalaia'):5,('16v','Hotell Olümpia'):5,('16v','Väike-Õismäe parkla'):12,('63t','Reidumägi'):44,('63v','Maneeži'):17,('63t','Maneeži'):17,('63t','Kose tee'):11,('63v','Ussimäe tee'):9,('11t','Keemia'):12,('73v','Mere puiestee'):14,('73v','Kopli liinid'):-10,('73t','Kopli liinid'):-14,('73t','Maleva'):13,('73t','Kalarand'):10,('40v','Maisi'):17,('40v','Kolde puiestee'):13,('40v','Kelmiküla'):6,('40v','Supelranna'):24,('40t','Supelranna'):24,('40v','Tõnismägi'):10,('40t','Tõnismägi'):29,('40t','Vana-Kuuli'):18,('40t','Kolde puiestee'):24,('40t','Härjapea'):18,('40t','Loitsu'):-5,('34t','Pirita'):12}.get((key,N[m['ref']]['tags']['name']))
         if more:p=ax.interpolate(ax.project(p)+more)
         s=int(ax.project(p))
         if ax.distance(p)<14 and 25<s<ax.length-8 and not(stopsAt[key] and stopsAt[key][-1][0]==N[m['ref']]['tags']['name']):
@@ -385,7 +395,7 @@ water=unary_union([Polygon([xy(p) for p in w['geometry']]).buffer(0) for w in W.
 if NO in('2','36'):
     # Tiigid, mis on kaardil relatsioonid.
     water=unary_union([water]+[Polygon(p.exterior) for e in load('osm%sd.json'%NO) if e['tags'].get('natural')=='water' for p in polygonize(unary_union([LineString([xy(q) for q in m['geometry']]) for m in e['members'] if m['type']=='way' and m.get('role')!='inner' and len(m['geometry'])>1]))])
-if NO in('5','63','73','40'):
+if NO in('5','63','73','40','34'):
     # Tiigid, mis on kaardil relatsioonid, ja meri: rannajoonest paremal on vesi.
     from shapely.ops import linemerge
     ponds=[Polygon(p.exterior) for e in load('osm%sd.json'%NO) if e['tags'].get('natural')=='water' for p in polygonize(unary_union([LineString([xy(q) for q in m['geometry']]) for m in e['members'] if m['type']=='way' and m.get('role')!='inner' and len(m['geometry'])>1]))]
@@ -435,7 +445,7 @@ def runs(v):
 def pack(r,ax,junction):
     f=lambda v,n=2:[round(float(q),n) for q in v]
     return dict(x=f(r['x']),y=f(r['y']),lanes=[int(v) for v in r['lanes']],half=f(r['half']),skip=f(r['skip']),cross=[int(junction.contains(Point(a,b))) for a,b in zip(r['x'],r['y'])],limit=runs([int(v) for v in r['limit']]),names=runs(r['name']),
-        signals=(lambda l:upright(l,r) if NO in('16','63','73','40') else l)(stations(r,ax,lambda t:t.get('highway')=='traffic_signals' or t.get('crossing')=='traffic_signals')),crossings=stations(r,ax,lambda t:t.get('highway')=='crossing'))
+        signals=(lambda l:upright(l,r) if NO in('16','63','73','40','34') else l)(stations(r,ax,lambda t:t.get('highway')=='traffic_signals' or t.get('crossing')=='traffic_signals')),crossings=stations(r,ax,lambda t:t.get('highway')=='crossing'))
 K=dict(source='© OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright',lane=LANE,paths={k:pack(P[k],A[k],junction[k[:-1]]) for k in P},stops=stopsAt)
 K['wire']={k:[] for k in K['stops'] if k[0]=='T'} # täidab tools/juhtmed.py; trammil pole trollijuhet
 if RAIL:
@@ -471,8 +481,8 @@ if NO=='73':x0,y0,x1,y1=x0-800,y0,x1+800,y1+400 # kuival päeval on merd näha u
 for i in range(math.floor(x0/CELL),math.ceil(x1/CELL)):
     for j in range(math.floor(y0/CELL),math.ceil(y1/CELL)):
         b=box(i*CELL,j*CELL,(i+1)*CELL,(j+1)*CELL)
-        # Liinidel 5, 63, 73 ja 40 on merd näha kaugele: sinna tulevad ruudud, kus on ainult vesi.
-        if not land.intersects(b) and not(NO in('5','63','73','40') and OPEN.intersection(b).area>5e3):continue
+        # Liinidel 5, 63, 73 ja 40 ja 34 on merd näha kaugele: sinna tulevad ruudud, kus on ainult vesi.
+        if not land.intersects(b) and not(NO in('5','63','73','40','34') and OPEN.intersection(b).area>5e3):continue
         a=asphalt.intersection(b);w=water.intersection(b).difference(asphalt)
         cells.append(dict(i=i,j=j,asphalt=rings(a,.0),walk=rings(walk.intersection(b),.0),grass=rings(b.difference(asphalt).difference(w),.0),water=rings(w,.3)))
 C=dict(**({} if KESK.is_empty else dict(centre=[KESK.bounds[0],KESK.bounds[1]])),cell=CELL,cells=cells,kerbs=rings(asphalt,.0),houses=houses,distant=distant,trees=trees,omad=len(trees))
