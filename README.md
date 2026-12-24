@@ -193,6 +193,11 @@ Toompeal), ja üle süvendi viivad sillad on failis `tools/kaart.py` (`viaducts`
 
 Pooleli liini saab panna nimekirja `unfinished` (`src/masinad.js`): siis tuleb ta menüüsse ainult nii, et `POOLELI=1 node build.js`.
 
+Saavutused: nimekiri ja reegel on failis `src/saavutused.js` (puhas funktsioon `judge`, sõit ja senine seis sisse, uus seis ja uued saavutused välja), loendamine sõidu
+ajal, teade ja sõidupäeviku teine leht failis `src/auhinnad.js`. Seis on brauseris võtme `troll-saavutused` all; kui seda veel ei ole, arvestatakse vana sõidupäevikut. Liinid ja sõidukid
+tulevad tabelitest `lines` ja `machines`, uus liin läheb arvesse ise ja kes on saavutuse juba saanud, jätab selle alles. Saavutuse id-d ei muutu. Rakendus mängu ümber (Steam, Google Play)
+kuulab lehe sündmust `saavutus`: `addEventListener('saavutus',e=>e.detail.id)`; varem saadud tulevad lehe avamisel uuesti (`old`). Kontroll: `node tests_saavutused.js`.
+
 Allikad ja litsentsid: `public/credits.txt`.
 
 Laadimine: `src/boot.js` käivitub esimesena, valib liini ja trolli ning küsib nende failid korraga; menüü tekst on juba lehel.

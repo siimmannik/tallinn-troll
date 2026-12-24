@@ -160,6 +160,33 @@ button:disabled{opacity:.45;cursor:wait}
 #diary li b{font:800 18px/1 Barlow;background:var(--blue);border-radius:5px;padding:5px 7px}
 #diary li small{display:block;color:#b5c8d3;font-size:12.5px}
 #diary li strong{font-size:17px}
+/* The log has two pages; only the list moves, its tabs and the button stay in reach. */
+#diary{display:flex;flex-direction:column}
+#diary h1{font-size:clamp(32px,5vw,42px)}
+#diary ol{flex:1 1 auto;min-height:0;overflow:auto;touch-action:pan-y;margin:8px 0 16px;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
+#diary .go{flex:none;align-self:flex-start}
+.tabs{display:flex;gap:6px;margin-top:14px;flex:none}
+.tabs button{padding:9px 15px;border-radius:8px;background:#ffffff17;min-height:42px;font-variant-numeric:tabular-nums}
+.tabs button:hover{background:#ffffff2c}
+.tabs button[aria-pressed=true]{background:#e9f1f5;color:#0d1a22;font-weight:700}
+.star{flex:none;width:24px;height:24px;background:#ffffff2b;clip-path:polygon(50% 2%,62% 36%,98% 37%,69% 59%,79% 94%,50% 73%,21% 94%,31% 59%,2% 37%,38% 36%)}
+.got .star,#prize .star,#gained .star{background:var(--warn)}
+#deeds li{color:#cfe0ea}
+#deeds li.got{color:#fff}
+#deeds li>div{font-weight:650;line-height:1.3}
+#deeds li small{font-weight:500;margin-top:2px}
+#deeds li strong{font-size:13.5px;font-weight:650;text-align:right;white-space:nowrap}
+#deeds .meter i{background:var(--blue)}
+#gained{display:flex;flex-wrap:wrap;gap:6px}
+#gained:empty{display:none}
+#gained small{width:100%;font-size:13.5px;color:#b5c8d3}
+#gained span{display:flex;align-items:center;gap:7px;padding:6px 11px 6px 8px;border-radius:8px;background:#ffffff17;font-size:15px;font-weight:650}
+#gained .star{width:17px;height:17px}
+/* An achievement is told under the buttons at the left, where nothing else is, and never takes a touch. */
+#prize{position:absolute;left:var(--left);top:126px;display:flex;align-items:center;gap:10px;max-width:min(300px,calc(100vw - 142px));padding:9px 14px 9px 10px;border-radius:10px;background:#0d1a22ec;font-weight:700;line-height:1.25;opacity:0;transition:opacity .25s;pointer-events:none}
+#prize.on{opacity:1}
+#prize small{display:block;font-size:12px;font-weight:500;color:#b5c8d3}
+.menu #prize{top:14px;left:auto;right:16px;max-width:min(330px,calc(100vw - 32px));font-weight:600;font-size:14px;z-index:7;background:#1d3441;box-shadow:0 4px 18px #0008}
 #end ol{list-style:none;padding:0;margin:14px 0 20px}
 #end li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #ffffff24;font-variant-numeric:tabular-nums}
 #end p{margin-top:10px;font-size:17px}
@@ -200,12 +227,15 @@ button:disabled{opacity:.45;cursor:wait}
  #message{top:120px;width:calc(100vw - 140px);left:var(--left);transform:none;font-size:15px}
  .panel{padding:22px 20px}
  #mic{top:120px;left:var(--left);transform:none;width:calc(100vw - 140px);padding:10px}
+ #prize{top:182px}
  #mic div{grid-template-columns:1fr}
  #mic button{min-height:42px;font-size:13.5px}
  #caption{top:214px;left:var(--left);transform:none;max-width:calc(100vw - 140px);font-size:15px}
 }
 @media(max-height:460px){
  .panel{padding:16px 22px}
+ #diary h1{display:none}
+ .tabs{margin-top:0}
  .tag{display:none}
  .route{margin:8px 0 10px}
  #lines{margin-top:10px}

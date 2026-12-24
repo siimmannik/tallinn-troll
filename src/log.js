@@ -1,5 +1,5 @@
 // Finished rides, kept in the browser: the newest first, and the best one of every run.
-const KEY='troll-paevik',read=()=>{try{const v=JSON.parse(localStorage.getItem(KEY));return Array.isArray(v?.rides)?v:{rides:[],best:{}}}catch{return {rides:[],best:{}}}}
+const KEY='troll-paevik',read=()=>{try{const v=JSON.parse(localStorage.getItem(KEY));return Array.isArray(v?.rides)?{...v,rides:v.rides.filter(r=>typeof r?.run==='string'),best:v.best||{}}:{rides:[],best:{}}}catch{return {rides:[],best:{}}}}
 export const history=()=>read()
 // Returns whether this was the best whole ride on that run so far.
 export function record(ride){

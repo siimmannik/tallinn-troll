@@ -29,6 +29,7 @@ import {main,stops,wire,wireAt,endsEarly,clamp,guide,paved,setCity,city,map,line
 import {kindOf,choices,store,machines,numberOf,wayOf,shown} from './masinad.js'
 import {heard as recording} from './calls.js'
 import {record,history,best} from './log.js'
+import * as prizes from './auhinnad.js'
 import {Sound} from './sound.js'
 import {weatherSystem,air} from './weather.js'
 import {kinds} from './conditions.js'
@@ -276,9 +277,9 @@ const clock=s=>Math.floor(s/60)+':'+String(Math.round(s)%60).padStart(2,'0')
 function diary(){
  const rides=history().rides,ol=$('diary').querySelector('ol')
  ol.replaceChildren(...(rides.length?rides.map(r=>{const li=document.createElement('li'),no=document.createElement('b'),a=document.createElement('div'),s=document.createElement('small'),p=document.createElement('strong');no.textContent=shown(numberOf(r.run));no.className=kindOf(r.run);a.textContent=runs[r.run]?first(r.run)+' → '+runs[r.run].to:'';s.textContent=new Date(r.at).toLocaleDateString(language()==='et'?'et-EE':'en-GB',{day:'numeric',month:'short'})+' · '+t(r.sky)+(r.when&&r.when!=='paev'?', '+t(r.when).toLowerCase():'')+' · '+t(r.part)+' · '+clock(r.time)+' · '+r.carried+' '+t('people');a.append(s);p.textContent=Math.round(r.score);li.append(no,a,p);return li}):[Object.assign(document.createElement('li'),{textContent:t('noRides')})]))
- $('title').hidden=true;$('diary').hidden=false
+ prizes.shelf();$('title').hidden=true;$('diary').hidden=false
 }
-$('openDiary').onclick=diary;$('diary').querySelector('button').onclick=()=>{$('diary').hidden=true;$('title').hidden=false}
+$('openDiary').onclick=diary;$('diary').querySelector('.go').onclick=()=>{$('diary').hidden=true;$('title').hidden=false}
 showBest()
 $('turn').onclick=()=>take(line.no+(outward?'t':'v'))
 // The map of the city: any line can be chosen there and driven at once.
@@ -387,7 +388,7 @@ function panel(title,text,button,action,marks=[]){
   b.textContent=Math.round(Math.max(0,m.gap)*100)+' cm · '+(m.late>30?Math.round(m.late)+' s '+t('late'):t('ontime'))+(m.points?' · −'+m.points:'')
   li.append(a,b);return li
  }))
- $('back').hidden=true;$('record').textContent='';$('quit').hidden=false;$('end').hidden=false
+ $('back').hidden=true;$('record').textContent=$('gained').textContent='';$('quit').hidden=false;$('end').hidden=false
 }
 function pause(leaving=false){
  if(state!=='run'||game.phase==='crash'&&leaving!==true)return
@@ -444,9 +445,11 @@ function chatter(){
 }
 let backTo=null
 const bad=new Set(['early','yield','yield-tram','red','speed','curb','dewired','missed','pothole','skid','crash','left','police','police-run','police-forced','wall','tree','post','parked','oneway','person','scare']),good=new Set(['tow-done','tow-charged','live','ready','saved'])
+const ride=()=>({run,part,sky:sort,when,long,machine,score:Math.round(game.score),time:Math.round(game.time),carried:game.carried,at:Date.now()})
 function handle(){
  for(const e of game.events.splice(0)){
   if(state!=='run')continue
+  if(!watched)prizes.note(game,e,ride)
   if(e.type==='tow-come'){if(mode===0){mode=1;backTo=0}}
   if((e.type==='tow-done'||e.type==='tow-charged')&&backTo!=null){mode=backTo;backTo=null}
   // The work at the back of the old trolley is watched from behind.
@@ -474,7 +477,7 @@ function handle(){
   if(e.type==='depart'){chat.pa={kind:'next',i:e.to,at:game.time+1.6};continue}
   sound.play(e.type);if(reply[e.type]&&(e.type!=='pothole'||Math.random()<.6))passenger(reply[e.type]);if(e.type==='jolt'){passenger(e.kind);message('jolt-'+e.kind,'bad',2.2);continue}
   message(e.type==='crash'&&game.crash?.car.derail?'derail':e.type==='ready'&&game.i===game.last?'empty':e.type,bad.has(e.type)?'bad':good.has(e.type)?'good':'')
-  if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points')+' · '+clock(game.time)+' · '+game.carried+' '+t('carried')+(game.fine?' · '+say('fined').replace('%',game.fine):''),t('again'),()=>begin(false),game.marks);$('back').hidden=part!=='koik';if(!watched)$('record').textContent=record({run,part,sky:sort,when,long,machine,score:Math.round(game.score),time:Math.round(game.time),carried:game.carried,at:Date.now()})?t('newBest'):''}
+  if(e.type==='over'){state='done';if(game.mood>92&&game.score>=90)passenger('smooth');panel(t('result'),Math.round(game.score)+' '+t('points')+' · '+clock(game.time)+' · '+game.carried+' '+t('carried')+(game.fine?' · '+say('fined').replace('%',game.fine):''),t('again'),()=>begin(false),game.marks);$('back').hidden=part!=='koik';if(!watched){const r=ride();$('record').textContent=record(r)?t('newBest'):'';prizes.finish(game,r)}}
   if(e.type==='crash')setTimeout(()=>{if(state==='run'&&game.phase==='crash')panel(t(game.crash.car.derail?'derailed':'crashed'),t('crashText'),t('replace'),()=>{game.recover();$('end').hidden=true;$('again').blur();around()})},1500)
  }
  // Told once on each device: a battery or an engine also takes one off the line.
@@ -627,4 +630,5 @@ function loop(now,once){
  if(mode===0&&!game.crash)cam.layers.disable(2);else cam.layers.enable(2)
  renderer.render(scene,cam);scene.matrixWorldAutoUpdate=true
 }
+prizes.start(()=>sound.chime())
 load().catch(e=>{console.error(e);$('title').append(Object.assign(document.createElement('p'),{textContent:e.message}))})
