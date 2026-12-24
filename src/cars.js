@@ -204,7 +204,7 @@ export class Traffic{
   const tail=bus.free||bus.tail?.s==null?bus.s-bus.length:clamp(bus.tail.s,bus.s-bus.length-8,bus.s-bus.length);this.round=(this.round||0)+1
   this.waited=bus.v<.3&&!bus.hold?(this.waited||0)+dt:0
   this.time=time;this.bus=bus;this.seen={bus,waited:this.waited,cars:this.cars,time,boxes:(x,y,r)=>this.boxes(x,y,r),trams:this.trams,...this.weather};this.boxed=null;this.trams.step(dt,this.seen)
-  const patient=this.cars.filter(o=>o.branch&&!o.away&&o.stuck>12),turned=this.cars.some(c=>c.branch&&!c.away)||this.trams.over.some(t=>!t.away&&(railed||t.claims.length)),odd=turned?this.boxes(0,0,1e9).filter(q=>q.of.branch||q.of.tram):[]
+  const patient=this.cars.filter(o=>o.branch&&!o.away&&o.stuck>12),turned=this.cars.some(c=>c.branch&&!c.away)||this.trams.over.some(t=>!t.away&&(railed||t.street||t.claims.length)),odd=turned?this.boxes(0,0,1e9).filter(q=>q.of.branch||q.of.tram):[]
   for(const c of this.cars){
    if(c.patrol&&c.away||c.spare)continue
    if(!c.home&&c.away){this.emerge(c,bus,dt);continue}
@@ -229,6 +229,7 @@ export class Traffic{
    if(beside&&c.k>0&&main.laneCount(c.s+3)-1<c.k&&c.s<bus.s+1)see(c.s+.2,0)
    // Behind the open doors of a tram, where its passengers step onto the street.
    if(railed)for(const [path,from,to] of this.trams.gates){const q=c.path.project(...path.at(from),c.s),e=c.path.project(...path.at(to),c.s);if(Math.abs(q.off)<14&&Math.cos(c.path.heading(q.s)-path.heading(from))>.7&&c.s<e.s-3)see(Math.max(q.s,c.s+.2),0)}
+   for(const t of this.trams.list)if(t.gate&&c.path===main&&c.s<t.gate[1]-3)see(Math.max(t.gate[0]-1,c.s+.2),0)
    // Whoever found no gap waits before the bend, not beside the trolley in it; with the trolley standing behind it, it goes on.
    if(c.path.early)for(const [from,,n,line] of c.path.early)if(line&&c.k>=n&&c.s>from-15&&c.s<line+.5&&!(this.waited>4&&c.s-c.length>bus.s+1))see(line,0)
    // Some turn off: right from the kerb lane, left from the other one.

@@ -142,4 +142,9 @@ for k in A:
         h=ang(nxt,tip) if not out else ang(tip,nxt);t=turn(H[k][i],h)
         R[k].append(dict(s=i,out=int(out),off=round(o,1),turn=round(t,2),xy=[round(float(v),2) for q in p for v in q]))
     R[k].sort(key=lambda r:r['s']);print(k,'harusid',len(R[k]),'välja paremale',sum(r['out'] and -2.2<r['turn']<-.7 and r['off']>0 for r in R[k]),'välja vasakule',sum(r['out'] and .7<r['turn']<2.2 and r['off']<0 for r in R[k]),'sisse paremalt',sum(not r['out'] and .7<r['turn']<2.2 and r['off']>0 for r in R[k]),'sisse vasakult',sum(not r['out'] and -2.2<r['turn']<-.7 and r['off']<0 for r in R[k]))
-json.dump(dict(trams=trams,side=R),open(os.path.join(ROOT,'public','liiklus%s.json'%LAST),'w'),separators=(',',':'));print(os.path.getsize(os.path.join(ROOT,'public','liiklus%s.json'%LAST))//1024,'KB')
+# Liinil 36 sõidab Tondi tramm Pärnu maanteel samal sõiduteel (src/trams.js): tee iga 4 m järel ja peatused; 1 = ooteplatvormi pole, rahvas läheb üle bussi rea.
+MORE={}
+if NO=='36':
+    k4=json.load(open(os.path.join(ROOT,'public','kaartT4.json'),encoding='utf8'));p4=k4['paths']['T4t'];a4,b4=4000,6500
+    MORE=dict(along={'main36v':dict(way=[round(v,1) for i in range(a4,b4+1,4) for v in(p4['x'][i],p4['y'][i])],stops=[[round(q[1]-a4),int(q[2]>5 and len(q)<4)] for q in k4['stops']['T4t'] if a4+60<q[1]<b4-60])})
+json.dump(dict(trams=trams,side=R,**MORE),open(os.path.join(ROOT,'public','liiklus%s.json'%LAST),'w'),separators=(',',':'));print(os.path.getsize(os.path.join(ROOT,'public','liiklus%s.json'%LAST))//1024,'KB')

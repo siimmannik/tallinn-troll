@@ -314,6 +314,8 @@ export function autopilot(g){
  if(narrow&&g.traffic.cars.some(c=>!c.away&&c.v<2&&c.path===main&&c.s>b.s&&Math.abs(c.s-c.length-b.s-3-room)<.01)&&b.v>8&&room<b.v*b.v/3.6)hard=clamp(b.v*b.v/2/Math.max(1,room)/3,.55,.95)
  // On lines 16 and 40, and with a long bus on lines 2, 34, 73 and 10, it does not go alongside a car that has stopped or crawls in a tight bend: there is no room for both.
  if(town==='16'||town==='40'||town==='42'||(town==='73'||town==='2'||town==='34'||town==='10')&&kit.hitch)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.v<4&&c.k+c.drift>.3&&c.s-c.length>b.s+1&&c.s-b.s<45&&(main.value(main.swing,c.s-c.length/2)>(town==='16'?.4:town==='42'&&c.length>7?.055:.2)||town==='42'&&c.length>7&&Math.abs(main.lane(c.s,0)-main.lane(c.s-8,0))>.42))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
+ // Behind the open doors of a tram whose passengers cross our lane (line 36, Pärnu mnt).
+ for(const t of g.traffic.trams.list)if(t.gate&&b.s<t.gate[0]+2)room=Math.min(room,Math.max(0,t.gate[0]-2-b.s))
  // Anything that turns across our half of the street, or a tram on its way over.
  // Also whoever is still where our turn goes through the oncoming lane.
  const turning=cuts.some(c=>c[1]-b.s>-6&&c[1]-b.s<40)
