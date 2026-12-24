@@ -129,6 +129,8 @@ näitab numbrit `shown` (`src/masinad.js`). Tee on siin rööbastee: `main` ja `
 rööpad paneb vajaliku vahega paika `tools/roopad.py`. Rööpaäärsed tänavalambid, mida sõidutee lambid ei asenda, lisab kaardile `tools/lambid.py`. Majade uued lehed algavad numbrist a2000, teadaanded numbrist 330.
 Trammi osad: `src/tramm.js` (sõit rööbastel, haare, liiv), `src/roobas.js` (foorid ja lõikumised teega), `src/trammijuht.js` (automaatjuht), `src/vastutrammid.js`,
 `src/trammimudel.js`, `src/trammitee.js` (platvormid, kontaktliin, mastid), `src/trammiheli.js` ja `src/trammitekst.js`. Mudeli `public/troll/urbos.glb` teeb `tools/tramm_glb.py`.
+Trammid, mis sõidavad bussiliini tänaval autode seas (praegu liin 36), on failis `src/tanavatramm.js`: kes keda ootab, peatused ilma ooteplatvormita,
+sõiduplaani järgi tulek. Andmed (`along` failis `public/liiklus36.json`) teeb `python tools/liiklus.py 36 trammid`; reegel töötab igal liinil, millel need on.
 Katsed on failis `tests_tramm.js` (`LIIN=T3v node tests.js`).
 Bussiliin 10 (Väike-Õismäe – Nõmme – Vana-Pääsküla, sõidud 10v ja 10t) käib nagu liin 73: kõrgused teeb `python tools/korgus5.py 10` faili `public/korgus10.bin`
 (liini 36 lähedal selle kõrgused), uued majade pildilehed algavad numbrist a1800 ja peatuste teadaanded numbrist 290 (`src/calls.js`).

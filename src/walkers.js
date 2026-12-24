@@ -1,6 +1,7 @@
 // People on foot who want to cross where there are no lights. Anyone waiting at the kerb
 // has the right of way: the trolley and the cars should stop for them.
 import {street as main,across as opp,streetSignals as signals,town} from './road.js'
+import {along} from './branches.js'
 // Unsignalled crossings of our carriageway, each with how far the opposite kerb is.
 // At Kose (line 5) the oncoming lane cuts across ours by a crossing: it has nothing to do with it.
 const across=(s,o)=>town==='5'&&Math.abs(Math.sin(main.heading(s)-opp.heading(o)))>.5
@@ -33,6 +34,7 @@ export class Walkers{
  safe(p,g){
   const b=g.bus,d=p.c.s-b.s,clear=(d,v,long)=>d<-long||v<.4&&(d>.5||p.t>(town==='16'||town==='63'?30:10))||d>6+v*3.4
   if(!clear(d,b.way<0?0:b.v,b.length+.5))return false
+  if(along)for(const [path,at] of [[main,p.c.s],[opp,p.c.opp]])if(at!=null)for(const t of g.traffic.trams.list){const q=!t.away&&t.line.own===path&&g.traffic.trams.span(t,path);if(q&&!clear(at-q.head,t.v,q.head-q.tail+.5))return false}
   for(const c of g.traffic.cars){if(c.away)continue
    // On lines 5, 16, 36, 40, 42 and 63 a car about to turn in from a side street counts too.
    if((town==='5'||town==='16'||town==='36'||town==='40'||town==='42'||town==='63')&&c.branch?.kind==='on'&&c.branch.path===main&&!clear(c.path.length-c.s+p.c.s-c.branch.s,c.v,c.length+.5))return false

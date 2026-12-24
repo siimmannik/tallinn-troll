@@ -8,6 +8,7 @@ import {Trolley} from './trolley.js'
 import {Tram} from './tramm.js'
 import {drive} from './trammijuht.js'
 import {inside} from './trams.js'
+import {along as shared} from './branches.js'
 import {Traffic,busyAt,cuts,both} from './cars.js'
 import {Walkers,crossings} from './walkers.js'
 import {step as towing,call as callTow} from './tow.js'
@@ -50,7 +51,7 @@ export class Shift{
   this.kind=weather;this.weather=conditions[weather];this.wiper=0
   // At Supelranna (40t) 78 m is still in the bend: the ride begins after it.
   const at=Math.max(town==='40'&&!outward?90:78,stops[from].s-78);this.bus=new (railed?Tram:Trolley)(at);this.bus.charge=from||!outward?46:27;this.bus.heat=this.weather.heat;this.bus.assist=assist;this.bus.grip=this.weather.grip
-  this.traffic=new Traffic(seed,30,this.weather,trip?busyAt(this.clock0/3600,trip.day):1);this.traffic.spread(onStreet(this.bus))
+  this.traffic=new Traffic(seed,30,this.weather,trip?busyAt(this.clock0/3600,trip.day):1,trip?{at:this.clock0,day:trip.day}:null);this.traffic.spread(onStreet(this.bus))
   this.time=0;this.i=this.first=from;this.door=0;this.doors='closed';this.phase='drive';this.log=[];this.score=100;this.board=0
   this.faults={red:0,speed:0,curb:0,dewired:0,rough:0,crash:0,missed:0,yield:0,wall:0,tree:0,oneway:0,post:0,parked:0,person:0,scare:0};this.marks=[];this.events=[];this.ride={y:0,v:0,pitch:0,pv:0};this.sway=0;this.calm=0;this.mood=100;this.over=0
   // Everyone on board knows where they are going: a list of stop numbers.
@@ -175,6 +176,7 @@ export class Shift{
   const b=this.bus,s=clamp(b.s-25,40,main.length-40),astray=this.away
   for(const c of this.traffic.cars)if(c.path===main&&Math.abs(c.s-s)<45){c.s=s+50+c.id*9;c.v=0}else if(c===this.crash?.car)this.traffic.leave(c)
   if(this.crash?.car.tram)Object.assign(this.crash.car,{away:true,rest:30})
+  if(shared)this.traffic.trams.clear(main,s)
   drop(this);this.tow=null;b.place(s);if(poled&&!wired){b.poles='down';b.lift=0}this.phase='drive';this.crash=null;if(astray)this.rejoin()
  }
  // The same for a tram: back a little, with the rails and the street beside them cleared.
@@ -265,6 +267,12 @@ export class Shift{
   if(this.stop&&this.left<-32&&!this.tow&&!this.away){this.lose('missed',6);this.i++;if(!this.stop){this.phase='over';this.say('over');return}this.plan(this.i)}
   // Rules of the road.
   this.walkers.step(dt,railed?{bus:b.shade,traffic:this.traffic}:this);if(railed){const u=b.shade,was=this.along??u.s;if(Math.abs(u.off)<12&&this.walkers.passed(was,u.s,u.off))this.lose('yield',5);this.along=u.s}else if(!this.away&&this.walkers.passed(before,b.s,b.off))this.lose('yield',5)
+  // The same goes for the open doors of a tram without a platform; the time that one keeps us waiting is not held against anybody.
+  if(shared&&!this.away){
+   if(this.traffic.trams.passed(before,b)){this.faults.yield++;this.score=Math.max(0,this.score-5);this.say('yield-tram',{points:5})}
+   for(const t of this.traffic.trams.list)if(t.tell){t.tell=false;this.say('tram-doors')}
+   if(this.doors==='closed'&&this.traffic.trams.held(b)){this.excuse=(this.excuse||0)+dt;this.behindTram=(this.behindTram||0)+dt}
+  }
   if(!this.away)for(const l of signals)if(before<=l.s&&b.s>l.s&&aspect(l,this.time)==='red'&&aspect(l,this.time-.7)==='red')this.lose('red',15)
   if(b.v*3.6>(this.away?this.limit:Math.max(this.limit,main.limitAt(b.s-25)))+5){this.over+=dt;if(this.over>2){this.over=-6;caught(this,b.v*3.6-this.limit);this.lose('speed',3)}}else this.over=Math.max(0,this.over-dt)
   // What the passengers feel. Everyone can brace for a steady push below about 2.1 m/s², or 2.6 when braking;
@@ -290,7 +298,7 @@ export class Shift{
 export function autopilot(g){
  if(railed)return drive(g)
  const b=g.bus,out={gas:0,brake:0,turn:0}
- if(g.doors==='open'&&g.board<=0){if(!g.elsewhere&&g.ahead>25)return out;if(g.runner?.state!=='coming')g.toggleDoors();return out}
+ if(g.doors==='open'&&g.board<=0){if(!g.elsewhere&&g.ahead>(shared&&g.traffic.trams.queued?.(b)?58:25))return out;if(g.runner?.state!=='coming')g.toggleDoors();return out}
  if(g.doors!=='closed')return {...out,brake:1}
  const pending=g.stop&&g.atStop
  if(pending&&Math.abs(g.left)<1.5){
@@ -314,8 +322,8 @@ export function autopilot(g){
  if(narrow&&g.traffic.cars.some(c=>!c.away&&c.v<2&&c.path===main&&c.s>b.s&&Math.abs(c.s-c.length-b.s-3-room)<.01)&&b.v>8&&room<b.v*b.v/3.6)hard=clamp(b.v*b.v/2/Math.max(1,room)/3,.55,.95)
  // On lines 16 and 40, and with a long bus on lines 2, 34, 73 and 10, it does not go alongside a car that has stopped or crawls in a tight bend: there is no room for both.
  if(town==='16'||town==='40'||town==='42'||(town==='73'||town==='2'||town==='34'||town==='10')&&kit.hitch)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.v<4&&c.k+c.drift>.3&&c.s-c.length>b.s+1&&c.s-b.s<45&&(main.value(main.swing,c.s-c.length/2)>(town==='16'?.4:town==='42'&&c.length>7?.055:.2)||town==='42'&&c.length>7&&Math.abs(main.lane(c.s,0)-main.lane(c.s-8,0))>.42))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
- // Behind the open doors of a tram whose passengers cross our lane (line 36, Pärnu mnt).
- for(const t of g.traffic.trams.list)if(t.gate&&b.s<t.gate[0]+2)room=Math.min(room,Math.max(0,t.gate[0]-2-b.s))
+ // A tram in our lane, or the open doors of one whose passengers cross it.
+ if(shared){const r=g.traffic.trams.room?.(b);if(r)room=Math.min(room,Math.max(0,r.d))}
  // Anything that turns across our half of the street, or a tram on its way over.
  // Also whoever is still where our turn goes through the oncoming lane.
  const turning=cuts.some(c=>c[1]-b.s>-6&&c[1]-b.s<40)

@@ -5,6 +5,7 @@ import {Shift,autopilot,waiting,parts} from './src/shift.js'
 import {pick} from './src/talk.js'
 import {heard} from './src/calls.js'
 import {crossings} from './src/walkers.js'
+import {along as shared} from './src/branches.js'
 import {unfinished,numberOf} from './src/masinad.js'
 import {announce,fitting,listen} from './src/intercom.js'
 import {readFileSync,existsSync} from 'node:fs'
@@ -30,6 +31,37 @@ const dt=1/60,idle={gas:0,brake:0,turn:0}
 const check=(name,fn)=>{fn();console.log('ok  '+name)}
 // What only a vehicle with poles can do is left out for a bus; its own checks are at the end.
 const poles=buss?name=>console.log('--  '+name+': not for a bus'):check
+// Trams in our own street (line 36, tanavatramm.js).
+if(shared){
+ const {lines:rails}=await import('./src/tanavatramm.js'),own=rails.find(l=>l.own===main)
+ const alone=()=>{const g=new Shift({trip:null});g.traffic.cars=g.traffic.cars.map(c=>Object.assign(c,{away:true,spare:true}));g.walkers.step=()=>{};for(const l of g.traffic.trams.due)l.list=[];return g}
+ // One tram on our half of the street, with its front so many metres along the track.
+ const put=(g,s,v=0)=>{const t=g.traffic.trams.list.find(t=>t.line===own);Object.assign(t,{away:false,s,v,dwell:0,open:0,gate:false,crew:null,next:own.stops.findIndex(p=>p[0]>s)});return t}
+ const at=(g,s)=>{g.bus.place(s);while(g.i<g.last&&stops[g.i].s<s+2)g.i++;g.plan(g.i)}
+ const doors=own.stops.filter(p=>p[1])
+ if(doors.length)check('whoever gets off a tram in the middle of the street is let over',()=>{
+  for(const [place] of doors){
+   const g=alone(),t=put(g,place-4,1),line=main.project(...own.way.at(place-31)).s;at(g,line-60);let near=99,stood=0,over=0,most=0
+   while(g.time<150&&g.bus.s<line+70){g.step(1/60,autopilot(g));if(t.gate){near=Math.min(near,line-g.bus.s);if(g.bus.v<.1)stood+=1/60}for(const p of g.traffic.trams.folk)if(p.state==='cross'){over++;most=Math.max(most,g.bus.boxes.some(q=>Math.hypot(q.at[0]-p.path.at(p.s,p.off)[0],q.at[1]-p.path.at(p.s,p.off)[1])<1.5)?1:0)}}
+   console.log('    waits '+stood.toFixed(0)+' s, '+near.toFixed(1)+' m behind the last door, '+g.score+' points');assert(over>0);assert.equal(most,0);assert(near>.8);assert(stood>2&&stood<40);assert.equal(g.faults.yield,0);assert(g.bus.s>line+60);assert(g.excuse>stood*.8)
+   // The same place without looking.
+   const r=alone(),u=put(r,place-1,0);at(r,line-60);r.bus.v=9;u.crew=null;let told=0,cost=0;while(r.time<14&&r.bus.s<line+25){r.step(1/60,{gas:.5,brake:0,turn:0});for(const e of r.events.splice(0)){if(e.type==='tram-doors')told++;if(e.type==='yield-tram')cost+=e.points}}
+   assert.equal(told,1);assert.equal(cost,5);assert.equal(r.faults.yield,1)
+  }
+ })
+ check('a tram in our lane is followed, and hit only by who drives into it',()=>{
+  const {off}=own.sides.get(main);let from=-1;for(let s=100;s<main.length-200;s++)if([0,40,80,120,160].every(d=>Math.abs(off[s+d]-guide(s+d))<2.5)){from=s;break}
+  if(from<0){console.log('    never in our lane on this way');return}
+  const g=alone(),t=put(g,own.sides.get(main).at[from+60],4);at(g,from);let near=99;while(g.time<120&&!t.away&&t.s<own.sides.get(main).at[from]+420){g.step(1/60,autopilot(g));const p=g.traffic.trams.span(t,main);if(p&&Math.abs(off[Math.round(p.tail)]-guide(p.tail))<2.5)near=Math.min(near,p.tail-g.bus.s);assert.notEqual(g.phase,'crash')}
+  console.log('    follows '+near.toFixed(1)+' m behind');assert(near>1.2&&near<30)
+  const r=alone(),u=put(r,own.sides.get(main).at[from+60],0);at(r,from-20);r.bus.v=8;while(r.time<20&&r.phase!=='crash'){r.step(1/60,{gas:.6,brake:0,turn:0});u.v=0;u.dwell=9}
+  assert.equal(r.phase,'crash');assert(r.crash.car.tram);r.recover();assert.equal(r.phase,'drive');for(let k=0;k<120;k++)r.step(1/60,{gas:0,brake:1,turn:0});assert.equal(r.phase,'drive')
+ })
+ check('trams come by the timetable of lines 3 and 4',()=>{
+  const every=rails.map(l=>{const g=new Shift({trip:{at:12*60,day:'T',stops:stops.map((_,i)=>i*3)}}),d=g.traffic.trams.due.find(d=>d.line===l).list.map(d=>d.t);return (d.at(-1)-d[0])/(d.length-1)/60})
+  console.log('    every '+every.map(v=>v.toFixed(1)).join(' and ')+' min');for(const v of every)assert(v>3&&v<9)
+ })
+}
 check('map',()=>{
  assert.equal(stops.length,map.stops[run].length);if(run==='81v')assert.equal(stops.length,19);assert(main.length>6500&&opp.length>6500);assert(old||buss||wire.from>3800&&wire.from<4000||run!=='81v')
  for(let i=1;i<stops.length;i++)assert(stops[i].s>stops[i-1].s+90,stops[i].name)

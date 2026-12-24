@@ -1,10 +1,13 @@
 // People walking along the pavements, and those at the crossings (walkers.js decides when
 // they go). They keep to the surroundings of the trolley.
 import {street as main,across as opp,beside as stops,paved} from './road.js'
+import {along} from './branches.js'
 import {human} from './actors.js'
 import {rand} from './mesh.js'
 export function footway(scene){
  const r=rand(77),folk=Array.from({length:22},(_,i)=>{const p=human(i*7+3,(i*.37+.11)%1);p.visible=false;scene.add(p);return {p,s:-1e6,v:1.1+r()*.5,phase:r()*9,wait:0}}),pool=Array.from({length:7},(_,i)=>{const p=human(i*4+2,(i*.53+.3)%1);p.visible=false;scene.add(p);return p})
+ // Who gets on and off a tram in the middle of the street (tanavatramm.js).
+ const riders=along?Array.from({length:9},(_,i)=>{const p=human(i*5+1,(i*.29+.17)%1);p.visible=false;scene.add(p);return p}):[]
  const free=(path,s,o)=>{const [x,y]=path.at(s,o);return !paved(x,y)}
  // A place on either pavement that is clear of stops and side streets.
  const settle=(f,b,far)=>{
@@ -31,6 +34,14 @@ export function footway(scene){
    p.userData.pose(g.time,w.phase||0,go?1:0,cam.position.distanceTo(p.position),go?0:way*-.9)
   })
   for(const w of people)if(w.slot==null){const used=new Set(people.map(q=>q.slot)),k=pool.findIndex((_,i)=>!used.has(i));if(k>=0)w.slot=k}
+  const crew=(g.traffic?.trams.folk||[]).filter(w=>w.state!=='aboard')
+  riders.forEach((p,i)=>{
+   const w=crew.find(w=>w.slot===i);p.visible=!!w;if(!w)return
+   const [x,y]=w.path.at(w.s,w.off),h=w.path.heading(w.s),go=w.state==='cross'||w.state==='gone',way=w.dir<0?1:-1,k=w.turn||0;p.position.set(x,paved(x,y)?.01:.14,-y)
+   const X=-way*Math.sin(h)*(1-k)+(w.face||0)*Math.cos(h)*k,Z=-way*Math.cos(h)*(1-k)-(w.face||0)*Math.sin(h)*k;p.rotation.y=Math.atan2(X,Z)
+   p.userData.pose(g.time,w.stroll*p.userData.rate,go?1:0,cam.position.distanceTo(p.position),go?0:way*-.6)
+  })
+  for(const w of crew)if(w.slot==null){const used=new Set(crew.map(q=>q.slot)),k=riders.findIndex((_,i)=>!used.has(i));if(k>=0)w.slot=k}
  }
- go.folk=[...folk.map(f=>f.p),...pool];return go
+ go.folk=[...folk.map(f=>f.p),...pool,...riders];return go
 }

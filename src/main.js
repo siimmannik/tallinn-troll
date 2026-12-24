@@ -307,7 +307,7 @@ function advice(dt){
  if(b.poles==='up'&&ends&&left<330)return b.v<.1?'lowerNow':'lower'
  if(game.atStop)return 'open'
  if(b.v<.1&&b.poles==='down'&&b.underWire&&(!ends||left>700))return 'raise'
- const l=game.light;if(idle>5&&!(l&&l.s-b.s<14)&&game.walkers.ahead((b.shade||b).s,(b.shade||b).off)==null&&!game.traffic.cars.some(c=>!c.away&&(railed?Math.hypot(...c.path.at(c.s-c.length).map((q,i)=>q-b.point(-4)[i]))<8:c.path===main&&c.s-c.length>b.s-1&&c.s-c.length-b.s<9)))return 'go'
+ const l=game.light;if(idle>5&&!(l&&l.s-b.s<14)&&game.walkers.ahead((b.shade||b).s,(b.shade||b).off)==null&&!game.traffic.trams.held?.(b)&&!game.traffic.cars.some(c=>!c.away&&(railed?Math.hypot(...c.path.at(c.s-c.length).map((q,i)=>q-b.point(-4)[i]))<8:c.path===main&&c.s-c.length>b.s-1&&c.s-c.length-b.s<9)))return 'go'
  return null
 }
 let advised=null
@@ -441,7 +441,7 @@ function chatter(){
  sound.length(kind,n).then(s=>{const len=Math.max(2,s||text[1].length*.07);chat.busy=game.time+len+.25;if(game===g&&state==='run')speak(kind,text,len+.2)})
 }
 let backTo=null
-const bad=new Set(['early','yield','red','speed','curb','dewired','missed','pothole','skid','crash','left','police','police-run','police-forced','wall','tree','post','parked','oneway','person','scare']),good=new Set(['tow-done','tow-charged','live','ready','saved'])
+const bad=new Set(['early','yield','yield-tram','red','speed','curb','dewired','missed','pothole','skid','crash','left','police','police-run','police-forced','wall','tree','post','parked','oneway','person','scare']),good=new Set(['tow-done','tow-charged','live','ready','saved'])
 function handle(){
  for(const e of game.events.splice(0)){
   if(state!=='run')continue

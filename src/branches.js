@@ -125,8 +125,8 @@ if(railed)for(const b of branches)for(const path of [rail,oppRail]){
  b.meets.sort((x,y)=>x.from-y.from)
 }
 branches.forEach((b,i)=>{b.id=i;b.at=main.project(...b.path.at(b.s)).s})
-// Tracks in the carriageway itself, along our street (line 36, Pärnu mnt): stops and our lights measured along them.
-export const along=(l=>{if(!l)return null;const way=new Way(pairs(l.way),2),lights=[];for(const g of signals){const [x,y]=main.at(g.s,-3);let near=9,at=0;for(let s=0;s<=way.length;s+=1){const [a,b]=way.at(s),d=Math.hypot(a-x,b-y);if(d<near){near=d;at=s}}if(near<9)lights.push({at,g})}return {way,stops:l.stops,lights}})(map.along?.['main'+run])
+// Tracks that share the street with the line (tanavatramm.js).
+export const along=map.along?Object.fromEntries(Object.entries(map.along).map(([k,l])=>[k,{...l,way:new Way(pairs(l.way),1)}])):null
 export const tracks=(map.trams||[]).map(xy=>{const way=new Way(pairs(xy),2);return {way,meets:meets(way)}})
 // Line 2: the trams run right beside Tartu mnt. Whoever waits there to get onto the street or over it does so before the rails, not on them.
 if(town==='2')for(const b of branches)for(const m of b.meets){
@@ -144,14 +144,13 @@ function held(path,from,to,time){
 // Whether the street is free where a way crosses it, for as long as crossing takes.
 export function clear(m,secs,g,self=null,patient=false){
  if(m.rails&&!g.trams.open(m,secs,g,self))return false
+ if(!m.path)return true
  if(m.path===main&&!g.bus.free){
   // Someone who has waited long may go in front of a trolley that stands, unless it has
   // waited for others long enough itself.
   const b=g.bus,d=m.lo-b.s,T=secs+1,reach=8+Math.min(13*T,b.v*T+.5*T*T)
   if(b.s-b.length-1<m.hi&&d<reach&&!(patient&&b.v<.3&&d>1.5&&!(g.waited>10))&&!(d>1&&b.v<3&&held(main,b.s,m.lo,g.time)>secs+1))return false
  }
- // A tram in the street itself brakes worse than a car.
- if(along&&m.path===main)for(const t of g.trams.list)if(t.street&&!t.away){const d=m.lo-t.m;if(t.m-t.length-2<m.hi&&d<130&&d<4+t.v*(secs+2.5)+(t.v<.4?0:4)&&!(t.halt>0&&t.halt<20-secs))return false}
  for(const c of g.cars){
   if(c===self||c.away||c.path!==m.path)continue
   const d=m.lo-c.s;if(c.s-c.length-1>m.hi||d>130)continue

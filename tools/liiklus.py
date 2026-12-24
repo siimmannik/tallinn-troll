@@ -7,6 +7,20 @@ from shapely.ops import unary_union
 from shapely.prepared import prep
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NO=sys.argv[1] if len(sys.argv)>1 else '81';LAST='' if NO=='81' else NO
+# Trammid, mis sõidavad liini tänaval autode seas (src/tanavatramm.js): kummagi suuna tee iga 4 m järel, peatused
+# [koht teel, 1 = ooteplatvormi pole ja rahvas läheb üle sõiduraja] ning koht ja peatuse järjenumber, mille järgi sõiduplaan käib.
+MORE={}
+if NO=='36':
+    k4,k3=(json.load(open(os.path.join(ROOT,'public','kaart%s.json'%n),encoding='utf8')) for n in('T4','T3'));out={}
+    for name,d,(a,b),same in(('tondi','t',(4100,7760),0),('kesk','v',(66,4100),1)):
+        p4=k4['paths']['T4'+d];st=k4['stops']['T4'+d];mid=next(q for q in st if q[0]=='Vabaduse väljak')
+        out[name]=dict(same=same,way=[round(v,1) for i in range(a,b+1,4) for v in(p4['x'][i],p4['y'][i])],stops=[[round(q[1]-a),int(q[2]>5 and len(q)<4)] for q in st if a+40<q[1]<b-30],
+            clock=round(mid[1]-a),runs={n:[r+d,[q[0] for q in k['stops'][r+d]].index('Vabaduse väljak')] for n,r,k in(('3','T3',k3),('4','T4',k4))})
+        print('  tramm',name,b-a,'m',out[name]['stops'],out[name]['runs'])
+    MORE=dict(along=out)
+    # `liiklus.py 36 trammid` uuendab ainult selle osa ja jätab harud nii, nagu need on.
+    if 'trammid' in sys.argv[2:]:
+        f=os.path.join(ROOT,'public','liiklus36.json');d=json.load(open(f,encoding='utf8'));d.update(MORE);json.dump(d,open(f,'w'),separators=(',',':'));print(os.path.getsize(f)//1024,'KB');sys.exit()
 BASE=('osm_kesk.json','osm85b.json','osm85a.json','osm2.json','osm.json') if NO=='81' else ('osm%sb.json'%NO,'osm%sa.json'%NO)
 EXACT=NO in('5','2','36','63','11','73','T3','40','34','T4','10','42');W={}
 for f in BASE:
@@ -142,9 +156,4 @@ for k in A:
         h=ang(nxt,tip) if not out else ang(tip,nxt);t=turn(H[k][i],h)
         R[k].append(dict(s=i,out=int(out),off=round(o,1),turn=round(t,2),xy=[round(float(v),2) for q in p for v in q]))
     R[k].sort(key=lambda r:r['s']);print(k,'harusid',len(R[k]),'välja paremale',sum(r['out'] and -2.2<r['turn']<-.7 and r['off']>0 for r in R[k]),'välja vasakule',sum(r['out'] and .7<r['turn']<2.2 and r['off']<0 for r in R[k]),'sisse paremalt',sum(not r['out'] and .7<r['turn']<2.2 and r['off']>0 for r in R[k]),'sisse vasakult',sum(not r['out'] and -2.2<r['turn']<-.7 and r['off']<0 for r in R[k]))
-# Liinil 36 sõidab Tondi tramm Pärnu maanteel samal sõiduteel (src/trams.js): tee iga 4 m järel ja peatused; 1 = ooteplatvormi pole, rahvas läheb üle bussi rea.
-MORE={}
-if NO=='36':
-    k4=json.load(open(os.path.join(ROOT,'public','kaartT4.json'),encoding='utf8'));p4=k4['paths']['T4t'];a4,b4=4000,6500
-    MORE=dict(along={'main36v':dict(way=[round(v,1) for i in range(a4,b4+1,4) for v in(p4['x'][i],p4['y'][i])],stops=[[round(q[1]-a4),int(q[2]>5 and len(q)<4)] for q in k4['stops']['T4t'] if a4+60<q[1]<b4-60])})
 json.dump(dict(trams=trams,side=R,**MORE),open(os.path.join(ROOT,'public','liiklus%s.json'%LAST),'w'),separators=(',',':'));print(os.path.getsize(os.path.join(ROOT,'public','liiklus%s.json'%LAST))//1024,'KB')
