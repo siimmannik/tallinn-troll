@@ -86,7 +86,7 @@ export class StreetTrams{
   return this.list.some(t=>{if(t.away)return false;const p=this.span(t,path);return !!p&&s>p.tail-7&&s-length<p.head+8+t.v*3.5&&this.meet(t.line,path,Math.max(0,s-length-2),s+12,side,CAR)!=null})
  }
  // Nobody appears in front of one either.
- near(path,s){return this.list.some(t=>{if(t.away)return false;const p=this.span(t,path);return !!p&&s>p.tail-25&&s<p.head+55})}
+ near(path,s){return this.list.some(t=>{if(t.away)return false;const p=this.span(t,path);return !!p&&s>p.tail-25&&s<p.head+55||t.line.sides.get(path).over.some(m=>s>m.lo-60&&s<m.hi+8&&t.s>m.a-75&&t.s-LONG<m.b+2)})}
  // After a crash our bus is put back on the street: none of them stands there.
  clear(path,s){for(const t of this.list)if(!t.away&&(this.near(path,s)||t.gate))Object.assign(t,{away:true,v:0,dwell:0,gate:false,crew:null,rest:this.clock+30})}
  // Whether the rails that a side street goes over stay free for so many seconds.
@@ -126,8 +126,8 @@ export class StreetTrams{
  }
  far(way,s,b){const [x,y]=way.at(s);return Math.hypot(x-b.x,y-b.y)}
  empty(way,s,g){for(let d=-LONG-6;d<24;d+=3){const [x,y]=way.at(s+d);if(g.boxes(x,y,20).some(q=>inside({wide:1.2,...q},x,y,1.8)))return false}return true}
- // A car that is already on its way over the rails there.
- crossed(line,s,g){return g.cars.some(c=>!c.away&&c.branch?.meets.some((m,i)=>m.rails&&c.go>=i&&m.rails.some(r=>r.line===line.name&&c.s<r.to+c.length+2&&r.hi>s-LONG-12&&r.lo<s+70)))}
+ // A car that is already on its way over the rails there, from a side street or along the street that the track cuts across.
+ crossed(line,s,g){return g.cars.some(c=>!c.away&&line.sides.get(c.path)?.over.some(m=>c.s>m.lo-60&&c.s-c.length<m.hi+2&&s>m.a-75&&s-LONG<m.b+2))||g.cars.some(c=>!c.away&&c.branch?.meets.some((m,i)=>m.rails&&c.go>=i&&m.rails.some(r=>r.line===line.name&&c.s<r.to+c.length+2&&r.hi>s-LONG-12&&r.lo<s+70)))}
  drive(t,dt,g){
   const {way,line}=t,b=g.bus,stop=line.stops[t.next],hold=1.25*Math.min(1,.55+g.grip/14);let room=1e3,hard=0
   t.gate=false
