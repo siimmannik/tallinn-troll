@@ -169,6 +169,9 @@ paika ainult majad. Uued majade lehed algavad numbrist a2200, teadaanded numbris
 Narva maanteel lõikab vastutuleva trammi tee kahe sõidurea vahele: liinil 1 hoiab teine rida seal kuni pool meetrit paremale (`leaveRoom` failis `src/roobas.js`) ja auto ei sõida trammi kõrval,
 kui see äärest keskele läheb (`swerve` failis `src/vastutrammid.js`).
 
+Balti jaama turg ja Tõnismäe nurk (Toompuiestee 3, Endla 2, Vabamu, Toompea 8/2) on joonistatud failis `src/majad.js`: põhiplaanid on OpenStreetMapist,
+korruste ja räästa kõrgused piltide järgi hinnatud. Kõik need majad kasutavad üht pilti ja materjali (`eri`).
+
 Bussiliin 42 (Priisle – Estonia – Väike-Õismäe, sõidud 42v ja 42t) on tehtud samamoodi (`python tools/korgus5.py 42`), uued majade pildilehed on a1900–a1999
 ja peatuste teadaanded numbrist 310. Laagna tee sõidab paekivisse raiutud süvendis: selle kohal on failis `public/korgus42.bin` täpsem 4 m ruudustik (muidu ainult
 Toompeal), ja üle süvendi viivad sillad on failis `tools/kaart.py` (`viaducts`), kohad kaardilt ja laiused ortofotolt.
