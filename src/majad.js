@@ -4,6 +4,7 @@ import * as T from 'three'
 import {Batch,mats,canvas,rand} from './mesh.js'
 import {height} from './relief.js'
 import {weathered} from './weather.js'
+import {more} from './sadam.js'
 // ---- One picture for all of them: 4 × 4 tiles, each for a piece of wall of 3 × 3 m or for one window, door or sign.
 const N=256,PAD=8,I=N-2*PAD,tiles={}
 const speck=(c,r,n,a=.06)=>{for(let i=0;i<n;i++){c.fillStyle='rgba('+(r()<.5?'255,255,255,':'0,0,0,')+a*(.4+r())+')';c.fillRect(r()*I,r()*I,1+r()*7,1+r()*2)}}
@@ -46,11 +47,11 @@ function skin(){
  weathered(m,'build');m.userData.windows=false
 }
 // ---- Pieces. A part of tile `t`, from (a,c) to (b,d) of its width and height.
-const part=(t,a=0,b=1,c=0,d=1,home=0,cold=0)=>{const i=tiles[t],x=i%4*N+PAD,y=(i>>2)*N+PAD;return [home+(x+a*I)/(N*4),cold+1-(y+(1-c)*I)/(N*4),home+(x+b*I)/(N*4),cold+1-(y+(1-d)*I)/(N*4)]}
-const shade=(c,k)=>[16,8,0].reduce((s,q)=>s|Math.min(255,(c>>q&255)*k)<<q,0)
+export const part=(t,a=0,b=1,c=0,d=1,home=0,cold=0)=>{const i=tiles[t],x=i%4*N+PAD,y=(i>>2)*N+PAD;return [home+(x+a*I)/(N*4),cold+1-(y+(1-c)*I)/(N*4),home+(x+b*I)/(N*4),cold+1-(y+(1-d)*I)/(N*4)]}
+export const shade=(c,k)=>[16,8,0].reduce((s,q)=>s|Math.min(255,(c>>q&255)*k)<<q,0)
 // A wall seen from outside, `p` on the left: place along it, height, distance out of it.
 export function side(p,q){const l=Math.hypot(q[0]-p[0],q[1]-p[1]),x=(q[0]-p[0])/l,y=(q[1]-p[1])/l;return Object.assign((u,z,d=0)=>[p[0]+x*u+y*d,z,p[1]+y*u-x*d],{l,p,q})}
-class House extends Batch{
+export class House extends Batch{
  constructor(points,seed){super(true);this.rise=1+Math.min(...points.map(q=>height(...q)));this.r=rand(seed)}
  face(f,a,b,c,d,out,t,ink=0xffffff,uv){this.quad(f(a,c,out),f(b,c,out),f(b,d,out),f(a,d,out),'eri',uv||part(t),ink)}
  // Tiles laid over a stretch of wall, cut where the tiles end.
@@ -159,7 +160,7 @@ function market(scene){
  b.done(scene)
 }
 // ---- The corner of Tõnismägi. Plans run clockwise, so a wall seen from outside goes from its next corner to this one.
-const pairs=l=>{const o=[];for(let i=0;i<l.length;i+=2)o.push([l[i],l[i+1]]);return o},walls=q=>q.map((a,i)=>side(q[(i+1)%q.length],a))
+export const pairs=l=>{const o=[];for(let i=0;i<l.length;i+=2)o.push([l[i],l[i+1]]);return o},walls=q=>q.map((a,i)=>side(q[(i+1)%q.length],a))
 // The same plan with every side moved in by `d` metres.
 const inset=(q,d)=>q.map((b,i)=>{const a=q.at(i-1),c=q[(i+1)%q.length],n=(p,q)=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1]);return [(q[1]-p[1])/l,(p[0]-q[0])/l]},u=n(a,b),v=n(b,c),k=d/(1+u[0]*v[0]+u[1]*v[1]);return [b[0]+(u[0]+v[0])*k,b[1]+(u[1]+v[1])*k]})
 // Windows in `n` even bays, on each of the storeys whose sills are given.
@@ -248,7 +249,7 @@ function kaitseliit(scene){
  b.done(scene)
 }
 // ---- Which mapped houses these stand in for: a point inside each, and who draws it.
-const drawn=[[864,900,market],[800,955,null],[1009,-212,toompuiestee],[1000,-239,endla],[1097,-45,vabamu],[1104,-8,kaitseliit]]
+const drawn=[[864,900,market],[800,955,null],[1009,-212,toompuiestee],[1000,-239,endla],[1097,-45,vabamu],[1104,-8,kaitseliit],...more]
 const found=new Set()
 export function known(p,n,inside){const at=drawn.find(q=>inside(p,n,q[0],q[1]));if(!at)return false;if(at[2])found.add(at[2]);return true}
 export function special(scene){if(!found.size)return;skin();for(const f of found)f(scene)}

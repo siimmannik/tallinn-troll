@@ -180,6 +180,9 @@ a2300, teadaanne on number 381. Liinide 2 ja 1 reeglid vastutulevate trammide ja
 
 Balti jaama turg ja Tõnismäe nurk (Toompuiestee 3, Endla 2, Vabamu, Toompea 8/2) on joonistatud failis `src/majad.js`: põhiplaanid on OpenStreetMapist,
 korruste ja räästa kõrgused piltide järgi hinnatud. Kõik need majad kasutavad üht pilti ja materjali (`eri`).
+Samamoodi on failis `src/sadam.js` sadama uued majad (Tallink Spa & Conference, Porto Franco, Golden Gate) ja Ülemiste tornid Lõõtsa 8 ja 8a. Tallink Spa
+õuepoolsete otste ja Porto Franco läänepoolse osa välimus ei ole teada, need on lihtsad. Seal on ka nimekiri maa-alustest garaažidest, mida kaart peab
+majadeks (Vilde tee 77a jt): neid ei joonistata.
 Kõik ülejäänud pildistamata majad joonistab `src/tavamajad.js`: laad tuleb OpenStreetMapi andmetest (kasutus, korrused, põhiplaan) ja maja asukohast, nii et
 sama maja on igal liinil sama; rõdude, uste ja väravate paigutus on välja mõeldud. Seinapildid on üksteise peal ühes materjalis (`maja`, `src/materials.js`),
 mille varjutaja peegeldab aknaid, tõmbab rulood ette ja süütab öösel umbes iga neljanda akna.
