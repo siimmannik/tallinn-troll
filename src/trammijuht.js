@@ -16,7 +16,7 @@ export function drive(g){
  const f=b.hold2,dip=clamp(-9.81*b.grade-.05,0,.55),firm=Math.min(1.15,rail.brake*f*.8)-dip*.7,soft=Math.min(.82,firm);let room=g.stop&&g.left>-2?Math.max(0,g.left):250,hard=.72
  const near=d=>{if(d<room)room=Math.max(0,d);if(d<b.v*b.v/1.7)hard=.9}
  // On amber it goes on only if it cannot stop, or gets there before the red even when it slows for a stop behind the light.
- const l=g.light;if(l){const c=aspect(l,g.time),d=l.s-b.s,late=c==='amber'&&d/Math.max(.5,b.v*.72)>l.green+(l.amber||3)-(g.time+l.shift)%l.cycle&&d>b.v*b.v/(3*f-3.4*dip);if(c!=='green'&&d>-.4&&(c!=='amber'||late||d>b.v*b.v/(1.8*firm)||g.halting===l.s)){near(d-SHORT);if(hard>.8)hard=1;g.halting=l.s}else if(c==='green')g.halting=0}
+ const l=g.light;if(l){const c=aspect(l,g.time),d=l.s-b.s,late=c==='amber'&&d/Math.max(.5,b.v*.72)>l.green+(l.amber||3)-(g.time+l.shift)%l.cycle&&d>b.v*b.v/((f<.95?3.4:3)*f-3.4*dip);if(c!=='green'&&d>-.4&&(c!=='amber'||late||d>b.v*b.v/(1.8*firm)||g.halting===l.s)){near(d-SHORT);if(hard>.8)hard=1;g.halting=l.s}else if(c==='green')g.halting=0}
  const u=b.shade,seen=g.walkers.ahead(u.s,u.off),folk=seen!=null&&Math.abs(beyond<12?course(seen+2.6):u.off)<beyond+(beyond<12?1:0)?seen:null;if(folk!=null&&(b.v<.5||folk-u.s>b.v*b.v/(2.2*firm)))near(folk-u.s-.5)
  // Whatever stands or drives on the rails, with the way that somebody driving ahead needs to stop himself; from further off the faster the tram goes.
  const reach=Math.min(110,14+b.v*b.v/(2*soft)+b.v*2),[x0,y0]=main.at(b.s+reach/2),boxes=g.traffic.boxes(x0,y0,reach/2+18).filter(q=>q.of!==u&&!q.of.tram)
@@ -26,6 +26,8 @@ export function drive(g){
  // Cars still in the carriageway that the rails cut across.
  // Those that stand there for their own light would keep it waiting for good: after a while it edges in, and they let it.
  for(const m of crossed){const d=m.from-3-b.s;if(d<-1.5||d>reach)continue;if(d<1.5&&g.still>20)g.edging=m;for(const c of g.traffic.cars)if(!c.away&&c.path===m.path&&!(g.edging===m&&c.v<1.5)&&c.s>m.lo-1-c.v*1.6-(c.v>.5?2:0)&&c.s-c.length<m.hi+1){near(d);break}}
+ // So does one that has been let out of a side street right onto that place.
+ for(const m of crossed){const d=m.from-3-b.s;if(d>-1.5&&d<reach&&g.traffic.cars.some(c=>!c.away&&c.branch?.kind==='on'&&c.branch.path===m.path&&c.go>=0&&!(c.stuck>5)&&c.branch.s>m.lo-10&&c.branch.s-c.length<m.hi+1))near(d)}
  let top=Math.min(g.limit,main.limitAt(b.s+14))/3.6*.95*Math.min(1,g.weather.pace+.08)
  // A car beside the nose whose lane leads onto the rails is let go first.
  for(const c of g.traffic.cars)if(!c.away&&c.path===street&&c.s>u.s+2.6&&c.s-c.length<u.s+4&&g.traffic.joins(c))top=Math.min(top,Math.max(2.5,c.v-2))

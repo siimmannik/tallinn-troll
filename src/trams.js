@@ -16,10 +16,10 @@ export class Trams{
   for(const t of this.list){
    if(t.away){
     if((t.rest-=dt)>0)continue
-    // Come in where the track starts, or on a long line just out of sight.
+    // Come in where the track starts, or on a long line just out of sight. Never so near a crossing that it could not stop before it.
     let s=t.way.length>900?LONG+this.rnd()*(t.way.length-LONG-40):LONG+1
     const d=this.far(t.way,s,b),back=this.far(t.way,s-LONG,b),most=t.way.length>900?420:380
-    if(d>most||!t.first&&Math.min(d,back)<(t.way.length>900?170:55)||t.meets.some(m=>s>m.from-6&&s<m.to+LONG+4)||this.list.some(o=>o!==t&&!o.away&&o.way===t.way&&Math.abs(o.s-s)<90)){t.rest=1+this.rnd()*2;continue}
+    if(d>most||!t.first&&Math.min(d,back)<(t.way.length>900?170:55)||t.meets.some(m=>s>m.from-28&&s<m.to+LONG+4)||this.list.some(o=>o!==t&&!o.away&&o.way===t.way&&Math.abs(o.s-s)<90)){t.rest=1+this.rnd()*2;continue}
     Object.assign(t,{s,v:7,away:false,wait:0,sure:null,zone:[],claims:[],going:[],first:false});continue
    }
    let room=1e3;t.claims=[]

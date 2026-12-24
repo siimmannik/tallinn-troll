@@ -75,7 +75,9 @@ for(const [path,list] of [[main,map.side[run]],[opp,map.side[back]]]){
   }
   if(!e.out&&right&&e.turn>.6&&e.turn<2.3){
    const c=corner(path,e,pts,0,false);if(!c||branches.some(b=>b.path===path&&b.kind==='on'&&Math.abs(b.s-c.s)<9))continue
-   const way=fitted(c.points,'on',path,c.s,0),m=meets(way).filter(m=>m.path===path&&m.to>way.length-3);if(!m.length)continue
+   const way=fitted(c.points,'on',path,c.s,0),all=meets(way),m=all.filter(m=>m.path===path&&m.to>way.length-3);if(!m.length)continue
+   // One that first runs along the other half of our street is no side street (line 84).
+   if(all.some(m=>m.path!==path&&m.to-m.from>30&&m.to<way.length-6))continue
    branches.push({kind:'on',path,s:c.s,k:0,way,side:1,meets:m})
   }
   if(path===main&&!e.out&&Math.abs(Math.sin(e.turn))>.6&&own.some(l=>e.s>l.s-12&&e.s<l.end+34)){
