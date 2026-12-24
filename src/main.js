@@ -207,14 +207,14 @@ async function load(){
 function around(){const b=game.bus;return Promise.all([surroundings(b.x,-b.y),stretch(scene,renderer,b.s,b.x,b.y)])}
 // `old` is a ride to go on with from its last stop (jatk.js).
 async function begin(demo,old=null){
- if(dark)return location.reload()
+ if(dark)return afresh()
  if(old){if(old.part!==part)pickPart(old.part);if(old.sky!==sort)pick(old.sky);if(old.hour!==hour)pickHour(old.hour);if(old.trip&&old.trip[0]!==trip.at)pickTrip(plans.find(d=>d.at===old.trip[0]))}
  else{const h=hourNow();tally((demo?'vaatas-':'soitis-')+h.slice(0,10));if(!demo){tally('soitis-'+h);tally('troll-'+machine);tally('liin-'+run)}}
  sound.start();game=new Shift({assist:demo||$('assist').checked,seed:Date.now()%9973,weather:sort,part,trip});if(old)kept.restore(game,old);kept.start(old,demo);light()
  $('start').disabled=$('demo').disabled=$('resume').disabled=true;$('start').textContent=t('loading');await around();$('start').disabled=$('demo').disabled=$('resume').disabled=false;$('start').textContent=t('start')
  // While the street loaded, the start page has let the vehicle roll.
  if(old)kept.restore(game,old);else game.wiper=demo&&sort!=='kuiv'?2:0
- keep();auto=watched=demo;state='run';mode=demo?1:0;tipped=false;keys.clear();held.clear();input.gas=input.brake=input.turn=0
+ auto=watched=demo;state='run';mode=demo?1:0;tipped=false;keys.clear();held.clear();input.gas=input.brake=input.turn=0
  for(const p of walkers)p.userData.way=null
  Object.assign(chat,{used:new Set(),next:16,lines:[],busy:0,pa:null,called:-1})
  for(const p of crowd){p.userData.gone=0;p.userData.soak=0;dress(p,false)}
@@ -253,7 +253,7 @@ function rest(){$('rest').hidden=!service.ahead;if(service.ahead)$('rest').textC
 rest()
 // Another vehicle means another model: the page loads again.
 $('machine').replaceChildren(...[...new Set([...choices(run),machine])].map(k=>{const o=new Option(t(machines[k].name),k);o.dataset.t=machines[k].name;return o}))
-$('machine').value=machine;$('machine').onchange=()=>{try{localStorage.setItem(store(run),$('machine').value)}catch{return}location.reload()}
+$('machine').value=machine;$('machine').onchange=()=>{try{localStorage.setItem(store(run),$('machine').value)}catch{return}afresh()}
 // Everything that seldom changes has a page of its own behind the first one.
 $('openSetup').onclick=()=>{$('title').hidden=true;$('setup').hidden=false;$('setup').scrollTop=0};$('setup').querySelector('.go').onclick=()=>{$('setup').hidden=true;$('title').hidden=false}
 offer()
@@ -274,8 +274,7 @@ function take(k,go=false){
  if(go)try{sessionStorage.setItem('troll-edasi',JSON.stringify({run:k,charge:game.bus.charge}))}catch{}
  try{localStorage.setItem('troll-liin',k);localStorage.setItem('troll-osa','koik')}catch{}
  $('start').textContent=t('changing');$('start').disabled=$('demo').disabled=true
- try{location.hash=k}catch{}
- setTimeout(()=>location.reload(),30)
+ setTimeout(()=>afresh('#'+k),30)
 }
 $('lines').replaceChildren();$('lines').style.setProperty('--half',Math.ceil(numbers.length/2));$('lines').style.setProperty('--third',Math.ceil(numbers.length/3));$('lines').classList.toggle('two',numbers.length>8)
 for(const no of numbers){
@@ -331,7 +330,7 @@ function hint(dt){
  const [text,key]=t('hints')[k];e.textContent=text.replace('%',hhmm(game.leaves()??0));if(key)e.append(pult.key(key))
 }
 function home(){
- if(dark)return location.reload()
+ if(dark)return afresh()
  kept.start(null,watched);offer()
  state='menu';mode=2;auto=false;keys.clear();held.clear();$('end').hidden=$('list').hidden=true;talk(false);$('hint').className='';advised=null
  $('message').className=$('caption').className='';sound.line?.stop();sound.line=null;document.body.classList.add('menu')
@@ -406,7 +405,7 @@ function panel(title,text,button,action,marks=[]){
 function pause(leaving=false){
  if(state!=='run'||game.phase==='crash'&&leaving!==true)return
  state='paused';keys.clear();held.clear();wheel.reset();$('list').hidden=true;talk(false)
- panel(leaving===true?t('leave')+'?':t('paused'),leaving===true?t('quitText'):'',t('go'),()=>{keep();sound.wake();state='run';$('end').hidden=true;$('again').blur();last=performance.now()})
+ panel(leaving===true?t('leave')+'?':t('paused'),leaving===true?t('quitText'):'',t('go'),()=>{sound.wake();state='run';$('end').hidden=true;$('again').blur();last=performance.now()})
  $('again').append(pult.key('go',t('space')))
 }
 // The device has taken the graphics memory back, as phones do with a page that was put aside. The
@@ -416,18 +415,20 @@ let dark=false
 function lost(e){
  e.preventDefault();dark=true;renderer.domElement.style.opacity=0;if(state==='done')return
  if(state==='menu'){
-  const again=()=>{if(document.hidden)return;let was=0;try{was=+sessionStorage.getItem('troll-pilt');sessionStorage.setItem('troll-pilt',Date.now())}catch{was=Date.now()}if(Date.now()-was>6e4)location.reload();else sorry()}
+  const again=()=>{if(document.hidden)return;let was=0;try{was=+sessionStorage.getItem('troll-pilt');sessionStorage.setItem('troll-pilt',Date.now())}catch{was=Date.now()}if(Date.now()-was>6e4)afresh();else sorry()}
   document.addEventListener('visibilitychange',again);return again()
  }
  state='paused';keys.clear();held.clear();$('list').hidden=true;talk(false);sorry()
 }
-function sorry(){$('title').hidden=$('setup').hidden=true;panel(t('lost'),t('lostText')+(cutShort()?' '+t('lostKept'):''),t('reload'),()=>location.reload());$('quit').hidden=true}
+function sorry(){$('title').hidden=$('setup').hidden=true;panel(t('lost'),t('lostText')+(cutShort()?' '+t('lostKept'):''),t('reload'),()=>afresh());$('quit').hidden=true}
 renderer.domElement.addEventListener('webglcontextlost',lost)
 addEventListener('blur',()=>pause())
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();sound.sleep()}else if(state==='run')sound.wake()})
 // The first touch after the page was loaded anew in the middle of things also brings the sound.
 for(const n of ['pointerdown','pointerup','touchend','keydown'])addEventListener(n,()=>sound.wake(),{capture:true,passive:true})
-const wheel=helm($('steer'),()=>{auto=false}),keep=stay([$('steer'),$('pedals'),renderer.domElement],()=>{if(state==='run')pause()})
+const wheel=helm($('steer'),()=>{auto=false})
+// What the back button of a phone shuts: the map, the settings, the log, the end of a ride; a ride is paused.
+const afresh=stay([$('steer'),$('pedals'),renderer.domElement],()=>atlas.open?atlas.close:['setup','diary'].filter(k=>!$(k).hidden).map(k=>()=>$(k).querySelector('.go').click())[0]||(state==='done'?home:state!=='run'||game.phase==='crash'?null:!$('mic').hidden?()=>talk(false):!$('list').hidden?tool.list:()=>pause()))
 function controls(dt){
  wheel.step(dt,auto?game.bus.steer*280:0)
  if(auto||state==='menu'){Object.assign(input,{emergency:false},autopilot(game));return}

@@ -24,11 +24,24 @@ export async function slim(gltf){
 }
 // Lets go of the copy in ordinary memory once the graphics card has the picture.
 export const release=t=>{if(lite)t.onUpdate=()=>{t.onUpdate=null;t.image?.close?.()};return t}
-// A phone takes a pull from the edge of the screen for "back": the controls keep it.
-export function stay(nodes,leaving){
- if(!lite)return ()=>{}
+// A phone takes a pull from the edge of the screen for "back": the controls keep it. Elsewhere "back"
+// shuts what lies on top, as in any other app, and leaves the game only when nothing does.
+// `top` gives what shuts it, or nothing. Returns what loads the page anew, at another address if need be.
+export function stay(nodes,top){
+ const load=to=>{if(to)try{history.replaceState(null,'',to)}catch{}location.reload()}
+ if(!lite)return load
  for(const n of nodes)n.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false})
- let guard=false;addEventListener('popstate',()=>{if(guard){guard=false;leaving()}})
- // One step of history to spare, so that "back" pauses the ride instead of ending it.
- return ()=>{if(!guard)try{history.pushState({ride:1},'');guard=true}catch{}}
+ // As long as something is open there is one step of history to spare. It is given back when
+ // that was shut in another way, or before the page is loaded anew: the browser would take the
+ // step before for another page then, and that one names the line that was driven first.
+ let spare=!!history.state?.ride,wait=false,then=null
+ const settle=()=>{if(wait||then||!!top()===spare)return;try{if(spare){wait=true;history.back()}else{history.pushState({ride:1},'');spare=true}}catch{}}
+ addEventListener('popstate',()=>{
+  const pressed=spare&&!wait;wait=false;spare=!!history.state?.ride
+  if(then){const go=then;then=()=>{};return go()}
+  if(pressed&&!spare)top()?.()
+  settle()
+ })
+ addEventListener('click',()=>setTimeout(settle));setInterval(settle,300)
+ return to=>{if(!spare)return load(to);then=()=>load(to);if(!wait){wait=true;history.back()}setTimeout(()=>then(),1500)}
 }
