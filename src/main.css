@@ -122,6 +122,7 @@ h1{font:800 clamp(38px,6vw,58px)/1 Barlow}
 .route{font-size:19px;margin:14px 0 20px}
 #title{width:min(430px,calc(100vw - 32px))}
 #title .go{width:100%;min-height:56px;font-size:18px}
+#resume{margin-bottom:8px}#resume small{display:block;margin-top:1px;font-weight:450;font-size:13px;opacity:.85}#title.waits #start{background-color:#ffffff1f}
 #demo{display:block;width:100%;min-height:44px;margin:6px 0 16px;border-radius:9px;color:#cfe0ea}
 #demo:hover{background:#ffffff14}
 .choice{display:flex;width:100%;align-items:center;gap:14px;min-height:52px;border-top:1px solid #ffffff24;text-align:left}
@@ -276,7 +277,7 @@ button:disabled{opacity:.45;cursor:wait}
 @media(max-aspect-ratio:3/4){.menu #world{background-image:url(avaleht-pysti.webp);background-position:bottom}}
 .menu #world canvas{opacity:0}
 .menu.ready:not(.cover) #world canvas{opacity:1;transition:opacity .5s}
-#start.loading,#demo.loading.wanted{background-image:linear-gradient(#ffffff3d,#ffffff3d);background-size:var(--done,0%) 100%;background-repeat:no-repeat;transition:background-size .3s}
+#start.loading,#resume.loading,#demo.loading.wanted{background-image:linear-gradient(#ffffff3d,#ffffff3d);background-size:var(--done,0%) 100%;background-repeat:no-repeat;transition:background-size .3s}
 .wanted{outline:2px solid #fff}
 
 @media(pointer:coarse) and (min-width:700px) and (min-height:600px){#steer{--wide:200px}#pedals button{width:92px;height:104px}#pedals button:last-child{height:140px}}
@@ -362,6 +363,7 @@ button:disabled{opacity:.45;cursor:wait}
  #title{width:min(500px,calc(100vw - 32px))}
  #title h1{font-size:32px}
  #title .go{display:inline-block;width:44%;font-size:16px}
+ #title #resume:not([hidden]){display:block;width:100%;margin-bottom:6px}#resume small{display:inline;margin-left:8px}
  #demo{display:inline-block;width:54%;font-size:14px}
  #title .foot{margin-top:2px}
 }

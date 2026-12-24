@@ -109,7 +109,7 @@ function over(){
  return [...document.querySelectorAll('section.panel')].filter(shows).pop()||null
 }
 const spots=r=>[...r.querySelectorAll('button,select,input')].filter(e=>!e.disabled&&shows(e))
-const first=r=>r.id==='title'?$('start'):r.id==='end'?$('again'):r.querySelector(r.id==='mic'?'.fits':/^(citymap|valik|diary)$/.test(r.id)?'[aria-pressed=true]':'button:not([hidden]),input')||spots(r)[0]
+const first=r=>r.id==='title'?$($('resume').hidden?'start':'resume'):r.id==='end'?$('again'):r.querySelector(r.id==='mic'?'.fits':/^(citymap|valik|diary)$/.test(r.id)?'[aria-pressed=true]':'button:not([hidden]),input')||spots(r)[0]
 const places=new Map()
 // A panel that has just come up: back to where one was on it, otherwise to what is most likely wanted.
 function settle(){

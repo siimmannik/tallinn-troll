@@ -12,6 +12,7 @@ import {readFileSync,existsSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {setRelief} from './src/relief.js'
 setRelief(gunzipSync(readFileSync('public/'+ground)))
+await import('./tests_jatk.js')
 // A tram has rules of its own.
 if(railed){await import('./tests_tramm.js');process.exit()}
 import {flaws,oppFlaws} from './src/surface.js'

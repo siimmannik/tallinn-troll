@@ -31,6 +31,7 @@ import {kindOf,choices,store,machines,numberOf,wayOf,shown} from './masinad.js'
 import {heard as recording} from './calls.js'
 import {record,history,best} from './log.js'
 import * as prizes from './auhinnad.js'
+import * as kept from './jatk.js'
 import {Sound} from './sound.js'
 import {weatherSystem,air} from './weather.js'
 import {kinds} from './conditions.js'
@@ -58,7 +59,7 @@ function choose(l){
  for(const b of document.querySelectorAll('[data-title]')){b.title=t(b.dataset.title);b.setAttribute('aria-label',b.title)}
 }
 choose(language())
-$('lang').onclick=()=>{choose(language()==='et'?'en':'et');rest()}
+$('lang').onclick=()=>{choose(language()==='et'?'en':'et');rest();offer()}
 
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
 const scene=new T.Scene();
@@ -189,13 +190,13 @@ async function load(){
  weather=weatherSystem(scene,renderer,bus,sky,sun,hemi,game.traffic.cars.length)
  // The shaders are put together while the last pictures are still on their way.
  const warm=[ready1(scene)];if(sort!=='kuiv'){renderer.setRenderTarget(weather.target);warm.push(ready1(scene));renderer.setRenderTarget(null)}
- await Promise.all([around(),...warm]);draw0();for(const id of ['start','demo'])$(id).classList.remove('loading','wanted')
+ await Promise.all([around(),...warm]);draw0();for(const id of ['start','demo','resume'])$(id).classList.remove('loading','wanted')
  document.body.classList.add('ready');ready=true;if(LOAD)LOAD.ready=true
  // The rest comes while the menu is looked at or the first metres are driven.
  setTimeout(()=>bus.others().then(async b=>{for(const f of later)await f(b)}).then(()=>bus.board(ready2)).catch(e=>console.error(e)),400)
  // Straight on from the other terminus.
  try{const on=JSON.parse(sessionStorage.getItem('troll-edasi'));sessionStorage.removeItem('troll-edasi');if(on?.run===run){await begin(false);game.bus.charge=Math.max(20,+on.charge||20)}}catch{}
- requestAnimationFrame(loop);if(LOAD?.want&&state==='menu')begin(LOAD.want==='demo')
+ requestAnimationFrame(loop);if(LOAD?.want&&state==='menu')begin(LOAD.want==='demo',LOAD.want==='resume'?cutShort():null)
  if(location.hostname==='localhost')window.__game={
   get g(){return game},get bus(){return bus},scene,cam,renderer,input,air,sound,main,lift,
   view:m=>{mode=m},turn:p=>{pan=p},draw:()=>loop(performance.now(),true),tick:(n,f)=>{for(let i=0;i<n&&!f?.();i++)loop(last+1000/60,true)},
@@ -204,18 +205,26 @@ async function load(){
 }
 // Brings up the street around the trolley and waits for what is closest.
 function around(){const b=game.bus;return Promise.all([surroundings(b.x,-b.y),stretch(scene,renderer,b.s,b.x,b.y)])}
-async function begin(demo){
- {const h=hourNow();tally((demo?'vaatas-':'soitis-')+h.slice(0,10));if(!demo){tally('soitis-'+h);tally('troll-'+machine);tally('liin-'+run)}}
- sound.start();game=new Shift({assist:demo||$('assist').checked,seed:Date.now()%9973,weather:sort,part,trip});light()
- $('start').disabled=$('demo').disabled=true;$('start').textContent=t('loading');await around();$('start').disabled=$('demo').disabled=false;$('start').textContent=t('start')
-;game.wiper=demo&&sort!=='kuiv'?2:0
+// `old` is a ride to go on with from its last stop (jatk.js).
+async function begin(demo,old=null){
+ if(dark)return location.reload()
+ if(old){if(old.part!==part)pickPart(old.part);if(old.sky!==sort)pick(old.sky);if(old.hour!==hour)pickHour(old.hour);if(old.trip&&old.trip[0]!==trip.at)pickTrip(plans.find(d=>d.at===old.trip[0]))}
+ else{const h=hourNow();tally((demo?'vaatas-':'soitis-')+h.slice(0,10));if(!demo){tally('soitis-'+h);tally('troll-'+machine);tally('liin-'+run)}}
+ sound.start();game=new Shift({assist:demo||$('assist').checked,seed:Date.now()%9973,weather:sort,part,trip});if(old)kept.restore(game,old);kept.start(old,demo);light()
+ $('start').disabled=$('demo').disabled=$('resume').disabled=true;$('start').textContent=t('loading');await around();$('start').disabled=$('demo').disabled=$('resume').disabled=false;$('start').textContent=t('start')
+ // While the street loaded, the start page has let the vehicle roll.
+ if(old)kept.restore(game,old);else game.wiper=demo&&sort!=='kuiv'?2:0
  keep();auto=watched=demo;state='run';mode=demo?1:0;tipped=false;keys.clear();held.clear();input.gas=input.brake=input.turn=0
  for(const p of walkers)p.userData.way=null
  Object.assign(chat,{used:new Set(),next:16,lines:[],busy:0,pa:null,called:-1})
  for(const p of crowd){p.userData.gone=0;p.userData.soak=0;dress(p,false)}
  document.body.classList.remove('menu');talk(false);$('end').hidden=true;document.activeElement?.blur()
- message(demo||sort==='kuiv'?'tip1':'tip-'+sort,'',7);$('list').hidden=true
+ if(old){chat.pa={kind:'next',i:game.i,at:game.time+1.6};chat.next+=game.time;message('goneOn','good',5,old.stop)}else message(demo||sort==='kuiv'?'tip1':'tip-'+sort,'',7)
+ $('list').hidden=true
 }
+// A ride of this line that the browser cut short, if its departure is still one of today's.
+const cutShort=()=>{const o=kept.waiting();return o&&(o.trip?o.trip[1]===today&&plans.some(d=>d.at===o.trip[0]):!plans.length)?o:null}
+function offer(){const o=cutShort();$('resume').hidden=!o;$('title').classList.toggle('waits',!!o);if(o)$('resume').lastElementChild.textContent=t('lastStop')+' '+o.stop}
 // Choosing the weather changes the view behind the menu at once.
 for(const k in parts){const b=document.createElement('button');b.dataset.part=b.dataset.t=k;b.textContent=t(k);$('parts').append(b)}
 function pickPart(k){
@@ -247,13 +256,14 @@ $('machine').replaceChildren(...[...new Set([...choices(run),machine])].map(k=>{
 $('machine').value=machine;$('machine').onchange=()=>{try{localStorage.setItem(store(run),$('machine').value)}catch{return}location.reload()}
 // Everything that seldom changes has a page of its own behind the first one.
 $('openSetup').onclick=()=>{$('title').hidden=true;$('setup').hidden=false;$('setup').scrollTop=0};$('setup').querySelector('.go').onclick=()=>{$('setup').hidden=true;$('title').hidden=false}
-for(const [id,demo] of [['start',false],['demo',true]])$(id).onclick=()=>{if(ready)return begin(demo);if(LOAD){LOAD.want=id;for(const k of ['start','demo'])$(k).classList.toggle('wanted',k===id);LOAD.show()}}
+offer()
+for(const [id,demo] of [['start',false],['demo',true],['resume',false]])$(id).onclick=()=>{if(ready)return begin(demo,id==='resume'?cutShort():null);if(LOAD){LOAD.want=id;for(const k of ['start','demo','resume'])$(k).classList.toggle('wanted',k===id);LOAD.show()}}
 // The start page opens with a picture of a trolley and a bus. The first choice of a line, a
 // vehicle or the weather shows the street itself, and so does everything after it in this tab.
 function covered(){return document.body.classList.contains('cover')}
 function uncover(){document.body.classList.remove('cover');try{sessionStorage.setItem('troll-valitud','1')}catch{}}
 try{if(sessionStorage.getItem('troll-valitud'))uncover()}catch{}
-for(const kind of ['click','change'])document.addEventListener(kind,e=>{if(covered()&&e.target.closest?.(kind==='click'?'#lines button,#turn,#mapTurn,#citymap .chips button,#setup .skies button,#start,#demo':'#machine,#setup'))uncover()},true)
+for(const kind of ['click','change'])document.addEventListener(kind,e=>{if(covered()&&e.target.closest?.(kind==='click'?'#lines button,#turn,#mapTurn,#citymap .chips button,#setup .skies button,#start,#demo,#resume':'#machine,#setup'))uncover()},true)
 // ---- Which line to drive. The street is built for one run, so another one loads the page anew.
 const first=k=>map.stops[k][0][0]
 $('route').replaceChildren(...[first(run)+' →',line.to].flatMap((n,i)=>{const e=document.createElement('span');e.style.display='inline-block';e.textContent=n;return i?[' ',e]:[e]}));document.querySelector('#next .line').textContent=shown(line.no);document.body.classList.toggle('buss',buss);document.body.classList.toggle('tramm',railed)
@@ -321,6 +331,8 @@ function hint(dt){
  const [text,key]=t('hints')[k];e.textContent=text.replace('%',hhmm(game.leaves()??0));if(key)e.append(pult.key(key))
 }
 function home(){
+ if(dark)return location.reload()
+ kept.start(null,watched);offer()
  state='menu';mode=2;auto=false;keys.clear();held.clear();$('end').hidden=$('list').hidden=true;talk(false);$('hint').className='';advised=null
  $('message').className=$('caption').className='';sound.line?.stop();sound.line=null;document.body.classList.add('menu')
  if(plans.length)pickTrip(following(plans,Math.max(soonest(),game.trip?game.clock/60-1:0)));game=new Shift({weather:sort,part,trip});light();for(const p of walkers)p.userData.way=null;for(const p of crowd){p.userData.gone=0;p.userData.soak=0;dress(p,false)}around();showBest()
@@ -397,6 +409,20 @@ function pause(leaving=false){
  panel(leaving===true?t('leave')+'?':t('paused'),leaving===true?t('quitText'):'',t('go'),()=>{keep();sound.wake();state='run';$('end').hidden=true;$('again').blur();last=performance.now()})
  $('again').append(pult.key('go',t('space')))
 }
+// The device has taken the graphics memory back, as phones do with a page that was put aside. The
+// pictures are no longer in ordinary memory, so only loading anew brings them back. The start page
+// does it by itself, but not over and over; a ride waits at its last stop.
+let dark=false
+function lost(e){
+ e.preventDefault();dark=true;renderer.domElement.style.opacity=0;if(state==='done')return
+ if(state==='menu'){
+  const again=()=>{if(document.hidden)return;let was=0;try{was=+sessionStorage.getItem('troll-pilt');sessionStorage.setItem('troll-pilt',Date.now())}catch{was=Date.now()}if(Date.now()-was>6e4)location.reload();else sorry()}
+  document.addEventListener('visibilitychange',again);return again()
+ }
+ state='paused';keys.clear();held.clear();$('list').hidden=true;talk(false);sorry()
+}
+function sorry(){$('title').hidden=$('setup').hidden=true;panel(t('lost'),t('lostText')+(cutShort()?' '+t('lostKept'):''),t('reload'),()=>location.reload());$('quit').hidden=true}
+renderer.domElement.addEventListener('webglcontextlost',lost)
 addEventListener('blur',()=>pause())
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();sound.sleep()}else if(state==='run')sound.wake()})
 // The first touch after the page was loaded anew in the middle of things also brings the sound.
@@ -454,6 +480,7 @@ function handle(){
   if(state!=='run')continue
   if(!watched)prizes.note(game,e,ride)
   if(!auto)pult.feel(e.type)
+  kept.note(game,e,{part,sky:sort,hour,trip})
   if(e.type==='tow-come'){if(mode===0){mode=1;backTo=0}}
   if((e.type==='tow-done'||e.type==='tow-charged')&&backTo!=null){mode=backTo;backTo=null}
   // The work at the back of the old trolley is watched from behind.
