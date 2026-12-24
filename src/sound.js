@@ -11,8 +11,10 @@ const short=['uksesignaal','uks-lahti','uks-kinni','nupp','auto-1','auto-2']
 export class Sound{
  constructor(){this.mute=false;this.clips={}}
  start(){
-  if(this.ac){this.ac.resume();return}
+  if(this.ac){this.wake();return}
   const ac=this.ac=new (window.AudioContext||window.webkitAudioContext)()
+  // A call or an alarm takes the sound away without hiding the page; when it is over the phone leaves it standing.
+  ac.onstatechange=()=>{if(ac.state==='suspended'&&!this.asleep)this.wake()}
   this.out=ac.createGain();this.out.gain.value=.6;
   // Keeps a crash, a shout and an announcement together from distorting.
   const cap=ac.createDynamicsCompressor();cap.threshold.value=-9;cap.knee.value=6;cap.ratio.value=14;cap.attack.value=.002;cap.release.value=.16;this.out.connect(cap);cap.connect(ac.destination);this.cap=cap
@@ -28,6 +30,21 @@ export class Sound{
   this.inverter=buss||railed?[]:[-.44,-.2,.2,.44].map(k=>({...this.voice('sine',2000),k}));for(const v of this.inverter)v.f.frequency.value=9000
   this.tyres=this.voice('noise',420);this.scrape=this.voice('noise',2600)
  }
+ // Whether a short sound can be heard now. Those that cannot are left out: they would wait and all come at once.
+ get silent(){return !this.ac||this.mute||this.ac.state!=='running'}
+ // Behind another page or a locked screen nothing sounds; what was being said goes on from there afterwards.
+ sleep(){
+  const ac=this.ac;this.asleep=true;if(!ac)return
+  this.out.gain.cancelScheduledValues(0);this.out.gain.setValueAtTime(0,ac.currentTime);ac.suspend()?.catch(()=>{})
+ }
+ // Called on every touch and key as well, for a browser may ask for one before it lets anything sound.
+ wake(){
+  const ac=this.ac;if(!ac||document.hidden)return
+  this.asleep=false;if(ac.state!=='running')ac.resume()?.catch(()=>{})
+  // After a call an iPhone can say that the sound is on while its clock stands still. Off and on again helps.
+  if(this.checking)return
+  this.checking=setTimeout(()=>{const at=ac.currentTime;this.checking=setTimeout(()=>{this.checking=0;if(ac.state==='running'&&ac.currentTime===at&&!this.asleep)ac.suspend().then(()=>{if(!this.asleep)return ac.resume()}).catch(()=>{})},300)},300)
+ }
  // A seamless loop. The file holds the loop more than twice, so that the silence which
  // compression adds at its ends is never heard.
  async loop(n,period,to){
@@ -42,13 +59,13 @@ export class Sound{
   return {o,f,g}
  }
  tone(type,hz,len,gain,delay=0,attack=.01){
-  if(!this.ac||this.mute)return
+  if(this.silent)return
   const v=this.voice(type,hz),t=this.ac.currentTime+delay
   v.g.gain.setValueAtTime(0,t);v.g.gain.linearRampToValueAtTime(gain,t+attack);v.g.gain.exponentialRampToValueAtTime(.0001,t+len)
   v.o.stop(t+len+.05)
  }
  clip(n,gain,delay=0,pan=0,rate=1){
-  const b=this.clips[n];if(!b||this.mute)return
+  const b=this.clips[n];if(!b||this.silent)return
   const s=this.ac.createBufferSource(),g=this.ac.createGain(),p=this.ac.createStereoPanner();g.gain.value=gain;s.buffer=b;s.playbackRate.value=rate;p.pan.value=pan;s.connect(g);g.connect(p);p.connect(this.out);s.start(this.ac.currentTime+delay)
  }
  async fetch(key){
@@ -61,28 +78,28 @@ export class Sound{
  async length(kind,i){return this.ac&&(await this.fetch('et-'+kind+'-'+i))?.duration||0}
  // The recorded announcer: a two-note chime, then a small ceiling loudspeaker.
  async announce(kind,i){
-  if(!this.ac||this.mute)return
-  const b=await this.fetch('et-'+kind+'-'+i);if(!b||this.mute)return
+  if(this.silent)return
+  const b=await this.fetch('et-'+kind+'-'+i);if(!b||this.silent)return
   const chime=kind==='next'||kind==='driver'?.62:0;if(chime){this.tone('sine',660,.5,.16,0,.01);this.tone('sine',523,.6,.16,.26,.01)}
   const ac=this.ac,s=ac.createBufferSource(),hp=ac.createBiquadFilter(),mid=ac.createBiquadFilter(),lp=ac.createBiquadFilter(),g=ac.createGain()
   hp.type='highpass';hp.frequency.value=330;mid.type='peaking';mid.frequency.value=1900;mid.gain.value=4;lp.type='lowpass';lp.frequency.value=5200;g.gain.value=1.35
   s.buffer=b;s.connect(hp);hp.connect(mid);mid.connect(lp);lp.connect(g);g.connect(this.out);s.start(ac.currentTime+chime)
  }
  // Before words that are only written, for want of a recording.
- chime(){if(this.ac&&!this.mute){this.tone('sine',660,.5,.16,0,.01);this.tone('sine',523,.6,.16,.26,.01)}}
+ chime(){if(!this.silent){this.tone('sine',660,.5,.16,0,.01);this.tone('sine',523,.6,.16,.26,.01)}}
  // A passenger's line, and a soft rush of feet and bags when people lose their balance.
  async voice_line(kind,i){
-  if(!this.ac||this.mute)return
+  if(this.silent)return
   this.line?.stop();this.line=null
   const key='et-'+kind+'-'+i
-  if(!await this.fetch(key)||this.mute)return
+  if(!await this.fetch(key)||this.silent)return
   const s=this.ac.createBufferSource(),g=this.ac.createGain();g.gain.value=1.4;s.buffer=this.clips[key];s.connect(g);g.connect(this.out);s.start();this.line=s
  }
  splash(f){this.tone('noise',1500,.55,.55*f,0,.02);this.tone('noise',3600,.7,.3*f,.04,.05)}
  bump(force){this.tone('triangle',62,.16,.5*Math.min(1,force),0,.003);this.tone('noise',240,.13,.45*Math.min(1,force),0,.003)}
  horn(){if(this.engine?.horn)return this.engine.horn();for(const h of [392,494])this.tone('sawtooth',h,.55,.12,0,.02)}
  play(e){
-  if(!this.ac)return
+  if(!this.ac||this.ac.state!=='running')return
   if(this.engine?.play(e))return
   if(e==='open'){this.clip('uks-lahti',.8,.1);this.tone('noise',2100,.8,.07,.15,.1)}
   if(e==='close'){this.clip('uksesignaal',.34);this.tone('noise',2100,.9,.06,.5,.1);this.clip('uks-kinni',.85,1.45)}
@@ -109,7 +126,7 @@ export class Sound{
   }
  }
  drive(g,input,on,outside=false,where=0){
-  if(!this.ac)return
+  if(!this.ac||this.ac.state!=='running')return
   const t=this.ac.currentTime,b=g.bus,k=b.v/14,set=(p,v)=>p.setTargetAtTime(v,t,.08)
   set(this.out.gain,on&&!this.mute?.6:0)
   const load=Math.max(input.gas,input.brake*.8)*(b.v>.1||input.gas?1:0)

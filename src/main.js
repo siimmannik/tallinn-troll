@@ -392,11 +392,13 @@ function panel(title,text,button,action,marks=[]){
 function pause(leaving=false){
  if(state!=='run'||game.phase==='crash'&&leaving!==true)return
  state='paused';keys.clear();held.clear();wheel.reset();$('list').hidden=true;talk(false)
- panel(leaving===true?t('leave')+'?':t('paused'),leaving===true?t('quitText'):'',t('go'),()=>{keep();state='run';$('end').hidden=true;$('again').blur();last=performance.now()})
+ panel(leaving===true?t('leave')+'?':t('paused'),leaving===true?t('quitText'):'',t('go'),()=>{keep();sound.wake();state='run';$('end').hidden=true;$('again').blur();last=performance.now()})
  $('again').append(Object.assign(document.createElement('kbd'),{textContent:t('space')}))
 }
 addEventListener('blur',()=>pause())
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();sound.sleep()}else if(state==='run')sound.wake()})
+// The first touch after the page was loaded anew in the middle of things also brings the sound.
+for(const n of ['pointerdown','pointerup','touchend','keydown'])addEventListener(n,()=>sound.wake(),{capture:true,passive:true})
 const wheel=helm($('steer'),()=>{auto=false}),keep=stay([$('steer'),$('pedals'),renderer.domElement],()=>{if(state==='run')pause()})
 function controls(dt){
  wheel.step(dt,auto?game.bus.steer*280:0)
