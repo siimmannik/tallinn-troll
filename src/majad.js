@@ -101,7 +101,12 @@ const folds=[[[0,0,6.2],[108,0,6.2],[132.6,-2.6,12.4]],[[-1.5,-8,9.8],[104,-8,10
  [[-23.4,-51,7.2],[106.8,-51,6.9]],[[-27.6,-58.3,12.6],[-8,-58.3,11.2],[100,-58.3,12]],[[-21.5,-65.5,7.2],[94.3,-65.5,6.9]],[[-16.5,-73,10.6],[94.2,-73,10.8]],[[-10.4,-81.6,6.2],[94.2,-81.6,6.2]]]
 const along=(l,u)=>{let i=0;while(i<l.length-2&&u>l[i+1][0])i++;const [a,b]=[l[i],l[i+1]],k=Math.max(0,Math.min(1,(u-a[0])/(b[0]-a[0])));return a.map((v,j)=>v+(b[j]-v)*k)}
 const over=(u,w)=>{for(let i=0;i<10;i++){const a=along(folds[i],u),b=along(folds[i+1],u);if(w<=a[1]+.01&&w>=b[1])return a[2]+(b[2]-a[2])*(w-a[1])/(b[1]-a[1]||1)}return 6}
+// The two squares before it: clinker of a warm colour with winding bands of grey, square by square of the map.
+const squares=[['walk#1,2',[755,957,797,947,787,923,784,912,768,919,752,921,752,942],[754,949,766,949,769,938,765,929,754,922,752,926,760,932,763,939,760,944,754,944]],
+ ['walk#2,2',[944,897,954,892,973,890,975,883,968,878,950,872,916,860,886,848,881,850,890,864,905,879,925,889],[952,883,966,887,966,884,955,879,950,873,944,871,942,874,947,878],[905,868,911,869,908,860,900,855,895,853,894,856,902,862]]]
 function market(scene){
+ const f=new Batch(true);for(const [m,all,...band] of squares)if(mats[m]){f.flat([all],.17,m,3,0xf4dccb,()=>false,.02);for(const l of band)f.flat([l],.185,m,3,0xc9ccce,()=>false,.02)}
+ f.finish(scene,{reach:300})
  const b=new House([spot(60,-10)],901),G=(x,y)=>1+height(x,y)-b.rise,P=(u,w,z)=>{const [x,y]=spot(u,w);return [x,z,y]},S=(u,w,U,W)=>side(spot(u,w),spot(U,W))
  // The roof: tin above, laths of wood beneath where one can stand under it, a dark edge all round.
  const flat=l=>l.map(q=>P(...q)),less=(q,d)=>[q[0],q[1],q[2]-d]

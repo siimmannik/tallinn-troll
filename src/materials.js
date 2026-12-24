@@ -3,7 +3,7 @@ import * as T from 'three'
 import {mats,canvas,rand} from './mesh.js'
 // One storey by one window bay, 3 × 3 m, for each kind of building.
 const bays={
- paneel:(c,r)=>{c.fillStyle='#d9d5cb';c.fillRect(0,0,256,256);grain(c,r,900);c.fillStyle='#a39f95';c.fillRect(0,0,256,4);c.fillRect(0,0,3,256);glass(c,r,56,62,144,118,2)},
+ paneel:(c,r)=>{c.fillStyle='#d9d5cb';c.fillRect(0,0,256,256);grain(c,r,900);c.fillStyle='#a39f95';c.fillRect(0,0,256,4);c.fillRect(0,0,2,256);c.fillRect(254,0,2,256);glass(c,r,62,62,132,118,2)},
  tellis:(c,r)=>{bricks(c,r,'#d8d3c6','#b9b3a5');glass(c,r,62,58,132,124,2);c.fillStyle='#c9c4b7';c.fillRect(54,182,148,8)},
  punatellis:(c,r)=>{bricks(c,r,'#b9785c','#8c5642');glass(c,r,70,54,116,132,2);c.fillStyle='#cfc8ba';c.fillRect(62,186,132,8)},
  laud:(c,r)=>{c.fillStyle='#e6e4dd';c.fillRect(0,0,256,256);for(let y=0;y<256;y+=14){c.fillStyle='#0002';c.fillRect(0,y,256,2);c.fillStyle='#fff3';c.fillRect(0,y+2,256,2)}grain(c,r,700);c.fillStyle='#f5f3ec';c.fillRect(72,42,112,150);glass(c,r,82,52,92,130,2,true)},
@@ -23,6 +23,23 @@ function glass(c,r,x,y,w,h,n,bars){
  }
 }
 export const kinds=Object.keys(bays)
+// All the bays lie one upon another in one picture, so that every house is drawn with one material: the kind is told by
+// each 128 bays along. Every window has a look of its own from the one bay: turned over, a blind drawn down, at night
+// somebody at home behind about every fourth. From 64 storeys up on it is the wall beside the window, without one.
+function homely(m,r){
+ const N=256,data=new Uint8Array(N*N*4*kinds.length)
+ kinds.forEach((k,i)=>{const e=document.createElement('canvas');e.width=e.height=N;const c=e.getContext('2d',{willReadFrequently:true});bays[k](c,r);const d=c.getImageData(0,0,N,N).data;for(let y=0;y<N;y++)data.set(d.subarray(y*N*4,(y+1)*N*4),(i*N+N-1-y)*N*4)})
+ const tiles=Object.assign(new T.DataArrayTexture(data,N,N,kinds.length),{colorSpace:T.SRGBColorSpace,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,magFilter:T.LinearFilter,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true,anisotropy:8,needsUpdate:true})
+ m.userData.windows=false;m.customProgramCacheKey=()=>'kodu'
+ m.onBeforeCompile=s=>{s.uniforms.tiles={value:tiles};s.fragmentShader='uniform highp sampler2DArray tiles;float pick,pane;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  vec2 cell=floor(vMapUv),bit=fract(vMapUv);float kind=floor(vMapUv.x/128.),bare=step(63.5,vMapUv.y);pick=fract(sin(dot(cell,vec2(127.1,311.7)))*43758.5);float other=fract(pick*97.3);
+  if(bare>.5)bit.x=.035+mod(vMapUv.x,.1875);else if(other<.5)bit.x=1.-bit.x;
+  vec4 tile=textureGrad(tiles,vec3(bit,kind),dFdx(vMapUv),dFdy(vMapUv));pane=(1.-smoothstep(.05,.30,dot(tile.rgb,vec3(.333))))*(1.-bare);
+  float blind=step(.62,fract(pick*31.7))*smoothstep(.0,.02,bit.y-.78+.42*fract(pick*13.1));
+  tile.rgb=mix(tile.rgb,mix(vec3(.42,.39,.32),vec3(.46,.47,.47),other),pane*blind*(kind==${kinds.indexOf('klaas')}.?.16:.75));diffuseColor*=tile;`).replace('#include <opaque_fragment>',`
+  if(dark>0.){float tint=fract(pick*57.7);outgoingLight+=mix(vec3(1.,.66,.30),vec3(.86,.90,1.),step(.82,tint))*pane*step(pick,.25*dark)*(.45+.6*tint)*dark;}
+  #include <opaque_fragment>`)}
+}
 // See-through layers of wear laid on the asphalt, in drawing order.
 function overlays(r){
  const add=(name,order,map,p={})=>{mats[name]=Object.assign(new T.MeshLambertMaterial({vertexColors:true,map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1-order*.2,polygonOffsetUnits:-1-order,...p}),{name});mats[name].userData.order=order}
@@ -99,11 +116,11 @@ export async function materials(renderer){
   diffuseColor.rgb*=tone*.74*mix(vec3(1.),grain,.62);`)
  L('paint',{color:0xdcdcd6,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
  overlays(r0)
- S('metal',{roughness:.5,metalness:.55});L('plain',{});L('roof',{});L('farland',{color:0x66704c});S('steel',{color:0x8c9094,roughness:.32,metalness:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3});S('water',{color:0x2d4650,roughness:.08,metalness:.1});mats.wire=new T.MeshBasicMaterial({color:0x23272b})
+ S('metal',{roughness:.5,metalness:.55});for(const k of ['plain','roof'])L(k,{}).userData.windows=false;L('farland',{color:0x66704c});S('steel',{color:0x8c9094,roughness:.32,metalness:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3});S('water',{color:0x2d4650,roughness:.08,metalness:.1});mats.wire=new T.MeshBasicMaterial({color:0x23272b})
  S('pane',{color:0x9fb6bf,roughness:.1,metalness:.3,transparent:true,opacity:.3,side:T.DoubleSide,depthWrite:false})
  mats.shadow=new T.MeshBasicMaterial({map:canvas(128,128,c=>{const g=c.createRadialGradient(64,64,0,64,64,64);for(const [t,a] of [[0,.75],[.35,.5],[.65,.17],[1,0]])g.addColorStop(t,'rgba(12,14,22,'+a+')');c.fillStyle=g;c.fillRect(0,0,128,128)}),transparent:true,depthWrite:false})
  const r=rand(12)
- for(const [k,draw] of Object.entries(bays))L('maja_'+k,{map:canvas(256,256,c=>draw(c,r))})
+ homely(L('maja',{map:flatTone([255,255,255])}),r)
  return tex
 }
 export function plate(w,h,draw){return new T.MeshLambertMaterial({map:canvas(w,h,draw),side:T.FrontSide})}

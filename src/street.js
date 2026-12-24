@@ -21,6 +21,7 @@ import {list as photographed,boards,crossingSigns} from './city.js'
 import {taken} from './skyline.js'
 import {gone} from './toompea.js'
 import {claims,concrete,landmarks,plastered} from './landmarks.js'
+import {ordinary} from './tavamajad.js'
 import {pave,carve,ours} from './lossiplats.js'
 import {lamplight} from './plats.js'
 import {roofed,deck} from './viru.js'
@@ -191,70 +192,23 @@ function worn(scene){
  for(const p of slabs)for(let s=p.from;s<p.to;s+=5.5)ribbon(main,s,Math.min(p.to,s+5.5),t=>main.halfAt(t)-LANE+.1,t=>main.halfAt(t),'slab',.0062,'fit',0xf4f4f2)
  const g=b.finish(new T.Group());for(const m of g.children){m.renderOrder=m.material.userData.order;m.userData.fine=true}scene.add(g)
 }
-const tints={laud:[0xe9d9a8,0xb9cdb2,0xd6b39a,0xc7d3dc,0xe4e0d4,0xd9a27d,0xa9bfae],krohv:[0xf0dfb8,0xe7d3c2,0xd8dccb,0xe9e6dc,0xf2d4a4],paneel:[0xffffff,0xf1e9da,0xe6ebee],tellis:[0xffffff,0xf3ead9],punatellis:[0xffffff,0xf0dcd0],plekk:[0xffffff,0xd9e3ea,0xb8c4cc,0xe8e2d6],klaas:[0xffffff],kontor:[0xffffff,0xece4d8]}
 // A house stands at the height of the lowest ground along its walls.
 function floor(p,n=p.length>>1){let low=99;for(let i=0;i<n;i++){const j=(i+1)%n,ax=p[i*2],ay=p[i*2+1],bx=p[j*2],by=p[j*2+1],k=Math.ceil(Math.hypot(bx-ax,by-ay)/8);for(let e=0;e<k;e++)low=Math.min(low,height(ax+(bx-ax)*e/k,ay+(by-ay)*e/k))}return 1+(low===99?0:low)}
-// The garden suburb of Muuga on line 34 has pitched roofs, and there the city has no photographs: over a plain rectangle a
-// gable, over other small houses the slopes meet in one point.
+// In the garden suburb of Muuga on line 34 the slopes meet in one point over small houses that are no plain rectangle.
 const suburb=(p,n)=>town==='34'&&p[0]>10700&&n<=12&&Math.abs(area(p))<320
-function pitched(b,p,n,H,ink,wall){
- const P=Array.from({length:n},(_,i)=>[p[i*2],p[i*2+1]]),c=[0,0];for(const q of P){c[0]+=q[0]/n;c[1]+=q[1]/n}
- if(area(p)<0)P.reverse()
- const out=q=>{const d=Math.hypot(q[0]-c[0],q[1]-c[1])||1;return [c[0]+(q[0]-c[0])*(1+.5/d),H-.12,c[1]+(q[1]-c[1])*(1+.5/d)]},v=out,far=(a,c)=>Math.hypot(a[0]-c[0],a[1]-c[1])
- if(n===4){
-  const o=far(P[0],P[1])>=far(P[1],P[2])?0:1,q=i=>P[(i+o)%4],mid=(a,c)=>[(a[0]+c[0])/2,(a[1]+c[1])/2],R=H+far(q(1),q(2))*.36,m1=mid(q(0),q(3)),m2=mid(q(1),q(2)),r1=[v(m1)[0],R,v(m1)[2]],r2=[v(m2)[0],R,v(m2)[2]]
-  b.quad(v(q(0)),v(q(1)),r2,r1,'roof',[0,0,1,1],ink);b.quad(v(q(2)),v(q(3)),r1,r2,'roof',[0,0,1,1],ink)
-  for(const [a,e,m] of [[q(3),q(0),m1],[q(1),q(2),m2]]){const t=[m[0],R-.1,m[1]];b.quad([a[0],H,a[1]],[e[0],H,e[1]],t,t,'plain',[0,0,1,1],wall)}
- }else{const R=[c[0],H+Math.sqrt(Math.abs(area(p)))*.24,c[1]];P.forEach((q,i)=>b.quad(v(q),v(P[(i+1)%n]),R,R,'roof',[0,0,1,1],ink))}
+function pitched(b,P,H,ink){
+ const n=P.length,c=[0,0];for(const q of P){c[0]+=q[0]/n;c[1]+=q[1]/n}
+ const v=q=>{const d=Math.hypot(q[0]-c[0],q[1]-c[1])||1;return [c[0]+(q[0]-c[0])*(1+.5/d),H-.12,c[1]+(q[1]-c[1])*(1+.5/d)]},R=[c[0],H+Math.sqrt(Math.abs(area(P.flat())))*.24,c[1]]
+ P.forEach((q,i)=>b.quad(v(q),v(P[(i+1)%n]),R,R,'roof',[0,0,1,1],ink))
 }
 function houses(scene){
- const b=new Batch(false,800)
+ const b=new Batch(false,500)
  // Buildings the city has photographed are drawn in city.js; these fill the gaps.
- for(const i of photographed.far){
-  if(taken.far.has(i)||gone.far.has(i))continue
-  const h=city.distant[i]
-  const n=h.length/2-.5,H=h[h.length-1];if(claims(h,n))continue;const o=area(h.slice(0,-1))>0;b.rise=floor(h,n)
-  for(let j=0;j<n;j++){
-   const a=o?j:(j+1)%n,c=o?(j+1)%n:j,p=[h[a*2],h[a*2+1]],q=[h[c*2],h[c*2+1]],l=Math.hypot(q[0]-p[0],q[1]-p[1])
-   b.quad([p[0],0,p[1]],[q[0],0,q[1]],[q[0],H,q[1]],[p[0],H,p[1]],H>12?'maja_paneel':'maja_krohv',[0,0,Math.max(1,Math.round(l/3)),Math.max(1,Math.round(H/3))],H>12?0xe9e6df:0xe6ddca)
-  }
-  if(suburb(h.slice(0,-1),n))pitched(b,h.slice(0,-1),n,H,[0x6a4a3f,0x4a4d50,0x5b5148][i%3],0xe6ddca);else b.flat([h.slice(0,-1)],H,'roof',4,H>12?0x5a5c5e:0x6a4a3f)
- }
- photographed.fill.forEach(i=>{if(taken.fill.has(i)||gone.fill.has(i)||town==='5'&&afloat.has(i))return;const h=city.houses[i];if(claims(h.p,h.p.length/2,h.k==='construction'))return;b.rise=floor(h.p)
-
-  const r=rand(i+77),n=h.p.length/2,ccw=area(h.p)>0,A=Math.abs(area(h.p)),lv=Math.max(1,h.l),k=h.k
-  let kind=/retail|commercial|supermarket/.test(k)?(A>900?(r()<.6?(lv>3?'kontor':'plekk'):'klaas'):'kontor'):/industrial|warehouse|garage|hangar|service/.test(k)?'plekk':/office/.test(k)?(r()<.5?'klaas':'kontor'):
-   lv>=4?(r()<.55?'paneel':'tellis'):A<60?'laud':A<420&&lv<=3?(r()<.6?'laud':'krohv'):A>1500?(r()<.5?'plekk':'kontor'):r()<.3?'punatellis':r()<.6?'krohv':'tellis'
-  const even=plastered(h.p,n);if(even)kind='krohv'
-  const col=even?0xe6e0d2:tints[kind][r()*tints[kind].length|0],small=!even&&A<420&&lv<=3&&n<=10,H=small?Math.min(h.h,lv*3+.6):h.h,floors=Math.max(1,Math.round(H/3)),base=kind==='plekk'||A<60
-  const pt=j=>[h.p[(j%n)*2],h.p[(j%n)*2+1]]
-  for(let j=0;j<n;j++){
-   const p=pt(ccw?j:j+1),q=pt(ccw?j+1:j),l=Math.hypot(q[0]-p[0],q[1]-p[1]),m=Math.max(1,Math.round(l/3))
-   const mat='maja_'+kind
-   // Walls too short for a window show only the plain edge of the tile.
-   b.quad([p[0],0,p[1]],[q[0],0,q[1]],[q[0],H,q[1]],[p[0],H,p[1]],mat,l<1.7?[0,0,.12,floors]:[0,0,m,floors],col)
-   if(!base){b.quad([p[0],0,p[1]],[q[0],0,q[1]],[q[0],.45,q[1]],[p[0],.45,p[1]].map((v,t)=>v),'plain',[0,0,1,1],0x8b8880)}
-  }
-  const roofC=[0x6b3f35,0x4a4d50,0x5b5148,0x3c4347][r()*4|0]
-  if(small&&n===4){
-   // Gabled roof along the longer side.
-   const P=[0,1,2,3].map(pt),d=(a,c)=>Math.hypot(a[0]-c[0],a[1]-c[1]),o=d(P[0],P[1])>=d(P[1],P[2])?0:1,q=i=>P[(i+o)%4],mid=(a,c)=>[(a[0]+c[0])/2,(a[1]+c[1])/2]
-   const span=d(q(1),q(2)),R=H+span*.36,m1=mid(q(0),q(3)),m2=mid(q(1),q(2)),ax=[(m2[0]-m1[0]),(m2[1]-m1[1])],al=Math.hypot(...ax)||1,e=.35
-   const out=(p,c,s)=>[p[0]+(p[0]-c[0])*e/(span/2)+s*ax[0]/al*e,p[1]+(p[1]-c[1])*e/(span/2)+s*ax[1]/al*e],low=H-.36*2*e/2
-   const r1=[m1[0]-ax[0]/al*e,m1[1]-ax[1]/al*e],r2=[m2[0]+ax[0]/al*e,m2[1]+ax[1]/al*e]
-   const s0=out(q(0),m1,-1),s1=out(q(1),m2,1),s2=out(q(2),m2,1),s3=out(q(3),m1,-1)
-   b.quad([s0[0],low,s0[1]],[s1[0],low,s1[1]],[r2[0],R,r2[1]],[r1[0],R,r1[1]],'roof',[0,0,1,1],roofC);b.quad([s2[0],low,s2[1]],[s3[0],low,s3[1]],[r1[0],R,r1[1]],[r2[0],R,r2[1]],'roof',[0,0,1,1],roofC)
-   b.quad([q(3)[0],H,q(3)[1]],[q(0)[0],H,q(0)[1]],[m1[0],R-.1,m1[1]],[m1[0],R-.1,m1[1]],'plain',[0,0,1,1],col);b.quad([q(1)[0],H,q(1)[1]],[q(2)[0],H,q(2)[1]],[m2[0],R-.1,m2[1]],[m2[0],R-.1,m2[1]],'plain',[0,0,1,1],col)
-   const c=mid(m1,m2);b.box((x,z)=>[c[0]+x,c[1]+z],-.3,.3,R-.5,R+.8,-.3,.3,'plain',0x8f5946)
-  }else if(suburb(h.p,n))pitched(b,h.p,n,H,roofC,col);else{
-   b.flat([h.p],H-.02,'roof',4,0x5a5c5e)
-   // Parapet
-   for(let j=0;j<n;j++){const p=pt(j),q=pt(j+1);b.quad([p[0],H-.03,p[1]],[q[0],H-.03,q[1]],[q[0],H+.35,q[1]],[p[0],H+.35,p[1]],'plain',[0,0,1,1],0xb3b1ab)}
-   if(A>300){const c=[0,0];for(let j=0;j<n;j++){c[0]+=pt(j)[0]/n;c[1]+=pt(j)[1]/n}b.box((x,z)=>[c[0]+x,c[1]+z],-2,2,H,H+1.6,-1.4,1.4,'plain',0x9b9d9e)}
-  }
- })
+ const draw=(p,H,l,k,near)=>{const n=p.length/2;if(claims(p,n,k==='construction'))return;b.rise=floor(p,n);ordinary(b,p,H,l,k,near,plastered(p,n),suburb(p,n)&&pitched)}
+ for(const i of photographed.far){if(taken.far.has(i)||gone.far.has(i))continue;const h=city.distant[i],H=h[h.length-1];draw(h.slice(0,-1),H,Math.max(1,Math.round((H-1)/3)),'yes',false)}
+ photographed.fill.forEach(i=>{if(taken.fill.has(i)||gone.fill.has(i)||town==='5'&&afloat.has(i))return;const h=city.houses[i];draw(h.p,h.h,Math.max(1,h.l),h.k,true)})
  mats.roof.side=mats.plain.side=T.DoubleSide
- b.finish(scene,{cast:[...Object.keys(mats).filter(k=>k.startsWith('maja_')),'roof','plain']})
+ b.finish(scene,{cast:['maja','roof','plain']})
 }
 // Masts, span wires and the two pairs of contact wires.
 // Whether a post beside the street is off every carriageway, side streets included.

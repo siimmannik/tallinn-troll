@@ -43,7 +43,7 @@ const mirrorCode=`
 `
 // Adds weather to a material that may already have a shader of its own.
 export function weathered(m,kind){
- if(kind==='build'&&m.name!=='vitriin')m.userData.windows=true
+ if(kind==='build'&&m.name!=='vitriin')m.userData.windows??=true
  const own=m.onBeforeCompile,key=m.customProgramCacheKey?.bind(m)
  m.onBeforeCompile=(s,r)=>{
   own?.call(m,s,r);Object.assign(s.uniforms,air);reflectVertex(s)
@@ -298,7 +298,7 @@ function windscreen(bus,renderer){
 export function weatherSystem(scene,renderer,bus,sky,sun,hemi,carCount){
  const lamplight=lanterns(scene)
  air.cloudy.value=cloudy()
- for(const [k,n] of [...Object.keys(mats).filter(n=>n.includes('#')).map(n=>[{asphalt:'road',walk:'walk',grass:'ground'}[n.split('#')[0]],n]),['ground','farland'],['ground','kerb'],['build','roof'],['build','plain'],...Object.keys(mats).filter(n=>/^(lehed|okkad)_/.test(n)).map(n=>[n[0]==='l'?'leaves':'needles',n]),['track','wheel'],['paint','paint'],...['gutter','patchDark','patchPale','seam','crack0','crack1','crack2','crack3','cover','hole','slab'].map(n=>['decal',n]),...Object.keys(mats).filter(n=>n.startsWith('maja_')).map(n=>['build',n])])weathered(mats[n],k)
+ for(const [k,n] of [...Object.keys(mats).filter(n=>n.includes('#')).map(n=>[{asphalt:'road',walk:'walk',grass:'ground'}[n.split('#')[0]],n]),['ground','farland'],['ground','kerb'],['build','roof'],['build','plain'],...Object.keys(mats).filter(n=>/^(lehed|okkad)_/.test(n)).map(n=>[n[0]==='l'?'leaves':'needles',n]),['track','wheel'],['paint','paint'],...['gutter','patchDark','patchPale','seam','crack0','crack1','crack2','crack3','cover','hole','slab'].map(n=>['decal',n]),['build','maja']])weathered(mats[n],k)
  const water=pools(scene),bank=banks(scene),fall=falling(scene),mist=spray(scene),glow=lamps(scene,carCount),pane=windscreen(bus,renderer)
  // A low-resolution picture of the world upside down, for everything wet.
  const target=new T.WebGLRenderTarget(512,288,{type:T.HalfFloatType}),under=new T.PerspectiveCamera(),aim=new T.Vector3(),flat=ground;flat.length=0;air.mirror.value=target.texture
