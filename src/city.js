@@ -15,6 +15,7 @@ import {skyline} from './skyline.js'
 import {reach,OFF,fits,CLOSE,SOON} from './lehed.js'
 import {lay,weight} from './pakk.js'
 import {hollow} from './viru.js'
+import {mended} from './parandus.js'
 export {crisp,send as sent}
 export const list=towns[town].homes
 const folder='majad/'
@@ -43,6 +44,7 @@ export const buildings=hill
 async function shapes(s,seen){
  const b=gunzipSync(new Uint8Array(await bytes(folder+'a'+s.i+'.bin',true))),v=new DataView(b.buffer,b.byteOffset),n=v.getInt32(0,true),x0=v.getInt32(4,true)/1e3,y0=v.getInt32(8,true)/1e3,q=v.getInt32(12,true)/1e3
  const column=(o,l)=>{const c=new Uint16Array(l);let k=0;for(let i=0;i<l;i++)c[i]=k=k+(b[o+i]|b[o+l+i]<<8)&65535;return c},c=[0,1,2,3,4].map(k=>column(16+k*n*2,n)),ground=column(16+n*10,n/3)
+ for(const [t,...at] of mended[s.i]||[])at.forEach((p,k)=>{c[3+k%2][t*3+(k>>1)]=p})
  const spans=[];if(s.runs)for(let i=0,at=0;i<s.runs.length;i+=2){at+=s.runs[i];spans.push([at,at+=s.runs[i+1]])}else spans.push([0,n/3])
  const own=spans.reduce((a,[f,e])=>a+e-f,0)*3,pos=new Float32Array(own*3),uv=new Uint16Array(own*2),rise=new Float32Array(own);let o=0
  for(const [f,e] of spans)for(let i=f*3;i<e*3;i++,o++){pos[o*3]=x0+c[0][i]*q;pos[o*3+1]=c[2][i]*q-1;pos[o*3+2]=-(y0+c[1][i]*q);uv[o*2]=c[3][i];uv[o*2+1]=c[4][i];rise[o]=1+ground[i/3|0]/20}
@@ -58,7 +60,13 @@ function crisp(m){
   // Between two picture points the change is made quicker the more the picture is enlarged.
   vec2 g=mix(f,f*f*(3.-2.*f),big*.55);vec4 seen=texture2D(map,(floor(t)+.5+g)/side),soft=texture2D(map,vMapUv,2.2);
   seen.rgb=clamp(seen.rgb+(seen.rgb-soft.rgb)*(.55+.15*big),0.,1.);
-  vec3 up=normalize(vUpward);float wall=1.-smoothstep(.35,.6,abs(up.y)),close=wall*(1.-smoothstep(14.,46.,distance(cameraPosition,vPlace)));
+  vec3 up=normalize(vUpward);float wall=1.-smoothstep(.35,.6,abs(up.y));
+  // Shade in the photographs is lit by the blue sky alone, and comes out teal: neutral asphalt is .5 : 1 : 1.1 there. The game
+  // has a sky of its own, so on walls that light is taken out, the more the darker, and never more than it can have been. As bright as before, which also decides
+  // which windows are lit at night.
+  {float y=dot(seen.rgb,vec3(.21,.72,.07)),cold=min(seen.g,seen.b)-seen.r,k=wall*(1.-smoothstep(.09,.34,y))*step(0.,cold);
+  vec3 grey=vec3(seen.r+min(cold*.85,seen.r*.95),seen.g,mix(seen.b,min(seen.b,seen.g*1.02),.7));grey*=dot(seen.rgb,vec3(1.))/max(dot(grey,vec3(1.)),1e-4);seen.rgb=mix(seen.rgb,grey,k);}
+  float close=wall*(1.-smoothstep(14.,46.,distance(cameraPosition,vPlace)));
   vec2 p=vec2(vPlace.x*up.z-vPlace.z*up.x,vPlace.y);float grain=texture2D(cloudy,p*.83).r*.5+texture2D(cloudy,p*3.1+.4).r*.5,stain=texture2D(cloudy,vec2(p.x*.31,p.y*.045)).r;
   seen.rgb*=1.+close*((grain-.5)*.42+(stain-.5)*.16);
   float foot=smoothstep(.62,.56,p.y+(grain-.5)*.03)*wall;seen.rgb=mix(seen.rgb,vec3(dot(seen.rgb,vec3(.333)))*.62+.035,foot*.7);seen.rgb*=1.-.22*wall*smoothstep(1.7,.2,p.y)*(.5+stain);

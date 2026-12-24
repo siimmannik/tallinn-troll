@@ -63,6 +63,9 @@ ise läbi. Peatuseteadaannete numbrid on failis `src/calls.js`.
 `public/majad/liin<liin>.json` ütleb, milliseid lehti liin vajab, milline osa lehest on tema oma ja mis teelõigul seda vaja on
 (`src/lehed.js` otsustab, millal leht tuleb ja läheb). Maapinna fotod `public/street/maa_i_j.webp` on 400 m ruutudes, samuti kõigil ühised.
 Olemasolevat lehte ei muudeta kunagi: uus liin lisab ainult lehed majadega, mida hoidlas veel ei ole, ja teiste liinide failid jäävad samaks.
+Varjus seinad on Maa-ameti fotol sinakasrohelised (sinna paistis ainult sinine taevas); `crisp()` failis `src/city.js` võtab selle tooni pimedamatelt
+seintelt joonistamisel maha, katused ja heledad kohad jäävad. Kaarli kiriku seinad, mille ees olid pildistamise ajal tellingud või teine katus, saavad
+pildi samalt lehelt puhtalt seinalt: `python tools/kirik.py` teeb faili `src/parandus.js`.
 
 Kui liin vajab lehest ainult mõnda maja, lõikab `src/pakk.js` need laadimisel välja ja paneb graafikakaardile väiksema pildi, sama teravalt.
 Majapiltide kogumahul on ülempiir (`ROOM` failis `src/lehed.js`, telefonil väiksem kui arvutil): kui see saab täis, lähevad enne ära möödasõidetud
