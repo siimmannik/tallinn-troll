@@ -26,10 +26,10 @@ export function cityMap({map,runs,numbers,run,t,take,first,start}){
  const pen=()=>clamp(3.4+view.k*22,4,7),at=(x,y)=>[(x-view.x)*view.k+wide/2,high/2-(y-view.y)*view.k]
  const spot=p=>{const w=pen()+1.2,[x,y]=at(p[0],p[1]);return [x+p[2]*w,y-p[3]*w]}
  // The part of the screen that the card leaves free.
- function free(){const b=box.querySelector('.card').getBoundingClientRect(),h=box.querySelector('.top').getBoundingClientRect();return b.width>wide*.7?[0,h.bottom,wide,b.top]:[b.right,0,wide,high]}
+ function free(){const b=box.querySelector('.card').getBoundingClientRect(),h=box.querySelector('.top').getBoundingClientRect(),z=box.querySelector('.zoom').getBoundingClientRect();return b.width>wide*.7?[0,h.bottom,wide,b.top]:[b.right,0,wide,z.left>=b.right?z.top:high]}
  function fit(all=lines.flat()){
   const x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1])),[a,b,e,d]=free(),pad=Math.min(56,wide*.06)
-  const k=Math.min((e-a-pad*2)/(x1-x0),(d-b-pad*2)/(y1-y0));if(all.length>=lines.flat().length)room=k;view={k,x:(x0+x1)/2-((a+e)/2-wide/2)/k,y:(y0+y1)/2+((b+d)/2-high/2)/k}
+  const k=Math.min((e-a-pad*2)/(x1-x0),(d-b-Math.min(pad,(d-b)*.09)*2)/(y1-y0));if(all.length>=lines.flat().length)room=k;view={k,x:(x0+x1)/2-((a+e)/2-wide/2)/k,y:(y0+y1)/2+((b+d)/2-high/2)/k}
  }
  function hold(){view.k=clamp(view.k,room*.8,room*14);view.x=clamp(view.x,-7500,13500);view.y=clamp(view.y,-9000,8500)}
  function trace(l,close){for(let i=0;i<l.length;i+=2){const x=(l[i]-view.x)*view.k+wide/2,y=high/2-(l[i+1]-view.y)*view.k;g[i?'lineTo':'moveTo'](x,y)}if(close)g.closePath()}
