@@ -1,6 +1,6 @@
 // Other traffic on both carriageways. Each car follows the one ahead in its lane,
 // the signals and the trolley, using the intelligent driver model.
-import {street as main,across as opp,outward,streetSignals as signals,acrossSignals as oppSignals,aspect,course as guide,clamp,town,narrow,kit,railed,main as rail} from './road.js'
+import {street as main,across as opp,outward,streetSignals as signals,acrossSignals as oppSignals,aspect,course as guide,clamp,town,narrow,kit,railed,main as rail,run} from './road.js'
 import {branches,clear,outing} from './branches.js'
 import {Trams,inside} from './trams.js'
 import {Fleet} from './vastutrammid.js'
@@ -144,7 +144,7 @@ export class Traffic{
   })
   const left=c.path.length-c.s,[x,y]=c.path.at(c.s),far=Math.hypot(x-bus.x,y-bus.y)
   if(b.kind!=='on'&&left<60&&far<90)room=Math.min(room,Math.max(0,left-1))
-  if((town==='5'||town==='63'||town==='40'||town==='10'||town==='42'||narrow)&&b.kind==='on'&&b.path===main)for(const p of this.walkers?.people||[]){const d=left+p.c.s-b.s-1.8;if(p.state==='crossing'&&d>(town==='63'||town==='40'||town==='10'||town==='42'?-1.5:0))room=Math.min(room,Math.max(0,d))}
+  if((town==='5'||town==='63'||town==='40'||town==='10'||run==='16v'||town==='42'||narrow)&&b.kind==='on'&&b.path===main)for(const p of this.walkers?.people||[]){const d=left+p.c.s-b.s-1.8;if(p.state==='crossing'&&d>(town==='63'||town==='40'||town==='10'||run==='16v'||town==='42'?-1.5:0))room=Math.min(room,Math.max(0,d))}
   const curve=Math.max(...[0,4,9].map(d=>Math.abs(Math.sin(c.path.heading(c.s+d+2)-c.path.heading(c.s+d-2)))/4)),want=Math.min(10.5*c.haste*f.pace,Math.sqrt(1.9*Math.min(1,f.grip/6)/Math.max(.012,curve)),Math.sqrt(2*Math.min(2.1,f.grip*.5)*room))
   // Slid over the line and now stands in somebody's way: reverse to it, if there is room behind.
   // Those waiting close behind it give way backwards first, all together.
