@@ -32,6 +32,7 @@ import {heard as recording} from './calls.js'
 import {record,history,best} from './log.js'
 import * as prizes from './auhinnad.js'
 import * as kept from './jatk.js'
+import {keeping,absent,saving,redraw as keepAgain} from './salvesta.js'
 import {Sound} from './sound.js'
 import {weatherSystem,air} from './weather.js'
 import {kinds} from './conditions.js'
@@ -59,7 +60,7 @@ function choose(l){
  for(const b of document.querySelectorAll('[data-title]')){b.title=t(b.dataset.title);b.setAttribute('aria-label',b.title)}
 }
 choose(language())
-$('lang').onclick=()=>{choose(language()==='et'?'en':'et');rest();offer()}
+$('lang').onclick=()=>{choose(language()==='et'?'en':'et');rest();offer();keepAgain()}
 
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
 const scene=new T.Scene();
@@ -270,7 +271,7 @@ $('route').replaceChildren(...[first(run)+' →',line.to].flatMap((n,i)=>{const 
 if(railed)$('assist').closest('label').hidden=true
 // `go` starts driving as soon as the other street is there; the battery comes along.
 function take(k,go=false){
- if(k===run||state!=='menu'&&!go||$('start').disabled&&lights&&!go)return
+ if(k===run||state!=='menu'&&!go||$('start').disabled&&lights&&!go||absent(numberOf(k)))return
  if(go)try{sessionStorage.setItem('troll-edasi',JSON.stringify({run:k,charge:game.bus.charge}))}catch{}
  try{localStorage.setItem('troll-liin',k);localStorage.setItem('troll-osa','koik')}catch{}
  $('start').textContent=t('changing');$('start').disabled=$('demo').disabled=true
@@ -279,7 +280,7 @@ function take(k,go=false){
 $('lines').replaceChildren();$('lines').style.setProperty('--half',Math.ceil(numbers.length/2));$('lines').style.setProperty('--third',Math.ceil(numbers.length/3));$('lines').classList.toggle('two',numbers.length>8)
 for(const no of numbers){
  const b=document.createElement('button'),way=wayOf(run);b.innerHTML='<b></b><span></span>';b.firstChild.textContent=shown(no);b.title=b.lastChild.textContent=runs[no+'t'].to+' – '+runs[no+'v'].to
- b.className=kindOf(no+way);b.setAttribute('aria-pressed',no===line.no);b.onclick=()=>take(no+way);$('lines').append(b)
+ b.className=kindOf(no+way);b.setAttribute('aria-pressed',no===line.no);b.disabled=absent(no);b.onclick=()=>take(no+way);$('lines').append(b)
 }
 function showBest(){const b=best(run);$('best').replaceChildren(...(b?[t('bestHere')+': ',Object.assign(document.createElement('b'),{textContent:Math.round(b.score)+' '+t('points')+' · '+clock(b.time)})]:[]))}
 const clock=s=>Math.floor(s/60)+':'+String(Math.round(s)%60).padStart(2,'0')
@@ -289,7 +290,7 @@ function diary(){
  ol.replaceChildren(...(rides.length?rides.map(r=>{const li=document.createElement('li'),no=document.createElement('b'),a=document.createElement('div'),s=document.createElement('small'),p=document.createElement('strong');no.textContent=shown(numberOf(r.run));no.className=kindOf(r.run);a.textContent=runs[r.run]?first(r.run)+' → '+runs[r.run].to:'';s.textContent=new Date(r.at).toLocaleDateString(language()==='et'?'et-EE':'en-GB',{day:'numeric',month:'short'})+' · '+t(r.sky)+(r.when&&r.when!=='paev'?', '+t(r.when).toLowerCase():'')+' · '+t(r.part)+' · '+clock(r.time)+' · '+r.carried+' '+t('people');a.append(s);p.textContent=Math.round(r.score);li.append(no,a,p);return li}):[Object.assign(document.createElement('li'),{textContent:t('noRides')})]))
  prizes.shelf();$('title').hidden=true;$('diary').hidden=false
 }
-$('openDiary').onclick=diary;$('diary').querySelector('.go').onclick=()=>{$('diary').hidden=true;$('title').hidden=false}
+keeping();$('openDiary').onclick=diary;$('diary').querySelector('.go').onclick=()=>{$('diary').hidden=true;$('title').hidden=false}
 showBest()
 $('turn').onclick=()=>take(line.no+(outward?'t':'v'))
 // The map of the city: any line can be chosen there and driven at once.
@@ -428,7 +429,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();so
 for(const n of ['pointerdown','pointerup','touchend','keydown'])addEventListener(n,()=>sound.wake(),{capture:true,passive:true})
 const wheel=helm($('steer'),()=>{auto=false})
 // What the back button of a phone shuts: the map, the settings, the log, the end of a ride; a ride is paused.
-const afresh=stay([$('steer'),$('pedals'),renderer.domElement],()=>atlas.open?atlas.close:['setup','diary'].filter(k=>!$(k).hidden).map(k=>()=>$(k).querySelector('.go').click())[0]||(state==='done'?home:state!=='run'||game.phase==='crash'?null:!$('mic').hidden?()=>talk(false):!$('list').hidden?tool.list:()=>pause()))
+const afresh=stay([$('steer'),$('pedals'),renderer.domElement],()=>atlas.open?atlas.close:['setup','diary','keep'].filter(k=>!$(k).hidden).map(k=>()=>$(k).querySelector(k==='keep'?'.shut':'.go').click())[0]||(state==='done'?home:state!=='run'||game.phase==='crash'?null:!$('mic').hidden?()=>talk(false):!$('list').hidden?tool.list:()=>pause()))
 function controls(dt){
  wheel.step(dt,auto?game.bus.steer*280:0)
  if(auto||state==='menu'){Object.assign(input,{emergency:false},autopilot(game));return}
@@ -627,8 +628,8 @@ function view(dt,chosen){
 }
 function loop(now,once){
  if(once!==true)requestAnimationFrame(loop)
- // Behind the map of the lines nothing is seen.
- if(once!==true&&ready&&state==='menu'&&(atlas.open||covered())){last=now;return}
+ // Behind the map of the lines nothing is seen, and what is being saved needs all the strength.
+ if(once!==true&&ready&&state==='menu'&&(atlas.open||covered()||saving())){last=now;return}
  if(hour==='kell'&&frame%600===0&&state==='run')light()
  const took=now-last,dt=clamp(took/1000,0,.05);last=now;frame++
  if(state==='run'&&once!==true&&took<120){slow+=(took-slow)*.03;if(frame%180===0)ease()}

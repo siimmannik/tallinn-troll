@@ -5,6 +5,7 @@
 <meta property="og:title" content="Tallinna juht · Istu rooli ja sõida läbi Tallinna"><meta property="og:description" content="Sõida trolli, bussi või trammiga läbi päris Tallinna: trammiliinid 1, 2, 3, 4, 5 ja 6, trolliliinid 72, 81, 83, 84 ja 85, bussiliinid 2, 5, 10, 11, 16, 24, 34, 36, 40, 42, 63 ja 73, uued sõidukid ja vanad Škodad ning Ikarused. Avaneb kohe brauseris.">
 <meta property="og:image" content="https://tallinn.cofoundergame.com/jaga.jpg?v=19"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Kollane lõõtsaga Ikarus 280 õhtul Estonia teatri ees">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="ikoon-192.png"><link rel="apple-touch-icon" href="ikoon-180.png"><meta name="theme-color" content="#0d1a22"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Tallinna juht">
 <link rel="stylesheet" href="main.css"></head>
 <body class="menu cover">
 <div id="world"></div>
@@ -39,7 +40,7 @@
  <div class="choice"><label for="machine" data-t="size"></label><select id="machine"><option value="12" data-t="short"></option><option value="18" data-t="longer"></option><option value="14" data-t="retro"></option><option value="9" data-t="retro9"></option><option value="99" data-t="retro99"></option></select></div>
  <button id="openSetup" class="choice"><b data-t="setup"></b><span><span id="nowSky" data-t="kuiv"></span> · <span id="nowHour" data-t="byClock"></span> · <span id="nowPart" data-t="koik"></span><span id="nowTrip"></span></span><i aria-hidden="true">›</i></button>
  <p id="best"></p>
- <div class="foot"><button id="openDiary" data-t="diary"></button><button id="lang"></button><a href="credits.txt" target="_blank" data-t="credits"></a><span data-t="trial"></span></div>
+ <div class="foot"><button id="openDiary" data-t="diary"></button><button id="openKeep" data-t="keepOpen" hidden></button><button id="lang"></button><a href="credits.txt" target="_blank" data-t="credits"></a><span data-t="trial"></span></div>
 </section>
 <section id="setup" class="panel" hidden>
  <h1 data-t="setup"></h1>
@@ -54,6 +55,7 @@
 </section>
 <section id="end" class="panel" hidden><h1 id="endTitle"></h1><p id="endText"></p><p id="record"></p><p id="gained"></p><ol id="marks"></ol><div class="row"><button id="again" class="go"></button><button id="back" data-t="back" hidden></button><button id="quit" data-t="quit" hidden></button></div></section>
 <section id="diary" class="panel" hidden><h1 data-t="diary"></h1><div class="tabs" role="group"><button data-page="rides"></button><button data-page="deeds"></button></div><ol></ol><ol id="deeds" hidden></ol><button class="go" data-t="close"></button></section>
+<section id="keep" class="panel" hidden><h1 data-t="keepTitle"></h1><p data-t="keepText"></p><p id="keepApple" data-t="keepApple" hidden></p><p id="keepState" role="status"></p><button id="keepAll" class="go"></button><small class="soft" data-t="keepLinesText"></small><div id="keepLines" role="group"></div><div class="row"><button class="shut" data-t="close"></button><button id="keepDrop" data-t="keepDrop" hidden></button></div></section>
 <section id="citymap" hidden>
  <canvas></canvas>
  <div class="top"><h2 data-t="mapTitle"></h2><button class="shut" data-title="close">✕</button></div>

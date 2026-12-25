@@ -1,5 +1,6 @@
 // The map of the city with every line that can be driven. It is made from the lines
 // themselves: a new one turns up here on its own.
+import {absent} from './salvesta.js'
 import {kindOf,shown as people} from './masinad.js'
 const known={81:'#3aa0f0',85:'#ffb13d',84:'#4fd08a',83:'#e77be0',72:'#ff7a5c',24:'#c4e538',5:'#8f9bff',2:'#2fe0dc',16:'#f2f5f8',36:'#ff9db8',63:'#d9a066',11:'#b83dff',73:'#30e030',T3:'#ff4a3d',40:'#ff0080',34:'#0d9488',T4:'#ff3d7f',T2:'#c0341d',T1:'#e0948a',T5:'#ff6a00',T6:'#a85f32',10:'#fff6a0',42:'#7a9a10'}
 const STEP=36,$=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
@@ -76,6 +77,7 @@ export function cityMap({map,runs,numbers,run,t,take,first,start}){
   no=n;way=w;const p=map.paths[no+way],k=(p.x.length-1)*(p.lite?12:1)/1000,near=p.x.reduce((a,x,i)=>i?a+Math.hypot(x-p.x[i-1],p.y[i]-p.y[i-1]):0,0)/1000
   $('mapRoute').textContent=first(no+way)+' → '+runs[no+way].to;$('mapFacts').textContent=(near||k).toFixed(1).replace('.',t('comma'))+' km · '+map.stops[no+way].length+' '+t('stopsCount')
   for(const b of chips.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.no===no)
+  $('mapGo').disabled=absent(no)
   redraw()
  }
  const chip=n=>{const b=document.createElement('button');b.dataset.no=n;b.textContent=people(n);b.title=runs[n+'t'].to+' – '+runs[n+'v'].to;b.className=kindOf(n+'v');b.style.setProperty('--tone',tone(n));b.onclick=()=>{pick(n);if(view.k>room*1.05){fit(lines[numbers.indexOf(n)]);hold();redraw()}};return b}

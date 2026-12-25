@@ -441,3 +441,7 @@ button:disabled{opacity:.45;cursor:wait}
 #valik button{min-height:44px;padding:8px 14px;border-radius:9px;background:#ffffff17;text-align:left;font-variant-numeric:tabular-nums;flex:none}
 #valik button[aria-pressed=true]{background:#e9f1f5;color:#0d1a22;font-weight:700}
 @media(max-width:760px){#abi{display:none}}
+/* Keeping the game for playing without a connection. */
+#keep h1{font-size:clamp(32px,5vw,42px)}#keep p{margin:10px 0}#keepApple{background:#ffffff17;border-radius:9px;padding:10px 12px;font-size:14.5px}#keepState{font-weight:650}#keepState.good{color:var(--ok)}#keepState.bad{color:var(--warn)}
+#keepAll{width:100%;font-variant-numeric:tabular-nums}#keepAll.loading{background-image:linear-gradient(#ffffff3d,#ffffff3d);background-size:var(--done,0%) 100%;background-repeat:no-repeat}#keep>small{display:block;margin:14px 0 0}
+#keepLines{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px;margin:8px 0 16px}#keepLines button{background:#1b7fce94;border-radius:9px;min-height:50px}#keepLines button.buss{background:#b8760694}#keepLines button.tramm{background:#d2342c94}#keepLines b{display:block;font:800 21px/1 Barlow}#keepLines small{font-size:11.5px}#keepLines button:disabled{cursor:default}#keepLines button.here{opacity:1;box-shadow:inset 0 0 0 2px var(--ok)}

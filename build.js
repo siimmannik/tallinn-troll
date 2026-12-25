@@ -63,4 +63,16 @@ let html=readFileSync('src/index.html','utf8').replace(/data-t="(\w+)"([^>]*)><\
 html=html.replace('<div id="lines" role="group"></div>','<div id="lines" role="group">'+numbers.filter(ready).map(n=>'<button class="'+kindOf(n+'v')+'"><b>'+shown(n)+'</b><span>'+lines[n+'t'].to+' – '+lines[n+'v'].to+'</span></button>').join('')+'</div>').replace('<script src="game.js"></script>','<script src="boot.js"></script>')
 // Named by what is in them, so that a browser never runs an old program with a new page.
 for(const f of ['main.css','boot.js'])html=html.replace('"'+f+'"','"'+f+'?v='+createHash('sha1').update(readFileSync(packed+f)).digest('hex').slice(0,10)+'"')
-writeFileSync(packed+'index.html',html)
+// Everything there is, with hashes and sizes, and which files each line takes: src/salvesta.js keeps
+// the game by this list for playing without a connection. The page names the version it belongs to.
+copyFileSync('src/sw.js',packed+'sw.js')
+const sha=b=>createHash('sha1').update(b).digest('hex').slice(0,20),names=readdirSync(packed,{recursive:true}).map(f=>f.replace(/\\/g,'/')).filter(f=>!/(^|\/)LICENSE|^(index\.html|jaga\.jpg|sw\.js|salvesta\.json)$/.test(f)&&statSync(packed+f).isFile()).sort()
+const files=names.map(f=>[f,sha(readFileSync(packed+f)),statSync(packed+f).size]),nth=new Map(names.map((f,i)=>[f,i])),own={}
+for(const no of towns){
+ const city=public_('linn'+no+'.json'),need=['game'+no+'.js','linn'+no+'.json',...public_('majad/liin'+(no||'81')+'.json').sheets.flatMap(([i])=>['majad/a'+i+'.webp','majad/a'+i+'.bin']),...city.cells.filter(c=>!c.nofoto).map(c=>'street/maa_'+c.i+'_'+c.j+'.webp')]
+ for(const f of need)if(!nth.has(f))throw Error('Line '+(no||'81')+' needs a file that is not there: '+f)
+ own[no||'81']=[...new Set(need.map(f=>nth.get(f)))]
+}
+const special=new Set(Object.values(own).flat()),version=sha(JSON.stringify(files)+html);html=html.replace('<meta name="viewport"','<meta name="versioon" content="'+version+'"><meta name="viewport"')
+files.push(['index.html',sha(html),Buffer.byteLength(html)])
+writeFileSync(packed+'index.html',html);writeFileSync(packed+'salvesta.json',JSON.stringify({version,files,common:files.map((_,i)=>i).filter(i=>!special.has(i)),lines:own}))
