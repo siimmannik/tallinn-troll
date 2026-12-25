@@ -50,7 +50,7 @@ for lod in(2,3):
         except FileNotFoundError:return None
     todo=[0];leaf=[]
     while todo:
-        with ThreadPoolExecutor(12) as ex:list(ex.map(lambda p:known(p*64),sorted({i//64 for i in todo}-set(pages))))
+        with ThreadPoolExecutor(4) as ex:list(ex.map(lambda p:known(p*64),sorted({i//64 for i in todo}-set(pages))))
         nxt=[]
         for i in todo:
             n=known(i)
@@ -75,6 +75,6 @@ for lod in(2,3):
             try:fetch(n);have.append(n)
             except FileNotFoundError:pass
         print('LOD',lod,'kohapeal',len(have),'/',len(leaf),'puudu',sorted(lost)[:8]);leaf=have
-    with ThreadPoolExecutor(12) as ex:s=list(ex.map(fetch,leaf))
+    with ThreadPoolExecutor(4) as ex:s=list(ex.map(fetch,leaf))
     json.dump(leaf,open(os.path.join(OUT,'lehed%d%s.json'%(lod,LAST and '_'+LAST)),'w'))
     print('LOD',lod,'lehti',len(leaf),'geom MB',sum(a for a,_ in s)/1e6,'pilt MB',sum(b for _,b in s)/1e6,'tippe',sum(n['mesh']['geometry']['vertexCount'] for n in leaf),'hooneid',sum(n['mesh']['geometry']['featureCount'] for n in leaf),flush=True)
