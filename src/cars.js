@@ -333,6 +333,8 @@ export class Traffic{
  // Whether a car beside a trolley that has stood for a while gets by: waiting for each other they would stay for good.
  room(c,bus){
   if(!(this.waited>4))return false
+  // On line 83 its lane has to go on until it is past: at s 1462 the lanes on the left end, and it came over into the side of the trolley.
+  if(town==='83')for(let s=c.s;s<bus.s+c.length+3;s++)if(c.path.laneCount(s)-1<c.k)return false
   for(let d=-1;d<bus.s-c.s+c.length+3;d+=1){
    // The whole car stands where the lane of its nose is: on line 2, where lanes shift towards the kerb after a bend, that is nearer.
    const s=c.s+d,lane=c.path.drive(s,c.k+c.drift),[x,y]=c.path.at(s,narrow?Math.max(lane,c.path.drive(s+c.length,c.k+c.drift)):lane),h=c.path.heading(s)
