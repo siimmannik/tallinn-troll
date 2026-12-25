@@ -1,6 +1,7 @@
 // Trams on their own tracks. At our street they wait for a gap; the cars then let them
 // over, but the trolley always goes first.
 import {tracks,clear} from './branches.js'
+import {main,kit} from './road.js'
 export const joints=[0,11.3,21.3,30.7],LONG=31
 export class Trams{
  constructor(rnd){
@@ -50,3 +51,6 @@ export class Trams{
  }
 }
 export const inside=(q,x,y,by=0)=>{const dx=x-q.at[0],dy=y-q.at[1],c=Math.cos(q.h),s=Math.sin(q.h);return Math.abs(dx*c+dy*s)<q.half+by&&Math.abs(dx*s-dy*c)<q.wide+by}
+// How near the middle of our rails anything has to be for the tram not to get past: the nose of one on two bogies swings out in a bend.
+const nose=kit.pivots?.[0]
+export const berth=s=>1.42+(nose?Math.abs(Math.sin(main.heading(s)-main.heading(Math.max(0,s-nose))))*nose/2:0)

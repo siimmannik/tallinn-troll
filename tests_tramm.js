@@ -1,7 +1,7 @@
 // The checks for a tram line; tests.js hands over to them: LIIN=T3v node tests.js, with MASIN=kt4 for the old tram
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync} from 'node:fs'
-import {main,opp,stops,signals,aspect,map,run,line,machine,kit,oppCrossed,crossed} from './src/road.js'
+import {main,opp,stops,signals,aspect,map,run,line,machine,kit,oppCrossed,crossed,clamp,street,streetSignals,acrossSignals} from './src/road.js'
 import {Tram,joints} from './src/tramm.js'
 import {Shift,autopilot,parts,waiting} from './src/shift.js'
 import {heard} from './src/calls.js'
@@ -88,6 +88,30 @@ check('the autopilot edges in among cars that stand on the rails for good, not i
    Object.assign(c,{path:m.path,s:m.lo+3,k:0,drift:0,branch:null,turn:null,away:false,spare:false,v,jam});return autopilot(g).gas>0}
   if(!go(0,9))continue;n++;assert(!go(.8,0),'creeping queue at '+m.from.toFixed(0)+' m')}
  console.log('    '+n+' crossings');assert(n>0)
+})
+check('at red nobody waits on the rails where they cut across the carriageway before the light',()=>{
+ let n=0
+ for(const m of [...crossed,...oppCrossed])for(const l of m.path===street?streetSignals:acrossSignals){if(!(l.s>m.lo+5&&l.s<m.hi+1.5))continue
+  const g=new Shift({seed:3}),t=g.traffic,c=t.cars.find(c=>c.home===m.path&&c.length<5);t.cars=[c];t.trams.list=[];t.recycle=()=>{};t.emerge=()=>{};g.riders.list.length=0;let k=0;while(aspect(l,k)!=='red')k+=.5
+  Object.assign(c,{away:false,spare:false,path:m.path,s:m.lo-45,k:0,drift:0,v:8,turn:null,branch:null,asked:null});g.bus.place(clamp(main.project(...m.path.at(m.lo)).s-250,40,main.length-40))
+  for(let i=1;i<30*60&&aspect(l,k+i/30)==='red';i++){c.turn=null;t.step(1/30,k+i/30,g.bus.shade)}
+  assert(c.s<m.lo,'stands at '+c.s.toFixed(0)+', the rails begin at '+m.lo.toFixed(0));n++}
+ console.log('    '+n+' lights')
+})
+// A car that turns off came to stand nose to nose with a tram: it cannot go on, and the tram cannot either.
+check('a car nose to nose with a standing tram goes back until the tram gets past',()=>{
+ const bad=[];let n=0
+ for(const b of branches)for(const m of b.meets)for(const r of m.rails||[])for(const ours of [true,false]){
+  const rail=ours?main:opp;if(r.path!==rail||b.kind==='over'||r.lo<150||r.lo>rail.length-150)continue
+  const g=new Shift({seed:3,weather:'lumi'}),t=g.traffic,c=t.cars.find(c=>c.home&&c.length<4.6),o=t.trams.list[0];t.cars=[c];t.trams.list=[o];t.recycle=()=>{};t.emerge=()=>{};g.walkers.people=[];g.riders.list.length=0;o.away=true;o.rest=1e9
+  for(let s=Math.max(m.from,c.length);s<m.to;s+=1.5){Object.assign(c,{path:b.way,branch:b,s,k:0,drift:0,v:0,go:9,stuck:0,away:false,spare:false,turn:null,hold:0});t.boxed=null
+   const q=t.boxes(...rail.at(r.lo),40).find(q=>q.of===c);let at=null;for(let d=r.lo-12;d<r.hi+4&&at==null;d+=.5)if(q&&Math.abs((rail.at(d)[0]-q.at[0])*Math.sin(q.h)-(rail.at(d)[1]-q.at[1])*Math.cos(q.h))<2.2&&Math.abs((rail.at(d)[0]-q.at[0])*Math.cos(q.h)+(rail.at(d)[1]-q.at[1])*Math.sin(q.h))<q.half+1.3)at=d-1.5
+   if(at==null)continue
+   if(ours){g.bus.place(at);g.i=stops.findIndex(p=>p.s>at+30);if(g.i<0)break}else{g.bus.place(clamp(main.project(...opp.at(at)).s-60,40,main.length-40));Object.assign(o,{away:false,s:at,v:0,wait:0,dwell:0,next:-1})}
+   if(t.hit(g.bus.shade))continue
+   n++;for(let i=1;i<30*150&&(ours?g.bus.s:o.s)<at+12&&!c.away;i++){if(ours){g.step(1/30,autopilot(g));if(g.phase==='crash')break}else t.step(1/30,i/30,g.bus.shade)}
+   if(!c.away&&(ours?g.bus.s:o.s)<at+12)bad.push((ours?'ours':'oncoming')+' at '+at.toFixed(0)+' m, '+b.kind);break}}
+ console.log('    '+n+' meetings');assert.deepEqual(bad,[])
 })
 // Whole runs by the autopilot. No car may be inside the tram, ever: every corner is tried, not only what the game counts as a crash.
 const drive=(seed,weather='kuiv',part='koik',step=1/30)=>{

@@ -2,7 +2,7 @@
 // its lights and stops, and give the cars the same signs as the player's tram does.
 import {main,opp,oppStops,oppSignals,signals,oppCrossed,crossed,stops,aspect,clamp,edgeAt,town,kopli,across,railed} from './road.js'
 import {beside as lateral,along} from './roobas.js'
-import {joints,inside,LONG} from './trams.js'
+import {joints,inside,berth,LONG} from './trams.js'
 const N=3
 // Where both directions use one track (in the loops) nobody comes the other way.
 const alone=s=>{const q=main.project(...opp.at(s));return Math.abs(q.off)<2.5},ends=(()=>{let a=LONG+4,b=opp.length-6;while(a<b/2&&(alone(a)||alone(a-LONG)))a+=2;while(b>a&&alone(b))b-=2;return [a,b-4]})()
@@ -63,6 +63,14 @@ export class Fleet{
  }
  // With the doors open where people step onto the carriageway, cars wait behind the last of them.
  gate(rail,s,list){const p=list.find(p=>Math.abs(p.s-s)<16);if(p&&p.from==null&&p.kerb>2.8)this.gates.push([rail,s-LONG+1,s+1])}
+ // Whether a car stands so near the rails before a standing tram that it does not get past.
+ // One that already `gives` way leaves it more room and lets it go by, not to stand in front of it again at once.
+ // For a tram of the other direction it does so only when ours is not about to go past: it could back into our way.
+ bars(c,g,gives=false){
+  const [x,y]=c.path.at(c.s),q=g.boxes(x,y,20).find(q=>q.of===c);if(!q)return false
+  const b=g.bus.tram,d=main.project(x,y).s-b.s,others=g.waited>6||d<-LONG-8||d>90?this.list.filter(t=>!t.away):[]
+  return [[main,b,g.waited,berth],...others.map(t=>[opp,t,t.wait,()=>1.3])].some(([rail,t,since,by])=>{if(since>6||gives)for(let s=t.s+.5;s<t.s+(gives?11:7)&&s<rail.length;s+=.5)if(inside(q,...rail.at(s),by(s)+(gives?.5:0)))return true;return false})
+ }
  // Whether the rails that a way crosses stay free for so many seconds.
  // A car `self` that waits on the rails before a tram has to be let off them, or both stand there for good.
  open(m,secs,g,self=null){

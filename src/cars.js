@@ -1,6 +1,6 @@
 // Other traffic on both carriageways. Each car follows the one ahead in its lane,
 // the signals and the trolley, using the intelligent driver model.
-import {street as main,across as opp,outward,streetSignals as signals,acrossSignals as oppSignals,aspect,course as guide,clamp,town,narrow,kopli,kit,railed,main as rail,opp as oppRail,run} from './road.js'
+import {street as main,across as opp,outward,streetSignals as signals,acrossSignals as oppSignals,aspect,course as guide,clamp,town,narrow,kopli,kit,railed,main as rail,opp as oppRail,run,crossed,oppCrossed} from './road.js'
 import {branches,clear,outing,along,tracks} from './branches.js'
 import {Trams,inside} from './trams.js'
 import {StreetTrams,CAR} from './tanavatramm.js'
@@ -73,6 +73,8 @@ const edgeOf=new Map();if(town==='73')for(const path of [main,opp]){
 }
 // Line 83: a light on the oncoming side that stands just behind the opening where others turn left in front of us (s 1496). At red nobody stops in the opening.
 const early=new Map();if(town==='83')for(const l of oppSignals)for(const b of branches)if(b.kind==='off'&&b.path===main)for(const m of b.meets)if(m.path===opp&&l.s>m.lo+2&&l.s<m.hi+1.5)early.set(l,Math.min(early.get(l)??1e9,m.lo-1))
+// On line 4 the rails cut across the carriageway before a light: cars wait before the rails, not on them.
+if(railed)for(const m of [...crossed,...oppCrossed])for(const l of m.path===main?signals:oppSignals)if(l.s>m.lo+5&&l.s<m.hi+1.5)early.set(l,Math.min(early.get(l)??1e9,m.lo-1))
 export class Traffic{
  constructor(seed=7,count=30,weather={grip:7.8,pace:1},busy=1,when=null){
   this.weather=weather
@@ -182,13 +184,17 @@ export class Traffic{
   // Whoever turns onto our street lets people over the crossing just beyond the corner.
   if(!railed&&b.kind==='on'&&b.path===main)for(const p of this.walkers?.people||[]){const d=left+p.c.s-b.s-1.8;if(p.state==='crossing'&&d>(town==='5'||town==='36'?0:-1.5))room=Math.min(room,Math.max(0,d))}
   const curve=Math.max(...[0,4,9].map(d=>Math.abs(Math.sin(c.path.heading(c.s+d+2)-c.path.heading(c.s+d-2)))/4)),want=Math.min(10.5*c.haste*f.pace,Math.sqrt(1.9*Math.min(1,f.grip/6)/Math.max(.012,curve)),Math.sqrt(2*Math.min(2.1,f.grip*.5)*room))
+  // Nose to nose with a tram that stands and waits for it, ours or one of the other direction: it goes back until the tram gets past.
+  const bars=c.gives=railed&&c.stuck>6&&this.trams.bars(c,this.seen,c.gives)&&this.rear(c);if(bars){back=c.s-1;c.hold=3}let stay=false
   // Slid over the line and now stands in somebody's way: reverse to it, if there is room behind.
   // Those waiting close behind it give way backwards first, all together.
   if(back&&c.stuck>6){
    const row=[];let end=c.s;for(const o of this.cars.filter(o=>o!==c&&!o.away&&o.path===c.path&&o.s<c.s).sort((a,b)=>b.s-a.s)){if(o.s<(row.length?end-1.6:back-c.length-1.5)||o.v>1)break;row.push(o);end=o.s-o.length}
-   if(row.length&&end>2)for(const o of row){o.s-=.8*dt;o.v=0;o.hold=2;o.rolled=(o.rolled||0)-.8*dt}
+   // With a tram held up by them they back out into the street they came from as well; whoever stands close there goes back first.
+   const last=row.length?end:c.s-c.length;if(bars&&last<=2){const o=this.cars.find(o=>!o.away&&o.path===b.path&&Math.abs(o.k+o.drift-b.k)<.75&&o.s>b.s+last-2&&o.s-o.length<b.s+last);stay=last<-14||!!o||row.length>0&&!this.rear(row.at(-1));if(o?.v<.2)o.yields=.3}
+   if(row.length&&(end>2||bars&&!stay))for(const o of row){o.s-=.8*dt;o.v=0;o.hold=2;o.rolled=(o.rolled||0)-.8*dt}
   }
-  if(back&&c.stuck>6&&!this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&o.s<c.s&&o.s>back-c.length-1.5)){c.s=Math.max(back,c.s-.8*dt);c.rolled=(c.rolled||0)-.8*dt}
+  if(back&&c.stuck>6&&!stay&&!this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&o.s<c.s&&o.s>back-c.length-1.5)){c.s=Math.max(back,c.s-.8*dt);c.rolled=(c.rolled||0)-.8*dt}
   // Face to face with the trolley in a narrow street it is the car that backs away.
   if(b.kind==='outing'&&c.stuck>3&&ahead!=null&&ahead<9&&c.s>c.length+6&&!this.free({path:{at:(s,o)=>c.path.at(2*(c.s-c.length)-s,o),drive:()=>0},s:c.s-c.length,k:0,drift:0},5,q=>q.of!==c)){c.s-=1.7*dt;c.rolled=(c.rolled||0)-1.7*dt}
   const was=c.v;c.v=Math.max(0,c.v+clamp((want-c.v)*2,-Math.min(6,f.grip*.9),1.7)*dt);c.slowing=(c.slowing||0)+((was-c.v>dt*.7||c.v<.3?1:0)-(c.slowing||0))*Math.min(1,dt*9)
@@ -351,10 +357,12 @@ export class Traffic{
    // Nose to nose with the tram, which can neither turn nor back up: the car gives way backwards.
    // So it does before a tram of the other direction that stands and waits for it.
    const met=railed&&c.jam>6?this.free(c,5,q=>q.of.tram&&q.of!==bus&&q.of.v<.2&&Math.cos(q.h-c.path.heading(c.s))<0,0,odd):null
+   // And whoever stands on the rails before one that waits for it, with the tram on its own way too: until the tram gets past, and then it waits a little.
+   const bars=c.gives=railed&&c.jam>6&&(way!=null||met!=null||!!c.gives)&&this.trams.bars(c,this.seen,c.gives)&&this.rear(c);c.shy=bars?4:Math.max(0,(c.shy||0)-dt);if(c.shy)see(c.s,0)
    // Whoever stands close behind it goes back first, and so on along the queue.
-   c.yields=Math.max(0,(c.yields||0)-dt);if(railed&&(way!=null&&way<3&&c.jam>6&&bus.v<.2||met!=null||c.yields>0)){
+   c.yields=Math.max(0,(c.yields||0)-dt);if(railed&&(way!=null&&way<3&&c.jam>6&&bus.v<.2||met!=null||bars||c.yields>0)){
     const o=this.cars.find(o=>o!==c&&!o.away&&o.path===c.path&&Math.abs(o.k+o.drift-c.k)<.75&&o.s<c.s&&o.s>c.s-c.length-1.6);if(c.yields>0)see(c.s,0)
-    if(o){if(o.v<.2)o.yields=.3}else{c.s-=.8*dt;c.rolled=(c.rolled||0)-.8*dt}
+    if(o){if(o.v<.2)o.yields=.3}else if(this.rear(c)){c.s-=.8*dt;c.rolled=(c.rolled||0)-.8*dt}
    }
    const folk=this.walkers?.hold(c);if(folk!=null)see(c.s+folk+2,0)
    if(!c.siren)for(const l of c.path===main?signals:oppSignals){
@@ -449,6 +457,11 @@ export class Traffic{
   }
   return true
  }
+ // Whether a car may go back: not into a tram that stands right behind it, ours or another.
+ rear(c){
+  const all=[this.bus,...this.trams.list.filter(t=>!t.away).map(t=>({boxes:this.trams.parts(t)}))],near=back=>{const s=c.s-c.length/2-back,at=c.path.at(s,c.path.drive(c.s,c.k+c.drift));return all.filter(b=>touch(at,c.path.heading(s),c.length/2+back/3,c.length>6?1.3:.97,b))}
+  const now=near(0);return near(.6).every(b=>now.includes(b))
+ }
  // How far a car can go before the trolley stands in its way, whatever the angle. Cars
  // going the same way use this only when the trolley is turned across the road.
  blocked(c,bus){
@@ -458,6 +471,8 @@ export class Traffic{
    const s=c.s+d;if(s>endOf(c.path)-2)break
    const [x,y]=c.path.at(s,c.path.drive(s,c.k+c.drift)-(c.veer||0)*(c.lean>0?1:Math.max(0,1-d/6))),h=c.path.heading(s)
    for(const q of parts){const dx=x-q.at[0],dy=y-q.at[1],cos=Math.cos(q.h),sin=Math.sin(q.h),side=.9+.35*Math.abs(Math.cos(h-q.h));if(Math.abs(dx*cos+dy*sin)<q.half+side&&Math.abs(dx*sin-dy*cos)<1.275+side)return Math.max(0,d-1)}
+   // In a bend its body cuts the corner: past the nose of a tram that has to fit as well.
+   if(railed&&d<16&&touch(c.path.at(s-c.length/2,c.path.drive(s,c.k+c.drift)),c.path.heading(s-c.length/2),c.length/2,c.length>6?1.3:.97,bus))return Math.max(0,d-1)
   }
   return null
  }
