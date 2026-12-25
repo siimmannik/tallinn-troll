@@ -552,7 +552,7 @@ if RAIL:
             p=Point(x,y);c=min(A,key=lambda k:A[k].distance(p));d=A[c].distance(p);j=min(int(A[c].project(p)),len(P[c]['name'])-1);o.append((d<15,P[c]['name'][j],P[c]['limit'][j]))
         r['limit']=[v[2] if v[0] else 30 for v in o]
         # Keset kurvi vahetub lähim tänav: mõnemeetrine suurem piirkiirus kahe väiksema vahel viiks täpselt piirkiirusega sõitva trammi rööbastelt.
-        if NO=='T6':
+        if NO in('T1','T6'):
             q=runs([int(v) for v in r['limit']])
             for a,b,c in zip(q,q[1:],q[2:]):
                 if c[0]-b[0]<25 and b[1]>max(a[1],c[1]):r['limit'][b[0]:c[0]]=[a[1]]*(c[0]-b[0])
