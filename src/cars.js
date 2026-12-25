@@ -299,11 +299,12 @@ export class Traffic{
     // Beside the trolley: drop back or draw ahead when it moves over.
     // A long vehicle needs the whole width of a tight bend, and a lane that ends beside
     // it is no place to be: wait behind.
-    // Nobody comes beside our long bus on lines 73 and 34, or any bus on line 40, before a tight bend, on line 10 before a gentler one: its tail would sweep over them.
-    const far=(town==='40'||(town==='42'||town==='73'||town==='34')&&kit.hitch)&&[14,24,34].some(d=>main.value(main.swing,bus.s+d)>.35)||town==='10'&&kit.hitch&&[4,14,24].some(d=>main.value(main.swing,bus.s+d)>.2),long=(town==='36'||town==='42')&&c.length>7&&[4,14,24,40,60,80].some(d=>main.value(main.swing,bus.s+d)>(town==='42'?.055:.09)||town==='42'&&Math.abs(main.lane(bus.s+d+8,0)-main.lane(bus.s+d,0))>.42),tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35||far
+    // Nobody comes beside our long bus on lines 73, 34 and 83, or any bus on lines 40 and 84, before a tight bend, on line 10 before a gentler one: its tail would sweep over them.
+    const far=(town==='40'||town==='84'||(town==='42'||town==='73'||town==='34'||town==='83')&&kit.hitch)&&[14,24,34].some(d=>main.value(main.swing,bus.s+d)>.35)||pinch.some(p=>p>bus.s-bus.length&&p<bus.s+34)||town==='10'&&kit.hitch&&[4,14,24].some(d=>main.value(main.swing,bus.s+d)>.2),long=(town==='36'||town==='42')&&c.length>7&&[4,14,24,40,60,80].some(d=>main.value(main.swing,bus.s+d)>(town==='42'?.055:.09)||town==='42'&&Math.abs(main.lane(bus.s+d+8,0)-main.lane(bus.s+d,0))>.42),tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35||far
      // Two long buses do not fit side by side in a gentler bend either (line 36, Kaarli pst), nor where the lanes shift sideways (line 42, Tõnismägi).
      ||long,ends=main.open(c.s+28)-1<c.k
-    if((tight||ends)&&c.s<bus.s+(long?c.length:3)&&c.s>tail-14){if(c.s>tail-1){if(!this.room(c,bus))see(c.s+.3,Math.max(0,bus.pace-3.5))}else see(tail,bus.pace)}
+    // Whoever is in a narrow place already, its nose in front of ours, does not stop there but drives on out of it.
+    if((tight||ends)&&!(c.s>bus.s&&pinch.some(p=>p>c.s-c.length-2&&p<c.s+2))&&c.s<bus.s+(long?c.length:3)&&c.s>tail-14){if(c.s>tail-1){if(!this.room(c,bus))see(c.s+.3,Math.max(0,bus.pace-3.5))}else see(tail,bus.pace)}
     if(!clear&&c.s>tail&&c.s-c.length<bus.s){
      const off=c.path.drive(c.s,c.k+c.drift),
       // Where its lane is about to lead it counts too.
