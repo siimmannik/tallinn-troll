@@ -66,10 +66,11 @@ function berth(path,s,from){
 }
 // How far along the street the nearest place is where one may stand on the pavement, without going over rails: 0 is here, null is nowhere near.
 function refuge(path,s,from,way=0){
- const shut={};for(let d=0;d<=24;d++)for(const e of way?[way*d]:d?[d,-d]:[0]){
+ // With room to step in from the kerb: right beside a painted lane they would stop those who still ride in it (line 2, s 1762).
+ const shut={};let first=null;for(let d=0;d<=24;d++)for(const e of way?[way*d]:d?[d,-d]:[0]){
   const i=clamp(s+e,0,path.length),at=path.at(i,path.halfAt(i)+from);if(d&&(shut[Math.sign(e)]||=onrail(at)))continue
-  if(!corner(...at))return e}
- return null
+  if(!corner(...at)){if([.6,1.2].every(o=>!corner(...path.at(i,path.halfAt(i)+from+o))))return e;first??=e}}
+ return first
 }
 // What there is to ride on at a place: 'tee' (a track), 'rada' (a painted lane) or nothing but the roadway.
 export function kindAt(path,s){const q=plan.get(path),i=clamp(Math.round(s),0,path.length);return q.tee[i]===q.tee[i]?'tee':q.lane[i]===q.lane[i]?'rada':null}

@@ -470,10 +470,13 @@ if(buss){
    if(at==null)continue
    const g=new Shift({seed:3}),r=g.riders.list[0];g.bus.place(Math.max(60,b.at-120));g.traffic.cars.length=1;g.traffic.cars[0].away=true;g.traffic.recycle=()=>{};for(const o of [...g.traffic.trams.list,...g.riders.list])Object.assign(o,{away:true,rest:1e9})
    Object.assign(r,{path:b.path,s:at,dir:1,side:.85,v:0,away:false,way:null,exit:null,foot:'end',done:true,base:null,room:null,walk:null,round:null,held:0,stay:0,wait:0,stuck:0})
-   for(let i=0;i<30*45;i++){g.step(1/30,{gas:0,brake:1,turn:0});g.events.length=0}
+   // Only the riders move on: near the terminus the shift itself would be over.
+   g.step(1/30,{gas:0,brake:1,turn:0});for(let i=0;i<30*45;i++)g.riders.step(1/30,g)
    const [x,y]=g.riders.pose(r).at;let near=99;for(let d=0;d<45&&d<b.way.length;d++){const [u,v]=b.way.at(d);near=Math.min(near,Math.hypot(u-x,v-y))}
    // A car turning in goes by at 1.4 m from the box around a bicycle.
-   if(!r.away&&near<1.8)bad.push((b.path===main?'main ':'opp ')+Math.round(at)+': '+near.toFixed(1))}
+   if(!r.away&&near<1.8)bad.push((b.path===main?'main ':'opp ')+Math.round(at)+': '+near.toFixed(1))
+   // Nor right beside a painted lane, where the next rider would stop behind them.
+   if(!r.away&&kindAt(b.path,r.s)==='rada'&&r.side<1.4)bad.push((b.path===main?'main ':'opp ')+Math.round(at)+': beside the lane at '+Math.round(r.s)+', '+r.side.toFixed(1))}
   console.log('    '+mouths.length+' side streets');assert.deepEqual(bad,[],'in the way')
  })
  if(map.streets==null&&[main,opp].some(p=>[...Array(Math.floor(p.length))].some((_,s)=>p.nameAt(s)==='Laagna tee')))check('nobody on a bicycle in the cutting of Laagna tee',()=>{
