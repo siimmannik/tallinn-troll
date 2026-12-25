@@ -51,6 +51,21 @@ const week=[[0,.3],[5,.35],[6.5,.8],[7.5,1.25],[8.75,1.25],[10,1],[15,1.05],[16.
 export function busyAt(hour,day='T'){const l=day==='T'?week:rest;hour=(hour%24+24)%24;for(let i=1;i<l.length;i++)if(hour<=l[i][0]){const [a,u]=l[i-1],[b,v]=l[i];return u+(v-u)*(hour-a)/(b-a)}return 1}
 // The most cars there ever are on the two carriageways; fewer of them are out when it is quiet.
 const POOL=44
+// Line 83 with a long trolley: the places where it and a van in the next lane do not fit side by side (Sõpruse pst, where the lanes shift
+// sideways): the smallest room between the van and the front part of the trolley, as it passes on the path it keeps to.
+export const pinch=[]
+if(town==='83'&&kit.hitch){
+ const L=kit.hitch.at,wide=[.98,kit.size.width/2],half=[2.85,L/2]
+ for(let v=60;v<main.length-60;v+=2){
+  if([-L,0,6].some(d=>main.open(v+d)<2))continue
+  const [x,y]=main.at(v,main.drive(v,1)),h=main.heading(v);let least=9
+  for(let s=v-4;s<v+L+6;s+=2){
+   const p=main.at(s,guide(s)),q=main.at(s-L,guide(s-L)),a=Math.atan2(p[1]-q[1],p[0]-q[0]),dx=(p[0]+q[0])/2-x,dy=(p[1]+q[1])/2-y
+   least=Math.min(least,Math.max(...[h,h+Math.PI/2,a,a+Math.PI/2].map(t=>Math.abs(dx*Math.cos(t)+dy*Math.sin(t))-[h,a].reduce((n,o,i)=>n+half[i]*Math.abs(Math.cos(o-t))+wide[i]*Math.abs(Math.sin(o-t)),0))))
+  }
+  if(least<.3)pinch.push(v)
+ }
+}
 export class Traffic{
  constructor(seed=7,count=30,weather={grip:7.8,pace:1},busy=1,when=null){
   this.weather=weather

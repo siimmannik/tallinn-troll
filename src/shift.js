@@ -9,7 +9,7 @@ import {Tram} from './tramm.js'
 import {drive} from './trammijuht.js'
 import {inside} from './trams.js'
 import {along as shared} from './branches.js'
-import {Traffic,busyAt,cuts,both} from './cars.js'
+import {Traffic,busyAt,cuts,both,pinch} from './cars.js'
 import {Walkers,crossings} from './walkers.js'
 import {step as towing,call as callTow} from './tow.js'
 export const roughness=unevenness
@@ -322,6 +322,10 @@ export function autopilot(g){
  if(narrow&&g.traffic.cars.some(c=>!c.away&&c.v<2&&c.path===main&&c.s>b.s&&Math.abs(c.s-c.length-b.s-3-room)<.01)&&b.v>8&&room<b.v*b.v/3.6)hard=clamp(b.v*b.v/2/Math.max(1,room)/3,.55,.95)
  // On lines 16 and 40, and with a long bus on lines 2, 34, 73 and 10, it does not go alongside a car that has stopped or crawls in a tight bend: there is no room for both.
  if(town==='16'||town==='40'||town==='42'||(town==='73'||town==='2'||town==='34'||town==='10')&&kit.hitch)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.v<4&&c.k+c.drift>.3&&c.s-c.length>b.s+1&&c.s-b.s<45&&(main.value(main.swing,c.s-c.length/2)>(town==='16'?.4:town==='42'&&c.length>7?.055:.2)||town==='42'&&c.length>7&&Math.abs(main.lane(c.s,0)-main.lane(c.s-8,0))>.42))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
+ // Where the two do not fit side by side it stays behind a car in the next lane that has stopped there or goes no faster than itself.
+ if(pinch.length)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.v<Math.max(4,b.v+1)&&c.k+c.drift>.3&&c.s-c.length>b.s+1&&c.s-b.s<45&&pinch.some(p=>p>c.s-c.length-3&&p<c.s+(c.v<.3?2:12)))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
+ // One beside it with its nose in front goes first: it waits before the narrow place until that one is through.
+ if(pinch.length)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.k+c.drift>.3&&c.s>b.s&&c.s-c.length<=b.s+1){const p=pinch.find(p=>p>c.s-c.length-2&&p<c.s+(c.s>b.s+3?12:2));if(p)room=Math.min(room,Math.max(0,p-4-b.s))}
  // A tram in our lane, or the open doors of one whose passengers cross it.
  if(shared){const r=g.traffic.trams.room?.(b);if(r)room=Math.min(room,Math.max(0,r.d))}
  // Anything that turns across our half of the street, or a tram on its way over.
