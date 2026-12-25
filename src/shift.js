@@ -36,8 +36,8 @@ class Flow{
  inAt(k){return this.turn+Math.floor(k/DOORS)*this.beat+k%DOORS*.1}
  get aboard(){let n=this.base;for(let j=0;j<this.out;j++)if(this.t>=this.outAt(j))n--;for(let k=0;k<this.into;k++)if(this.t>=this.inAt(k)+this.walk)n++;return n}
 }
-// The cyclists cost line 5 towards Metsakooli tee another minute or so.
-const slow=kit.power==='diesel'&&kit.hitch,slack=town==='5'?(slow?.16:.12)+(run==='5v'?.025:0):town==='16'?outward?.08:slow?.15:.1:town==='36'?.08:town==='63'?outward&&slow?.08:.03:town==='73'?outward?.045:slow?.1:.085:railed?kit.motor==='tatra'?.06:.035:town==='40'?outward?.01:slow?.045:.02:town==='34'?outward?slow?.11:.1:slow?.13:.095:town==='10'?outward?.06:slow?.15:.13:town==='42'?outward?.04:.06:0
+// The cyclists cost line 5 towards Metsakooli tee another minute or so, and line 34 as much both ways: one lane each way, full of traffic. Lines 63, 11 and 24 less.
+const slow=kit.power==='diesel'&&kit.hitch,slack=town==='5'?(slow?.16:.12)+(run==='5v'?.025:0):town==='16'?outward?.08:slow?.15:.1:town==='36'?.08:town==='63'?(outward&&slow?.08:.03)+(run==='63v'?.015:0):town==='73'?outward?.045:slow?.1:.085:railed?kit.motor==='tatra'?.06:.035:town==='40'?outward?.01:slow?.045:.02:town==='34'?.04+(outward?slow?.11:.1:slow?.13:.095):town==='10'?outward?.06:slow?.15:.13:town==='42'?outward?.04:.06:run==='11t'?.02:run==='24v'?.01:0
 // In the evening and at dawn the plan of these lines is up to a quarter shorter than by day, though the limits and the lights
 // stay the same: minutes that the ride takes by day, and what a shorter plan is forgiven for.
 const daily={'2v':27,'2t':25,'5v':46,'5t':52,'10v':39,'10t':40,'16v':44,'16t':44,'24v':25,'24t':25,'34v':35,'34t':34,'36v':39,'36t':44,'40v':53,'40t':51,'42v':52,'42t':51,'63v':29,'63t':25,'73v':31,'73t':31}[run],brisk=trip=>daily?Math.max(0,daily/(trip.stops.at(-1)-trip.stops[0])-1)*.6:0
