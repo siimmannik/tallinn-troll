@@ -67,6 +67,10 @@ const beds=new Map([main,opp].map(p=>[p,!railed?[]:[rail,oppRail].map((l,i)=>{co
  for(let s=0;s<=p.length;s++){const q=l.project(...p.at(s,p.halfAt(s)),near);near=Math.abs(q.off)<25?q.s:null;if(near==null||q.s<1||q.s>l.length-1||Math.abs(Math.sin(l.heading(q.s)-p.heading(s)))>.5)continue
   const m=Math.abs(q.off),u=Math.abs(l.project(...p.at(s,p.halfAt(s)+.5),near).off);off[s]=u<m?m:-m;at[s]=q.s}
  return {own:!i,off,at}})]))
+// A short piece of track that begins beyond the rails (T6 on Peterburi tee, 79 m) is left alone: riders would drift over both of them aslant.
+for(const [p,q] of plan)for(let s=1,a=1;s<=p.length+1;s++)if(kindAt(p,s)!=='tee'||s>p.length){
+ if(s-a>1&&s-a<150&&a>1&&beds.get(p).some(e=>(ROAD-e.off[a+1])*(q.tee[a+1]-e.off[a+1])<0)&&kindAt(p,a)!=='tee')q.tee.fill(NaN,a,s+1)
+ a=s}
 // Where rails cross a cycle track: `lo`–`hi` along the street, `a`–`b` along the rails. On a tram line also its own (`own` is ours, 0 the other way's).
 const level=new Map([main,opp].map(p=>{const out=[],on=s=>kindAt(p,s)==='tee'?p.at(s,p.halfAt(s)+aimAt(p,s,0)):null
  const walk=(e,find)=>{let now=null;for(let s=1;s<p.length;s++){const q=on(s),at=q&&find(...q,s);if(at==null)now=null;else if(now){now.hi=s;now.a=Math.min(now.a,at);now.b=Math.max(now.b,at)}else out.push(now={...e,lo:s,hi:s,a:at,b:at})}}
