@@ -62,6 +62,9 @@ check('whoever turns off over the rails on snow waits clear of them',()=>{
   for(let i=1;i<30*18&&(c.turn||c.branch);i++){t.step(1/30,i/30,g.bus.shade);if(c.branch===b)assert(c.s<r-.6,'a car at the rails, '+at.toFixed(0)+' m: '+(c.s-r).toFixed(1))}tried++}
  console.log('    '+tried+' turns');assert(tried>3)
 })
+check('the autopilot opens the doors also when it slid a little past the stop',()=>{
+ for(const by of [1.4,1.7,1.95]){const g=new Shift({seed:3,weather:'lumi'});g.traffic.cars=[];g.traffic.trams.list=[];g.i=2;g.bus.place(stops[2].s+by);for(let k=0;k<60&&g.doors==='closed';k++)g.step(dt,autopilot(g));assert.notEqual(g.doors,'closed',by+' m past it')}
+})
 // Whole runs by the autopilot. No car may be inside the tram, ever: every corner is tried, not only what the game counts as a crash.
 const drive=(seed,weather='kuiv',part='koik',step=1/30)=>{
  const g=new Shift({seed,weather,part}),got={skid:0,marks:[],lost:[],worst:0,ran:0,through:0,open:0};let n=0

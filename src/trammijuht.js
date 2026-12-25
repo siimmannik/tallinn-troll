@@ -11,7 +11,8 @@ export function drive(g){
  const b=g.bus,out={gas:0,brake:0,turn:0}
  if(g.doors==='open'&&g.board<=0){if(!g.elsewhere&&g.ahead>25)return out;if(g.runner?.state!=='coming')g.toggleDoors();return out}
  if(g.doors!=='closed')return {...out,brake:1}
- if(g.stop&&g.atStop&&Math.abs(g.left)<1.5){g.toggleDoors();return {...out,brake:1}}
+ // Slid a little past the place on snow: whoever stands there and does not drive on opens the doors too.
+ if(g.stop&&g.atStop&&g.left<1.5&&g.left>-2){g.toggleDoors();return {...out,brake:1}}
  // Downhill the slope takes its share of the brake, so it begins earlier.
  const f=b.hold2,dip=clamp(-9.81*b.grade-.05,0,.55),firm=Math.min(1.15,rail.brake*f*.8)-dip*.7,soft=Math.min(.82,firm);let room=g.stop&&g.left>-2?Math.max(0,g.left):250,hard=.72
  const near=d=>{if(d<room)room=Math.max(0,d);if(d<b.v*b.v/1.7)hard=.9}
