@@ -265,7 +265,7 @@ export class Traffic{
    if(beside&&c.k>0&&main.laneCount(c.s+3)-1<c.k&&c.s<bus.s+1)see(c.s+.2,0)
    // Behind the open doors of a tram, where its passengers step onto the street.
    if(railed)for(const [path,from,to] of this.trams.gates){const q=c.path.project(...path.at(from),c.s),e=c.path.project(...path.at(to),c.s);if(Math.abs(q.off)<14&&Math.cos(c.path.heading(q.s)-path.heading(from))>.7&&c.s<e.s-3)see(Math.max(q.s,c.s+.2),0)}
-   if(town==='T1'||town==='T5'||town==='T6'){const r=this.trams.swerve(c);if(r)see(r[0],r[1])}
+   if(railed){const r=this.trams.swerve(c);if(r)see(r[0],r[1])}
    // The rails of a street tram lie in one of the lanes (line 36).
    if(along){const r=this.trams.bar(c.path,c.s,c.v,c.length,s=>c.path.drive(s,c.k+c.drift),CAR,this.weather.grip);if(r)see(Math.max(r[0],c.s+.2),r[1])}
    // Whoever found no gap waits before the bend, not beside the trolley in it; with the trolley standing behind it, it goes on.
@@ -346,8 +346,10 @@ export class Traffic{
    }
    const way=this.blocked(c,bus);if(way!=null)see(c.s+way,0)
    // Nose to nose with the tram, which can neither turn nor back up: the car gives way backwards.
+   // So it does before a tram of the other direction that stands and waits for it.
+   const met=railed&&c.jam>6?this.free(c,5,q=>q.of.tram&&q.of!==bus&&q.of.v<.2&&Math.cos(q.h-c.path.heading(c.s))<0,0,odd):null
    // Whoever stands close behind it goes back first, and so on along the queue.
-   c.yields=Math.max(0,(c.yields||0)-dt);if(railed&&(way!=null&&way<3&&c.jam>6||c.yields>0)&&bus.v<.2){
+   c.yields=Math.max(0,(c.yields||0)-dt);if(railed&&(way!=null&&way<3&&c.jam>6&&bus.v<.2||met!=null||c.yields>0)){
     const o=this.cars.find(o=>o!==c&&!o.away&&o.path===c.path&&Math.abs(o.k+o.drift-c.k)<.75&&o.s<c.s&&o.s>c.s-c.length-1.6);if(c.yields>0)see(c.s,0)
     if(o){if(o.v<.2)o.yields=.3}else{c.s-=.8*dt;c.rolled=(c.rolled||0)-.8*dt}
    }

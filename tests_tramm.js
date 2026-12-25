@@ -1,7 +1,7 @@
 // The checks for a tram line; tests.js hands over to them: LIIN=T3v node tests.js, with MASIN=kt4 for the old tram
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync} from 'node:fs'
-import {main,opp,stops,signals,aspect,map,run,line,machine,kit} from './src/road.js'
+import {main,opp,stops,signals,aspect,map,run,line,machine,kit,oppCrossed} from './src/road.js'
 import {Tram,joints} from './src/tramm.js'
 import {Shift,autopilot,parts,waiting} from './src/shift.js'
 import {heard} from './src/calls.js'
@@ -64,6 +64,9 @@ check('whoever turns off over the rails on snow waits clear of them',()=>{
 })
 check('the autopilot opens the doors also when it slid a little past the stop',()=>{
  for(const by of [1.4,1.7,1.95]){const g=new Shift({seed:3,weather:'lumi'});g.traffic.cars=[];g.traffic.trams.list=[];g.i=2;g.bus.place(stops[2].s+by);for(let k=0;k<60&&g.doors==='closed';k++)g.step(dt,autopilot(g));assert.notEqual(g.doors,'closed',by+' m past it')}
+})
+check('no car is set down on a tram that comes the other way',()=>{
+ for(const m of oppCrossed){const g=new Shift({seed:3}),t=g.traffic.trams;Object.assign(t.list[0],{away:false,s:(m.from+m.to)/2+15,v:0});assert(t.busy(m.path,(m.lo+m.hi)/2+2,4.5,g.bus.shade),'at '+m.from.toFixed(0)+' m')}
 })
 // Whole runs by the autopilot. No car may be inside the tram, ever: every corner is tried, not only what the game counts as a crash.
 const drive=(seed,weather='kuiv',part='koik',step=1/30)=>{

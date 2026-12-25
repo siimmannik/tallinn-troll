@@ -1,12 +1,12 @@
 // The other trams on the player's own tram line: they come towards it on the other track, keep to
 // its lights and stops, and give the cars the same signs as the player's tram does.
-import {main,opp,oppStops,oppSignals,signals,oppCrossed,crossed,stops,aspect,clamp,edgeAt,town,kopli,across} from './road.js'
+import {main,opp,oppStops,oppSignals,signals,oppCrossed,crossed,stops,aspect,clamp,edgeAt,town,kopli,across,railed} from './road.js'
 import {beside as lateral,along} from './roobas.js'
 import {joints,inside,LONG} from './trams.js'
 const N=3
 // Where both directions use one track (in the loops) nobody comes the other way.
 const alone=s=>{const q=main.project(...opp.at(s));return Math.abs(q.off)<2.5},ends=(()=>{let a=LONG+4,b=opp.length-6;while(a<b/2&&(alone(a)||alone(a-LONG)))a+=2;while(b>a&&alone(b))b-=2;return [a,b-4]})()
-const shift=town==='T1'||town==='T5'||town==='T6'?{off:lateral(opp,across),at:along(opp,across)}:null
+const shift=railed&&town!=='T2'?{off:lateral(opp,across),at:along(opp,across)}:null
 // How long until the light before a place lets a tram go, 0 when it does already or there is none.
 // On the lines from Kopli a tram that is too near to stop on amber counts as coming.
 const barred=(list,from,to,time,v=0)=>{for(const l of list)if(l.s>=from-.5&&l.s<to){const c=aspect(l,time);if(c!=='green'&&!(kopli&&c==='amber'&&v>1&&l.s-from<=v*v/2+3))return l.cycle-(time+l.shift)%l.cycle}return 0}
@@ -50,11 +50,10 @@ export class Fleet{
  off(s,g){for(let d=-LONG;d<14;d+=3){const [x,y]=opp.at(s+d);if(g.boxes(x,y,20).some(q=>inside({wide:1.2,...q},x,y,1.6)))return true}return false}
  // Whether a car set down at `s` would stand on a tram, or on a crossing that one is about to use.
  busy(path,s,length,b){
-  if(!kopli)return false
   const [x,y]=path.at(s-length/2)
   return this.list.some(t=>!t.away&&this.parts(t).some(p=>Math.hypot(p.at[0]-x,p.at[1]-y)<12+length/2))||[[crossed,b.tram],...this.list.filter(t=>!t.away).map(t=>[oppCrossed,t])].some(([l,t])=>l.some(m=>m.path===path&&s>m.lo-25&&s-length<m.hi+2&&t.s>m.from-60&&t.s-LONG<m.to+2))
  }
- // Coming from Kadriorg line 1 leaves the kerb lane for the middle of the street, and line 5 comes into the lanes at Viru: a car in the next lane does not go along beside it there.
+ // Coming from Kadriorg line 1 leaves the kerb lane for the middle of the street, line 5 comes into the lanes at Viru, and lines 3 and 4 share a lane on their way back: a car in the next lane does not go along beside it there.
  // Where such a car has to stay behind and how fast that place moves.
  swerve(c){
   if(!shift||c.path!==across)return null
