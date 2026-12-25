@@ -6,6 +6,7 @@ import {Tram,joints} from './src/tramm.js'
 import {Shift,autopilot,parts,waiting} from './src/shift.js'
 import {heard} from './src/calls.js'
 import {pick} from './src/talk.js'
+import {branches} from './src/branches.js'
 import {kindOf,choices,shown,numberOf,wayOf} from './src/masinad.js'
 const dt=1/60,idle={gas:0,brake:0,turn:0},LONG=3000,onRail=kit.pivots||joints,lead=onRail[0],check=(name,fn)=>{fn();console.log('ok  '+name)}
 check('nobody on a tram says that this is a trolley',()=>{
@@ -53,6 +54,13 @@ check('doors: only at the platform are people let on, and wider away they take l
   const g=new Shift({seed:3});g.traffic.cars=[];g.traffic.trams.list=[];g.i=i;g.load=[i,i,i+1];g.bus.place(st.s-1);const n=waiting(i);g.toggleDoors();assert(!g.elsewhere);for(let k=0;k<60*50&&g.doors!=='closed';k++){if(g.doors==='open'&&g.board<=0&&g.runner?.state!=='coming')g.toggleDoors();g.step(dt,{...idle,brake:1})}
   assert.equal(g.doors,'closed',st.name);assert.equal(g.i,i+1);assert(g.load.length>=1+n)}
  const g=new Shift({seed:3});g.traffic.cars=[];g.i=3;g.bus.place(stops[3].s-300);g.toggleDoors();assert(g.elsewhere);g.bus.v=3;const m=new Shift({seed:3});m.bus.place(stops[3].s);m.bus.v=3;m.toggleDoors();assert.equal(m.doors,'closed')
+})
+check('whoever turns off over the rails on snow waits clear of them',()=>{
+ let tried=0;for(const b of branches){const r=Math.min(...(b.meets[0]?.rails||[]).map(r=>r.from)),at=main.project(...b.path.at(b.s)).s;if(b.kind!=='off'||!(r>4&&r<99)||at<200||at>main.length-200)continue
+  const g=new Shift({seed:3,weather:'lumi'}),t=g.traffic,c=t.cars.find(c=>c.home===b.path&&c.length<5);g.bus.place(at-90);t.cars=[c];t.trams.list=[];t.trams.open=()=>false;t.recycle=()=>{}
+  Object.assign(c,{away:false,spare:false,path:b.path,s:b.s-34,k:b.k,drift:0,v:10.4,haste:1.1,turn:b,branch:null})
+  for(let i=1;i<30*18&&(c.turn||c.branch);i++){t.step(1/30,i/30,g.bus.shade);if(c.branch===b)assert(c.s<r-.6,'a car at the rails, '+at.toFixed(0)+' m: '+(c.s-r).toFixed(1))}tried++}
+ console.log('    '+tried+' turns');assert(tried>3)
 })
 // Whole runs by the autopilot. No car may be inside the tram, ever: every corner is tried, not only what the game counts as a crash.
 const drive=(seed,weather='kuiv',part='koik',step=1/30)=>{
