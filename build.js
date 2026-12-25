@@ -66,7 +66,7 @@ for(const f of ['main.css','boot.js'])html=html.replace('"'+f+'"','"'+f+'?v='+cr
 // Everything there is, with hashes and sizes, and which files each line takes: src/salvesta.js keeps
 // the game by this list for playing without a connection. The page names the version it belongs to.
 copyFileSync('src/sw.js',packed+'sw.js')
-const sha=b=>createHash('sha1').update(b).digest('hex').slice(0,20),names=readdirSync(packed,{recursive:true}).map(f=>f.replace(/\\/g,'/')).filter(f=>!/(^|\/)LICENSE|^(index\.html|jaga\.jpg|sw\.js|salvesta\.json)$/.test(f)&&statSync(packed+f).isFile()).sort()
+const sha=b=>createHash('sha1').update(b).digest('hex').slice(0,20),names=readdirSync(packed,{recursive:true}).map(f=>f.replace(/\\/g,'/')).filter(f=>!/(^|\/)LICENSE|^(\.well-known|index\.html|jaga\.jpg|sw\.js|salvesta\.json)($|\/)/.test(f)&&statSync(packed+f).isFile()).sort()
 const files=names.map(f=>[f,sha(readFileSync(packed+f)),statSync(packed+f).size]),nth=new Map(names.map((f,i)=>[f,i])),own={}
 for(const no of towns){
  const city=public_('linn'+no+'.json'),need=['game'+no+'.js','linn'+no+'.json',...public_('majad/liin'+(no||'81')+'.json').sheets.flatMap(([i])=>['majad/a'+i+'.webp','majad/a'+i+'.bin']),...city.cells.filter(c=>!c.nofoto).map(c=>'street/maa_'+c.i+'_'+c.j+'.webp')]

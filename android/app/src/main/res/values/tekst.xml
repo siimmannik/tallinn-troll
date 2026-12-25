@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+ <string name="nimi">Tallinna juht</string>
+ <string name="aadress">https://tallinn.cofoundergame.com/</string>
+ <string name="failid">com.cofoundergame.tallinn.failid</string>
+ <string name="seos">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://tallinn.cofoundergame.com\"}}]</string>
+ <color name="taust">#0d1a22</color>
+ <style name="Leht" parent="@android:style/Theme.Translucent.NoTitleBar"/>
+</resources>

@@ -1,0 +1,17 @@
+[
+ {
+  "relation": [
+   "delegate_permission/common.handle_all_urls"
+  ],
+  "target": {
+   "namespace": "android_app",
+   "package_name": "com.cofoundergame.tallinn",
+   "sha256_cert_fingerprints": [
+    "BE:C2:2A:83:C7:17:81:AA:E3:B0:C7:A4:E5:8E:A8:FD:D7:00:AE:94:05:9C:7D:A0:74:19:30:EC:B9:67:97:41",
+    "DB:B6:10:21:63:2A:D2:6D:C3:28:21:60:BF:1A:BA:5C:B7:DF:E1:D9:12:CA:AD:91:DE:73:E4:66:3A:05:17:BC",
+    "0F:7F:70:9F:CF:53:17:05:17:83:5F:35:43:52:B8:B8:97:48:DA:E1:0C:37:18:58:47:38:C7:E0:B1:75:74:41",
+    "FA:DF:51:A2:27:F6:A4:13:93:1D:69:9C:19:43:B4:B7:12:CF:4E:2E:36:01:F9:FF:74:25:09:D5:AF:BE:EA:D6"
+   ]
+  }
+ }
+]

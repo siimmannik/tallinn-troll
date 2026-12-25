@@ -1,0 +1,14 @@
+plugins{id 'com.android.application'}
+// The app shows the game's own page over the whole screen, in the phone's Chrome. The page and the app
+// name each other: res/values/tekst.xml here, public/.well-known/assetlinks.json there.
+// The key it is signed with stays out of this folder; its place comes from the environment.
+def key=System.getenv('VOTI')
+android{
+ namespace 'com.cofoundergame.tallinn'
+ compileSdk 36
+ defaultConfig{applicationId 'com.cofoundergame.tallinn';minSdk 24;targetSdk 36;versionCode 1;versionName '1.0'}
+ signingConfigs{if(key)laadimine{storeFile file(key);storePassword System.getenv('VOTI_SALA');keyAlias 'laadimine';keyPassword System.getenv('VOTI_SALA')}}
+ buildTypes{release{minifyEnabled true;shrinkResources true;proguardFiles getDefaultProguardFile('proguard-android-optimize.txt');if(key)signingConfig signingConfigs.laadimine}}
+ compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}
+}
+dependencies{implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.7.4'}

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <application android:label="@string/nimi" android:icon="@mipmap/ikoon" android:theme="@style/Leht" android:appCategory="game" android:allowBackup="false" android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
+  <meta-data android:name="asset_statements" android:resource="@string/seos"/>
+  <activity android:name="com.google.androidbrowserhelper.trusted.LauncherActivity" android:exported="true" android:theme="@style/Leht">
+   <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="@string/aadress"/>
+   <meta-data android:name="android.support.customtabs.trusted.DISPLAY_MODE" android:value="immersive"/>
+   <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/taust"/>
+   <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/taust"/>
+   <meta-data android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE" android:resource="@drawable/algus"/>
+   <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR" android:resource="@color/taust"/>
+   <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_FADE_OUT_DURATION" android:value="300"/>
+   <meta-data android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY" android:value="@string/failid"/>
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+   <intent-filter android:autoVerify="true"><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="https" android:host="tallinn.cofoundergame.com"/></intent-filter>
+  </activity>
+  <!-- "Manage space" in the phone's settings leads to Chrome's page for this game. -->
+  <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"><meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="@string/aadress"/></activity>
+  <!-- For a phone without a browser that can do this. -->
+  <activity android:name="com.google.androidbrowserhelper.trusted.WebViewFallbackActivity" android:configChanges="orientation|screenSize|keyboardHidden"/>
+  <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity"/>
+  <provider android:name="androidx.core.content.FileProvider" android:authorities="@string/failid" android:grantUriPermissions="true" android:exported="false"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/failid"/></provider>
+ </application>
+</manifest>
