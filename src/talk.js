@@ -1,6 +1,6 @@
 // What passengers talk about, and when. Each entry is a short exchange of recorded
 // lines ([kind, number] as in voices.json). `at` ties it to the way towards a stop, by its name.
-import {outward,line,buss} from './road.js'
+import {outward,line,poled} from './road.js'
 const T=(...n)=>n.map(i=>['talk',i])
 const scenes=[
  {lines:T(24,25)},{lines:T(26,27)},{lines:T(28,29)},{lines:T(30)},{lines:T(31,32)},{lines:T(33,34)},{lines:T(35,36)},{lines:T(37,38)},{lines:T(39)},{lines:T(40)},{lines:T(41)},{lines:T(42)},{lines:T(43,44)},{lines:T(45,46)},{lines:T(49)},{lines:T(50,51)},
@@ -14,11 +14,11 @@ const scenes=[
  {lines:[['talk',19]],when:g=>g.aboard>24},{lines:[['talk',20],['talk',21]],when:g=>g.aboard>20},
  {lines:[['chat',2]],when:g=>g.bus.v<6},{lines:[['chat',5]]},{lines:[['chat',7]]},{lines:[['chat',9]]},{lines:[['chat',1]],when:g=>g.left<260},{lines:[['chat',11]]}
 ]
-// Lines that name the trolley, its poles or its fare are not for a bus.
+// Lines that name the trolley, its poles or its fare are not for a bus or a tram.
 const trolley=new Set([0,2,4,6,10,27,37,57,68,69,74])
 // The next exchange that suits the moment: what has been heard least, on this ride or any
 // before it, and among those the ones about this very place.
 export function pick(g,used,random=Math.random,times=()=>0){
- const fits=scenes.filter(s=>!used.has(s)&&!(buss&&s.lines.some(([k,n])=>k==='talk'&&trolley.has(n)))&&(s.at==null||s.at===g.stop?.name)&&(!s.when||s.when(g))),least=Math.min(...fits.map(s=>times(s.lines[0]))),fresh=fits.filter(s=>times(s.lines[0])===least),here=fresh.filter(s=>s.at!=null),list=here.length?here:fresh
+ const fits=scenes.filter(s=>!used.has(s)&&!(!poled&&s.lines.some(([k,n])=>k==='talk'&&trolley.has(n)))&&(s.at==null||s.at===g.stop?.name)&&(!s.when||s.when(g))),least=Math.min(...fits.map(s=>times(s.lines[0]))),fresh=fits.filter(s=>times(s.lines[0])===least),here=fresh.filter(s=>s.at!=null),list=here.length?here:fresh
  const s=list[Math.floor(random()*list.length)];if(s)used.add(s);return s?.lines
 }

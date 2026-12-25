@@ -1,12 +1,17 @@
 // The checks for a tram line; tests.js hands over to them: LIIN=T3v node tests.js
 import assert from 'node:assert/strict'
-import {existsSync} from 'node:fs'
+import {existsSync,readFileSync} from 'node:fs'
 import {main,opp,stops,signals,aspect,map,run,line,machine} from './src/road.js'
 import {Tram,joints} from './src/tramm.js'
 import {Shift,autopilot,parts,waiting} from './src/shift.js'
 import {heard} from './src/calls.js'
+import {pick} from './src/talk.js'
 import {kindOf,choices,shown,numberOf,wayOf} from './src/masinad.js'
 const dt=1/60,idle={gas:0,brake:0,turn:0},LONG=3000,check=(name,fn)=>{fn();console.log('ok  '+name)}
+check('nobody on a tram says that this is a trolley',()=>{
+ const said=JSON.parse(readFileSync(new URL('./src/voices.json',import.meta.url),'utf8')),text=([k,n])=>said[k].find(v=>v[0]===n)[1]
+ for(const p of [null,...stops])for(let i=0;i<300;i++)for(const l of pick({kind:'kuiv',stop:p,bus:{live:true,v:3},left:300,aboard:30},new Set())||[])assert(!/troll|sarve/i.test(text(l)),text(l))
+})
 check('a tram is never taken for the bus of the same number',()=>{
  assert.equal(kindOf(run),'tramm');assert.equal(kindOf('3v'),'buss');assert.equal(shown(numberOf(run)),line.no.slice(1));assert.equal(numberOf('T3t'),'T3');assert.equal(wayOf('T3t'),'t')
  assert.deepEqual(choices(run),['caf']);assert(!choices('5v').includes('caf')&&!choices('81v').includes('caf'));assert.equal(machine,'caf');assert.equal(line.no,numberOf(run))
