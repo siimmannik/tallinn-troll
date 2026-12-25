@@ -5,6 +5,7 @@ import {branches,clear,outing,along} from './branches.js'
 import {Trams,inside} from './trams.js'
 import {StreetTrams,CAR} from './tanavatramm.js'
 import {Fleet} from './vastutrammid.js'
+import {crossings} from './walkers.js'
 // Cars that come out of side streets or drive straight over our street at the lights.
 const CROSSING=7,ways=new Map([main,opp].map(p=>[p,branches.filter(b=>b.kind==='off'&&b.path===p)]))
 // The last of the opposite carriageway is the same road as the start of ours.
@@ -146,7 +147,7 @@ export class Traffic{
   })
   const left=c.path.length-c.s,[x,y]=c.path.at(c.s),far=Math.hypot(x-bus.x,y-bus.y)
   if(b.kind!=='on'&&left<60&&far<90)room=Math.min(room,Math.max(0,left-1))
-  if((town==='5'||town==='63'||town==='40'||town==='10'||run==='16v'||town==='42'||narrow)&&b.kind==='on'&&b.path===main)for(const p of this.walkers?.people||[]){const d=left+p.c.s-b.s-1.8;if(p.state==='crossing'&&d>(town==='63'||town==='40'||town==='10'||run==='16v'||town==='42'?-1.5:0))room=Math.min(room,Math.max(0,d))}
+  if((town==='5'||town==='63'||town==='40'||town==='10'||run==='16v'||town==='42'||town==='83'||narrow)&&b.kind==='on'&&b.path===main)for(const p of this.walkers?.people||[]){const d=left+p.c.s-b.s-1.8;if(p.state==='crossing'&&d>(town==='63'||town==='40'||town==='10'||run==='16v'||town==='42'||town==='83'?-1.5:0))room=Math.min(room,Math.max(0,d))}
   const curve=Math.max(...[0,4,9].map(d=>Math.abs(Math.sin(c.path.heading(c.s+d+2)-c.path.heading(c.s+d-2)))/4)),want=Math.min(10.5*c.haste*f.pace,Math.sqrt(1.9*Math.min(1,f.grip/6)/Math.max(.012,curve)),Math.sqrt(2*Math.min(2.1,f.grip*.5)*room))
   // Slid over the line and now stands in somebody's way: reverse to it, if there is room behind.
   // Those waiting close behind it give way backwards first, all together.
@@ -321,6 +322,8 @@ export class Traffic{
    // With the siren on it closes in on the trolley quickly.
    if(c.siren)want=Math.min(27,Math.max(want,bus.v+9))
    if(c.turn)want=Math.min(want,Math.hypot(4.4,Math.sqrt(3.2*Math.max(0,c.turn.s-c.s))))
+   // Line 83: whoever would come to stand on a crossing, behind one who waits to turn left there, stops before it.
+   if(town==='83'&&lead<1)for(const z of crossings){const at=c.path===main?z.s:z.opp,d=at-1.8-c.s,stand=c.s+gap-4;if(at!=null&&d>c.v*c.v/5+.5&&stand>at-1.8&&stand<at+c.length+.6)see(at+.2,0)}
    const f=this.weather,g=Math.max(.3,gap-2),star=2+Math.max(0,c.v*1.3/f.pace+c.v*(c.v-lead)/(5*Math.min(1,f.grip/5)))
    const a=1.6*(1-Math.min(3,(c.v/want)**4)-(gap<Infinity?(star/g)**2:0))
    const was=c.v;c.v=Math.max(0,c.v+clamp(a,-Math.min(7,f.grip*.92),Math.min(1.6,f.grip*.5))*dt);c.slowing=(c.slowing||0)+(((was-c.v)/dt>.7||c.v<.3?1:0)-(c.slowing||0))*Math.min(1,dt*9);c.rolled=(c.rolled||0)+c.v*dt;c.turning=c.turn?c.turn.side:c.drift>.15?1:c.drift<-.15?-1:0;c.s+=c.v*dt

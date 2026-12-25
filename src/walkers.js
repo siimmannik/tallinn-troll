@@ -36,8 +36,8 @@ export class Walkers{
   if(!clear(d,b.way<0?0:b.v,b.length+.5))return false
   if(along)for(const [path,at] of [[main,p.c.s],[opp,p.c.opp]])if(at!=null)for(const t of g.traffic.trams.list){const q=!t.away&&t.line.own===path&&g.traffic.trams.span(t,path);if(q&&!clear(at-q.head,t.v,q.head-q.tail+.5))return false}
   for(const c of g.traffic.cars){if(c.away)continue
-   // On lines 5, 16, 36, 40, 42 and 63 a car about to turn in from a side street counts too.
-   if((town==='5'||town==='16'||town==='36'||town==='40'||town==='42'||town==='63')&&c.branch?.kind==='on'&&c.branch.path===main&&!clear(c.path.length-c.s+p.c.s-c.branch.s,c.v,c.length+.5))return false
+   // On lines 5, 16, 36, 40, 42, 63 and 83 a car about to turn in from a side street counts too.
+   if((town==='5'||town==='16'||town==='36'||town==='40'||town==='42'||town==='63'||town==='83')&&c.branch?.kind==='on'&&c.branch.path===main&&!clear(c.path.length-c.s+p.c.s-c.branch.s,c.v,c.length+.5))return false
    if(c.path===main&&!clear(p.c.s-c.s,c.v,c.length+.5)||c.path===opp&&p.c.opp!=null&&!clear(p.c.opp-c.s,c.v,c.length+.5))return false}
   return true
  }
