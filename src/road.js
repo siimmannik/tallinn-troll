@@ -31,8 +31,8 @@ const home=(town||'81')+'v'
 // A tram line: the way of the run is its rail, and the cars have streets of their own beside it.
 export const railed=kit.kind==='tramm'
 export const narrow=town==='2'||town==='36'
-// The tram lines from Kopli. Their rails go slantwise over the carriageways, and there trams and cars follow stricter rules.
-export const kopli=town==='T1'||town==='T2'||town==='T5'||town==='T6'
+// The tram lines, first only those from Kopli. Their rails go slantwise over the carriageways, and there trams and cars follow stricter rules.
+export const kopli=railed
 // The heights of the ground; lines 5, 2, 16 and 36 go far beyond the others and have files of their own.
 // T3 runs where the heights of line 5 are known.
 export const ground=town==='T3'?'korgus5.bin':town==='T1'||town==='T5'||town==='T6'?'korgusT2.bin':town==='5'||town==='16'||narrow||town==='63'||town==='73'||town==='40'||town==='34'||town==='T4'||town==='10'||town==='42'||town==='T2'?'korgus'+town+'.bin':'korgus.bin'
