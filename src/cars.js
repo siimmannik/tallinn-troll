@@ -136,6 +136,8 @@ export class Traffic{
  // How fast a car gets across: on snow it takes the bend more slowly (line 40, Vana-Kuuli; line 63, the turn at 5.6 km).
  // On the other lines this counts only for our half of the street: whoever turns off in front of the bus would hold it up for longer.
  across(m){return this.weather.grip<5&&(m.path===main&&!railed||town==='40'||town==='63'||town==='42')?3.6:5.2}
+ // Over the rails on snow it counts the whole way it still has to go, at the speed it really has there, and decides while it can still stop.
+ slick(m){return railed&&this.weather.grip<5&&!!m?.rails}
  brink(c){return this.weather.grip<5&&(c.path===opp||railed&&c.turn.meets[0]?.rails)?9:4}
  // Lines 36 and 63: it stopped for the trolley and slid only a little over the place where it turns. It still waits before our lane.
  late(c,b){
@@ -171,8 +173,9 @@ export class Traffic{
    // Slid over the line and the trolley already waits for it: with nobody to give way to, it drives on.
    if(narrow&&d<-.4&&b.kind==='on'&&b.path===main&&this.waited>5&&c.stuck>5)c.go=i
    // No stopping between two halves that lie close together: both have to be free.
-   const next=b.meets[i+1],both=next&&next.from-m.to<c.length+2?next:null,secs=((both||m).to-m.from+c.length+m.from-2-line)/this.across(both?.path===main?both:m)+1
-   const slow=c.stuck>5;if(!clear(m,secs,this.seen,c,slow)||both&&!clear(both,secs+1,this.seen,c,slow))room=Math.min(room,Math.max(0,d-1));else if(d<1.2+c.v*c.v/8)c.go=both?i+1:i
+   const next=b.meets[i+1],both=next&&next.from-m.to<c.length+2?next:null,secs=((both||m).to-m.from+c.length+m.from-2-line)/this.across(both?.path===main?both:m)+1,
+    slick=this.slick(m)||this.slick(both),time=slick?((both||m).to+c.length+(b.over||0)-Math.min(c.s,line))/3.6+1:secs
+   const slow=c.stuck>5;if(!clear(m,time,this.seen,c,slow)||both&&!clear(both,time+1,this.seen,c,slow))room=Math.min(room,Math.max(0,d-1));else if(d<1.2+c.v*c.v/(slick?f.grip*1.6:8))c.go=both?i+1:i
   })
   const left=c.path.length-c.s,[x,y]=c.path.at(c.s),far=Math.hypot(x-bus.x,y-bus.y)
   if(b.kind!=='on'&&left<60&&far<90)room=Math.min(room,Math.max(0,left-1))
@@ -280,7 +283,7 @@ export class Traffic{
    // On a tram line it is the whole tram behind it that waits, so it gives up sooner.
    if((town==='16'||town==='73'||railed||town==='34'||town==='5'||along)&&c.turn&&c.jam>(railed?22:30))c.turn=null
    // A turn across the other half waits in its own lane.
-   if(c.turn){const m=c.turn.meets[0],d=c.turn.s-c.s;if(m&&m.from<this.brink(c)&&d<25&&!clear(m,(m.to-m.from+c.length)/this.across(m)+1.2,this.seen,c,c.jam>5))see(c.turn.s+.6,0)}
+   if(c.turn){const m=c.turn.meets[0],d=c.turn.s-(c.turn.near||0)-c.s;if(m&&m.from<this.brink(c)&&d<25&&d>-1&&!clear(m,this.slick(m)?(m.to+c.length+c.turn.s-c.s)/3.6+1:(m.to-m.from+c.length)/this.across(m)+1.2,this.seen,c,c.jam>5))see(c.turn.s-(c.turn.near||0)+.6,0)}
    // Turning swings the tail out: not while the trolley goes past in the next lane.
    if(c.turn&&c.path===main&&!bus.free&&c.turn.s-c.s<9&&bus.v>1.5&&bus.s>c.s-c.length-bus.v*1.6&&tail<c.s+1&&Math.abs(bus.off-main.drive(c.s,c.k))<3.6)see(c.turn.s+.6,0)
    // Vehicles across the street, and a tram that is about to go over.

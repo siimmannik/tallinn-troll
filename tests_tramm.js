@@ -68,6 +68,19 @@ check('the autopilot opens the doors also when it slid a little past the stop',(
 check('no car is set down on a tram that comes the other way',()=>{
  for(const m of oppCrossed){const g=new Shift({seed:3}),t=g.traffic.trams;Object.assign(t.list[0],{away:false,s:(m.from+m.to)/2+15,v:0});assert(t.busy(m.path,(m.lo+m.hi)/2+2,4.5,g.bus.shade),'at '+m.from.toFixed(0)+' m')}
 })
+// The tram comes evenly and does not brake: whoever turns off over its rails, or comes out of a side street over them, has to keep clear by himself.
+check('nobody who turns off or joins over the rails on snow gets in the way of a tram that does not brake',()=>{
+ const bad=[];let n=0
+ for(const b of branches){const r=b.meets.flatMap(m=>m.rails||[]).find(r=>r.path===main);if(!r||b.kind==='over'||b.kind==='off'&&!b.near&&b.meets[0].from<5)continue
+  // In Kopli (370 m) two side streets of the map lie along our rails themselves; there is no place to wait beside them.
+  if(b.kind==='on'&&Math.abs(main.project(...b.way.at(r.from-20)).off)<2.6)continue
+  const hit=(r.lo+r.hi)/2;if(hit<260||hit>main.length-60)continue
+  for(const back of [40,52,64,76,88]){const g=new Shift({seed:3,weather:'lumi'}),t=g.traffic,c=t.cars.find(c=>c.home&&c.length<5),v=8;let s=hit-back
+   t.cars=[c];t.trams.list=[];t.recycle=()=>{};g.bus.place(s);n++
+   Object.assign(c,b.kind==='off'?{path:b.path,s:Math.max(5,b.s-34-(b.near||0)),k:b.k,turn:b,branch:null,v:9}:{path:b.way,s:Math.max(5,r.from-45),k:0,branch:b,turn:null,v:7,go:-1,stuck:0,home:null},{away:false,spare:false,drift:0,haste:1})
+   for(let i=1;s<hit+45&&s<main.length-3&&!c.away;i++){if(signals.some(l=>l.s>=s&&l.s<s+v*dt&&aspect(l,i*dt)!=='green'))break;s+=v*dt;Object.assign(g.bus,{s,v});g.bus.locate();t.step(dt,i*dt,g.bus.shade);if(t.hit(g.bus.shade)){if(i>1)bad.push(b.kind+' at '+hit.toFixed(0)+' m, tram '+back+' m away');break}}}}
+ console.log('    '+n+' meetings');assert.deepEqual(bad,[])
+})
 // Whole runs by the autopilot. No car may be inside the tram, ever: every corner is tried, not only what the game counts as a crash.
 const drive=(seed,weather='kuiv',part='koik',step=1/30)=>{
  const g=new Shift({seed,weather,part}),got={skid:0,marks:[],lost:[],worst:0,ran:0,through:0,open:0};let n=0

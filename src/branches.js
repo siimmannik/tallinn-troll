@@ -1,6 +1,6 @@
 // Ways off and onto the trolley's street, and the tram lines that cross it. A branch is a
 // path of its own: from our lane round the corner, out of a side street, or straight over.
-import {street as main,across as opp,own as run,other as back,town,streetSignals as signals,acrossSignals as oppSignals,aspect,clamp,railed,main as rail,opp as oppRail} from './road.js'
+import {street as main,across as opp,own as run,other as back,town,streetSignals as signals,acrossSignals as oppSignals,aspect,clamp,railed,main as rail,opp as oppRail,crossed,oppCrossed} from './road.js'
 import {lanes} from './byways.js'
 import {towns} from './linnad.js'
 const map=towns[town].flow
@@ -125,6 +125,10 @@ if(railed)for(const b of branches)for(const path of [rail,oppRail]){
   else b.meets.push({path:null,from:r.from,to:r.to,lo:-1e6,hi:-1e6,s:-1e6,rails:[r]})
  }
  b.meets.sort((x,y)=>x.from-y.from)
+ // Coming onto the street where the rails cut across it: so much farther it still has to go to be over them.
+ if(b.kind==='on')b.over=Math.max(0,...[...crossed,...oppCrossed].filter(z=>z.path===b.path&&b.s>z.lo&&b.s<z.hi).map(z=>z.hi-b.s))
+ // Turning off where the rails come into the lane just before the corner: so many metres before it a car waits, out of the tram's reach.
+ if(b.kind==='off'&&b.meets[0]?.rails){const off=d=>Math.min(...[rail,oppRail].map(r=>{const q=r.project(...b.path.at(b.s-d,b.path.drive(b.s-d,b.k)));return q.s>1&&q.s<r.length-1?Math.abs(q.off):99}));let d=0;while(d<24&&b.s-d>9&&off(d)<2.8)d++;b.near=d<24&&off(d)>=2.8?d:0}
 }
 branches.forEach((b,i)=>{b.id=i;b.at=main.project(...b.path.at(b.s)).s})
 // Tracks that share the street with the line (tanavatramm.js).
