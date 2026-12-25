@@ -450,6 +450,18 @@ if(buss){
    for(let i=0;i<30*150&&!(over()&&on());i++){g.step(1/30,{gas:0,brake:1,turn:0});g.events.length=0;if(over())at[0]??=i/30}
    assert(at[0]<60,'the tram stands at '+Math.round(m.lo));assert(on(),'the riders stay at '+Math.round(m.lo)+': '+R.slice(0,3).map(r=>Math.round(r.s)))}
  })
+ // A car that turns in there would wait behind them on the rails, and the tram for the car (line 24, s 7627).
+ if(level.length)check('nobody waits for a tram in the mouth of a side street',()=>{
+  const bad=[];let n=0
+  for(const {way,m} of level){
+   const p=m.path,mouth=[2,4,6].some(d=>p.cross[Math.round(m.lo)-d])&&![24,26,28,30,32].some(d=>p.cross[Math.round(m.lo)-d]);if(!mouth)continue
+   const g=new Shift({seed:3}),t=g.traffic.trams.list.find(t=>t.way===way),r=g.riders.list[0];g.bus.place(Math.max(60,main.project(...way.at(m.from)).s-150));g.traffic.cars.length=1;g.traffic.cars[0].away=true;g.traffic.recycle=()=>{};for(const o of [...g.traffic.trams.list,...g.riders.list])Object.assign(o,{away:true,rest:1e9})
+   Object.assign(r,{path:p,s:m.lo-32,dir:1,side:2,v:4,pace:5,away:false,way:null,exit:null,foot:null,done:false,base:null,round:null,held:0,behind:0,stay:0,wait:0,stuck:0,shun:null,life:1e4});if(kindAt(p,r.s)!=='tee')continue
+   Object.assign(t,{away:false,s:m.from-4,v:1,wait:0,sure:null,zone:[],claims:[],going:[],first:false});n++
+   for(let i=0;i<30*20;i++){t.s=m.from-4;t.v=1;g.step(1/30,{gas:0,brake:1,turn:0});g.events.length=0}
+   if(!r.away&&!r.way&&r.v<.3&&r.s<m.lo&&p.cross[Math.round(r.s)])bad.push((p===main?'main ':'opp ')+Math.round(r.s))}
+  console.log('    '+n+' places');assert.deepEqual(bad,[],'in the mouth')
+ })
  // Somebody whose ride ended in the mouth of a side street stood there for good, and the cars that turned in and the bus behind them with him (line 2, s 1765).
  const mouths=branches.filter(b=>b.kind==='off'&&b.side>0&&b.k===0&&b.s>200&&b.s<b.path.length-200);if(mouths.length)check('whoever has got off does not stay where cars turn into a side street',()=>{
   const bad=[]

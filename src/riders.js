@@ -88,6 +88,10 @@ const level=new Map([main,opp].map(p=>{const out=[],on=s=>kindAt(p,s)==='tee'?p.
  if(railed)[rail,oppRail].forEach((l,i)=>{let near=null,last=0;walk({own:1-i},(x,y,s)=>{const q=l.project(x,y,s-last>1?null:near);last=s;near=Math.abs(q.off)<25?q.s:null;return Math.abs(q.off)<2&&q.s>1&&q.s<l.length-1?q.s:null})})
  // Two tracks side by side are one crossing: nobody waits between them.
  for(const e of out)for(const o of out)if(o.lo<e.hi+4&&o.hi>e.lo-4){e.lo=o.lo=Math.min(e.lo,o.lo);e.hi=o.hi=Math.max(e.hi,o.hi)}
+ // Where one waits for the tram: before the rails, but not in the mouth of a side street right in front of them. A car that turned in there
+ // stood on the rails behind the riders, the tram waited for the car and the riders for the tram (line 24, s 7627).
+ const hold=(s,dir)=>{const x=s=>p.cross[clamp(Math.round(s),0,p.length)];let k=0;while(k<8&&!x(s-dir*k))k++;if(k===8)return s-dir*1.2;let d=k;while(d<26&&(x(s-dir*d)||x(s-dir*(d+1))))d++;return s-dir*(d<26?d+1:1.2)}
+ for(const e of out){e.before=hold(e.lo,1);e.after=hold(e.hi,-1)}
  return [p,out]}))
 export const banned=(path,s)=>!!plan.get(path).no[clamp(Math.round(s),0,path.length)]
 const barred=(path,a,b)=>{for(let s=a;s<b;s+=8)if(banned(path,s))return true;return banned(path,b)}
@@ -196,7 +200,10 @@ export class Riders{
   // From beside the roadway onto it only when there is a gap.
   if(aim<0&&r.side>.25&&!r.foot){
    if(this.opening(r,g))r.held=Math.max(0,(r.held||0)-dt*3)
-   else{aim=kind==='rada'?aimAt(path,r.s):Math.max(half<2.2||Math.abs(path.curvature(clamp(r.s+4,0,path.length)))>.015?1.7:.75,r.side);r.held=(r.held||0)+dt;stop((end??3)-3)}
+   else{aim=kind==='rada'?aimAt(path,r.s):Math.max(half<2.2||Math.abs(path.curvature(clamp(r.s+4,0,path.length)))>.015?1.7:.75,r.side);r.held=(r.held||0)+dt
+    // They wait before the mouth of a side street, not in it, unless they are there already.
+    let e=(end??3)-3;const mouth=d=>path.cross[clamp(Math.round(r.s+d),0,path.length)];if(!mouth(0)&&!mouth(1))for(let d=2;d<e+2;d++)if(mouth(d)){if(d>r.v*r.v/6)e=Math.min(e,d-1.4);break}
+    stop(e)}
    // No gap for half a minute, or gaps that a queue in the kerb lane closes again each time for a whole one: they get off there and the ride is over.
    if((r.held>35||r.wait>60)&&r.v<.3&&!trackbed(path,r.s)){r.done=true;r.foot='end';r.stay=0}
   }else if(r.side<.1)r.held=0
@@ -267,7 +274,7 @@ export class Riders{
    // On a track set back from the street rails that run slantwise cross it somewhere else than the roadway. Nor does anybody stop on them.
    // One of another line that only stands there itself, further back, they wait for no longer than the cars do.
    if(kind==='tee')for(const e of level.get(path)){const d=dir>0?e.lo-r.s:r.s-e.hi;if(d<-.3||d>40)continue
-    if(d>r.v*r.v/6-.5&&((e.own===1?[g.bus]:g.traffic.trams.list).some(t=>!t.away&&(e.own!=null||t.way===e.way)&&!(e.own==null&&r.wait>34&&t.v<.3&&t.s<e.a-5)&&t.s>e.a-14-t.v*(d/3+4)&&t.s-t.length<e.b+1)||this.list.some(q=>{const u=dir>0?q.s-e.hi:e.lo-q.s;return q!==r&&!q.away&&!q.way&&q.path===path&&q.dir===dir&&q.v<1&&u>e.lo-e.hi-.5&&u<2.6&&Math.abs(q.side-r.side)<1.5})))stop(d-1.2)}
+    if(d>r.v*r.v/6-.5&&((e.own===1?[g.bus]:g.traffic.trams.list).some(t=>!t.away&&(e.own!=null||t.way===e.way)&&!(e.own==null&&r.wait>34&&t.v<.3&&t.s<e.a-5)&&t.s>e.a-14-t.v*(d/3+4)&&t.s-t.length<e.b+1)||this.list.some(q=>{const u=dir>0?q.s-e.hi:e.lo-q.s;return q!==r&&!q.away&&!q.way&&q.path===path&&q.dir===dir&&q.v<1&&u>e.lo-e.hi-.5&&u<2.6&&Math.abs(q.side-r.side)<1.5}))){const w=dir>0?e.before-r.s:r.s-e.after;stop(w>r.v*r.v/6-1&&w>-1.2?w-.5:d-1.2)}}
    // Trams in the middle of the street: behind their open doors, and before rails that cut across.
    if(lines.length&&dir>0&&r.side<.95){const m=g.traffic.trams.bar(path,r.s,r.v,BIKE,s=>path.halfAt(s)+line,1.85,f.grip);if(m)stop(m[0]-r.s-1,m[1])}
    if(dir>0&&r.side<1.4){const d=g.walkers?.hold(r);if(d!=null)stop(d-.3)}
