@@ -1,7 +1,7 @@
 // Other traffic on both carriageways. Each car follows the one ahead in its lane,
 // the signals and the trolley, using the intelligent driver model.
 import {street as main,across as opp,outward,streetSignals as signals,acrossSignals as oppSignals,aspect,course as guide,clamp,town,narrow,kopli,kit,railed,main as rail,run} from './road.js'
-import {branches,clear,outing,along} from './branches.js'
+import {branches,clear,outing,along,tracks} from './branches.js'
 import {Trams,inside} from './trams.js'
 import {StreetTrams,CAR} from './tanavatramm.js'
 import {Fleet} from './vastutrammid.js'
@@ -65,6 +65,11 @@ if(town==='83'&&kit.hitch){
   }
   if(least<.3)pinch.push(v)
  }
+}
+// Line 73, Maleva: two tracks cross the street at an angle, one into the other. Whoever stopped for a tram on the far one stood on the near
+// one, that tram waited for him and he for the next: the place to stop is before both.
+const edgeOf=new Map();if(town==='73')for(const path of [main,opp]){
+ let first=null,end=-1e9;for(const m of tracks.flatMap(t=>t.meets).filter(m=>m.path===path).sort((a,b)=>a.lo-b.lo)){if(m.lo>end+7)first=m.lo;end=Math.max(end,m.hi);edgeOf.set(m,first)}
 }
 export class Traffic{
  constructor(seed=7,count=30,weather={grip:7.8,pace:1},busy=1,when=null){
@@ -273,7 +278,7 @@ export class Traffic{
     // A tram that is already over the edge of the carriageway has it, however long somebody has waited.
     // On the lines from Kopli whoever has begun to brake for it does not change his mind, and on a slippery street he begins earlier.
     const held=kopli?c.halt:0,sure=held==null?6*Math.min(1,this.weather.grip/5):6;if(held!==0)c.halt=null
-    for(const t of this.trams.over)if(!t.away)for(const m of t.claims)if(m.path===c.path&&(c.jam<34||t.v>.3||railed&&t.s>m.from-1)){const d=m.lo-2.5-c.s;if(d>-1.5&&d<60&&(d>c.v*c.v/(held===m?14:sure)||t.s>m.from-2)){see(c.s+Math.max(0,d)+2,0);if(held!==0)c.halt=m}}}
+    for(const t of this.trams.over)if(!t.away)for(const m of t.claims)if(m.path===c.path&&(c.jam<34||t.v>.3||railed&&t.s>m.from-1)){let d=(edgeOf.get(m)??m.lo)-2.5-c.s;if(d<=-1.5&&t.sure)d=m.lo-2.5-c.s;if(d>-1.5&&d<60&&(d>c.v*c.v/(held===m?14:sure)||t.s>m.from-2)){see(c.s+Math.max(0,d)+2,0);if(held!==0)c.halt=m}}}
    // Where a lane ends cars let each other in, one at a time.
    const less=c.path.open(c.s+14)-1;if(less>=0&&c.k>less)for(const o of this.cars)if(o!==c&&!o.away&&o.path===c.path&&o.k===less&&(o.s>c.s||o.s===c.s&&o.id<c.id)&&o.s-c.s<o.length+3)see(Math.max(c.s+.2,o.s-o.length),o.v)
    // The queue in the lane it has to join is seen before it moves over, not after: no sudden stop in front of the trolley.
