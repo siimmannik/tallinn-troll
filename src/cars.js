@@ -233,7 +233,7 @@ export class Traffic{
   // Where the back really is: in a bend it lies further behind along the street than the length says.
   const tail=bus.free||bus.tail?.s==null?bus.s-bus.length:clamp(bus.tail.s,bus.s-bus.length-8,bus.s-bus.length);this.round=(this.round||0)+1
   this.waited=bus.v<.3&&!bus.hold?(this.waited||0)+dt:0
-  this.time=time;this.bus=bus;this.seen={bus,waited:this.waited,cars:this.riders?[...this.cars,...this.riders.road]:this.cars,time,boxes:(x,y,r)=>this.boxes(x,y,r),trams:this.trams,walkers:this.walkers,...this.weather};this.boxed=null;this.trams.step(dt,this.seen)
+  this.time=time;this.bus=bus;this.seen={bus,waited:this.waited,cars:this.riders?[...this.cars,...this.riders.road]:this.cars,time,boxes:(x,y,r)=>this.boxes(x,y,r),trams:this.trams,walkers:this.walkers,riders:this.riders,...this.weather};this.boxed=null;this.trams.step(dt,this.seen)
   const patient=this.cars.filter(o=>o.branch&&!o.away&&o.stuck>12),turned=this.cars.some(c=>c.branch&&!c.away)||this.trams.over.some(t=>!t.away&&(railed||t.claims.length)),odd=turned?this.boxes(0,0,1e9).filter(q=>q.of.branch||q.of.tram):[]
   for(const c of this.cars){
    if(c.patrol&&c.away||c.spare)continue

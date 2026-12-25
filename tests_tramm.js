@@ -91,17 +91,19 @@ check('passengers get on and off in every part of the line',()=>{
   assert(n>100)
  })
  check('cyclists keep off the rails, cross them at an angle and never before a tram',()=>{
-  let seen=0,along=0,stood=0;const hit=[],kinds=new Set()
+  let seen=0,along=0,stood=0;const long=new Set();const hit=[],kinds=new Set()
   for(const seed of [3,8,21]){const g=new Shift({seed});let n=0
    while(g.phase!=='over'&&g.phase!=='crash'&&g.time<LONG){g.step(1/30,autopilot(g));g.events.length=0;if(n++%3)continue
     for(const r of g.riders.list){if(r.away)continue;seen++;const p=g.riders.pose(r)
      for(const q of g.traffic.boxes(...p.at,24))if(q.of!==r&&!q.of.bike){const d=depth(p,q),tram=q.of.tram;if(d>(tram?0:.3))hit.push((tram?'tram ':'car ')+[seed,r.path===street?'street':'across',Math.round(r.s),d.toFixed(2)])}
+     // On a track or in a lane nobody stays for good.
+     if(r.done||r.way||r.side<.35||!r.spot||Math.hypot(p.at[0]-r.spot[0],p.at[1]-r.spot[1])>3){r.spot=p.at;r.since=g.time}else if(g.time-r.since>120)long.add((r.path===street?'street ':'across ')+Math.round(r.s))
      // Nor does anybody who has got off stay standing there.
      if(r.foot&&r.stay>15&&r.v<.1)for(const l of [main,opp]){const q=l.project(...p.at);if(q.s>1&&q.s<l.length-1&&Math.abs(q.off)<1.7)stood++}
      if(r.way||r.foot||r.v<.5||r.dir<0)continue;kinds.add(kindAt(r.path,r.s)||'road')
      if(!banned(r.path,r.s))for(const l of [main,opp]){const q=l.project(...p.at);if(q.s>1&&q.s<l.length-1&&Math.abs(q.off)<.9&&turn(l.heading(q.s),p.h)<.35)along++}
     }}
    assert.equal(g.phase,'over','seed '+seed+' at '+Math.round(g.bus.s))}
-  console.log('    '+seen+' looks, '+[...kinds]);assert(seen>500&&kinds.has('road')&&kinds.has('rada'),seen+' '+[...kinds]);assert.equal(along,0,'along the rails');assert.equal(stood,0,'waiting on the rails');assert.deepEqual(hit,[])
+  console.log('    '+seen+' looks, '+[...kinds]);assert(seen>500&&kinds.has('road')&&kinds.has('rada'),seen+' '+[...kinds]);assert.equal(along,0,'along the rails');assert.equal(stood,0,'waiting on the rails');assert.deepEqual([...long],[],'stand for minutes');assert.deepEqual(hit,[])
  })
 }

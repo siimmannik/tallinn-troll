@@ -5,7 +5,7 @@ import {Shift,autopilot,waiting,parts} from './src/shift.js'
 import {pick} from './src/talk.js'
 import {heard} from './src/calls.js'
 import {crossings} from './src/walkers.js'
-import {along as shared} from './src/branches.js'
+import {along as shared,tracks} from './src/branches.js'
 import {unfinished,numberOf} from './src/masinad.js'
 import {announce,fitting,listen} from './src/intercom.js'
 import {readFileSync,existsSync} from 'node:fs'
@@ -421,10 +421,12 @@ if(buss){
   for(const p of [main,opp])for(const [a,b,w] of ways(p).rada){assert(b>a&&w>=1&&w<=2.5,[a,b,w]+'');for(let s=a+12;s<b-12;s+=5)assert(p.edge(s)>p.halfAt(s)+.5,'no room at '+s);if(p===main)for(const t of stops)assert(b<t.s-10||a>t.s,'lane in the stop at '+t.s)}
  })
  check('grown-ups ride on a track, a lane or the roadway with the traffic, and nobody drives through them',()=>{
-  let seen=0,bad=0,wrong=0,shut=0,cut=0,through=[],kinds=new Set()
+  let seen=0,bad=0,wrong=0,shut=0,cut=0,through=[],kinds=new Set(),stood=new Set()
   for(const seed of [3,8]){const g=new Shift({seed});let n=0
    while(g.phase!=='over'&&g.phase!=='crash'&&g.time<LONG){g.step(1/30,autopilot(g));g.events.length=0;if(n++%3)continue
     for(const r of g.riders.list){if(r.away)continue;seen++;const p=g.riders.pose(r);if(r.way)continue
+     // On a track or in a lane nobody stays for good, not even at a long red light.
+     if(r.done||r.side<.35||!r.spot||Math.hypot(p.at[0]-r.spot[0],p.at[1]-r.spot[1])>3){r.spot=p.at;r.since=g.time}else if(g.time-r.since>120)stood.add((r.path===main?'main ':'opp ')+Math.round(r.s))
      const kind=kindAt(r.path,r.s),nigh=[...Array(13)].some((_,i)=>kindAt(r.path,r.s+(i-6)*8));kinds.add(kind||'road')
      // Pushing the bicycle one may stand on the pavement; riding only where a track begins or ends.
      if(!r.foot&&!kind&&!nigh&&r.v>.5&&r.side>.35)bad++
@@ -433,7 +435,20 @@ if(buss){
      for(const q of g.traffic.boxes(...p.at,14))if(q.of!==r&&!q.of.bike){const d=depth(p,q);if(q.of===g.bus?d>.05:d>.3)through.push((q.of===g.bus?'bus ':'car ')+[r.path===main?'main':'opp',Math.round(r.s),d.toFixed(2)]);cut=Math.max(cut,d)}
     }}
    assert.equal(g.phase,'over','seed '+seed)}
-  assert(seen>500,'hardly anybody: '+seen);assert(kinds.has('road'),[...kinds]+'');assert(bad<30,'on the pavement '+bad);assert.equal(wrong,0,'against the traffic');assert.equal(shut,0,'where it is forbidden');assert.deepEqual(through,[])
+  assert(seen>500,'hardly anybody: '+seen);assert(kinds.has('road'),[...kinds]+'');assert(bad<30,'on the pavement '+bad);assert.equal(wrong,0,'against the traffic');assert.equal(shut,0,'where it is forbidden');assert.deepEqual(through,[]);assert.deepEqual([...stood],[],'stand for minutes')
+ })
+ // Riders wait beside the street before rails that run slantwise, where along the street the tram is already crossing.
+ const level=shared?[]:tracks.flatMap(({way,meets})=>meets.filter(m=>m.path&&kindAt(m.path,m.lo-1)==='tee').map(m=>({way,m})))
+ if(level.length)check('a tram and the cyclists at its rails do not wait for each other',()=>{
+  for(const {way,m} of level){
+   const g=new Shift({seed:3}),t=g.traffic.trams.list.find(t=>t.way===way),R=g.riders.list,rest={away:true,rest:1e9};g.bus.place(Math.max(60,main.project(...way.at(m.from)).s-150))
+   // Without any car at all nobody would ride.
+   g.traffic.cars.length=1;g.traffic.cars[0].away=true;g.traffic.recycle=()=>{};for(const o of [...g.traffic.trams.list,...R])Object.assign(o,rest)
+   for(let i=0;i<3;i++)Object.assign(R[i],{path:m.path,s:m.lo-12-i*4,dir:1,side:2,v:4,pace:5,away:false,way:null,exit:null,foot:null,done:false,base:null,round:null,held:0,behind:0,stay:0,wait:0,stuck:0,shun:null,life:1e4})
+   Object.assign(t,{away:false,s:m.from-22,v:5,wait:0,sure:null,zone:[],claims:[],going:[],first:false})
+   const over=()=>t.away||t.s>m.to+t.length,on=()=>R.slice(0,3).every(r=>r.away||r.way||r.done||r.s>m.hi+12),at=[]
+   for(let i=0;i<30*150&&!(over()&&on());i++){g.step(1/30,{gas:0,brake:1,turn:0});g.events.length=0;if(over())at[0]??=i/30}
+   assert(at[0]<60,'the tram stands at '+Math.round(m.lo));assert(on(),'the riders stay at '+Math.round(m.lo)+': '+R.slice(0,3).map(r=>Math.round(r.s)))}
  })
  if(map.streets==null&&[main,opp].some(p=>[...Array(Math.floor(p.length))].some((_,s)=>p.nameAt(s)==='Laagna tee')))check('nobody on a bicycle in the cutting of Laagna tee',()=>{
   for(const p of [main,opp]){const at=[...Array(Math.floor(p.length)).keys()].filter(s=>p.nameAt(s)==='Laagna tee');if(at.length<900)continue;for(let s=at[0];s<=at.at(-1);s+=5)assert(banned(p,s)&&kindAt(p,s)!=='rada'&&kindAt(p,s)!=='tee','open at '+s)}

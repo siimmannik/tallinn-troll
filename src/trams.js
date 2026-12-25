@@ -23,6 +23,8 @@ export class Trams{
     Object.assign(t,{s,v:7,away:false,wait:0,sure:null,zone:[],claims:[],going:[],first:false});continue
    }
    let room=1e3;t.claims=[]
+   // Riders who wait for this tram beside the street are not in its way, or both would wait for good.
+   const seen=g.riders?{...g,cars:g.cars.filter(c=>!c.bike||!g.riders.yields(c,t.way))}:g
    // Halves of the street that lie closer together than a tram is long are crossed in one go.
    for(let i=0;i<t.meets.length;){
     let j=i+1;while(j<t.meets.length&&t.meets[j].from-t.meets[j-1].to<LONG+6)j++
@@ -33,7 +35,7 @@ export class Trams{
     // Decided while there is still room to stop; after that it goes through.
     // Nor does it set out when the trolley stands where the rails lead after the crossing.
     let free=true;for(let e=all[0].from-2;free&&e<all.at(-1).to+12;e+=2){const [x,y]=t.way.at(e);if(b.boxes.some(q=>inside({...q,wide:1.28},x,y,1.5)))free=false}
-    if(free&&all.every(m=>clear(m,(m.to-all[0].from+LONG+8+Math.max(0,d))/6.5,g,null,t.wait>5))){if(d<3+t.v*t.v/2.6){t.sure=all[0];t.zone=all}}
+    if(free&&all.every(m=>clear(m,(m.to-all[0].from+LONG+8+Math.max(0,d))/6.5,seen,null,t.wait>5))){if(d<3+t.v*t.v/2.6){t.sure=all[0];t.zone=all}}
     else room=Math.min(room,Math.max(0,d-1))
    }
    for(const o of this.list)if(o!==t&&!o.away&&o.way===t.way&&o.s>t.s)room=Math.min(room,Math.max(0,o.s-LONG-12-t.s))

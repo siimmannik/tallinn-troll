@@ -92,6 +92,12 @@ export class Riders{
  }
  // Those who take part in the traffic of a carriageway: a car that wants to cross counts with them.
  get road(){return this.list.filter(r=>!r.away&&!r.way&&!r.foot&&r.dir>0)}
+ // Whether somebody on a cycle track gives way to a tram on the rails `way`: waits before the place where they cross the
+ // track, or could still stop there, or is over it. That place may lie well beside where the rails cross the roadway.
+ yields(r,way){
+  const over=r.side>=.35?level.get(r.path).filter(e=>e.way===way):[]
+  return over.length>0&&over.every(e=>{const d=r.dir>0?e.lo-r.s:r.s-e.hi;return d>Math.max(.3,r.v*r.v/6)||d<e.lo-e.hi-BIKE-.5})
+ }
  // Metres right of the axis.
  off(r){return r.path.halfAt(r.s)+r.side}
  pose(r){
@@ -175,8 +181,10 @@ export class Riders{
   if(kind&&dir>0&&!r.foot&&end!=null&&aimAt(path,r.s+end+1)<0&&barred(path,r.s+end+3,r.s+end+40)){stop(end-3);if(end<6&&r.v<1){r.done=true;r.foot='end';r.stay=0}}
   // From beside the roadway onto it only when there is a gap.
   if(aim<0&&r.side>.25&&!r.foot){
-   if(this.opening(r,g))r.held=0
-   else{aim=kind==='rada'?aimAt(path,r.s):Math.max(half<2.2||Math.abs(path.curvature(clamp(r.s+4,0,path.length)))>.015?1.7:.75,r.side);r.held=(r.held||0)+dt;stop((end??3)-3)}
+   if(this.opening(r,g))r.held=Math.max(0,(r.held||0)-dt*3)
+   else{aim=kind==='rada'?aimAt(path,r.s):Math.max(half<2.2||Math.abs(path.curvature(clamp(r.s+4,0,path.length)))>.015?1.7:.75,r.side);r.held=(r.held||0)+dt;stop((end??3)-3)
+    // No gap for half a minute: they get off there and the ride is over.
+    if(r.held>35&&r.v<.3&&!trackbed(path,r.s)){r.done=true;r.foot='end';r.stay=0}}
   }else if(r.side<.1)r.held=0
   // ---- Leaving: into the next street on the right when the ride is over, when it holds others up or may not go on.
   const onroad=r.side<.25&&!r.foot
@@ -205,7 +213,8 @@ export class Riders{
    want=0;r.stay+=dt;aim=r.foot==='down'&&r.v>1.3?ROAD+.2:r.done&&r.v<.1?(r.base??=Math.max(.85,r.side))+Math.min(r.room??=berth(path,r.s,r.base),r.stay*.6):1.15
    const by=path!==main||away||b.tail.s>r.s+4||b.s<r.s-70
    // A car that wants out of a side street right there may keep the bus waiting, and they the car: they walk on.
-   if(r.foot==='down'&&!r.done&&r.stay>25&&!by&&b.v<.2)r.done=true
+   // The same after a whole minute without a gap to set out into.
+   if(r.foot==='down'&&!r.done&&(r.stay>25&&!by&&b.v<.2||r.stay>60))r.done=true
    if(r.foot==='down'&&!r.done&&r.stay>3&&by){
     // Not back into the saddle for the last few metres before a forbidden stretch.
     if(dir>0&&barred(path,r.s,r.s+80)){r.done=true;r.why='end'}else if(this.opening(r,g))r.foot='up'}
@@ -235,8 +244,9 @@ export class Riders{
    // A tram is about to go over the street: it cannot swerve, so they wait before its rails.
    for(const t of g.traffic.trams.over)if(!t.away)for(const m of t.claims)if(m.path===path&&(railed||r.wait<34||t.v>.3||t.s>m.from-1)){const d=dir>0?m.lo-1-r.s:r.s-m.hi-1;if(d>-1&&d<40&&(d>r.v*r.v/4||t.s>m.from-2))stop(d-.5)}
    // On a track set back from the street rails that run slantwise cross it somewhere else than the roadway. Nor does anybody stop on them.
+   // One of another line that only stands there itself, further back, they wait for no longer than the cars do.
    if(kind==='tee')for(const e of level.get(path)){const d=dir>0?e.lo-r.s:r.s-e.hi;if(d<-.3||d>40)continue
-    if(d>r.v*r.v/6-.5&&((e.own===1?[g.bus]:g.traffic.trams.list).some(t=>!t.away&&(e.own!=null||t.way===e.way)&&t.s>e.a-14-t.v*(d/3+4)&&t.s-t.length<e.b+1)||this.list.some(q=>{const u=dir>0?q.s-e.hi:e.lo-q.s;return q!==r&&!q.away&&!q.way&&q.path===path&&q.dir===dir&&q.v<1&&u>e.lo-e.hi-.5&&u<2.6&&Math.abs(q.side-r.side)<1.5})))stop(d-1.2)}
+    if(d>r.v*r.v/6-.5&&((e.own===1?[g.bus]:g.traffic.trams.list).some(t=>!t.away&&(e.own!=null||t.way===e.way)&&!(e.own==null&&r.wait>34&&t.v<.3&&t.s<e.a-5)&&t.s>e.a-14-t.v*(d/3+4)&&t.s-t.length<e.b+1)||this.list.some(q=>{const u=dir>0?q.s-e.hi:e.lo-q.s;return q!==r&&!q.away&&!q.way&&q.path===path&&q.dir===dir&&q.v<1&&u>e.lo-e.hi-.5&&u<2.6&&Math.abs(q.side-r.side)<1.5})))stop(d-1.2)}
    // Trams in the middle of the street: behind their open doors, and before rails that cut across.
    if(lines.length&&dir>0&&r.side<.95){const m=g.traffic.trams.bar(path,r.s,r.v,BIKE,s=>path.halfAt(s)+line,1.85,f.grip);if(m)stop(m[0]-r.s-1,m[1])}
    if(dir>0&&r.side<1.4){const d=g.walkers?.hold(r);if(d!=null)stop(d-.3)}
@@ -302,6 +312,7 @@ export class Riders{
   return worst
  }
  // ---- For the careful driver (autopilot): who is in the way ahead, `aim` metres aside from the usual line.
- clearance(r,aim){return this.off(r)-WIDE-(guide(r.s)+aim+size.width/2)}
+ // In a bend the body reaches further in than the nose: whoever moves keeps out of its way there, but not somebody who stands (before a tram that crosses).
+ clearance(r,aim){return this.off(r)-WIDE-(guide(r.s)+aim+size.width/2)-(r.v<1?1.3*Math.max(0,main.value(main.swing,r.s)):0)}
  ahead(b,aim){let best=null;for(const r of this.list){if(r.away||r.way||r.path!==main||r.dir<0||r.s<b.s-.5||r.s>b.s+70||r.foot&&r.side>.5||this.clearance(r,aim)>.68)continue;if(!best||r.s<best.s)best=r}return best}
 }
