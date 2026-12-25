@@ -189,6 +189,9 @@ Suur-Paala pöörderinguni. Kaardil käib liin 6 veel Tondilt, sellepärast pane
 ainult bussid, osalt rööbastel: autodel on seal mängus oma rada, mis linna poole läheb Pae tänava juures üle rööbaste. Kõrgused tulevad liini 2 ruudustikust, uued majade lehed algavad numbrist
 a2400, teadaanded on numbrid 382–384. Koplist sõitvate trammiliinide ühised reeglid on koodis nime `kopli` all (`src/road.js`).
 
+Trammiliinide 1–6 majad käisid hoidlas kaks korda: esimesel korral oli osa fotomaju alla laadimata ja nende asemel lihtsad majad. Kui puudunud lehed on käes (`majad_lae.py 135 T1`), käivita uuesti
+`majad.py`, `maapind.py T1 uued` (täidab ainult fotota ruudud; senised puud ja sildid jäävad), `peatused.py`, `korgus5.py`, `ruudud.py`, `toompea_linn.py`, `tornid_linn.py` ja `puud.mjs`. Uued lehed said numbrid alates a2500.
+
 Balti jaama turg ja Tõnismäe nurk (Toompuiestee 3, Endla 2, Vabamu, Toompea 8/2) on joonistatud failis `src/majad.js`: põhiplaanid on OpenStreetMapist,
 korruste ja räästa kõrgused piltide järgi hinnatud. Kõik need majad kasutavad üht pilti ja materjali (`eri`).
 Samamoodi on failis `src/sadam.js` sadama uued majad (Tallink Spa & Conference, Porto Franco, Golden Gate) ja Ülemiste tornid Lõõtsa 8 ja 8a. Tallink Spa

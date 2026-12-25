@@ -199,7 +199,7 @@ def merge(towns,where):
     if towns in(['40'],['42']): # pikk liin riivab paljusid lehti: kui vanast lehest läheks vaja alla LEAN osa, pakitakse need tükid uuesti ja lehte ei laadita
         k=np.nonzero(old&(aud[C]>0))[0];old&=(np.bincount(own[k],pa[k],N)>=LEAN*np.bincount(own[live],pa[live],N))[own]
     k=np.nonzero(old)[0];home[C[k]]=k # mis hoidlas juba on
-    if towns in(['T4'],['T2'],['T1'],['T5'],['T6']):
+    if towns in(['T4'],['T2'],['T1'],['T5'],['T6'],['T3']):
         # Liin 4 kohtub paljude varasemate liinidega ja laadiks igaühelt mõne lehe, millest ta ise vajab vähe. Tükk, mis on mitmel lehel, võetakse lehelt,
         # mida niikuinii vaja on; lehed, millest kasutataks kõige väiksem osa, jäävad ära ja nende tükid pakitakse uuesti, kuni laadida jääb MOST baiti.
         MOST=58e6;k=k[aud[C[k]]>0];pair=np.unique(np.stack([C[k],own[k]],1),axis=0);many=np.bincount(pair[:,0],minlength=n);must=np.zeros(N,bool);must[pair[many[pair[:,0]]==1,1]]=True;gain=np.bincount(own[k],pa[k],N)
