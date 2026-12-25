@@ -50,6 +50,8 @@ const metal=new Map();for(const {way} of tracks)for(let d=0;d<=way.length;d++){c
 const rails=(x,y,reach)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [u,v] of metal.get((Math.floor(x/4)+i)+','+(Math.floor(y/4)+j))||[])if(Math.hypot(u-x,v-y)<reach)return true;return false}
 // Where they lie at the kerb: nobody gets off or sets out there.
 const metals=new Map([main,opp].map(p=>{const q=new Uint8Array(p.length+1);if(metal.size)for(let s=0;s<=p.length;s+=2)if([ROAD,1.15].some(o=>rails(...p.at(s,p.halfAt(s)+o),3)))q.fill(1,Math.max(0,s-4),s+5);return [p,q]}))
+// Where such rails lie at the kerb for long right up to a forbidden stretch nobody could get off in time: it begins with them (line 72, Kopli, 300 m).
+if(metal.size)for(const [p,q] of plan)for(let s=1;s<=p.length;s++)if(q.no[s]&&!q.no[s-1]){let a=s;while(a>1&&metals.get(p)[a-1]&&!q.no[a-1]&&kindAt(p,a-1)==null)a--;if(s-a>30)q.no.fill(1,a,s)}
 // Where cars drive round the corners, in cells of four metres: whoever stands there on the pavement for good would shut that street for good.
 const corners=new Map();for(const {way,kind} of branches)for(let d=0;d<=way.length;d++)if(kind==='over'||(kind==='on'?way.length-d:d)<45){const [x,y]=way.at(d),k=Math.floor(x/4)+','+Math.floor(y/4);corners.has(k)?corners.get(k).push([x,y]):corners.set(k,[[x,y]])}
 const corner=(x,y)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [u,v] of corners.get((Math.floor(x/4)+i)+','+(Math.floor(y/4)+j))||[])if(Math.hypot(u-x,v-y)<2.3)return true;return false}
