@@ -50,14 +50,24 @@ const metal=new Map();for(const {way} of tracks)for(let d=0;d<=way.length;d++){c
 const rails=(x,y,reach)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [u,v] of metal.get((Math.floor(x/4)+i)+','+(Math.floor(y/4)+j))||[])if(Math.hypot(u-x,v-y)<reach)return true;return false}
 // Where they lie at the kerb: nobody gets off or sets out there.
 const metals=new Map([main,opp].map(p=>{const q=new Uint8Array(p.length+1);if(metal.size)for(let s=0;s<=p.length;s+=2)if([ROAD,1.15].some(o=>rails(...p.at(s,p.halfAt(s)+o),3)))q.fill(1,Math.max(0,s-4),s+5);return [p,q]}))
+// Where cars drive round the corners, in cells of four metres: whoever stands there on the pavement for good would shut that street for good.
+const corners=new Map();for(const {way,kind} of branches)for(let d=0;d<=way.length;d++)if(kind==='over'||(kind==='on'?way.length-d:d)<45){const [x,y]=way.at(d),k=Math.floor(x/4)+','+Math.floor(y/4);corners.has(k)?corners.get(k).push([x,y]):corners.set(k,[[x,y]])}
+const corner=(x,y)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [u,v] of corners.get((Math.floor(x/4)+i)+','+(Math.floor(y/4)+j))||[])if(Math.hypot(u-x,v-y)<2.3)return true;return false}
+const onrail=at=>rails(...at,2.5)||railed&&[rail,oppRail].some(l=>{const q=l.project(...at);return q.s>=1&&q.s<=l.length-1&&Math.abs(q.off)<=2.4})
 // How far from there somebody who has got off may step aside: not in the way of a tram whose rails run behind the pavement,
 // and off the rails by the shortest way, to the street or over to the other side, when it is too near already.
 function berth(path,s,from){
- if(!railed&&!metal.size)return 3
- const free=o=>{const at=path.at(s,path.halfAt(s)+o);return !rails(...at,2.5)&&(!railed||[rail,oppRail].every(l=>{const q=l.project(...at);return q.s<1||q.s>l.length-1||Math.abs(q.off)>2.4}))}
+ const free=o=>{const at=path.at(s,path.halfAt(s)+o);return !corner(...at)&&!onrail(at)}
  if(free(from)){for(let d=.3;d<=3;d+=.3)if(!free(from+d))return d-.3;return 3}
  for(let d=.3;d<=7;d+=.3){if(from-d>=.85&&free(from-d))return -d;if(free(from+d))return d}
  return 0
+}
+// How far along the street the nearest place is where one may stand on the pavement, without going over rails: 0 is here, null is nowhere near.
+function refuge(path,s,from,way=0){
+ const shut={};for(let d=0;d<=24;d++)for(const e of way?[way*d]:d?[d,-d]:[0]){
+  const i=clamp(s+e,0,path.length),at=path.at(i,path.halfAt(i)+from);if(d&&(shut[Math.sign(e)]||=onrail(at)))continue
+  if(!corner(...at))return e}
+ return null
 }
 // What there is to ride on at a place: 'tee' (a track), 'rada' (a painted lane) or nothing but the roadway.
 export function kindAt(path,s){const q=plan.get(path),i=clamp(Math.round(s),0,path.length);return q.tee[i]===q.tee[i]?'tee':q.lane[i]===q.lane[i]?'rada':null}
@@ -126,7 +136,7 @@ export class Riders{
    if(halts(path,s,45,30)||[-12,0,12,24].some(d=>path.value(path.swing,s+d)>.12))return
    const lanes=path.laneCount(s);if(this.list.some(o=>o!==r&&!o.away&&o.path===path&&!o.way&&!kindAt(path,o.s)&&Math.abs(o.s-s)<(lanes>1?420:900))||lanes<2&&this.rnd()>.4)return
   }
-  Object.assign(r,{path,s,dir,side:aimAt(path,s,dir),v:r.pace*.8,away:false,way:null,exit:null,foot:null,done:false,base:null,room:null,round:null,held:0,behind:0,stay:0,wait:0,stuck:0,shun:null,near:null,life:kind?1e4:path.laneCount(s)>1?200+this.rnd()*260:110+this.rnd()*140,from:s})
+  Object.assign(r,{path,s,dir,side:aimAt(path,s,dir),v:r.pace*.8,away:false,way:null,exit:null,foot:null,done:false,base:null,room:null,walk:null,shut:0,round:null,held:0,behind:0,stay:0,wait:0,stuck:0,shun:null,near:null,life:kind?1e4:path.laneCount(s)>1?200+this.rnd()*260:110+this.rnd()*140,from:s})
  }
  // Room to move over in front of whoever comes along the kerb lane, and behind whoever is ahead far enough to stop in time.
  opening(r,g){
@@ -186,9 +196,9 @@ export class Riders{
   // From beside the roadway onto it only when there is a gap.
   if(aim<0&&r.side>.25&&!r.foot){
    if(this.opening(r,g))r.held=Math.max(0,(r.held||0)-dt*3)
-   else{aim=kind==='rada'?aimAt(path,r.s):Math.max(half<2.2||Math.abs(path.curvature(clamp(r.s+4,0,path.length)))>.015?1.7:.75,r.side);r.held=(r.held||0)+dt;stop((end??3)-3)
-    // No gap for half a minute: they get off there and the ride is over.
-    if(r.held>35&&r.v<.3&&!trackbed(path,r.s)){r.done=true;r.foot='end';r.stay=0}}
+   else{aim=kind==='rada'?aimAt(path,r.s):Math.max(half<2.2||Math.abs(path.curvature(clamp(r.s+4,0,path.length)))>.015?1.7:.75,r.side);r.held=(r.held||0)+dt;stop((end??3)-3)}
+   // No gap for half a minute, or gaps that a queue in the kerb lane closes again each time for a whole one: they get off there and the ride is over.
+   if((r.held>35||r.wait>60)&&r.v<.3&&!trackbed(path,r.s)){r.done=true;r.foot='end';r.stay=0}
   }else if(r.side<.1)r.held=0
   // ---- Leaving: into the next street on the right when the ride is over, when it holds others up or may not go on.
   const onroad=r.side<.25&&!r.foot
@@ -214,7 +224,14 @@ export class Riders{
   if(!r.foot&&dir>0&&r.wait>6&&r.side<.3&&g.traffic.cars.some(c=>!c.away&&c.path===path&&c.veer>.25&&c.jam>6&&c.s>r.s-3&&c.s-c.length<r.s+5)){r.foot='down';r.why='car';r.stay=0}
   if(r.foot){
    // On foot beside the bicycle: only then onto the pavement, and far enough in for the corner of a long vehicle in a bend.
-   want=0;r.stay+=dt;aim=r.foot==='down'&&r.v>1.3?ROAD+.2:r.done&&r.v<.1?(r.base??=Math.max(.85,r.side))+Math.min(r.room??=berth(path,r.s,r.base),r.stay*.6):1.15
+   want=0;r.stay+=dt
+   // Not for good in the mouth of a side street, where cars turn: they push the bicycle on or back to where the pavement is free.
+   if(r.done&&r.v<.1&&r.foot!=='hit'){
+    r.base??=Math.max(.85,r.side);r.walk??=refuge(path,r.s,r.base)??0
+    const go=Math.sign(r.walk);if(go){
+     if([1,1.7].some(d=>{const [x,y]=path.at(r.s+go*d,half+r.side);return this.odd.some(q=>q.of!==this.bus&&(inside(q,x,y,.3)||q.of.v>.5&&Math.hypot(q.at[0]-x,q.at[1]-y)<q.half+2+q.of.v*1.5))})){if((r.shut=(r.shut||0)+dt)>8){r.shut=0;r.walk=refuge(path,r.s,r.base,-go)??r.walk}}
+     else{const d=Math.min(.8*dt,Math.abs(r.walk));r.shut=0;r.s+=go*d;r.turn+=d;r.walk-=go*d;if(!r.walk)r.stay=0}}}
+   aim=r.foot==='down'&&r.v>1.3?ROAD+.2:r.done&&r.v<.1?(r.base??=Math.max(.85,r.side))+(r.walk?0:Math.min(r.room??=berth(path,r.s,r.base),r.stay*.6)):1.15
    const by=path!==main||away||b.tail.s>r.s+4||b.s<r.s-70
    // A car that wants out of a side street right there may keep the bus waiting, and they the car: they walk on.
    // The same after a whole minute without a gap to set out into.

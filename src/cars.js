@@ -322,8 +322,8 @@ export class Traffic{
     // A long vehicle needs the whole width of a tight bend, and a lane that ends beside
     // it is no place to be: wait behind.
     // Nobody comes beside our long bus on lines 73, 34 and 83, or any bus on lines 40 and 84, before a tight bend, on line 10 before a gentler one: its tail would sweep over them.
-    const far=(town==='40'||town==='84'||(town==='42'||town==='73'||town==='34'||town==='83')&&kit.hitch)&&[14,24,34].some(d=>main.value(main.swing,bus.s+d)>.35)||pinch.some(p=>p>bus.s-bus.length&&p<bus.s+34)||town==='10'&&kit.hitch&&[4,14,24].some(d=>main.value(main.swing,bus.s+d)>.2),long=(town==='36'||town==='42')&&c.length>7&&[4,14,24,40,60,80].some(d=>main.value(main.swing,bus.s+d)>(town==='42'?.055:.09)||town==='42'&&Math.abs(main.lane(bus.s+d+8,0)-main.lane(bus.s+d,0))>.42),tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35||far
-     // Two long buses do not fit side by side in a gentler bend either (line 36, Kaarli pst), nor where the lanes shift sideways (line 42, Tõnismägi).
+    const far=(town==='40'||town==='84'||(town==='42'||town==='73'||town==='34'||town==='83')&&kit.hitch)&&[14,24,34].some(d=>main.value(main.swing,bus.s+d)>.35)||pinch.some(p=>p>bus.s-bus.length&&p<bus.s+34)||town==='10'&&kit.hitch&&[4,14,24].some(d=>main.value(main.swing,bus.s+d)>.2),long=(town==='36'||town==='42')&&c.length>7&&[4,14,24,40,60,80].some(d=>main.value(main.swing,bus.s+d)>(town==='42'?.055:.09)||town==='42'&&Math.abs(main.lane(bus.s+d+8,0)-main.lane(bus.s+d,0))>Math.min(.42,5/Math.max(1,bus.v))),tight=main.value(main.swing,c.s+6)>.35||main.value(main.swing,bus.s+4)>.35||far
+     // Two long buses do not fit side by side in a gentler bend either (line 36, Kaarli pst), nor where the lanes shift sideways (line 42, Tõnismägi); at 65 km/h a smaller shift is enough.
      // On line 42 one whose nose is ahead drives on, and ours waits for it (shift.js): if it stopped there, ours would brush past it.
      ||long,ends=main.open(c.s+28)-1<c.k
     // Whoever is in a narrow place already, its nose in front of ours, does not stop there but drives on out of it.

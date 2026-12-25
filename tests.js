@@ -5,7 +5,7 @@ import {Shift,autopilot,waiting,parts} from './src/shift.js'
 import {pick} from './src/talk.js'
 import {heard} from './src/calls.js'
 import {crossings} from './src/walkers.js'
-import {along as shared,tracks} from './src/branches.js'
+import {along as shared,branches,tracks} from './src/branches.js'
 import {unfinished,numberOf} from './src/masinad.js'
 import {announce,fitting,listen} from './src/intercom.js'
 import {readFileSync,existsSync} from 'node:fs'
@@ -449,6 +449,20 @@ if(buss){
    const over=()=>t.away||t.s>m.to+t.length,on=()=>R.slice(0,3).every(r=>r.away||r.way||r.done||r.s>m.hi+12),at=[]
    for(let i=0;i<30*150&&!(over()&&on());i++){g.step(1/30,{gas:0,brake:1,turn:0});g.events.length=0;if(over())at[0]??=i/30}
    assert(at[0]<60,'the tram stands at '+Math.round(m.lo));assert(on(),'the riders stay at '+Math.round(m.lo)+': '+R.slice(0,3).map(r=>Math.round(r.s)))}
+ })
+ // Somebody whose ride ended in the mouth of a side street stood there for good, and the cars that turned in and the bus behind them with him (line 2, s 1765).
+ const mouths=branches.filter(b=>b.kind==='off'&&b.side>0&&b.k===0&&b.s>200&&b.s<b.path.length-200);if(mouths.length)check('whoever has got off does not stay where cars turn into a side street',()=>{
+  const bad=[]
+  for(const b of mouths){
+   let at=null;for(let d=0;d<30&&at==null;d++){const q=b.path.project(...b.way.at(d));if(q.off-b.path.halfAt(q.s)>2.2)at=q.s}
+   if(at==null)continue
+   const g=new Shift({seed:3}),r=g.riders.list[0];g.bus.place(Math.max(60,b.at-120));g.traffic.cars.length=1;g.traffic.cars[0].away=true;g.traffic.recycle=()=>{};for(const o of [...g.traffic.trams.list,...g.riders.list])Object.assign(o,{away:true,rest:1e9})
+   Object.assign(r,{path:b.path,s:at,dir:1,side:.85,v:0,away:false,way:null,exit:null,foot:'end',done:true,base:null,room:null,walk:null,round:null,held:0,stay:0,wait:0,stuck:0})
+   for(let i=0;i<30*45;i++){g.step(1/30,{gas:0,brake:1,turn:0});g.events.length=0}
+   const [x,y]=g.riders.pose(r).at;let near=99;for(let d=0;d<45&&d<b.way.length;d++){const [u,v]=b.way.at(d);near=Math.min(near,Math.hypot(u-x,v-y))}
+   // A car turning in goes by at 1.4 m from the box around a bicycle.
+   if(!r.away&&near<1.8)bad.push((b.path===main?'main ':'opp ')+Math.round(at)+': '+near.toFixed(1))}
+  console.log('    '+mouths.length+' side streets');assert.deepEqual(bad,[],'in the way')
  })
  if(map.streets==null&&[main,opp].some(p=>[...Array(Math.floor(p.length))].some((_,s)=>p.nameAt(s)==='Laagna tee')))check('nobody on a bicycle in the cutting of Laagna tee',()=>{
   for(const p of [main,opp]){const at=[...Array(Math.floor(p.length)).keys()].filter(s=>p.nameAt(s)==='Laagna tee');if(at.length<900)continue;for(let s=at[0];s<=at.at(-1);s+=5)assert(banned(p,s)&&kindAt(p,s)!=='rada'&&kindAt(p,s)!=='tee','open at '+s)}
