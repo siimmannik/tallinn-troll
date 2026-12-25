@@ -1,48 +1,97 @@
 Tallinna juht · trolli-, bussi- ja trammisõidumäng
 
-Tänavad, majad, puud, foorid ja peatused: © OpenStreetMap contributors, ODbL 1.0
-https://www.openstreetmap.org/copyright   Töödeldud andmebaas: kaart.json ja linn.json
+See on sõltumatu simulatsioon. Andmete omanikud ega vedajad ei ole mängu heaks kiitnud. Poesildid (nimed OpenStreetMapist),
+reklaamid, liiklus ja foorirütmid on väljamõeldud.
 
-Majade kujud ja fassaadifotod: Tekstuuriga hooned LOD2 Tallinn,
-Tallinna Strateegiakeskus 2025, Maa- ja Ruumiamet
+
+ANDMED
+
+OpenStreetMap: tänavad, rööpad, majad, puud, foorid, peatused, kontaktliin, poodide nimed, meri ja pargid
+© OpenStreetMap contributors, ODbL 1.0
+https://www.openstreetmap.org/copyright   https://opendatacommons.org/licenses/odbl/1-0/
+Väljavõtted: 15. detsember 2026 (Geofabrik, https://download.geofabrik.de/europe/estonia.html), liinidel 81 ja 85 osalt 16. detsember 2026.
+Andmetest on tehtud järgmised andmebaasid, mis on samuti ODbL 1.0 all. Mängus on nad failide või programmi osana:
+ kaart*.json (liinid ja peatused), linn*.json (tänavad, majad, puud, aiad, parkimine), tanavad*.json (tänavavõrk),
+ liiklus*.json (kõrvaltänavad ja rööpad), linnakaart.json (liinikaardi taust), lossiplats/*.json (Toompea tänavad ja puud),
+ majad/liin*.json, toompea/toompea.json ja tornid/tornid.json (mis kaardi majad on asendatud, osa puid).
+ Tärni kohal on liini number.
+
+Majade kujud ja fassaadifotod: Tekstuuriga hooned LOD2 Tallinn ja Tekstuuriga hooned LOD3 Tallinn,
+Tallinna Strateegiakeskus 2025, Maa- ja Ruumiamet. Väljavõte: detsember 2026.
 https://www.arcgis.com/home/item.html?id=d9e6a370492f4f99bd431b8f6e77f612
-Maapinna toonid ja osa puude kohti: ortofoto, Maa- ja Ruumiamet 2026
+https://www.arcgis.com/home/item.html?id=a62c419c3dfc42f287a1eb5a46fdc791
+Fotod on mängu jaoks lõigatud, vähendatud ja ühtlustatud. Toompea ja kesklinna kõrghooned on samast andmestikust.
+
+Maapinna toonid ja osa puude kohti: ortofoto, Maa- ja Ruumiamet, väljavõte 16.–25. detsember 2026
+Maapinna kõrgus: 5 m kõrgusmudel, Maa- ja Ruumiamet, väljavõte 22. detsember 2026
+Toompea paekallas: 1 m kõrgusmudel, Maa- ja Ruumiamet, väljavõte 22. detsember 2026
 https://geoportaal.maaruum.ee/
-Fotod on mängu jaoks lõigatud, vähendatud ja ühtlustatud.
-Maapinna kõrgus: 5 m kõrgusmudel, Maa- ja Ruumiamet 2026
-Toompea: samad LOD2 hooned; paekallas 1 m kõrgusmudelist, Maa- ja Ruumiamet 2026
-
-Reisijad peatustes ja autod: Mint, CC0 1.0  https://mint.gg/free-3d-models
-Kaubabussid, universaalid, luukpärad ja puksiirauto on tehtud selle mängu jaoks.
-Juht ja istuvad reisijad: Microsoft Rocketbox (MIT), vt cast/LICENSE-Rocketbox.md
-Pinnad, pilved ja taevas (Greg Zaal, Jarod Guest): Poly Haven, CC0 1.0  https://polyhaven.com/license
-
-Trolli mudel on tehtud selle mängu jaoks Škoda 32Tr avalike fotode järgi
-(Tallinna Linnatransport, ERR) ning vana 14Tr Wikimedia Commonsi fotode järgi. Tänava kulumise ja peatuste eeskujuks vaadati
-Google Street View'd. Neid fotosid mängus ei ole.
-Škoda 9Tr mudel: "Skoda 9tr", autor Randonavt, CC Attribution 4.0, mängu jaoks kohandatud
-https://sketchfab.com/3d-models/skoda-9tr-91832c52b6214966a5c8385b4514d720
-Osa tehnikast pärineb mängust Tallinn Tram (krattus).
-Trammi sõiduomadused (haare, liiv, magnetpidur) ja helide valik on samuti mängust Tallinn Tram, autor krattus,
-kasutatud tema nõusolekul: https://github.com/krattus/tallinn-tram
-Trammi mudel CAF Urbos AXL on tehtud selle mängu jaoks avalike fotode järgi; neid fotosid mängus ei ole.
-
-See on sõltumatu simulatsioon. Poesildid (nimed OpenStreetMapist), reklaamid, liiklus ja
-foorirütmid on väljamõeldud.
+Ortofoto ja kõrgusmudelite litsents: Maa- ja Ruumiameti avaandmete litsents, 01.01.2025
+https://geoportaal.maaruum.ee/avaandmete-litsents   (English: https://geoportaal.maaruum.ee/opendata-licence)
 
 Väljumised ja peatuste ajad: Tallinna ühistranspordi avaandmed (GTFS), seis 8. detsember 2026
 https://transport.tallinn.ee/data/gtfs.zip
 
-Trolli sõiduheli, uksed ja uksesignaal: be_a_hero_not_a_patriot, „trolleybus, int, Skoda-Solaris, Ostrava“
-(CC0 1.0)  https://freesound.org/s/474141/  https://freesound.org/s/474142/
-Tänavamüra: rionka (CC0 1.0)  https://freesound.org/s/475867/   Mööduvad autod: IENBA (CC0 1.0)
-https://freesound.org/s/828205/   Peatusenupp: Aleksanterisuuri (CC0 1.0)  https://freesound.org/s/674352/
+
+MUDELID
+
+Reisijad peatustes ja osa autosid: Mint, CC0 1.0
+https://mint.gg/free-3d-models   https://creativecommons.org/publicdomain/zero/1.0/
+Kaubabussid, universaalid, luukpärad, politseiauto ja puksiirauto on tehtud selle mängu jaoks.
+Juht, istuvad reisijad ja loo tegelased: Microsoft Rocketbox, MIT, © 2020 Microsoft, litsents failis cast/LICENSE-Rocketbox.md
+https://github.com/microsoft/Microsoft-Rocketbox
+
+Škoda 9Tr: "Skoda 9tr", autor Randonavt, Creative Commons Attribution 4.0 (CC BY 4.0), mängu jaoks kohandatud
+https://sketchfab.com/3d-models/skoda-9tr-91832c52b6214966a5c8385b4514d720
+https://creativecommons.org/licenses/by/4.0/
+Teised sõidukid on tehtud selle mängu jaoks avalike fotode järgi: Škoda 32Tr (fotod: Tallinna Linnatransport, ERR),
+Škoda 14Tr (Wikimedia Commons), Solaris Urbino, Ikarus 260 ja 280 ning tramm CAF Urbos AXL. Tänava kulumise ja peatuste
+eeskujuks vaadati Google Street View'd. Neid fotosid mängus ei ole.
+
+
+PINNAD JA TAEVAS
+
+Poly Haven, CC0 1.0   https://polyhaven.com/license
+Taevas: Greg Zaal ja Jarod Guest. Pinnad ja pilved on samad failid mis mängus Tallinn Tram, kus on nimetatud:
+ Evening Road 01 (Pure Sky), Jarod Guest ja Sergej Majboroda   https://polyhaven.com/a/evening_road_01_puresky
+ Rectangular Paving, Dimitrios Savva   https://polyhaven.com/a/rectangular_paving
+ Asphalt 02, Rob Tuytel   https://polyhaven.com/a/asphalt_02
+ Asphalt 06, Jan Martens   https://polyhaven.com/a/asphalt_06
+ Leafy Grass, Charlotte Baglioni   https://polyhaven.com/a/leafy_grass
+ Bark Brown 01, Rob Tuytel   https://polyhaven.com/a/bark_brown_01
+ Concrete Floor 02, Rob Tuytel   https://polyhaven.com/a/concrete_floor_02
+
+
+HELID
+
+Freesoundi salvestised, kõik CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/), mängu jaoks lõigatud ja puhastatud:
+ Trolli sõiduheli, uksed ja uksesignaal: be_a_hero_not_a_patriot, „trolleybus, int, Skoda-Solaris, Ostrava“
+  https://freesound.org/s/474141/   https://freesound.org/s/474142/
+ Tänavamüra: rionka   https://freesound.org/s/475867/
+ Mööduvad autod: IENBA   https://freesound.org/s/828205/
+ Peatusenupp: Aleksanterisuuri   https://freesound.org/s/674352/
+ Vihm ja kojamehed: OwlStorm, „Windscreen Wipers in the Rain Loop (3)“   https://freesound.org/s/541292/
+ Trammisõit: soundandmelodies, „AMB-TramRide“, Põhja puiestee – Hobujaam   https://freesound.org/s/850381/
+ Trammikell: AmazingRolo   https://freesound.org/s/448366/
+ Trammi uksesignaal: chiliwau   https://freesound.org/s/772492/
 Solarise mootor ja uksed: salvestis lõõtsaga bussi tagaukse juurest Kosmose ja Vabaduse väljaku vahel, mängijalt.
-Trammisõit: soundandmelodies, „AMB-TramRide“, Põhja puiestee – Hobujaam (CC0 1.0)  https://freesound.org/s/850381/
-Trammikell: AmazingRolo (CC0 1.0)  https://freesound.org/s/448366/   Trammi uksesignaal: chiliwau (CC0 1.0)  https://freesound.org/s/772492/
-Helid on mängu jaoks lõigatud ja puhastatud.
+Reisijate hääled ja peatuste teadaanded on tehtud ElevenLabsi kõnesünteesiga ja osaliselt pärit mängust Tallinn Tram;
+sealt on ka mõni lause sünteeshäältega Albert, Kalev ja Vesta.
 
-Reisijate hääled ja peatuste teadaanded on tehtud ElevenLabsi kõnesünteesiga ja osaliselt pärit trammimängust.
 
-Külastuste loendamine: leht liidab avamisel ja sõidu alustamisel ühe päeva arvule teenuses Abacus
-(abacus.jasoncameron.dev). Küpsiseid ega isikuandmeid ei kasutata.
+PROGRAMM JA KIRJAD
+
+Osa tehnikast, trammi sõiduomadused (haare, liiv, magnetpidur) ja helide valik: mäng Tallinn Tram, autor krattus,
+tema nõusolekul   https://github.com/krattus/tallinn-tram
+three.js 0.180.0, MIT, © 2010–2025 three.js authors, litsents failis LICENSE-Three.txt   https://threejs.org/
+fflate 0.8.2, MIT, © Arjun Barrett   https://github.com/101arrowz/fflate/blob/master/LICENSE
+Kiri Barlow Condensed: © 2017 The Barlow Project Authors, SIL Open Font License 1.1, litsents failis LICENSE-Barlow.txt
+https://github.com/jpt/barlow
+Kiri Inter: © 2016 The Inter Project Authors, SIL Open Font License 1.1, litsents failis LICENSE-Inter.txt
+https://github.com/rsms/inter
+
+
+KÜLASTUSTE LOENDAMINE
+
+Leht liidab avamisel ja sõidu alustamisel ühe päeva arvule teenuses Abacus (abacus.jasoncameron.dev).
+Küpsiseid ega isikuandmeid ei kasutata.
