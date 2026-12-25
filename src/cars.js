@@ -71,6 +71,8 @@ if(town==='83'&&kit.hitch){
 const edgeOf=new Map();if(town==='73')for(const path of [main,opp]){
  let first=null,end=-1e9;for(const m of tracks.flatMap(t=>t.meets).filter(m=>m.path===path).sort((a,b)=>a.lo-b.lo)){if(m.lo>end+7)first=m.lo;end=Math.max(end,m.hi);edgeOf.set(m,first)}
 }
+// Line 83: a light on the oncoming side that stands just behind the opening where others turn left in front of us (s 1496). At red nobody stops in the opening.
+const early=new Map();if(town==='83')for(const l of oppSignals)for(const b of branches)if(b.kind==='off'&&b.path===main)for(const m of b.meets)if(m.path===opp&&l.s>m.lo+2&&l.s<m.hi+1.5)early.set(l,Math.min(early.get(l)??1e9,m.lo-1))
 export class Traffic{
  constructor(seed=7,count=30,weather={grip:7.8,pace:1},busy=1,when=null){
   this.weather=weather
@@ -350,8 +352,8 @@ export class Traffic{
    }
    const folk=this.walkers?.hold(c);if(folk!=null)see(c.s+folk+2,0)
    if(!c.siren)for(const l of c.path===main?signals:oppSignals){
-    const d=l.s-c.s
-    if(d>-.5&&d<90&&aspect(l,time)!=='green'&&(aspect(l,time)!=='amber'||d>c.v*c.v/(5*Math.min(1,this.weather.grip/5))))see(l.s,0)
+    const line=early.get(l)>c.s-.5?early.get(l):l.s,d=line-c.s
+    if(d>-.5&&d<90&&aspect(l,time)!=='green'&&(aspect(l,time)!=='amber'||d>c.v*c.v/(5*Math.min(1,this.weather.grip/5))))see(line,0)
    }
    let want=c.path.limitAt(c.s)/3.6*c.haste*this.weather.pace;for(const d of [0,6,13,22])want=Math.min(want,Math.hypot(c.path.ease[Math.min(c.path.length,Math.round(c.s+d))]*1.12,Math.sqrt(2.4*d)))
    // Beside the trolley's nose where its own lane is about to end: get ahead in time or, with others in the way, let the trolley go first.
