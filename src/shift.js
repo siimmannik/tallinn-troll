@@ -11,6 +11,7 @@ import {inside} from './trams.js'
 import {along as shared} from './branches.js'
 import {Traffic,busyAt,cuts,both,pinch} from './cars.js'
 import {Walkers,crossings} from './walkers.js'
+import {Riders} from './riders.js'
 import {step as towing,call as callTow} from './tow.js'
 export const roughness=unevenness
 // Parts of the line that can be driven on their own, as first and last stop.
@@ -35,7 +36,8 @@ class Flow{
  inAt(k){return this.turn+Math.floor(k/DOORS)*this.beat+k%DOORS*.1}
  get aboard(){let n=this.base;for(let j=0;j<this.out;j++)if(this.t>=this.outAt(j))n--;for(let k=0;k<this.into;k++)if(this.t>=this.inAt(k)+this.walk)n++;return n}
 }
-const slow=kit.power==='diesel'&&kit.hitch,slack=town==='5'?slow?.16:.12:town==='16'?outward?.08:slow?.15:.1:town==='36'?.08:town==='63'?outward&&slow?.08:.03:town==='73'?outward?.045:slow?.1:.085:railed?kit.motor==='tatra'?.06:.035:town==='40'?outward?.01:slow?.045:.02:town==='34'?outward?slow?.11:.1:slow?.13:.095:town==='10'?outward?.06:slow?.15:.13:town==='42'?outward?.04:.06:0
+// The cyclists cost line 5 towards Metsakooli tee another minute or so.
+const slow=kit.power==='diesel'&&kit.hitch,slack=town==='5'?(slow?.16:.12)+(run==='5v'?.025:0):town==='16'?outward?.08:slow?.15:.1:town==='36'?.08:town==='63'?outward&&slow?.08:.03:town==='73'?outward?.045:slow?.1:.085:railed?kit.motor==='tatra'?.06:.035:town==='40'?outward?.01:slow?.045:.02:town==='34'?outward?slow?.11:.1:slow?.13:.095:town==='10'?outward?.06:slow?.15:.13:town==='42'?outward?.04:.06:0
 // In the evening and at dawn the plan of these lines is up to a quarter shorter than by day, though the limits and the lights
 // stay the same: minutes that the ride takes by day, and what a shorter plan is forgiven for.
 const daily={'2v':27,'2t':25,'5v':46,'5t':52,'10v':39,'10t':40,'16v':44,'16t':44,'24v':25,'24t':25,'34v':35,'34t':34,'36v':39,'36t':44,'40v':53,'40t':51,'42v':52,'42t':51,'63v':29,'63t':25,'73v':31,'73t':31}[run],brisk=trip=>daily?Math.max(0,daily/(trip.stops.at(-1)-trip.stops[0])-1)*.6:0
@@ -57,6 +59,8 @@ export class Shift{
   // Everyone on board knows where they are going: a list of stop numbers.
   let z=seed*7919+from*31+11;this.random=()=>{z=z+0x6D2B79F5|0;let t=Math.imul(z^z>>>15,1|z);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}
   this.walkers=new Walkers(this.random);this.traffic.walkers=this.walkers
+  // Hardly anyone rides in snow, few in rain, and few late in the evening.
+  const late=(this.clock0/3600%24+24)%24;this.riders=this.traffic.riders=new Riders(seed,this.weather,this.weather.snow>.5?1:this.weather.wet>.5?3:late>21.5||late<6?3:7)
   this.load=Array.from({length:from?15:4},()=>this.goal(from-1));this.carried=this.load.length;this.flow=null;this.runner=null;this.asked=-1;this.grumble=-9
   this.plan(from)
  }
@@ -289,10 +293,43 @@ export class Shift{
   if(along&&this.aboard>1&&this.sway>(this.thrown>0?1.04:1.4)&&this.time>(this.braced??-1)&&!(this.time-this.fall?.time<7)){this.fall={time:this.time,ahead:(this.thrown>0?-1:1)*b.way};this.mood=Math.max(0,this.mood-6)}
   this.mood=Math.min(100,this.mood+dt*.35)
   // Nobody chases a tram: a fast one only loses points.
-  if(!railed)police(this,dt);this.traffic.step(dt,this.time,onStreet(b))
+  if(!railed)police(this,dt);this.traffic.step(dt,this.time,onStreet(b));this.riders.step(dt,this)
+  if(!this.tow&&!this.away){const near=this.riders.struck(onStreet(b));if(near)this.scare(near>1)}
   const hit=this.tow?null:off?{car:{derail:true,v:0,length:0},along:0,side:Math.sign(b.lateral)}:this.traffic.hit(onStreet(b))
   if(hit){this.phase='crash';this.crash={...hit,speed:Math.max(b.v,hit.car.v),time:this.time};b.v=0;hit.car.v=0;this.lose('crash',25)}
  }
+}
+// Goes round a rider on the roadway: moves over by `aim` in good time, stays there until the tail is past and comes back.
+// Returns the rider that still has to be followed, if any.
+function overtake(g){
+ const b=g.bus,R=g.riders,dt=clamp(g.time-(g.leant??g.time),0,.1);g.leant=g.time;if(!R||b.free||b.way<0)return null
+ let r=R.ahead(b,0),want=0
+ const past=g.passing;if(past&&(past.away||past.way||past.foot||past.path!==main||past.s<b.tail.s-2.4))g.passing=null
+ const need=q=>Math.min(0,-(1.02-R.clearance(q,0)))
+ if(!g.passing&&r&&r.s-b.s<34&&around(g,r,need(r)))g.passing=r
+ // Somebody came into the lane beside before the nose was there: it stays behind after all.
+ if(g.passing&&g.passing.s>b.s+1&&!around(g,g.passing,need(g.passing),true))g.passing=null
+ // Beside them it stays as far out as it is: the tail cuts in behind the nose.
+ if(g.passing)want=g.passing.s<b.s+1?Math.min(need(g.passing),b.aim):need(g.passing)
+ // Several in a row: nobody who is still alongside gets the side of the bus, nor who is so near that it is still too fast to fall in behind. Whoever comes up from behind does not push it out, but it does not cut in on them either.
+ g.abreast=false;for(const q of R.list)if(!q.away&&!q.way&&q.path===main&&!(q.foot&&q.side>.5)&&q.s>b.tail.s-1.4-Math.max(0,q.v-b.v+1)*2.5&&q.s<b.s+(b.v>q.v+1?4+(b.v-q.v)**2/3:1)){want=Math.min(want,Math.max(b.aim,need(q)));g.abreast=true}
+ if(want||g.passing||g.leaning){g.leaning=true;b.held=false;b.aim+=clamp(want-b.aim,-.75*dt,.6*dt);if(!want&&!g.passing&&b.aim>-.04)g.leaning=false}
+ return R.ahead(b,Math.max(want,b.aim,b.off-guide(b.s)))
+}
+function around(g,r,aim,going=false){
+ // Somebody slowed down for a moment is soon back at their own pace.
+ const b=g.bus,u=r.foot?r.v:Math.max(r.v,r.pace*.9),V=Math.min(g.limit/3.6*.9*g.weather.pace,Math.max(b.v,u+3.4)),rel=V-u;if(rel<1.2)return false
+ let last=r;for(const q of [...g.riders.road].sort((p,q)=>p.s-q.s))if(q.path===main&&q.side<.5&&q.s>last.s&&q.s-last.s<16)last=q
+ const T=(last.s-b.s+b.length+4)/rel,end=last.s+Math.max(last.v,u)*T+b.length+6
+ if(!going&&(g.stop&&g.left>-2&&b.s+g.left<end+16||T>16))return false
+ for(const l of signals)if(l.s>b.s-1&&l.s<end&&(!going||aspect(l,g.time)!=='green'))return false
+ for(let s=b.s;s<Math.min(end+18,main.length-20);s+=7)if(main.open(s)<2||main.value(main.swing,s)>.14||guide(s)+aim-1.275<-main.halfAt(s)+.5)return false
+ if(shared&&g.traffic.trams.taken(main,end,end-b.s+b.length,s=>guide(s)+aim-.35))return false
+ const people=g.walkers?.ahead(b.s,b.off);if(people!=null&&people<end)return false
+ // Whoever waits in the lane beside for a gap to turn, or comes out of a side street into it, is on a way of their own by then.
+ if(g.traffic.cars.some(c=>{if(c.away||!c.branch)return false;const {at}=g.traffic.pose(c);if(Math.hypot(at[0]-b.x,at[1]-b.y)>end-b.s+22)return false;const q=main.project(...at);return q.s+c.length/2>b.s-1&&q.s-c.length/2<end+3&&q.off<guide(q.s)+1&&q.off+c.length/2>guide(q.s)+aim-2.6}))return false
+ // The lane beside: nobody in it, nobody coming up in it faster.
+ return !g.traffic.cars.some(c=>!c.away&&c.path===main&&c.k+c.drift>.35&&c.k+c.drift<1.9&&c.s>b.tail.s-(going?1:5)-Math.max(0,c.v-b.v)*(going?1.5:3.5)&&!(c.s-c.length>end-8&&c.v>r.v+1)&&!(c.s-c.length>r.s+3&&c.v>V-.5))
 }
 // Drives the section by itself: used by the tests and by the demonstration mode.
 export function autopilot(g){
@@ -319,10 +356,14 @@ export function autopilot(g){
  // A car just ahead in a lane that is about to end comes over in front of a bus: cars reckon with the same 28 m.
  // On line 36 three lanes become two and ours is the right one: a car from the third goes into the second, not in front of us.
  for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+3&&c.s-b.s<24&&!(town==='16'&&c.turn)&&c.k>main.open(c.s+28)-1&&main.open(c.s+28)>0&&!(town==='36'&&Math.abs(main.drive(c.s+28,main.open(c.s+28)-1)-guide(c.s+28))>2.6))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
+ // Riders: behind them, or round them where the next lane is really free.
+ const rider=overtake(g);if(rider)room=Math.min(room,Math.max(0,rider.s-3.6-b.s))
  // Where 70 is allowed a car can stop too near for the gentle brake (line 2: Järvevana tee, Tartu mnt past the airport).
  if(narrow&&g.traffic.cars.some(c=>!c.away&&c.v<2&&c.path===main&&c.s>b.s&&Math.abs(c.s-c.length-b.s-3-room)<.01)&&b.v>8&&room<b.v*b.v/3.6)hard=clamp(b.v*b.v/2/Math.max(1,room)/3,.55,.95)
  // On lines 16 and 40, and with a long bus on lines 2, 34, 73 and 10, it does not go alongside a car that has stopped or crawls in a tight bend: there is no room for both.
- if(town==='16'||town==='40'||town==='42'||(town==='73'||town==='2'||town==='34'||town==='10')&&kit.hitch)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.v<4&&c.k+c.drift>.3&&c.s-c.length>b.s+1&&c.s-b.s<45&&(main.value(main.swing,c.s-c.length/2)>(town==='16'?.4:town==='42'&&c.length>7?.055:.2)||town==='42'&&c.length>7&&Math.abs(main.lane(c.s,0)-main.lane(c.s-8,0))>.42))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
+ // Nor does any other bus where the bend is so tight that its tail sweeps over the next lane.
+ const near=town==='16'||town==='40'||town==='42'||(town==='73'||town==='2'||town==='34'||town==='10')&&kit.hitch,bent=c=>town==='16'?.4:town==='42'&&c.length>7?.055:near?.2:.35
+ for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.v<(near?4:1.5)&&c.k+c.drift>.3&&c.s-c.length>b.s+1&&c.s-b.s<(near?45:30)&&(main.value(main.swing,c.s-c.length/2)>bent(c)||town==='42'&&c.length>7&&Math.abs(main.lane(c.s,0)-main.lane(c.s-8,0))>.42))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // Where the two do not fit side by side it stays behind a car in the next lane that has stopped there or goes no faster than itself.
  if(pinch.length)for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.v<Math.max(4,b.v+1)&&c.k+c.drift>.3&&c.s-c.length>b.s+1&&c.s-b.s<45&&pinch.some(p=>p>c.s-c.length-3&&p<c.s+(c.v<.3?2:12)))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // One beside it with its nose in front goes first: it waits before the narrow place until that one is through.
@@ -331,13 +372,14 @@ export function autopilot(g){
  if(shared){const r=g.traffic.trams.room?.(b);if(r)room=Math.min(room,Math.max(0,r.d))}
  // Anything that turns across our half of the street, or a tram on its way over.
  // Also whoever is still where our turn goes through the oncoming lane.
+ // And a car that is still over the line on its way round a rider, and a rider who turns off but is not out of our way yet.
  const turning=cuts.some(c=>c[1]-b.s>-6&&c[1]-b.s<40)
   // On line 36 also the queue to the lights in the lane that we leave for the bus park.
   ||both&&outward&&b.s>both.end-60
- const over=g.traffic.boxes(b.x,b.y,75).filter(q=>q.of.branch||q.of.tram||turning&&q.of.path===opp);for(const t of g.traffic.trams.list)if(!t.away)for(const m of t.going)if(m.path===main){const d=m.lo-3.5-b.s;if(d>-3)room=Math.min(room,Math.max(0,d))}
+ const over=g.traffic.boxes(b.x,b.y,75).filter(q=>q.of.branch||q.of.tram||q.of.bike&&q.of.way||(turning||q.of.veer>.2)&&q.of.path===opp);for(const t of g.traffic.trams.list)if(!t.away)for(const m of t.going)if(m.path===main){const d=m.lo-3.5-b.s;if(d>-3)room=Math.min(room,Math.max(0,d))}
  // Nor does it set off in front of somebody who has been let go and is already on the way over.
  for(const q of over)if(q.of.branch)q.of.branch.meets.forEach((m,i)=>{const c=q.of,d=m.lo-2.5-b.s;if(m.path===main&&c.go>=i&&c.s>m.from-(c.v<.3?3:b.v<2.5?18:clamp(c.v*1.5+3,3,14))&&c.s<m.to+c.length&&d>-2)room=Math.min(room,Math.max(0,d))})
- if(over.length)for(let d=1;d<60;d+=2){const [x,y]=main.at(b.s+d,guide(b.s+d)+(b.off-guide(b.s))*Math.max(0,1-d/25));if(over.some(q=>inside(q,x,y,q.of.v<.2&&town!=='10'?1.42:1.75))){room=Math.min(room,Math.max(0,d-3.5));break}}
+ const lean=g.passing?b.aim:0;if(over.length)for(let d=1;d<60;d+=2){const [x,y]=main.at(b.s+d,guide(b.s+d)+lean+(b.off-guide(b.s)-lean)*Math.max(0,1-d/25));if(over.some(q=>inside(q,x,y,q.of.v<.2&&town!=='10'||q.of.bike?q.of.tram?1.55:1.42:1.75))){room=Math.min(room,Math.max(0,d-3.5));break}}
  // In a bend it runs wider than its line: what stands right before its real corners counts too.
  if(over.length){const [x0,y0]=b.point(0),c=Math.cos(b.h),n=Math.sin(b.h);for(let f=.5;f<Math.min(3.5,.7+b.v*b.v/3);f+=.6)for(const w of [-1.3,-.65,0,.65,1.3])if(room&&over.some(q=>q.of.v<.5&&inside(q,x0+c*f-n*w,y0+n*f+c*w,.12))){room=0;if(f<1.2)hard=.85}}
  // What the gentle brake no longer manages.
@@ -352,6 +394,7 @@ export function autopilot(g){
  // Kalasadama, and the slope below Kadaka puiestee on line 10, climb so steeply that a full bus does not set off there with a light foot.
  if(b.v<safe-.5)out.gas=b.v<6&&!((town==='73'||town==='10')&&b.grade>.05)?.6:.85;else if(b.v>safe)out.brake=clamp((b.v-safe)*.5+.35,0,hard)
  if(room<.4&&b.v<.6)out.brake=town==='10'&&b.grade<-.04?.8:.4
- if(g.stop&&g.left<40&&g.left>-2&&b.v>.5&&Math.abs(main.curvature(b.s))<(g.left<12?.02:town==='36'?.017:.012)&&(!narrow||Math.abs(Math.sin(b.h-main.heading(b.s)))<.12)){const need=b.gap-(main.halfAt(b.s)<2?narrow?.36:.46:.24),slide=b.v*Math.sin(main.heading(b.s)-b.h);if(need-slide*.9>.05)out.turn=clamp((need-slide*.9)*.5,.03,.3)}
+ // In to the kerb, but not while a rider is still alongside.
+ if(g.stop&&!g.passing&&!g.abreast&&g.left<40&&g.left>-2&&b.v>.5&&Math.abs(main.curvature(b.s))<(g.left<12?.02:town==='36'?.017:.012)&&(!narrow||Math.abs(Math.sin(b.h-main.heading(b.s)))<.12)){const need=b.gap-(main.halfAt(b.s)<2?narrow?.36:.46:.24),slide=b.v*Math.sin(main.heading(b.s)-b.h);if(need-slide*.9>.05)out.turn=clamp((need-slide*.9)*.5,.03,.3)}
  return out
 }

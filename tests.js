@@ -50,6 +50,14 @@ if(shared){
    assert.equal(told,1);assert.equal(cost,5);assert.equal(r.faults.yield,1)
   }
  })
+ if(doors.length)check('riders wait behind the open doors of a tram, and ride on afterwards',()=>{
+  for(const [place] of doors){
+   const g=alone(),r=g.riders.list[0],t=put(g,place-4,1),line=main.project(...own.way.at(place-31)).s;g.bus.place(line-110);for(const o of g.riders.list)o.away=true,o.rest=1e9
+   Object.assign(r,{path:main,s:line-34,dir:1,side:.5,v:4,pace:5,away:false,way:null,exit:null,foot:null,done:false,base:null,round:null,held:0,behind:0,stay:0,wait:0,stuck:0,shun:null,life:900})
+   let near=99,stood=0;while(g.time<90&&!r.away&&r.s<line+15){g.step(1/60,{gas:0,brake:1,turn:0});g.events.length=0;if(t.gate){near=Math.min(near,line-r.s);if(r.v<.1)stood+=1/60}}
+   console.log('    waits '+stood.toFixed(0)+' s, '+near.toFixed(1)+' m behind the last door');assert(near>.5&&stood>1);assert(r.s>line+14,'did not ride on: '+(r.s-line).toFixed(1))
+  }
+ })
  check('a tram in our lane is followed, and hit only by who drives into it',()=>{
   const {off}=own.sides.get(main);let from=-1;for(let s=100;s<main.length-200;s++)if([0,40,80,120,160].every(d=>Math.abs(off[s+d]-guide(s+d))<2.5)){from=s;break}
   if(from<0){console.log('    never in our lane on this way');return}
@@ -404,6 +412,52 @@ if(buss){
   assert(n<30*150,'takes too long');assert.equal(g.aboard,0);assert(b.gap>-.2&&b.gap<3,'gap '+b.gap);const from=b.s;for(let i=0;i<30*75&&g.phase==='drive';i++)g.step(1/30,autopilot(g));assert(b.s>from+60,'drives on')
  })
  check(long?'four doors, as long as it should be':'three doors, as long as it should be',()=>{const b=new Trolley(O+1000);assert(Math.abs(b.length-{s18:18,s12:12,i280:16.5,i260:11}[machine])<1e-9,b.length);assert.equal(kit.doorway.length,long?4:3)})
+}
+{
+ const {kindAt,banned}=await import('./src/riders.js'),{ways}=await import('./src/road.js')
+ // How deep a bicycle stands in a box of something else: less than nothing is a gap.
+ const depth=(p,q)=>{const dx=p.at[0]-q.at[0],dy=p.at[1]-q.at[1],t=Math.abs(Math.cos(p.h-q.h)),w=Math.abs(Math.sin(p.h-q.h)),on=(h,a,b)=>a+b-Math.abs(dx*Math.cos(h)+dy*Math.sin(h));return Math.min(on(q.h,q.half,.85*t+.3*w),on(q.h+Math.PI/2,q.wide,.3*t+.85*w),on(p.h,.85,q.half*t+q.wide*w),on(p.h+Math.PI/2,.3,q.wide*t+q.half*w))}
+ check('cycle lanes lie beside the traffic, not in it, and not in front of a stop',()=>{
+  for(const p of [main,opp])for(const [a,b,w] of ways(p).rada){assert(b>a&&w>=1&&w<=2.5,[a,b,w]+'');for(let s=a+12;s<b-12;s+=5)assert(p.edge(s)>p.halfAt(s)+.5,'no room at '+s);if(p===main)for(const t of stops)assert(b<t.s-10||a>t.s,'lane in the stop at '+t.s)}
+ })
+ check('grown-ups ride on a track, a lane or the roadway with the traffic, and nobody drives through them',()=>{
+  let seen=0,bad=0,wrong=0,shut=0,cut=0,through=[],kinds=new Set()
+  for(const seed of [3,8]){const g=new Shift({seed});let n=0
+   while(g.phase!=='over'&&g.phase!=='crash'&&g.time<LONG){g.step(1/30,autopilot(g));g.events.length=0;if(n++%3)continue
+    for(const r of g.riders.list){if(r.away)continue;seen++;const p=g.riders.pose(r);if(r.way)continue
+     const kind=kindAt(r.path,r.s),nigh=[...Array(13)].some((_,i)=>kindAt(r.path,r.s+(i-6)*8));kinds.add(kind||'road')
+     // Pushing the bicycle one may stand on the pavement; riding only where a track begins or ends.
+     if(!r.foot&&!kind&&!nigh&&r.v>.5&&r.side>.35)bad++
+     if(!r.foot&&!kind&&!nigh&&r.dir<0)wrong++
+     if(!r.foot&&!kind&&r.side<0&&banned(r.path,r.s)&&!banned(r.path,r.s-60)&&banned(r.path,r.s-8))shut++
+     for(const q of g.traffic.boxes(...p.at,14))if(q.of!==r&&!q.of.bike){const d=depth(p,q);if(q.of===g.bus?d>.05:d>.3)through.push((q.of===g.bus?'bus ':'car ')+[r.path===main?'main':'opp',Math.round(r.s),d.toFixed(2)]);cut=Math.max(cut,d)}
+    }}
+   assert.equal(g.phase,'over','seed '+seed)}
+  assert(seen>500,'hardly anybody: '+seen);assert(kinds.has('road'),[...kinds]+'');assert(bad<30,'on the pavement '+bad);assert.equal(wrong,0,'against the traffic');assert.equal(shut,0,'where it is forbidden');assert.deepEqual(through,[])
+ })
+ if(map.streets==null&&[main,opp].some(p=>[...Array(Math.floor(p.length))].some((_,s)=>p.nameAt(s)==='Laagna tee')))check('nobody on a bicycle in the cutting of Laagna tee',()=>{
+  for(const p of [main,opp]){const at=[...Array(Math.floor(p.length)).keys()].filter(s=>p.nameAt(s)==='Laagna tee');if(at.length<900)continue;for(let s=at[0];s<=at.at(-1);s+=5)assert(banned(p,s)&&kindAt(p,s)!=='rada'&&kindAt(p,s)!=='tee','open at '+s)}
+ })
+ const gate=signals.find(l=>l.rail);if(gate)check('riders wait at the barriers of the railway and get clear of the rails',()=>{
+  const g=new Shift({seed:3}),b=g.bus,r=g.riders.list[0];b.place(gate.s-90)
+  for(const o of g.riders.list)o.away=true,o.rest=1e9
+  const ride=(phase,secs,from=40)=>{g.time=2*gate.cycle-gate.shift+phase;Object.assign(r,{path:main,s:gate.s-from,dir:1,side:-.5,v:4,pace:5,away:false,way:null,exit:null,foot:null,done:false,base:null,round:null,held:0,behind:0,stay:0,wait:0,stuck:0,shun:null,life:900});for(let i=0;i<30*secs;i++){g.step(1/30,{gas:0,brake:1,turn:0});g.events.length=0}return r}
+  ride(gate.green+4,40);assert(!r.away&&r.s<gate.s+.5&&r.s>gate.s-6,'did not wait: '+(r.s-gate.s).toFixed(1))
+  // Over the line in the very last moment: beyond the rails before the train, 33 s after the lights change.
+  ride(gate.green-1,33,5);assert(r.away||r.way||r.s>gate.end+30,'still on the rails: '+(r.s-gate.end).toFixed(1))
+ })
+ check('fewer riders in the rain, hardly any in snow',()=>{const n=w=>new Shift({seed:3,weather:w}).riders.list.length;assert(n('kuiv')>n('vihm')&&n('vihm')>n('lumi')&&n('lumi')<=1)})
+ check('riding into a cyclist counts',()=>{
+  // The gas stays down: the driver does nothing about the one in front.
+  // Not every ride meets one in its own lane: the first that does.
+  let g,b,r=null
+  for(const seed of [4,5,6,7,8]){g=new Shift({seed});b=g.bus;let n=0
+   while(!r&&g.time<LONG&&g.phase!=='over'){g.step(1/30,autopilot(g));g.events.length=0;r=n++%15||b.v<6?null:g.riders.list.find(q=>!q.away&&q.path===main&&q.dir>0&&!q.foot&&!q.way&&q.s-b.s>12&&q.s-b.s<30&&q.side<0)}
+   if(r)break}
+  assert(r,'nobody met');const points=g.score,at=g.time;r.s=b.s+3;r.side=guide(b.s)+b.off-main.halfAt(b.s)-guide(b.s);r.v=0
+  let hit=false;for(let i=0;i<60&&!hit;i++){g.step(1/30,{gas:.4,brake:0,turn:0});hit=g.events.some(e=>e.type==='person')}
+  assert(hit,'nothing happened at '+at);assert(g.score<points)
+ })
 }
 {
  const r=await import('./src/road.js'),{hill,street,slopes}=await import('./src/plats.js'),{lanes,project}=await import('./src/byways.js')

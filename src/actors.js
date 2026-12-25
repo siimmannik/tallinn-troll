@@ -182,6 +182,7 @@ export function human(id,variant=0){
  body.scale.set(scale*(.96+.10*((variant*3.3)%1)),scale,scale)
  const under=shadow(1.15,.87,.018);body.add(under)
  const swing=coats.has(id)?.88:1
+ body.userData.neck=neck;body.userData.h=h
  // How far the legs carry in a full cycle: the feet must not slide on the ground.
  body.userData.rate=Math.PI*2/(4*Math.sin(.42*swing)*.485*h*scale)
  body.userData.pose=(now,phase,walk,distance,heading=0,reaction=-1)=>{

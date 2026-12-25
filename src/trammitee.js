@@ -39,7 +39,7 @@ export const stand=s=>railed&&edgeAt(s)<2?bed(s):0
 const plats=path=>(path===main?stops:oppStops).filter(p=>p.kerb<2).map(p=>({...p,from:Math.max(3,p.from??p.s-34),to:Math.min(path.length-2,p.to??p.s+2)}))
 // Paths as signs() of street.js wants them: the edge of the pavement is where the people stand.
 const edges=(path,list)=>s=>{let e=2.2,d=70;for(const p of list){const k=Math.abs(p.s-14-s);if(k<d){d=k;e=p.kerb<2?p.kerb+.1:p.kerb}}return e}
-const seen=(path,list)=>{const e=edges(path,list);return {at:(s,o)=>path.at(s,o),heading:s=>path.heading(s),project:(x,y)=>path.project(x,y),halfAt:e,length:path.length}}
+const seen=(path,list)=>{const e=edges(path,list);return {at:(s,o)=>path.at(s,o),heading:s=>path.heading(s),project:(x,y)=>path.project(x,y),halfAt:e,edge:e,length:path.length}}
 // At the loops both ways share a platform, and one post is enough.
 const others=oppStops.filter(p=>{const [x,y]=opp.at(p.s);return !stops.some(q=>{const [u,v]=main.at(q.s);return Math.hypot(u-x,v-y)<25&&Math.cos(main.heading(q.s)-opp.heading(p.s))>.5})})
 export const halts=railed?[[seen(main,stops),stops],[seen(opp,others),others]]:null

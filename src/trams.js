@@ -37,8 +37,8 @@ export class Trams{
     else room=Math.min(room,Math.max(0,d-1))
    }
    for(const o of this.list)if(o!==t&&!o.away&&o.way===t.way&&o.s>t.s)room=Math.min(room,Math.max(0,o.s-LONG-12-t.s))
-   // Somebody is standing on the track.
-   for(let d=1;d<26;d+=2){const [x,y]=t.way.at(t.s+d);if(g.boxes(x,y,45).some(q=>q.of!==t&&(t.wait<25||q.of===b)&&inside(q,x,y,1.1))){room=Math.min(room,Math.max(0,d-3));break}}
+   // Somebody is standing on the track. (Riders who wait beside it do not stop a tram halfway across.)
+   for(let d=1;d<26;d+=2){const [x,y]=t.way.at(t.s+d);if(g.boxes(x,y,45).some(q=>q.of!==t&&(t.wait<25||q.of===b)&&inside(q,x,y,q.of.bike&&q.of.v<.6?.35:1.1))){room=Math.min(room,Math.max(0,d-3));break}}
    const curve=Math.abs(Math.sin(t.way.heading(t.s+9)-t.way.heading(t.s-5))),want=Math.min(curve>.12?4.6:10.5,Math.sqrt(2*1.1*room))
    const was=t.v;t.v=Math.max(0,t.v+Math.max(-2.2,Math.min(.9,(want-t.v)*1.5))*dt);t.slowing+=((was-t.v>dt*.4||t.v<.2?1:0)-t.slowing)*Math.min(1,dt*6)
    t.s+=t.v*dt;t.wait=t.v<.2?t.wait+dt:0;t.going=t.sure?t.zone.filter(m=>t.s<m.to+LONG):[]

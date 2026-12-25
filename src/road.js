@@ -68,6 +68,8 @@ export class Path{
  }
  curvature(s){const a=this.heading(s-5),b=this.heading(s+5);return Math.atan2(Math.sin(b-a),Math.cos(b-a))/10}
  halfAt(s){return this.value(this.half,s)}
+ // The kerb itself: beyond the traffic lanes where a cycle lane runs beside them.
+ edge(s){return this.halfAt(s)+(this.extra?this.value(this.extra,s):0)}
  // Nearest place on the axis: chainage and offset. `near` keeps the search local.
  project(x,y,near=null){
   let best=0,dist=Infinity
@@ -183,6 +185,10 @@ export const beyond=kopli?10:12
 export const beside=railed?stops.map(p=>({...p,s:level(p.s)[0]})):stops
 // The names of the runs whose side streets and corners belong to those two.
 export const own=railed?sides[run]:run,other=railed?sides[back]:back
+// What there is for bicycles beside each run: `rada` painted lanes, `tee` cycle tracks, `keeld` no cycling (tools/rattarajad.py).
+// Lanes that only change colour follow on each other: `opens` and `ends` say where one really begins and stops, narrowing over 9 m.
+export const ways=p=>{const d={rada:[],tee:[],keeld:[],...towns[town].bikes[p===street?own:p===across?other:'']};return {...d,rada:d.rada.map(([a,b,w,red])=>[a,b,w,red,!d.rada.some(q=>q[1]===a),!d.rada.some(q=>q[0]===b)])}}
+for(const p of [street,across]){p.extra=new Float32Array(p.length+1);for(const [a,b,w,,opens,ends] of ways(p).rada)for(let i=a;i<b&&i<=p.length;i++)p.extra[i]=w*Math.min(1,opens?(i-a)/9:1,ends?(b-1-i)/9:1)}
 // The edge of the pavement or platform, where people wait and walk.
 export const edgeAt=s=>{if(!railed)return main.halfAt(s);let e=1.3,d=70;for(const p of stops){const k=p.from==null?Math.abs(p.s-14-s):Math.max(0,p.from-s,s-p.to);if(k<d){d=k;e=p.kerb}}return e}
 export function aspect(l,t){

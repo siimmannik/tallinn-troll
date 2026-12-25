@@ -83,3 +83,25 @@ check('passengers get on and off in every part of the line',()=>{
   while(g.phase!=='over'&&g.time<LONG){g.step(1/30,autopilot(g));for(const e of g.events.splice(0)){if(e.type==='flow'){on+=e.into-e.out;sum+=e.into}if(e.type==='saved'){on++;sum++}if(e.type==='depart')assert.equal(g.aboard,on)}}
   assert.equal(g.phase,'over',part);assert.equal(g.aboard,0);assert.equal(g.carried,sum)}
 })
+{
+ const {kindAt,banned}=await import('./src/riders.js'),{street,across,ways}=await import('./src/road.js')
+ const turn=(a,b)=>Math.abs(Math.sin(a-b)),depth=(p,q)=>{const dx=p.at[0]-q.at[0],dy=p.at[1]-q.at[1],t=Math.abs(Math.cos(p.h-q.h)),w=Math.abs(Math.sin(p.h-q.h)),on=(h,a,b)=>a+b-Math.abs(dx*Math.cos(h)+dy*Math.sin(h));return Math.min(on(q.h,q.half,.85*t+.3*w),on(q.h+Math.PI/2,q.wide??1.2,.3*t+.85*w),on(p.h,.85,q.half*t+(q.wide??1.2)*w),on(p.h+Math.PI/2,.3,(q.wide??1.2)*t+q.half*w))}
+ check('cycle lanes lie beside the street and clear of the rails',()=>{
+  let n=0;for(const p of [street,across])for(const [a,b,w] of ways(p).rada)for(let s=a+12;s<b-12;s+=4){n++;assert(p.edge(s)>p.halfAt(s)+.5);for(const l of [main,opp]){const q=l.project(...p.at(s,p.halfAt(s)+w/2));assert(q.s<1||q.s>l.length-1||Math.abs(q.off)>1.9||turn(l.heading(q.s),p.heading(s))>.45,'on the rails at '+s)}}
+  assert(n>100)
+ })
+ check('cyclists keep off the rails, cross them at an angle and never before a tram',()=>{
+  let seen=0,along=0,stood=0;const hit=[],kinds=new Set()
+  for(const seed of [3,8,21]){const g=new Shift({seed});let n=0
+   while(g.phase!=='over'&&g.phase!=='crash'&&g.time<LONG){g.step(1/30,autopilot(g));g.events.length=0;if(n++%3)continue
+    for(const r of g.riders.list){if(r.away)continue;seen++;const p=g.riders.pose(r)
+     for(const q of g.traffic.boxes(...p.at,24))if(q.of!==r&&!q.of.bike){const d=depth(p,q),tram=q.of.tram;if(d>(tram?0:.3))hit.push((tram?'tram ':'car ')+[seed,r.path===street?'street':'across',Math.round(r.s),d.toFixed(2)])}
+     // Nor does anybody who has got off stay standing there.
+     if(r.foot&&r.stay>15&&r.v<.1)for(const l of [main,opp]){const q=l.project(...p.at);if(q.s>1&&q.s<l.length-1&&Math.abs(q.off)<1.7)stood++}
+     if(r.way||r.foot||r.v<.5||r.dir<0)continue;kinds.add(kindAt(r.path,r.s)||'road')
+     if(!banned(r.path,r.s))for(const l of [main,opp]){const q=l.project(...p.at);if(q.s>1&&q.s<l.length-1&&Math.abs(q.off)<.9&&turn(l.heading(q.s),p.h)<.35)along++}
+    }}
+   assert.equal(g.phase,'over','seed '+seed+' at '+Math.round(g.bus.s))}
+  console.log('    '+seen+' looks, '+[...kinds]);assert(seen>500&&kinds.has('road')&&kinds.has('rada'),seen+' '+[...kinds]);assert.equal(along,0,'along the rails');assert.equal(stood,0,'waiting on the rails');assert.deepEqual(hit,[])
+ })
+}

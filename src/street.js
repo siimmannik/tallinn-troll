@@ -1,7 +1,7 @@
 // Everything that stands still along the section, from the OpenStreetMap extract.
 import {lite} from './lite.js'
 import * as T from 'three'
-import {street as main,across as opp,stops,oppStops,oppWired,outward,line,streetSignals as signals,acrossSignals as oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,tracked,city,uphill,town,railed} from './road.js'
+import {street as main,across as opp,stops,oppStops,oppWired,outward,line,streetSignals as signals,acrossSignals as oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,tracked,city,uphill,town,railed,ways,clamp} from './road.js'
 import {tunnel,vault,sheltered} from './tunnel.js'
 import {tramway,laid,halts,own,beside,roomy} from './trammitee.js'
 import {shown as number} from './masinad.js'
@@ -117,8 +117,19 @@ function markings(scene){
    const n=Math.min(path.laneCount(s),path.laneCount(s+3)),near=halts.some(l=>l.s-s>0&&l.s-s<34)
    for(let k=1;k<n;k++){const o=t=>path.halfAt(t)-LANE*k;const w=path===main&&k===1&&s>wire.from-20?.12:.06;strip(path,s,s+(near?9:3),t=>o(t)-w,t=>o(t)+w)}
   }
-  for(const l of halts){const h=path.halfAt(l.s);strip(path,l.s+.8,l.s+1.2,-h+.2,h-.2)}
-  for(const c of path.crossings){if(c<6||c>path.length-6)continue;const h=path.halfAt(c);for(let o=-h+.5;o<h-.4;o+=1.05)strip(path,c-1.6,c+1.6,o,o+.52)}
+  for(const l of halts){const h=path.halfAt(l.s);strip(path,l.s+.8,l.s+1.2,-h+.2,path.edge(l.s)-.2)}
+  for(const c of path.crossings){if(c<6||c>path.length-6)continue;const h=path.halfAt(c),e=path.edge(c);for(let o=-h+.5;o<e-.4;o+=1.05)strip(path,c-1.6,c+1.6,o,o+.52)}
+ }
+ // Cycle lanes: a solid line towards the traffic, broken where others may cross it, and a bicycle after each junction and now and then.
+ for(const path of [main,opp])for(const [a,z,w,,opens,ends] of ways(path).rada){
+  const list=path===main?signals:oppSignals,quiet=s=>list.some(l=>s>l.s+.7&&s<l.end+7)||path.crossings.some(c=>Math.abs(s-c)<2.2),cross=s=>path.cross[clamp(Math.round(s),0,path.length)],apart=s=>opens&&s<a+12||ends&&s>z-14||[-14,-7,0,7,14,20].some(d=>cross(s+d))
+  let sign=opens?14:60
+  for(let s=a+(opens?2:0);s<z-(ends?3:0);s+=2){
+   if(quiet(s)||quiet(s+2)){sign=6;continue}
+   strip(path,s,s+(apart(s)?1:2),t=>path.halfAt(t)-.05,t=>path.halfAt(t)+.07);if(cross(s)){sign=6;continue}
+   if((sign-=2)>0||s>z-16||opens&&s<a+10||path.crossings.some(c=>c>s-3&&c<s+6))continue
+   sign=74;const k=Math.min(.5,w/2-.13),o=path.halfAt(s)+w/2+.03,P=(t,d)=>{const [x,y]=path.at(s+t,o+d);return [x,Y,y]};b.quad(P(0,-k),P(0,k),P(2*k,k),P(2*k,-k),'bike')
+  }
  }
  // A double line parts the directions where there is no island between them.
  for(let s=6;s<main.length-8;s+=2){
@@ -138,14 +149,18 @@ function markings(scene){
   b.quad(P(s+g*.6,e),P(s,h),P(s+.4,h),P(s+.4+g*.6,e),'paint')
   })
  }
- b.finish(scene)
+ // The bicycles lie on top of the coloured lanes and the wear.
+ const g=b.finish(new T.Group());for(const m of g.children)if(m.material===mats.bike)m.renderOrder=4
+ scene.add(g)
 }
 // Wear: joints between the paved strips, wheel tracks, repairs, covers and holes.
 // Cycle tracks beside the line (tools/rattateed.py): a smooth dark band over the pavement,
 // with a broken white line down its middle and a bicycle painted on it now and then.
 function cycleways(scene){
  const b=new Batch(),Y=kerbH+.02
- for(const [w,...l] of city.cycle||[]){
+ // A width below nought is a path shared with those on foot: no line down the middle and fewer signs.
+ for(const [wide,...l] of city.cycle||[]){
+  const w=Math.abs(wide),shared=wide<0
   let run=0,sign=18
   for(let i=0;i+3<l.length;i+=2){
    const ax=l[i],ay=l[i+1],d=Math.hypot(l[i+2]-ax,l[i+3]-ay);if(d<.05)continue
@@ -155,8 +170,8 @@ function cycleways(scene){
     // Where it crosses a street there is only the street.
     if(!paved(ax+ux*m,ay+uy*m)){
      const cell='walk#'+Math.floor((ax+ux*m)/city.cell)+','+Math.floor((ay+uy*m)/city.cell);b.quad(P(t,-h,Y),P(t,h,Y),P(e,h,Y),P(e,-h,Y),mats[cell]?cell:'plain',[0,run/3.4,w/3.4,(run+e-t)/3.4],mats[cell]?0xb0b2b6:0x4d4f52)
-     if(w>2.1&&Math.floor(run/2)%3===0)b.quad(P(t,-.05,Y+.006),P(t,.05,Y+.006),P(e,.05,Y+.006),P(e,-.05,Y+.006),'paint')
-     if((sign-=e-t)<0&&e-t>1.9){sign=70;const o=w>2.1?w/4:0,k=Math.min(.55,w/4-.05)||.5;b.quad(P(t,o-k,Y+.008),P(t,o+k,Y+.008),P(t+2*k,o+k,Y+.008),P(t+2*k,o-k,Y+.008),'bike',[0,0,1,1])}
+     if(!shared&&w>2.1&&Math.floor(run/2)%3===0)b.quad(P(t,-.05,Y+.006),P(t,.05,Y+.006),P(e,.05,Y+.006),P(e,-.05,Y+.006),'paint')
+     if((sign-=e-t)<0&&e-t>1.9){sign=shared?160:70;const o=!shared&&w>2.1?w/4:0,k=Math.max(.3,Math.min(.55,shared?.5:w/4-.05));b.quad(P(t,o-k,Y+.008),P(t,o+k,Y+.008),P(t+2*k,o+k,Y+.008),P(t+2*k,o-k,Y+.008),'bike',[0,0,1,1])}
     }
     run+=e-t
    }
@@ -178,7 +193,7 @@ function worn(scene){
     const c=t=>path.lane(t,k);for(const d of [-.92,.92])ribbon(path,s,e,t=>c(t)+d-.42,t=>c(t)+d+.42,'wheel',.004)
     if(k)ribbon(path,s,e,t=>path.halfAt(t)-LANE*k+.2,t=>path.halfAt(t)-LANE*k+.32,'seam',.007,6)
    }
-   if(!path.cross[Math.round(s+12)]){ribbon(path,s,e,t=>path.halfAt(t)-.62,t=>path.halfAt(t),'gutter',.005,3);ribbon(path,s,e,t=>-path.halfAt(t)+.5,t=>-path.halfAt(t),'gutter',.005,3)}
+   if(!path.cross[Math.round(s+12)]){ribbon(path,s,e,t=>path.edge(t)-.62,t=>path.edge(t),'gutter',.005,3);ribbon(path,s,e,t=>-path.halfAt(t)+.5,t=>-path.halfAt(t),'gutter',.005,3)}
   }
   for(const f of list){
    if(f.kind==='patch')ribbon(path,f.s,Math.min(L-4,f.s+f.l),f.off-f.w/2,f.off+f.w/2,f.dark?'patchDark':'patchPale',.0055,'fit',f.dark?0xffffff:0xf2efe8)
@@ -189,6 +204,8 @@ function worn(scene){
    }
   }
  }
+ // A coloured lane, where the map says that it is one.
+ for(const path of [main,opp])for(const [a,z,,red,opens,ends] of ways(path).rada)if(red)for(let s=a+(opens?6:0),e=z-(ends?8:0);s<e;s+=4)ribbon(path,s,Math.min(e,s+4),t=>path.halfAt(t)+.08,t=>path.edge(t)-.05,'slab',.0048,'fit',0xb4574a)
  for(const p of slabs)for(let s=p.from;s<p.to;s+=5.5)ribbon(main,s,Math.min(p.to,s+5.5),t=>main.halfAt(t)-LANE+.1,t=>main.halfAt(t),'slab',.0062,'fit',0xf4f4f2)
  const g=b.finish(new T.Group());for(const m of g.children){m.renderOrder=m.material.userData.order;m.userData.fine=true}scene.add(g)
 }
@@ -212,12 +229,12 @@ function houses(scene){
 }
 // Masts, span wires and the two pairs of contact wires.
 // Whether a post beside the street is off every carriageway, side streets included.
-export const stands=(path,s,off)=>{const [x,y]=path.at(s,path.halfAt(s)+off);for(const [a,b] of [[0,0],[.45,0],[-.45,0],[0,.45],[0,-.45]])if(paved(x+a,y+b))return false;for(const p of [main,opp])if(p!==path){const q=p.project(x,y);if(q.s>0&&q.s<p.length&&Math.abs(q.off)<p.halfAt(q.s)+.3)return false}return true}
+export const stands=(path,s,off)=>{const [x,y]=path.at(s,path.edge(s)+off);for(const [a,b] of [[0,0],[.45,0],[-.45,0],[0,.45],[0,-.45]])if(paved(x+a,y+b))return false;for(const p of [main,opp])if(p!==path){const q=p.project(x,y);if(q.s>0&&q.s<p.length&&Math.abs(q.off)<p.halfAt(q.s)+.3)return false}return true}
 const dry=(x,y)=>[[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3]].every(([a,b])=>!paved(x+a,y+b))
 // Where the signal at a stop line stands, as [chainage, offset].
 export function post(path,line,side){
- for(const out of [.62,1.3,2.2,3.4,...(side>0?[5,6.5,8,10,12]:[])])for(const d of [1.6,.4,-1,-2.5,-4,-6,-8,3,4.5,-10,-13,-16,...(side>0?[8,12,16,20,25]:[])]){const s=line+d,o=side*(path.halfAt(s)+out);if(dry(...path.at(s,o)))return [s,o]}
- return side>0?post(path,line,-1)||[line+1.6,path.halfAt(line)+.62]:null
+ for(const out of [.62,1.3,2.2,3.4,...(side>0?[5,6.5,8,10,12]:[])])for(const d of [1.6,.4,-1,-2.5,-4,-6,-8,3,4.5,-10,-13,-16,...(side>0?[8,12,16,20,25]:[])]){const s=line+d,o=side*((side>0?path.edge(s):path.halfAt(s))+out);if(dry(...path.at(s,o)))return [s,o]}
+ return side>0?post(path,line,-1)||[line+1.6,path.edge(line)+.62]:null
 }
 export const oppWire=s=>opp.halfAt(s)-.55-1.275-.5
 const hang=([x,y],h)=>hanging.push([x,h,-y,hanging.length])
@@ -229,7 +246,7 @@ function overhead(scene){
  const over=[...wire.runs,...sceneryWire.main],oppOver=[...oppWired,...sceneryWire.opp],keep=p=>s=>p.halfAt(s)-.55-1.275-.5,strands=sceneryWire.strands
  for(const [a,z] of over)run(main,a,z,wireOffset);for(const [a,z] of oppOver)run(opp,Math.max(4,a),z,oppWire);for(const p of strands)run(p,0,p.length,keep(p))
  const mast=(path,s,arm)=>{
-  const at=frame(path,s,path.halfAt(s)+.75),[x,y]=at(0,0),[u,v]=at(0,-arm);fixed(x,y)
+  const at=frame(path,s,path.edge(s)+.75),[x,y]=at(0,0),[u,v]=at(0,-arm);fixed(x,y)
   b.post(x,y,[[0,.152],[8.4,.095]],'plain',0xb4b5b1);near.post(x,y,[[8.4,.095],[8.43,.07],[8.45,.0]],'plain',0x7d8182);near.post(x,y,[[0,.235],[.10,.232],[.16,.19],[.17,.165]],'plain',0x9b9b96);near.post(x,y,[[1.5,.153],[1.5,.158],[1.56,.158],[1.56,.152]],'plain',0x84898b);near.box(at,-.163,-.135,.55,.95,-.055,.055,'plain',0x9da09d)
   for(const h of [5.92,6.06,7.06])near.post(x,y,[[h,.10],[h,.135],[h+.07,.135],[h+.07,.10]],'plain',0x5f676b)
   b.beam([x,7.1,y],[u,6.15,v],.016,'wire',0xffffff,3);b.beam([x,6.1,y],[u,5.95,v],.034,'metal',0x6a7074,5)
@@ -237,21 +254,21 @@ function overhead(scene){
   for(const d of [-.3,.3]){const [p,q]=at(0,-arm+.25+d);b.beam([p,5.95,q],[p,wire.height,q],.012,'wire',0xffffff,3)}
  }
  const clear=(path,s,off=.75)=>!path.cross[Math.round(s)]&&stands(path,s,off)
- for(const [a,z] of over)for(let s=Math.max(8,a-4);s<z;s+=27){let q=s;while(q<s+25&&!clear(main,q))q+=2;if(stops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(main,q))mast(main,q,main.halfAt(q)+.75-wireOffset(q)+.25)}
- for(const [a,z] of oppOver)for(let s=Math.max(12,a-4);s<z;s+=27){let q=s;while(q<s+25&&!clear(opp,q))q+=2;if(oppStops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(opp,q))mast(opp,q,opp.halfAt(q)+.75-oppWire(q)+.25)}
- for(const p of strands)for(let s=14;s<p.length-6;s+=27)if(clear(p,s))mast(p,s,p.halfAt(s)+.75-keep(p)(s)+.25)
+ for(const [a,z] of over)for(let s=Math.max(8,a-4);s<z;s+=27){let q=s;while(q<s+25&&!clear(main,q))q+=2;if(stops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(main,q))mast(main,q,main.edge(q)+.75-wireOffset(q)+.25)}
+ for(const [a,z] of oppOver)for(let s=Math.max(12,a-4);s<z;s+=27){let q=s;while(q<s+25&&!clear(opp,q))q+=2;if(oppStops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(opp,q))mast(opp,q,opp.edge(q)+.75-oppWire(q)+.25)}
+ for(const p of strands)for(let s=14;s<p.length-6;s+=27)if(clear(p,s))mast(p,s,p.edge(s)+.75-keep(p)(s)+.25)
  // Street lamps on the stretch without wires.
  for(const [path,a,z] of [[main,over],[opp,oppOver]].flatMap(([p,w])=>[...w,[p.length+10]].map(([a],i)=>[p,i?w[i-1][1]+15:10,a-20])))for(let base=a;base<z;base+=32){
   // A post that would stand in a junction moves along to the nearest pavement.
   const rusty=path===(outward?main:opp)&&/Paldiski/.test(path.nameAt(base)),s=[0,3,-3,6,-6,9,-9,12,-12].map(d=>base+d).find(s=>s>4&&s<path.length-4&&clear(path,s,rusty?1.1:.8)&&!roofed(...path.at(s))&&!tracked(...path.at(s,path.halfAt(s)+.8)));if(s==null)continue
   if(rusty){
    // The rusty lattice masts that Paldiski maantee kept from its old overhead line.
-   const at=frame(path,s,path.halfAt(s)+1.1),rust=0x7a4a38,H=9.6,leg=(i,y)=>{const w=.30-.19*y/H,[u,v]=at([-1,1,1,-1][i%4]*w,[-1,-1,1,1][i%4]*w);return [u,y,v]}
+   const at=frame(path,s,path.edge(s)+1.1),rust=0x7a4a38,H=9.6,leg=(i,y)=>{const w=.30-.19*y/H,[u,v]=at([-1,1,1,-1][i%4]*w,[-1,-1,1,1][i%4]*w);return [u,y,v]}
    fixed(...at(0,0));for(let i=0;i<4;i++){b.beam(leg(i,0),leg(i,H),.035,'metal',rust,4,.022);for(let y=.2,k=0;y<H-.7;y+=.74,k++)near.beam(leg(i+k%2,y),leg(i+1-k%2,y+.74),.013,'metal',rust,3)}
    b.box(at,-.4,.4,0,.32,-.4,.4,'plain',0x8f8d87);for(const d of [-1.5,1.5]){const l=at(0,d);b.beam([...at(0,0).slice(0,1),H,at(0,0)[1]],[l[0],H+.28,l[1]],.026,'metal',0x565b5e,5);b.box(at,-.13,.13,H+.2,H+.32,d*1.1-.3,d*1.1+.3,'plain',0x3f4447);hang(at(0,d*1.3),H+.2)}
    continue
   }
-  const at=frame(path,s,path.halfAt(s)+.8),[x,y]=at(0,0),l=at(0,-1.9);fixed(x,y);b.post(x,y,[[0,.088],[1.15,.088],[1.22,.072],[8.4,.052]],'metal',0x8d9498);near.post(x,y,[[0,.15],[.03,.15],[.035,.09]],'metal',0x767d80);near.box(at,-.094,-.06,.5,.9,-.04,.04,'plain',0x7b8387);b.beam([x,8.3,y],[l[0],8.8,l[1]],.035,'metal',0x8d9498,5);b.box(at,-.15,.15,8.72,8.84,-2.5,-1.75,'plain',0xd7dadb);hang(at(0,-2.12),8.72)
+  const at=frame(path,s,path.edge(s)+.8),[x,y]=at(0,0),l=at(0,-1.9);fixed(x,y);b.post(x,y,[[0,.088],[1.15,.088],[1.22,.072],[8.4,.052]],'metal',0x8d9498);near.post(x,y,[[0,.15],[.03,.15],[.035,.09]],'metal',0x767d80);near.box(at,-.094,-.06,.5,.9,-.04,.04,'plain',0x7b8387);b.beam([x,8.3,y],[l[0],8.8,l[1]],.035,'metal',0x8d9498,5);b.box(at,-.15,.15,8.72,8.84,-2.5,-1.75,'plain',0xd7dadb);hang(at(0,-2.12),8.72)
  }
  b.finish(scene,{cast:['metal']});near.finish(scene,{cast:['metal'],reach:100})
 }

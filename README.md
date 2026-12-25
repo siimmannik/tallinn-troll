@@ -49,7 +49,7 @@ mida saab roolida. Kesklinnas ja Paldiski maanteel sõidab see aku pealt, Mustam
 - `tools/inimesed/istujad.py` ja `pakkimine.py` teevad Rocketboxi inimestest istuvad reisijad (`public/cast/istujad.*`).
 - `tools/heli/` lõikab sõiduhelid vabadest salvestistest (allikad failis `public/credits.txt`).
 
-Autod on failides `src/cars.js` ja `src/fleet.js`, jalakäijad ja ülekäigureegel failides `src/footway.js` ja `src/walkers.js`.
+Autod on failides `src/cars.js` ja `src/fleet.js`, jalakäijad ja ülekäigureegel failides `src/footway.js` ja `src/walkers.js`. Ratturid liikluses on failis `src/riders.js`, nende välimus ja kõnniteel sõitvad lapsed failis `src/cyclists.js`; rajad ja rattateed tulevad failist `public/rattad.json`.
 
 Reisijad lähevad peale ja maha kolmest uksest (`src/shift.js`), nende jutud valib `src/talk.js`. Helifailid on
 kaustas `public/haaled`: `et-next-N` ja `et-stop-N` on peatuse number N teadaanded, ülejäänud `src/voices.json` repliigid.
@@ -89,6 +89,7 @@ python tools/maapind.py 5                            # maapinna fotod ainult uut
 python tools/puuliigid.py 5
 python tools/parkimine.py 5
 python tools/rattateed.py 5
+python -X utf8 tools/rattarajad.py eesti.osm.pbf 5
 python tools/peatused.py 5
 node tools/nurgad.mjs 5
 python tools/korgus.py 5

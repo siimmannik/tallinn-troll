@@ -1,6 +1,7 @@
-// People on bicycles along the pavements. In snow hardly anyone rides.
+// People on bicycles.
 import * as T from 'three'
-import {street as main,across as opp,beside as stops,paved,city} from './road.js'
+import {street as main,across as opp,beside as stops,paved,tracked,signals,aspect,railed,main as rail,opp as oppRail} from './road.js'
+import {fast} from './riders.js'
 import {human} from './actors.js'
 import {mats,rand} from './mesh.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -26,50 +27,82 @@ function frame(c){
 const crank=()=>mergeGeometries([paint(new T.CylinderGeometry(.085,.085,.008,24).rotateZ(Math.PI/2).translate(.05,0,0),0x7d8286),tube([.07,0,0],[.07,-ARM,0],.010,0x8a8f93),tube([-.07,0,0],[-.07,ARM,0],.010,0x8a8f93),paint(new T.BoxGeometry(.09,.018,.07).translate(.12,-ARM,0),0x1a1a1a),paint(new T.BoxGeometry(.09,.018,.07).translate(-.12,ARM,0),0x1a1a1a)])
 // A bicycle left standing: frame, wheels and cranks as one shape, front wheel towards +Z.
 export const parked=c=>mergeGeometries([frame(c),wheel().translate(0,R,FRONT),wheel().translate(0,R,REAR),crank().translate(0,...CRANK)])
+// Grown-ups are drawn from the simulation (riders.js: on the road, in a lane or on a track). Children keep to the pavement, slowly.
 export function cyclists(scene){
  const r=rand(311),metal=new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.3}),round=wheel(),arms=crank(),lampF=new T.MeshBasicMaterial({color:0xfff3d8,toneMapped:false}),lampR=new T.MeshBasicMaterial({color:0xff2a18,toneMapped:false}),dot=new T.SphereGeometry(.028,10,8)
- const who=[1,6,10,11,14,5,1],colours=[0x2a5d8f,0x9b2b25,0x20262a,0x3d6b4b,0xc9c4b8,0xb9862e,0x5a3d6e]
- const list=who.map((id,i)=>{
-  const root=new T.Group(),lean=new T.Group(),p=human(id,.5+i*.07),b=new T.Mesh(frame(colours[i]),metal),f=new T.Mesh(round,metal),a=new T.Mesh(round,metal),c=new T.Mesh(arms,metal)
+ const shell=(()=>{const l=[new T.SphereGeometry(1,20,10,0,Math.PI*2,0,Math.PI*.52).scale(.112,.118,.142)];for(const x of [-.045,0,.045])l.push(new T.BoxGeometry(.012,.02,.2).translate(x,.112-Math.abs(x)*.35,-.005));return mergeGeometries(l.map((g,i)=>paint(g,i?0x23262a:0xffffff)))})()
+ const make=(id,k,colour,helmet,child)=>{
+  const root=new T.Group(),lean=new T.Group(),p=human(id,k),b=new T.Mesh(frame(colour),metal),f=new T.Mesh(round,metal),a=new T.Mesh(round,metal),c=new T.Mesh(arms,metal)
   f.position.set(0,R,FRONT);a.position.set(0,R,REAR);c.position.set(0,...CRANK);for(const m of [b,f,a,c])m.castShadow=true
   const l=new T.Mesh(dot,lampF),q=new T.Mesh(dot,lampR);l.position.set(0,.86,.43);q.position.set(0,.72,-.30)
+  const {neck,h}=p.userData
+  if(helmet){const m=new T.Mesh(shell,new T.MeshStandardMaterial({vertexColors:true,color:helmet,roughness:.5}));m.position.set(0,h*.105,.012);m.rotation.x=-.06;m.castShadow=true;neck.add(m)}
+  // A child: small, with a head that is large for the body.
+  if(child){lean.scale.setScalar(child);neck.scale.setScalar(1.32)}
   lean.add(p,b,f,a,c,l,q);root.add(lean);root.visible=false;scene.add(root)
-  return {root,lean,p,f,a,c,path:null,wait:i*1.5,turn:0,v:3.8+r()*1.9,now:0}
- })
- // Where a cycle track runs beside the street, that is where they ride: how far beyond
- // the kerb it lies, for each metre of the way.
- const tracks=new Map([main,opp].map(p=>[p,new Float32Array(p.length+1)]))
- for(const [,...l] of city.cycle||[])for(let i=0;i+3<l.length;i+=2){const d=Math.hypot(l[i+2]-l[i],l[i+3]-l[i+1]);for(let t=0;t<=d;t+=1.5){const x=l[i]+(l[i+2]-l[i])*t/(d||1),y=l[i+1]+(l[i+3]-l[i+1])*t/(d||1);for(const [p,a] of tracks){const q=p.project(x,y),o=q.off-p.halfAt(q.s),k=Math.round(q.s);if(o>1.2&&o<24&&k>0&&k<a.length-1)for(const j of [k-1,k,k+1])if(!a[j]||o<a[j])a[j]=o}}}
- const track=(path,s)=>tracks.get(path)[Math.max(0,Math.min(path.length,Math.round(s)))]
- const free=(path,s,o)=>!paved(...path.at(s,o)),busy=(path,s)=>path===main&&stops.some(t=>s>t.s-19&&s<t.s+5)
- const ride=(g,dt,cam,walking)=>{
-  const b=g.bus,count=g.weather.snow>.5?1:g.weather.wet>.5?3:list.length
-  list.forEach((f,i)=>{
-   if(!f.path){
-    f.root.visible=false;if(i>=count||(f.wait-=dt)>0)return;f.wait=1+r()*3
-    const path=r()<.6?main:opp,at=path===main?b.s:opp.project(...main.at(b.s,0)).s,s=at+(r()<.8?1:-1)*(80+r()*60),o=s>0&&s<path.length&&track(path,s)||2.2+r()*.9
-    if(s<15||s>path.length-15||busy(path,s)||!free(path,s,path.halfAt(s)+o))return
-    Object.assign(f,{path,s,side:o,aim:o,dir:r()<.5?1:-1,now:3});return
-   }
-   const [x,y]=f.path.at(f.s,f.path.halfAt(f.s)+f.side),far=Math.hypot(x-b.x,y-b.y)
-   // Slower behind people on foot, and round them.
-   let pace=f.v*(g.weather.wet?.85:1),near=null;for(const w of walking){const dx=w.position.x-x,dy=-w.position.z-y;if(!w.visible||dx*dx+dy*dy>49)continue;const h=f.path.heading(f.s)+(f.dir<0?Math.PI:0),ahead=dx*Math.cos(h)+dy*Math.sin(h),off=(dx*Math.sin(h)-dy*Math.cos(h))*f.dir;if(ahead>-.6&&Math.abs(off)<1.1&&(!near||ahead<near.ahead))near={ahead,off}}
-   const lane=track(f.path,f.s);if(near){pace=Math.min(pace,near.ahead<1.6?1.5:2.6);f.aim=Math.max(1.0,Math.min(lane?lane+1:4.2,f.side+(near.off>0?-1:1)*.9))}else f.aim+=((lane||2.6)-f.aim)*dt*(lane?1.5:.3)
-   f.side+=Math.max(-.9,Math.min(.9,(f.aim-f.side)*2))*dt
-   const on=f.s+f.dir*5;let stop=on<10||on>f.path.length-10||far>160
-   // Across side streets they ride on the level of the road, a little slower.
-   const down=!free(f.path,f.s,f.path.halfAt(f.s)+f.side);if(down)pace=Math.min(pace,3.4)
-   if(busy(f.path,on))pace=Math.min(pace,2.2)
-   if(down)for(const q of g.traffic.boxes(x,y,12))if(q.of!==b&&(q.of.v||0)>.5&&Math.hypot(q.at[0]-x,q.at[1]-y)<5)pace=0
-   if(stop){f.path=null;f.wait=3+r()*8;return}
-   f.now+=Math.max(-3,Math.min(1.1,(pace-f.now)*2))*dt;f.s+=f.dir*f.now*dt;f.turn+=f.now*dt
-   f.level=(f.level??.14)+((down?.01:.14)-(f.level??.14))*Math.min(1,dt*9)
-   const h=f.path.heading(f.s),bend=f.path.curvature(f.s)*f.dir
-   f.root.visible=true;f.root.position.set(x,f.level,-y);f.root.rotation.y=Math.atan2(f.dir*Math.cos(h),-f.dir*Math.sin(h))
-   f.lean.rotation.z=Math.max(-.2,Math.min(.2,bend*f.now*f.now/9.8))+.018*Math.sin(g.time*2.3+i*2)
-   f.f.rotation.x=f.a.rotation.x=f.turn/R;const q=f.turn/R*.42;f.c.rotation.x=q
-   f.p.userData.ride(q,cam.position.distanceTo(f.root.position),g.time,{seat:SEAT,crank:CRANK,arm:ARM})
-  })
+  return {root,lean,p,f,a,c,small:child||1,turn:0}
  }
- ride.folk=list.map(f=>f.root);return ride
+ const colours=[0x2a5d8f,0x9b2b25,0x20262a,0x3d6b4b,0xc9c4b8,0xb9862e,0x5a3d6e],hats=[0x2b2f33,0,0xd8dadb,0,0x355f8a,0,0x8f2f2a]
+ const list=[1,6,10,11,14,5,1].map((id,i)=>make(id,.5+i*.07,colours[i],hats[i]))
+ const kids=[[7,0xd8342c,0x2f8fd0,.70],[11,0x1f9a6b,0xe9b31c,.72],[13,0xe07b1a,0xd63a7a,.66]].map(([id,c,h,k],i)=>Object.assign(make(id,.3+i*.2,c,h,k),{path:null,wait:i*2,v:2.2+r()*.7,now:0}))
+ const free=(path,s,o)=>!paved(...path.at(s,o)),
+  // Nor along the bed of a tram.
+  rails=(path,s,o)=>railed&&[rail,oppRail].some(l=>Math.abs(l.project(...path.at(s,o)).off)<2),busy=(path,s)=>path===main&&stops.some(t=>s>t.s-19&&s<t.s+5)
+ const show=(f,x,y,h,tilt,g,cam)=>{
+  f.root.visible=true;f.root.position.set(x,f.level,-y);f.root.rotation.y=h+Math.PI/2;f.lean.rotation.z=tilt
+  f.f.rotation.x=f.a.rotation.x=f.turn/R/f.small;const q=f.turn/R/f.small*.42;f.c.rotation.x=q
+  f.p.position.x=0;f.p.userData.ride(q,cam.position.distanceTo(f.root.position),g.time,{seat:SEAT,crank:CRANK,arm:ARM})
+ }
+ const child=(f,i,g,dt,cam,walking,count)=>{
+  const b=g.bus.shade||g.bus
+  if(!f.path){
+   f.root.visible=false;if(i>=count||(f.wait-=dt)>0)return;f.wait=1+r()*3
+   const path=r()<.6?main:opp,at=path===main?b.s:opp.project(...main.at(b.s,0)).s,s=at+(r()<.8?1:-1)*(80+r()*60),o=2.2+r()*.9
+   if(s<15||s>path.length-15||busy(path,s)||!free(path,s,path.edge(s)+o)||fast(path,s)||rails(path,s,path.edge(s)+o)||tracked(...path.at(s,path.edge(s)+o)))return
+   Object.assign(f,{path,s,side:o,aim:o,dir:r()<.5?1:-1,now:2});return
+  }
+  const [x,y]=f.path.at(f.s,f.path.edge(f.s)+f.side),far=Math.hypot(x-b.x,y-b.y)
+  // Slower behind people on foot, and round them.
+  let pace=f.v*(g.weather.wet?.85:1),near=null;for(const w of walking){const dx=w.position.x-x,dy=-w.position.z-y;if(!w.visible||dx*dx+dy*dy>49)continue;const h=f.path.heading(f.s)+(f.dir<0?Math.PI:0),ahead=dx*Math.cos(h)+dy*Math.sin(h),off=(dx*Math.sin(h)-dy*Math.cos(h))*f.dir;if(ahead>-.6&&Math.abs(off)<1.1&&(!near||ahead<near.ahead))near={ahead,off}}
+  if(near){pace=Math.min(pace,near.ahead<1.6?1.3:2);f.aim=Math.max(1.0,Math.min(4.2,f.side+(near.off>0?-1:1)*.9))}else f.aim+=(2.6-f.aim)*dt*.3
+  f.side+=Math.max(-.7,Math.min(.7,(f.aim-f.side)*2))*dt
+  const on=f.s+f.dir*5
+  // Across side streets they ride on the level of the road, a little slower, and wait for whoever drives there.
+  const down=!free(f.path,f.s,f.path.edge(f.s)+f.side);if(down)pace=Math.min(pace,2)
+  if(rails(f.path,on,f.path.edge(on)+f.side))pace=0
+  // Before the railway they wait while the barriers are down, or if it is no crossing at all.
+  if(tracked(...f.path.at(on,f.path.edge(on)+f.side))&&!tracked(x,y)){const l=signals.find(l=>l.rail);if(!l||aspect(l,g.time)!=='green')pace=0}
+  if(fast(f.path,on))pace=0
+  if(busy(f.path,on))pace=Math.min(pace,1.7)
+  if(down)for(const q of g.traffic.boxes(x,y,12))if(q.of!==b&&(q.of.v||0)>.5&&Math.hypot(q.at[0]-x,q.at[1]-y)<5)pace=0
+  if(on<10||on>f.path.length-10||far>160){f.path=null;f.wait=3+r()*8;return}
+  f.now+=Math.max(-3,Math.min(.9,(pace-f.now)*2))*dt;f.s+=f.dir*f.now*dt;f.turn+=f.now*dt
+  f.level=(f.level??.14)+((down?.01:.14)-(f.level??.14))*Math.min(1,dt*9)
+  show(f,x,y,f.path.heading(f.s)+(f.dir<0?Math.PI:0),Math.max(-.2,Math.min(.2,f.path.curvature(f.s)*f.dir*f.now*f.now/9.8))+.03*Math.sin(g.time*2.9+i*2),g,cam)
+ }
+ const grown=(f,o,i,g,dt,cam,walking)=>{
+  if(!o||o.away){f.root.visible=false;f.at=null;return}
+  const {at:[x0,y0],h:h0}=g.riders.pose(o);let x=x0,y=y0
+  if(Math.abs(x-cam.position.x)>300||Math.abs(y+cam.position.z)>300){f.root.visible=false;f.at=null;return}
+  // Round people on foot who stand on the track: only to look at, the simulation knows nothing of them.
+  let want=0;const c=Math.cos(h0),s=Math.sin(h0)
+  if(o.side>.6&&!o.foot)for(const w of walking){const dx=w.position.x-x,dy=-w.position.z-y;if(!w.visible||dx*dx+dy*dy>40)continue;const ahead=dx*c+dy*s,off=dx*s-dy*c;if(ahead>-1&&Math.abs(off)<.8)want=off>0?off-.85:off+.85}
+  if(!f.at){f.dx=f.dy=f.by=0;f.h=h0;f.level=null}
+  // From the road into a side street its line may jump a little: the picture glides over.
+  else{const jx=x0-f.at[0]-c*o.v*dt,jy=y0-f.at[1]-s*o.v*dt,j=Math.hypot(jx,jy);if(j>.12&&j<4){f.dx-=jx;f.dy-=jy}else if(j>=4)f.dx=f.dy=0}
+  f.at=[x0,y0];const k=Math.exp(-dt*2.2);f.dx*=k;f.dy*=k;f.by+=Math.max(-1.1*dt,Math.min(1.1*dt,want-f.by))
+  x+=f.dx+s*f.by;y+=f.dy-c*f.by
+  const face=h0-(o.foot?0:Math.atan2(o.sway||0,Math.max(1.5,o.v)))*o.dir,turn=Math.atan2(Math.sin(face-f.h),Math.cos(face-f.h));f.h+=turn*Math.min(1,dt*5)
+  const deck=paved(x,y)?.01:.14;f.level=(f.level??deck)+(deck-(f.level??deck))*Math.min(1,dt*9);f.turn=o.turn
+  show(f,x,y,f.h,o.foot?0:Math.max(-.22,Math.min(.22,turn*o.v*.35))+.018*Math.sin(g.time*2.3+i*2)*Math.min(1,o.v/2),g,cam)
+  // Off the saddle, beside the bicycle, on the side away from the traffic.
+  if(o.foot){f.p.position.x=-.42;f.p.userData.pose(g.time,o.turn*3,o.side<.8?.7:0,cam.position.distanceTo(f.root.position))}
+ }
+ const ride=(g,dt,cam,walking)=>{
+  list.forEach((f,i)=>grown(f,g.riders?.list[i],i,g,dt,cam,walking))
+  const hour=((g.clock??0)/3600%24+24)%24,count=g.weather.snow>.3||hour>21||hour<7?0:g.weather.wet>.5?1:kids.length
+  kids.forEach((f,i)=>child(f,i,g,dt,cam,walking,count))
+ }
+ // Those who are pushed aside by a trolley on the pavement (dodge.js). The others are road users: Riders.struck.
+ ride.folk=kids.map(f=>f.root);return ride
 }

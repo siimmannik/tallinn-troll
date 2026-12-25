@@ -247,8 +247,8 @@ export class Trolley{
   this.locate();this.wander(events)
   // Over the kerb, outside junctions where there is none.
   const open=main.cross[clamp(Math.round(this.s-3),0,main.length)]
-  const over=this.free?this.strays():!open&&(this.gap<-.06||this.off-size.width/2<-main.halfAt(this.s)-(shared(this.s)?1.6:.06))
-  const back=!this.free&&this.way<0&&!main.cross[clamp(Math.round(this.s-LENGTH+2),0,main.length)]&&this.tailGap<-.06
+  const over=this.free?this.strays():!open&&(this.gap<-.06-main.value(main.extra,this.s)||this.off-size.width/2<-main.halfAt(this.s)-(shared(this.s)?1.6:.06))
+  const back=!this.free&&this.way<0&&!main.cross[clamp(Math.round(this.s-LENGTH+2),0,main.length)]&&this.tailGap<-.06-main.value(main.extra,Math.max(0,this.s-LENGTH))
   if((over||back)&&!this.curb&&this.v>.5){events.push('curb');this.v*=this.free?.93:.82}
   this.curb=over||back
   // Current collectors.

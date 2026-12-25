@@ -157,7 +157,7 @@ function banks(scene){
    let z=.34+rnd(key+.7)*.5
    if(t<4||t>path.length-6||path.cross[Math.round(t)]||path===main&&side>0&&stops.some(p=>t>p.s-24&&t<p.s+5)||path.crossings.some(c=>Math.abs(c-t)<3.5))z=0
    if(weather.slush)z*=.6
-   const [x,y]=path.at(t,side*(path.halfAt(t)+.5+rnd(key+.3)*.3));if(z&&(paved(x,y)||roofed(x,y)))z=0
+   const [x,y]=path.at(t,side*((side>0?path.edge(t):path.halfAt(t))+.5+rnd(key+.3)*.3));if(z&&(paved(x,y)||roofed(x,y)))z=0
    o.position.set(x,.05,-y);o.rotation.y=path.heading(t)+rnd(key+.5)*.6;o.scale.set((1.2+rnd(key+.9)*.8)*z,.52*z,.62*z);o.updateMatrix();mesh.setMatrixAt(n,o.matrix)
    const g=weather.slush?.40+rnd(key+.2)*.2:.82+rnd(key+.2)*.18;mesh.setColorAt(n++,tone.setRGB(g,g*.99,g*(weather.slush?.95:1.02)))
   }
