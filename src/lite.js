@@ -4,6 +4,8 @@ export const lite=!!globalThis.matchMedia?.('(pointer:coarse)').matches
 const unpack=globalThis.createImageBitmap?.bind(globalThis)
 // The most pixels any one picture of a model may have on a phone.
 const most=13e5
+// How bumpy and how shiny a surface is shows only as light on it, so those pictures get by with a quarter.
+const rough=/^(normalMap|roughnessMap|metalnessMap)$/
 // Makes a picture smaller before it goes to the graphics card.
 export async function shrink(t,max=most){
  const i=t?.image;if(!lite||!unpack||!i?.width||i.width*i.height<=max)return t
@@ -18,8 +20,8 @@ export async function shrink(t,max=most){
 // The same for everything in a loaded model. Pictures that are shared stay shared.
 export async function slim(gltf){
  if(!lite)return gltf
- const seen=new Map();gltf.scene.traverse(o=>{for(const m of [o.material].flat())if(m)for(const k in m)if(m[k]?.isTexture){const s=m[k].source;seen.has(s)?seen.get(s).add(m[k]):seen.set(s,new Set([m[k]]))}})
- for(const set of seen.values()){const [first,...rest]=set;await shrink(first);for(const t of rest){t.flipY=first.flipY;t.needsUpdate=true}}
+ const seen=new Map(),plain=new Set();gltf.scene.traverse(o=>{for(const m of [o.material].flat())if(m)for(const k in m)if(m[k]?.isTexture){const s=m[k].source;if(!rough.test(k))plain.add(s);seen.has(s)?seen.get(s).add(m[k]):seen.set(s,new Set([m[k]]))}})
+ for(const [source,set] of seen){const [first,...rest]=set;await shrink(first,plain.has(source)?most:most/4);for(const t of rest){t.flipY=first.flipY;t.needsUpdate=true}}
  return gltf
 }
 // Lets go of the copy in ordinary memory once the graphics card has the picture.

@@ -11,6 +11,7 @@ import {height} from './relief.js'
 import {standing} from './merge.js'
 import {crisp,sent} from './city.js'
 const from='tornid/',here=town||'81',lost=info.drop?.[here]||{fill:[],far:[]},mine=(info.houses||[]).filter(h=>h.own[here]),SEEN=1600
+// (A phone takes them at half the size again.)
 // Mapped houses that these stand in for.
 export const taken={fill:new Set(lost.fill),far:new Set(lost.far)}
 let asked=false,up=null,shown=''
@@ -29,7 +30,7 @@ export function skyline(scene,renderer,x,y,sheets,idle){
 }
 async function build(scene,renderer){
  const n=info.count,q=info.step,[x0,y0,z0]=info.origin,load=new T.TextureLoader(),used=[...new Set(mine.flatMap(h=>h.runs.filter((_,i)=>i%2===0)))]
- const maps=Object.fromEntries(await Promise.all(used.map(async i=>{const t=await (PACKED?picture(load,from+'p'+i,'a'+i,false,1024):load.loadAsync(from+'a'+i+'.webp'));t.colorSpace=T.SRGBColorSpace;t.flipY=false;t.anisotropy=8;const m=await sent(renderer,t);m.colorSpace=T.SRGBColorSpace;m.flipY=false;return [i,m]})))
+ const maps=Object.fromEntries(await Promise.all(used.map(async i=>{const t=await (PACKED?picture(load,from+'p'+i,'a'+i,false,512):load.loadAsync(from+'a'+i+'.webp'));t.colorSpace=T.SRGBColorSpace;t.flipY=false;t.anisotropy=8;const m=await sent(renderer,t);m.colorSpace=T.SRGBColorSpace;m.flipY=false;return [i,m]})))
  // Five columns of differences, low bytes before high ones.
  const b=gunzipSync(new Uint8Array(await bytes(from+'tornid.bin'))),v=Array.from({length:5},(_,k)=>{const o=k*n*2,c=new Uint16Array(n);let s=0;for(let i=0;i<n;i++)c[i]=s=s+(b[o+i]|b[o+n+i]<<8)&65535;return c})
  // One piece for each sheet; the corners of houses that gave way are left out of its list.

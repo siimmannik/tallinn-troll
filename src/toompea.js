@@ -5,7 +5,7 @@
 import * as T from 'three'
 import {gunzipSync} from 'three/addons/libs/fflate.module.js'
 import info from '../public/toompea/toompea.json' with {type:'json'}
-import {town} from './road.js'
+import {town,main} from './road.js'
 import {bytes,picture} from './assets.js'
 import {lite} from './lite.js'
 import {weathered,air} from './weather.js'
@@ -21,6 +21,9 @@ const lost=there&&info.drop[town||'81']||{fill:[],far:[]}
 export const gone={fill:new Set(lost.fill),far:new Set(lost.far)}
 export const wood=there?slopes(Array.from({length:info.trees.length/2},(_,i)=>[info.trees[i*2],info.trees[i*2+1]])):[]
 const SEEN=1000
+// Pärnu maantee runs a few metres from the Old Town's houses; from every other street the hill is over
+// a hundred and fifty metres away, where half the size does for a phone.
+const wide=Math.hypot(...main.at(main.project(1590,217).s).map((v,i)=>v-[1590,217][i]))<80?1024:512
 // `own`: what this material adds to its shader. In falling snow the hill stands a little
 // darker than the haze before it, as things do against a white sky.
 const flat=(m,name,own)=>{m.customProgramCacheKey=()=>'toompea-'+name;m.onBeforeCompile=s=>{own?.(s);s.fragmentShader=s.fragmentShader.replace('#include <fog_fragment>',`#ifdef USE_FOG
@@ -69,7 +72,7 @@ export function hill(scene,renderer,x,y,ready){
 }
 async function build(scene,renderer,ready){
  const all=new T.Group()
- const b=gunzipSync(new Uint8Array(await bytes(from+'toompea.bin'))),[x0,y0,z0]=info.origin,q=info.step,load=new T.TextureLoader(),pics=info.parts.filter(p=>p[0]!=='kalju').map((_,i)=>PACKED?picture(load,from+'p'+(i>>1),'a'+i,false,1024):load.loadAsync(from+'a'+i+'.webp'));let at=0,sheet=0;for(const p of pics)p.catch(()=>{})
+ const b=gunzipSync(new Uint8Array(await bytes(from+'toompea.bin'))),[x0,y0,z0]=info.origin,q=info.step,load=new T.TextureLoader(),pics=info.parts.filter(p=>p[0]!=='kalju').map((_,i)=>PACKED?picture(load,from+'p'+(i>>1),'a'+i,false,wide):load.loadAsync(from+'a'+i+'.webp'));let at=0,sheet=0;for(const p of pics)p.catch(()=>{})
  for(const [kind,n,l] of info.parts){
   // Five columns of differences, low bytes before high ones; then the corners of triangles.
   const v=Array.from({length:5},(_,k)=>{const o=at+k*n*2,c=new Uint16Array(n);let s=0;for(let i=0;i<n;i++)c[i]=s=s+(b[o+i]|b[o+n+i]<<8)&65535;return c});at+=n*10

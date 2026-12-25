@@ -162,7 +162,7 @@ async function load(){
  // Reflections: a small environment of sky above and road below.
  const env=new T.Scene()
  env.add(new T.Mesh(new T.SphereGeometry(50,24,16),new T.ShaderMaterial({side:T.BackSide,uniforms:{photo:{value:tex.taevas}},vertexShader:passing,fragmentShader:'uniform sampler2D photo;varying vec3 d;void main(){float h=normalize(d).y;float a=atan(d.z,d.x)*5.,top=.10+.16*(.5+.5*sin(a*1.7+sin(a*3.1)))*step(.0,sin(a*2.3)+.75);vec3 c=h>0.?texture2D(photo,vec2(atan(d.z,d.x)/6.2831853+.5,asin(h)/1.5707963)).rgb*1.25:mix(vec3(.36,.36,.35),vec3(.13),-h);c=mix(c,mix(vec3(.30,.28,.25),vec3(.52,.49,.44),.5+.5*sin(a*4.7)),step(0.,h)*(1.-smoothstep(top-.02,top+.02,h)));c+=vec3(5.,4.6,4.)*smoothstep(.985,.998,dot(normalize(d),normalize(vec3(70.,105.,82.))));gl_FragColor=vec4(c,1.);}'})))
- scene.environment=new T.PMREMGenerator(renderer).fromScene(env,.03).texture;scene.environmentIntensity=.55
+ const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(env,.03).texture;pm.dispose();scene.environmentIntensity=.55
  const autos=await modelFile('street/autod.glb?v=2'),resting=city.parked?.length?modelFile('street/pargitud.glb').catch(e=>(console.error(e),null)):null
  if(game.traffic.trams.list.length)railway=tramcars(scene,(await modelFile('street/tramm.glb?v=3')).scene,game.traffic.trams.list)
  lights=street(scene);if(town==='10'){elron=trains(scene);gardens(scene)};bus=await vehicle(scene);const later=[]
