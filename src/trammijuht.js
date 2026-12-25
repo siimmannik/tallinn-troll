@@ -25,8 +25,8 @@ export function drive(g){
  // One that has stood still for a while beside the rails waits for the tram: go.
  for(const c of g.traffic.cars)if(!c.away&&c.branch&&!(c.stuck>5&&b.v<1))c.branch.meets.forEach((m,i)=>{if(c.go>=i&&c.s<m.to+c.length)for(const r of m.rails||[]){const d=r.lo-2.5-b.s;if(r.path===main&&d>-2&&d<reach)near(d)}})
  // Cars still in the carriageway that the rails cut across.
- // Those that stand there for their own light would keep it waiting for good: after a while it edges in, and they let it.
- for(const m of crossed){const d=m.from-3-b.s;if(d<-1.5||d>reach)continue;if(d<1.5&&g.still>20)g.edging=m;for(const c of g.traffic.cars)if(!c.away&&c.path===m.path&&!(g.edging===m&&c.v<1.5)&&c.s>m.lo-1-c.v*1.6-(c.v>.5?2:0)&&c.s-c.length<m.hi+1){near(d);break}}
+ // Those that stand there for their own light would keep it waiting for good: after a while it edges in, and they let it. Not before a queue that creeps on: that clears the place by itself.
+ for(const m of crossed){const d=m.from-3-b.s;if(d<-1.5||d>reach)continue;if(d<1.5&&g.still>20)g.edging=m;for(const c of g.traffic.cars)if(!c.away&&c.path===m.path&&!(g.edging===m&&c.v<.3&&c.jam>3)&&c.s>m.lo-1-c.v*1.6-(c.v>.5?2:0)&&c.s-c.length<m.hi+1){near(d);break}}
  // So does one that has been let out of a side street right onto that place.
  for(const m of crossed){const d=m.from-3-b.s;if(d>-1.5&&d<reach&&g.traffic.cars.some(c=>!c.away&&c.branch?.kind==='on'&&c.branch.path===m.path&&c.go>=0&&!(c.stuck>5)&&c.branch.s>m.lo-10&&c.branch.s-c.length<m.hi+1))near(d)}
  let top=Math.min(g.limit,main.limitAt(b.s+14))/3.6*.95*Math.min(1,g.weather.pace+.08)

@@ -1,7 +1,7 @@
 // The checks for a tram line; tests.js hands over to them: LIIN=T3v node tests.js, with MASIN=kt4 for the old tram
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync} from 'node:fs'
-import {main,opp,stops,signals,aspect,map,run,line,machine,kit,oppCrossed} from './src/road.js'
+import {main,opp,stops,signals,aspect,map,run,line,machine,kit,oppCrossed,crossed} from './src/road.js'
 import {Tram,joints} from './src/tramm.js'
 import {Shift,autopilot,parts,waiting} from './src/shift.js'
 import {heard} from './src/calls.js'
@@ -80,6 +80,14 @@ check('nobody who turns off or joins over the rails on snow gets in the way of a
    Object.assign(c,b.kind==='off'?{path:b.path,s:Math.max(5,b.s-34-(b.near||0)),k:b.k,turn:b,branch:null,v:9}:{path:b.way,s:Math.max(5,r.from-45),k:0,branch:b,turn:null,v:7,go:-1,stuck:0,home:null},{away:false,spare:false,drift:0,haste:1})
    for(let i=1;s<hit+45&&s<main.length-3&&!c.away;i++){if(signals.some(l=>l.s>=s&&l.s<s+v*dt&&aspect(l,i*dt)!=='green'))break;s+=v*dt;Object.assign(g.bus,{s,v});g.bus.locate();t.step(dt,i*dt,g.bus.shade);if(t.hit(g.bus.shade)){if(i>1)bad.push(b.kind+' at '+hit.toFixed(0)+' m, tram '+back+' m away');break}}}}
  console.log('    '+n+' meetings');assert.deepEqual(bad,[])
+})
+check('the autopilot edges in among cars that stand on the rails for good, not into a queue that creeps on',()=>{
+ let n=0
+ for(const m of crossed){if(m.from<300||m.from>main.length-300||signals.some(l=>l.s>m.from-12&&l.s<m.from+6))continue
+  const go=(v,jam)=>{const g=new Shift({seed:3}),c=g.traffic.cars.find(c=>c.home&&c.length<5);g.traffic.cars=[c];g.traffic.trams.list=[];g.bus.place(m.from-3.1);Object.assign(g.bus,{v:0,grade:0});Object.assign(g,{i:stops.findIndex(p=>p.s>m.from+40),still:25,doors:'closed'});g.traffic.boxes=()=>[]
+   Object.assign(c,{path:m.path,s:m.lo+3,k:0,drift:0,branch:null,turn:null,away:false,spare:false,v,jam});return autopilot(g).gas>0}
+  if(!go(0,9))continue;n++;assert(!go(.8,0),'creeping queue at '+m.from.toFixed(0)+' m')}
+ console.log('    '+n+' crossings');assert(n>0)
 })
 // Whole runs by the autopilot. No car may be inside the tram, ever: every corner is tried, not only what the game counts as a crash.
 const drive=(seed,weather='kuiv',part='koik',step=1/30)=>{
