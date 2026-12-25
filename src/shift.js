@@ -350,7 +350,7 @@ export function autopilot(g){
   // On amber: stop if that is easy, or if the line can't be reached in time and the brakes allow it.
   // Downhill a long bus on line 2 needs more road for that (the lights below Sossimägi): if it can't stop, it still gets over in the 3 s of amber.
   const past=town==='2'&&kit.hitch&&c==='amber'&&b.grade<0&&g.halting!==l.s&&d<b.v*2.9&&d<b.v*b.v/(Math.min(5.4,g.weather.grip*1.54)+b.grade*20);
-  const late=c==='amber'&&d>b.v*2.5&&d>b.v*b.v/(narrow?5.4:4.4);if(c!=='green'&&!past&&(c!=='amber'||d>b.v*b.v/3.4||late||g.halting===l.s)&&d>-.4){room=Math.min(room,d-1-(town==='10'&&b.grade<-.04?1.6:0));g.halting=l.s;const firm=town==='5'||town==='73'||town==='34'&&kit.hitch||town==='10'||narrow;if(d<b.v*b.v/(firm?2.5:3.2))hard=firm&&d<b.v*b.v/3||town==='16'&&d<b.v*b.v/4?.85:.68}else if(c==='green')g.halting=0}
+  const late=c==='amber'&&d>b.v*2.5&&d>b.v*b.v/(narrow?5.4:4.4);if(c!=='green'&&!past&&(c!=='amber'||d>b.v*b.v/3.4||late||g.halting===l.s)&&d>-.4){room=Math.min(room,d-1-(town==='10'&&b.grade<-.04?1.6:0));g.halting=l.s;const firm=town==='5'||town==='73'||town==='34'&&kit.hitch||town==='10'||narrow;if(d<b.v*b.v/2.5)hard=firm&&d<b.v*b.v/3||town==='16'&&d<b.v*b.v/4?.85:.68}else if(c==='green')g.halting=0}
  const people=g.walkers?.ahead(b.s,b.off);if(people!=null&&(b.v<.5||people-b.s>b.v*b.v/4.2))room=Math.min(room,people-b.s)
  for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+2.5&&c.s-b.s<90&&(main.value(main.swing,b.s+5)>.35&&c.s-c.length<b.s+3||Math.min(Math.abs(main.drive(c.s,c.k+c.drift)-b.off),Math.abs(main.drive(c.s+6,c.k+c.drift)-guide(c.s+6)-b.off+guide(b.s)))<2.45))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // A car just ahead in a lane that is about to end comes over in front of a bus: cars reckon with the same 28 m.
@@ -373,7 +373,7 @@ export function autopilot(g){
  // Anything that turns across our half of the street, or a tram on its way over.
  // Also whoever is still where our turn goes through the oncoming lane.
  // And a car that is still over the line on its way round a rider, and a rider who turns off but is not out of our way yet.
- const turning=cuts.some(c=>c[1]-b.s>-6&&c[1]-b.s<40)
+ const before=room,turning=cuts.some(c=>c[1]-b.s>-6&&c[1]-b.s<40)
   // On line 36 also the queue to the lights in the lane that we leave for the bus park.
   ||both&&outward&&b.s>both.end-60
  const over=g.traffic.boxes(b.x,b.y,75).filter(q=>q.of.branch||q.of.tram||q.of.bike&&q.of.way||(turning||q.of.veer>.2)&&q.of.path===opp);for(const t of g.traffic.trams.list)if(!t.away)for(const m of t.going)if(m.path===main){const d=m.lo-3.5-b.s;if(d>-3)room=Math.min(room,Math.max(0,d))}
@@ -382,8 +382,8 @@ export function autopilot(g){
  const lean=g.passing?b.aim:0;if(over.length)for(let d=1;d<60;d+=2){const [x,y]=main.at(b.s+d,guide(b.s+d)+lean+(b.off-guide(b.s)-lean)*Math.max(0,1-d/25));if(over.some(q=>inside(q,x,y,q.of.v<.2&&town!=='10'||q.of.bike?q.of.tram?1.55:1.42:1.75))){room=Math.min(room,Math.max(0,d-3.5));break}}
  // In a bend it runs wider than its line: what stands right before its real corners counts too.
  if(over.length){const [x0,y0]=b.point(0),c=Math.cos(b.h),n=Math.sin(b.h);for(let f=.5;f<Math.min(3.5,.7+b.v*b.v/3);f+=.6)for(const w of [-1.3,-.65,0,.65,1.3])if(room&&over.some(q=>q.of.v<.5&&inside(q,x0+c*f-n*w,y0+n*f+c*w,.12))){room=0;if(f<1.2)hard=.85}}
- // What the gentle brake no longer manages.
- if(over.length&&b.v>1&&b.v*b.v/2>1.7*Math.max(.3,room))hard=Math.max(hard,.85)
+ // What the gentle brake no longer manages: only for these, not for a car that moves over in front of us as everywhere.
+ if(room<before&&b.v>1){const need=b.v*b.v/2/Math.max(.3,room);if(need>1.7)hard=Math.max(hard,clamp(need/3,.6,.85))}
  if(both&&turning&&b.v>4&&room<b.v*b.v/3.6)hard=clamp(b.v*b.v/2/Math.max(1,room)/3,.55,.95)
  const slow=g.weather.pace,firm=Math.min(1,.45+g.weather.grip/10);let top=Math.min(g.limit,main.limitAt(b.s+12))/3.6*.95*slow
  for(let d=0;d<48;d+=3){const e=main.ease[Math.min(main.length,Math.round(b.s+d-3))];if(e<top)top=Math.min(top,Math.hypot(e*Math.min(1,.4+g.weather.grip/8),Math.sqrt(2*.8*firm*Math.max(0,d-2))))}
