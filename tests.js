@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {main,opp,stops,map,lines,signals,wire,guide,wireOffset,aspect,wired as old,buss,machine,kit,ground,run,railed} from './src/road.js'
+import {main,opp,stops,map,lines,signals,wire,wireAt,guide,wireOffset,aspect,wired as old,buss,machine,kit,ground,run,railed} from './src/road.js'
 import {Trolley,size,within,hitch} from './src/trolley.js'
 import {Shift,autopilot,waiting,parts} from './src/shift.js'
 import {pick} from './src/talk.js'
@@ -294,10 +294,22 @@ poles('a tow truck brings a stranded trolley back under its wire',()=>{
   const at=stops.length-4
   for(const [off,turn] of [[9,.5],[-12,2.6],[22,3.1]]){
    const g=new Shift({seed:4}),b=g.bus;for(let i=0;i<60;i++)g.step(1/30,autopilot(g))
-   const s=wire.runs.at(-1)[0]>0&&run!=='84t'?Math.max(stops[at].s+60,wire.from+300):stops[4].s+60;b.place(s);g.i=stops.findIndex(t=>t.s>s);const [x,y]=main.at(s,off);b.h=main.heading(s)+turn;b.x=x;b.y=y;b.h2=b.h;b.locate();b.poles='down';b.lift=0;b.charge=0
+   const s=wire.from>0?Math.max(stops[at].s+60,wire.from+300):stops[4].s+60;assert(wireAt(s),'there is no wire here to be brought under');b.place(s);g.i=stops.findIndex(t=>t.s>s);const [x,y]=main.at(s,off);b.h=main.heading(s)+turn;b.x=x;b.y=y;b.h2=b.h;b.locate();b.poles='down';b.lift=0;b.charge=0
    assert(stranded(g));g.load=Array(12).fill(g.last);g.callHelp();g.callHelp();let n=0;while(g.tow?.stage!=='leave'&&n++<30*200)g.step(1/30,idle)
    assert(n<30*150,'takes too long');assert.equal(g.aboard,0);assert.equal(g.faults.tow,1);assert(b.underWire&&Math.abs(b.reach)<1.9,'reach '+b.reach);g.togglePoles()
    const from=b.s;for(let i=0;i<30*75&&g.phase==='drive';i++)g.step(1/30,autopilot(g));assert(b.live);assert(b.s>from+60,'drives on');assert.equal(g.faults.missed,0)
+  }
+ })
+ // Lines 72, 84 and 85 have a stretch without a wire. Help comes there too, right after the wire has ended and near the end of the line,
+ // and what it leaves in the battery has to last to the next wire.
+ const gap=old?-1:wire.runs.findIndex((r,i)=>i&&r[0]-wire.runs[i-1][1]>150)
+ if(gap>0)poles('a tow truck where there is no wire leaves enough charge to reach it',()=>{
+  const [from,to]=[wire.runs[gap-1][1],wire.runs[gap][0]],late=stops.at(-4).s+60
+  for(const s of [from+40,...late>from&&late<to?[late]:[]])for(const [off,turn] of [[9,.5],[-12,2.6],[22,3.1]]){
+   const g=new Shift({seed:4}),b=g.bus;b.place(s);g.i=stops.findIndex(t=>t.s>s);const [x,y]=main.at(s,off);b.h=main.heading(s)+turn;b.x=x;b.y=y;b.h2=b.h;b.locate();b.poles='down';b.lift=0;b.charge=0
+   assert(stranded(g));g.callHelp();let n=0;while(g.tow?.stage!=='leave'&&n++<30*200)g.step(1/30,idle)
+   assert(n<30*150,'takes too long');assert(Math.abs(b.reach)<1.9,'reach '+b.reach);assert.equal(b.charge,25)
+   for(let i=0;i<30*900&&g.phase==='drive'&&!b.live;i++)g.step(1/30,autopilot(g));assert(b.live&&b.s>=to,'the wire is reached');assert(b.charge>5);assert.equal(g.faults.missed,0)
   }
  })
 }
