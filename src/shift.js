@@ -1,6 +1,6 @@
 // One run of the line, independent of the screen: stops, doors, signals,
 // rules and the final mark.
-import {wired,poled,buss,kit,axles,main,opp,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide,town,narrow,railed,run,beyond} from './road.js'
+import {wired,poled,buss,kit,axles,main,opp,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide,hugs,town,narrow,railed,run,beyond} from './road.js'
 import {conditions} from './conditions.js'
 import {served} from './tellimused.js'
 import {caught,step as police,held,drop} from './police.js'
@@ -414,6 +414,6 @@ export function autopilot(g){
  if(b.v<safe-.5)out.gas=b.v<6&&!((town==='73'||town==='10')&&b.grade>.05)?.6:.85;else if(b.v>safe)out.brake=clamp((b.v-safe)*.5+.35,0,hard)
  if(room<.4&&b.v<.6)out.brake=town==='10'&&b.grade<-.04?.8:.4
  // In to the kerb, but not while a rider is still alongside.
- if(g.stop&&!g.passing&&!g.abreast&&g.left<40&&g.left>-2&&b.v>.5&&Math.abs(main.curvature(b.s))<(g.left<12?.02:town==='36'?.017:.012)&&(!narrow||Math.abs(Math.sin(b.h-main.heading(b.s)))<.12)){const need=b.gap-(main.halfAt(b.s)<2?narrow?.36:.46:.24),slide=b.v*Math.sin(main.heading(b.s)-b.h);if(need-slide*.9>.05)out.turn=clamp((need-slide*.9)*.5,.03,.3)}
+ if(g.stop&&!g.passing&&!g.abreast&&!hugs(g.stop.s)&&g.left<40&&g.left>-2&&b.v>.5&&Math.abs(main.curvature(b.s))<(g.left<12?.02:town==='36'?.017:.012)&&(!narrow||Math.abs(Math.sin(b.h-main.heading(b.s)))<.12)){const need=b.gap-(main.halfAt(b.s)<2?narrow?.36:.46:.24),slide=b.v*Math.sin(main.heading(b.s)-b.h);if(need-slide*.9>.05)out.turn=clamp((need-slide*.9)*.5,.03,.3)}
  return out
 }
