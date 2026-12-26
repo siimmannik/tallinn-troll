@@ -348,7 +348,8 @@ function signs(scene){
   // Dark glass shelter with a lit poster at one end and the tall stop marker beside it.
   // Where a house comes close to the pavement it stands a little further along, or not at all.
   const spot=[9,11,13,15,7].find(d=>(!railed||roomy(path,st.s-d))&&![-2.3,0,2.3].some(a=>[1.7,3.3].some(o=>railway(...path.at(st.s-d+a,path.halfAt(st.s-d+a)+o),1.75)))&&![-2.6,-1.3,0,1.3,2.6].some(a=>[1.6,2.6,3.7,4.5].some(o=>built(...path.at(st.s-d+a,path.halfAt(st.s-d+a)+o))))),ink=0x24292c
-  if(spot&&!roofed(...path.at(st.s)))shelter(path,st.s-spot,n,ink)
+  // Under a roof of its own (kohad.js) people need no other.
+  if(spot&&!roofed(...path.at(st.s))&&!covered(...path.at(st.s-spot,path.halfAt(st.s-spot)+2.5)))shelter(path,st.s-spot,n,ink)
   const pole=frame(path,st.s+.4,path.halfAt(st.s)+.75);fixed(...pole(0,0));b.box(pole,-.07,.07,.1,3.0,-.21,.21,'plain',ink)
   const art=plate(128,912,c=>{c.fillStyle='#22282b';c.fillRect(0,0,128,912);c.fillStyle='#fff';c.beginPath();c.arc(64,70,50,0,7);c.fill();c.fillStyle=railed?'#d2342c':'#1b7fce';c.beginPath();c.arc(64,70,42,0,7);c.fill();c.fillStyle='#fff';if(railed){c.lineWidth=4;c.strokeStyle='#fff';c.beginPath();c.moveTo(52,34);c.lineTo(64,42);c.lineTo(76,34);c.stroke()}c.fillRect(42,48,44,38);c.fillStyle=railed?'#d2342c':'#1b7fce';c.fillRect(47,54,34,14);c.fillStyle='#fff';for(const x of [48,74])c.fillRect(x,86,7,7);c.textAlign='center';c.font='bold 58px Arial';c.fillText(number(line.no),64,196);c.save();c.translate(64,470);c.rotate(-Math.PI/2);c.font='bold 50px Arial';c.textBaseline='middle';c.fillText(st.name,0,0,400);c.restore();c.fillStyle='#e9eef0';c.fillRect(16,700,96,140)})
   for(const d of [1,-1]){const m=new T.Mesh(new T.PlaneGeometry(.4,2.85),lit(art,.42)),[u,v]=pole(-.078*d,0);m.position.set(u,1.56,-v);m.rotation.y=path.heading(st.s)-d*Math.PI/2;all.push(m)}
@@ -365,7 +366,7 @@ function signs(scene){
   b.beam(pole,[pole[0],2.5,pole[2]],.03,'metal',steel,6)
   for(const d of [1,-1]){const g=new T.Mesh(new T.PlaneGeometry(.5,.5),lit(mark,.35)),[x,z]=at(-2.15-.035*d,0);g.position.set(x,2.2,-z);g.rotation.y=main.heading(s)+d*Math.PI/2+Math.PI;all.push(g)}
  }
- const room=!railed&&stops.find(st=>!roofed(...main.at(st.s))&&[-2.6,-1.3,0,1.3,2.6].every(a=>[3.6,4.7,5.8].every(o=>{const [x,y]=main.at(st.s+8+a,main.halfAt(st.s+8+a)+o);return !built(x,y)&&dry(x,y)})))
+ const room=!railed&&stops.find(st=>!roofed(...main.at(st.s))&&[-2.6,-1.3,0,1.3,2.6].every(a=>[3.6,4.7,5.8].every(o=>{const [x,y]=main.at(st.s+8+a,main.halfAt(st.s+8+a)+o);return !built(x,y)&&dry(x,y)&&!covered(x,y)})))
  if(room)rack(room.s+8)
  gather(scene,all)
  b.finish(scene,{cast:['plain','metal']})

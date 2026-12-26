@@ -6,9 +6,8 @@ import {height} from './relief.js'
 import {lite} from './lite.js'
 import {hanging} from './night.js'
 import {post as fixed} from './solid.js'
-import {canvas,rand} from './mesh.js'
 import {part,pairs,side} from './majad.js'
-import {Site,flat,plates,grow,stuff,flag} from './kohaabi.js'
+import {Site,flat,plates,grow,stuff,flag,pave} from './kohaabi.js'
 const DARK=0x202325,STEEL=0xbdbbb4,BRASS=0x9c7647
 // The front from the south to the north, as it stands in the city's model.
 const curve=[[2399.2,-51.3],[2400.1,-48.1],[2400.8,-44.1],[2400.5,-40.7],[2400.2,-37.8],[2399.2,-33.5],[2398,-30.4],[2395.9,-26.6]]
@@ -31,10 +30,6 @@ function rooms(c,w,h){
 }
 function doors(c,w,h){
  const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#9a8560');g.addColorStop(1,'#5d4d35');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#b9a47a';for(let i=0;i<9;i++)c.fillRect(12+i*w/9,12,14,5);c.fillStyle='#3f3a31';for(const x of [.12,.31,.58,.83])c.fillRect(w*x,h*.52,16,h*.48)
-}
-function paving(b){
- const map=canvas(256,256,c=>{const r=rand(77);c.fillStyle='#d6d3cd';c.fillRect(0,0,256,256);for(let i=0;i<26;i++){const x=r()*256,y=r()*256,R=20+r()*46;for(const [u,v] of [[0,0],[256,0],[-256,0],[0,256],[0,-256]]){const g=c.createRadialGradient(x+u,y+v,0,x+u,y+v,R);g.addColorStop(0,i%2?'rgba(120,110,98,.10)':'rgba(255,250,240,.12)');g.addColorStop(1,'rgba(128,118,105,0)');c.fillStyle=g;c.fillRect(0,0,256,256)}}for(let i=0;i<5200;i++){c.fillStyle=r()<.5?'rgba(60,52,44,.10)':'rgba(255,255,255,.11)';c.fillRect(r()*256,r()*256,1+r()*2,1+r()*2)}},false,true)
- b.loose();b.flat([square],.152,stuff('stockmanniplats',{map}).name,5,0xa9a8a6,()=>false,.05);b.level()
 }
 function front(b){
  const g=height(2403,-38);b.level();b.rise=1;b.base=0
@@ -68,4 +63,4 @@ function front(b){
  b.level();for(const [x,y] of [[2389.9,-80.2],[2388.4,-83.1]]){fixed(x,y);b.stand(x,y);flag(b,x,y,9.5,[0xf3f4f0,0xf3f4f0,0x1f6b4a],.9,1.5,2.4)}
 }
 export const store={name:'stockmann',at:[2400,-40],far:300,bare:[roof],roof:[grow(roof,.5)],
- *build(){const a=new Site(2403,-38,height(2403,-38),41);paving(a);front(a);return [a.finished({reach:700})]}}
+ *build(){const a=new Site(2403,-38,height(2403,-38),41);pave(a,square);front(a);return [a.finished({reach:700})]}}

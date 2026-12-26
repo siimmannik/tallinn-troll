@@ -6,7 +6,7 @@ import {lite} from './lite.js'
 import {hanging} from './night.js'
 import {post as fixed} from './solid.js'
 import {part,pairs,walls,shade,side} from './majad.js'
-import {Site,frame,flat,plates,clock,grow,bench,stuff} from './kohaabi.js'
+import {Site,frame,flat,plates,clock,grow,bench,stuff,pave} from './kohaabi.js'
 const STONE=0xfdf3de,TIN=0x62686d,DARK=0x2a2e31,TIMBER=0x9a6a42,RED=0x7a3a28,ORANGE=0xe4571c,ZINC=0x8b9195
 const market=pairs([755.6,957.1,778,944.9,803.6,937.6,787.7,928.7,790.1,899.4,827.4,877.1,835.3,870.6,880.8,847.5,894.6,871.1,904.3,865.3,917.3,873.3,953.3,895.7,945.5,903.3,840,964.6])
 const hall=pairs([987.3,855.9,999.8,863.7,1006.4,853.4,1024.1,864.6,1022.6,867.1,1027.9,870.4,1054.1,829.2,998.2,793.4,994.2,799.6,1014.8,812.7]),shell=pairs([1008.1,852.1,1027.1,864.1,1039.2,845,1020.2,833.3]),yard=pairs([1021,830.7,1027.3,820.7,1041.1,829.5,1036.9,836,1029.6,831.4,1027.4,834.8])
@@ -91,25 +91,49 @@ function suburban(b){
  for(let i=0;i<n;i++){const a=A.l*i/n,c=A.l*(i+1)/n;b.quad(B(a,rise(a),-.9),B(c,rise(c),-.9),B(c,rise(c),dep+.9),B(a,rise(a),dep+.9),'eri',part('plekk',0,.4,0,1),0x9aa1a5);for(const d of [0,dep]){b.quad(B(a,z,d),B(c,z,d),B(c,rise(c)-.1,d),B(a,rise(a)-.1,d),'eri',part('klaas',0,1,0,1,i%2?3:1),0x93a7ae);b.rod(B(a,z,d),B(a,rise(a),d),.06,DARK,4)}for(const d of [-.9,dep+.9])b.quad(B(a,rise(a)-.35,d),B(c,rise(c)-.35,d),B(c,rise(c),d),B(a,rise(a),d),'eri',flat(),0xc9ccca)}
  for(const f of [fs[i0+1],fs[(i0+3)%4]])b.wall(f,z,z+1.7,'paas',STONE)
 }
-// ---- The canopy before the main entrance: a thin flat roof on slender columns, wide at the doors, with a field of small
-// openings for daylight, and from there a long arm that narrows along the bus lane. Outline from OpenStreetMap and the aerial
-// photo, the height from the length of its shadow. The columns and what it looks like from below are a guess.
-const canopy=pairs([1002.1,772.4,1005.8,766.5,1014.9,770.5,1035.7,779.7,1038,776.2,998.7,751.5,995,758,990.8,765.1]),CEIL=3.75,TOP=4.1
+// ---- The canopy before the main entrance, where people wait for the bus: a thick pale rim, wide at the doors, with a field
+// of long openings for daylight, and from there an arm that narrows along the bus lane. Outline from OpenStreetMap and the
+// aerial photo, the looks after street photographs of 2026. `s` runs along the street from the south, `r` in from it.
+const canopy=pairs([1002.1,772.4,1005.8,766.5,1014.9,770.5,1035.7,779.7,1038,776.2,998.7,751.5,995,758,990.8,765.1]),CEIL=3.35,TOP=4.2
+const forecourt=[989.2,763.1,989,763.9,989.4,764.5,1006.2,775.6,1008.6,784.5,1020.1,796,1051.7,796,1052.3,795.5,1057.2,786.6,1057.2,785.9,1056.9,785.5,1050.1,781.1,1041.2,776.4,1035.9,773.3,999.9,750.7,996,748.5,995.3,748.5,994.8,748.8,991.7,753.7,992,754.6,994.3,756.2,994.2,757.1,993.6,757.9,991.7,759.3]
 function shelter(b){
- b.level();b.rise=1;b.base=0;const g=height(1010,764),z=g+CEIL,t=g+TOP,q=clock(canopy),lamp=stuff('katusetuli',{emissive:0x8a8478},.85).name,under=stuff('katusealune',{emissive:0x30353a},.2).name
- b.lid(q,t,0x8b8f8e);b.flat([q.flat()],z,under,4,0xd9dcdd);for(const f of walls(q)){b.quad(f(0,z,0),f(f.l,z,0),f(f.l,t,0),f(0,t,0),'eri',flat(),0x4a4f52);b.block(f,0,f.l,t,t+.06,.03,0x9da2a2,'krohv',-.25)}
- // Daylight through small squares, set like bricks.
- const at=frame(1000.6,760.6,.573),sq=(f,r,h,w,m,ink)=>{const P=(a,c)=>{const [x,y]=at(a,c);return [x,h,y]};b.quad(P(f-w,r+w),P(f+w,r+w),P(f+w,r-w),P(f-w,r-w),m,flat(),ink)}
- for(let i=0;i<10;i++)for(let k=0;k<6;k++){const f=(i-4.5)*.95+(k%2)*.42-.2,r=(k-2.5)*.8;sq(f,r,z-.015,.27,lamp,0xf4f7f6);sq(f,r,t+.015,.27,'eri',0xdfe6e8)}
- // Along the arm: columns, lamps between them, benches.
- const A=[1003.5,760.8],Z=[1035.2,777.4],l=Math.hypot(Z[0]-A[0],Z[1]-A[1]),way=frame(...A,Math.atan2(Z[1]-A[1],Z[0]-A[0])),post=(x,y)=>{fixed(x,y);b.turned(x,y,[[g-.3,.11],[z,.11]],0xe4e6e4,10)}
- for(let i=0;i<=5;i++)post(...way(l*i/5,0));for(const [x,y] of [[993.6,763.8],[998.6,754.4],[1002.6,769.4]])post(x,y)
- for(let i=0;i<5;i++){const c=l*(i+.5)/5,P=(f,r)=>{const [x,y]=way(c+f,r);return [x,z-.02,y]};b.quad(P(-1.3,.06),P(1.3,.06),P(1.3,-.06),P(-1.3,-.06),lamp,flat(),0xfff4dc);if(i%3===1){const [x,y]=way(c,0);hanging.push([x,CEIL,-y,1])}
-  if(i<4)bench(b,...way(c,.55),Math.atan2(Z[1]-A[1],Z[0]-A[0])-1.5708,0x8a6a48,g)}
+ const g=height(1010,764),z=g+CEIL,t=g+TOP,q=clock(canopy),A=Math.atan2(24.7,39.3),way=frame(998.7,751.5,A),P=(s,r,h)=>{const [x,y]=way(s,-r);return [x,h,y]}
+ const lamp=stuff('katusetuli',{emissive:0x8a8478},.85).name,under=stuff('katusealune',{emissive:0x3f4144},.25).name,top=stuff('jaamakatus').name,rim=stuff('jaamaserv',{},.2).name,RIM=0xcfd0cd,BLACK=0x1b1d1f
+ pave(b,forecourt,0x9c9b99);b.level();b.rise=1;b.base=0
+ // Roof and ceiling with the openings left out, so that the sun falls through them; their sides are white.
+ const slots=Array.from({length:9},(_,i)=>{const s=3+i*.98;return [[s,5.4],[s+.44,5.4],[s+.44,9.1],[s,9.1]]}),holes=slots.map(l=>l.flatMap(([s,r])=>way(s,-r)))
+ b.flat([q.flat(),...holes],t,top,4,0x7f8483);b.flat([q.flat(),...holes],z,under,4,0xe9e6e1)
+ for(const l of slots)l.forEach((p,i)=>{const o=l[(i+1)%4];b.quad(P(...p,z),P(...o,z),P(...o,t),P(...p,t),'eri',flat(),0xe6e9ea)})
+ for(const f of walls(q)){b.quad(f(0,z,0),f(f.l,z,0),f(f.l,t,0),f(0,t,0),rim,flat(),RIM);b.block(f,-.03,f.l+.03,t-.02,t+.05,.03,0x8d9291,'krohv',-.25);const n=Math.round(f.l/3.6);for(let i=1;i<n;i++){const u=f.l*i/n;b.quad(f(u-.012,z,.006),f(u+.012,z,.006),f(u+.012,t,.006),f(u-.012,t,.006),'eri',flat(),0x6f7372)}}
+ // Joints between the boards of the ceiling, and its flat lamps.
+ const deep=s=>s<14?15.3:8.6-(s-14)*.146,line=(s0,r0,s1,r1,w=.012)=>{const l=Math.hypot(s1-s0,r1-r0),x=(r1-r0)/l*w,y=(s1-s0)/l*w;b.quad(P(s0-x,r0+y,z-.008),P(s1-x,r1+y,z-.008),P(s1+x,r1-y,z-.008),P(s0+x,r0-y,z-.008),'eri',flat(),0x8a857a)}
+ for(let s=1.5;s<46;s+=lite?3:1.5)if(s>2.8&&s<11.5){line(s,.1,s,5.2);line(s,9.3,s,deep(s))}else line(s,.1,s,deep(s))
+ for(const [r,e] of [[2.6,46],[5.2,36],[9.3,13.7],[12.4,13.7]])line(.6,r,e,r)
+ const light=(s,r)=>{const at=frame(...way(s,-r),A);b.cube(at,-.65,.65,-.08,.08,z-.06,z,0xfff1d6);b.quad(P(s-.62,r-.07,z-.065),P(s+.62,r-.07,z-.065),P(s+.62,r+.07,z-.065),P(s-.62,r+.07,z-.065),lamp,flat(),0xfff4dc)}
+ for(let s=4;s<45;s+=5.6)light(s,3.6);for(const s of [3,8,12.5])light(s,11.4)
+ for(const [s,r] of [[7,3.4],[23,3],[38,2.6]]){const [x,y]=way(s,-r);hanging.push([x,CEIL-.1,-y,1])}
+ // Thick black columns: one row along the street, more before the doors.
+ const post=(s,r)=>{const [x,y]=way(s,-r);fixed(x,y);b.turned(x,y,[[g-.3,.19],[z-.05,.19],[z-.05,.25],[z,.25]],BLACK,lite?8:14)}
+ for(let i=0;i<8;i++)post(1.4+i*6.25,1.5);for(const s of [2,7.2,12.4])post(s,10.3);for(const s of [4.6,9.8])post(s,14.2)
+ // Benches that look at the street, and litter bins with a slanting lid.
+ for(let i=0;i<7;i++)if(i!==1)bench(b,...way(4.5+i*6.25,-2),A-1.5708,0x43342a,g)
+ for(const [s,r] of [[2.4,1.7],[13,1.7],[31.7,1.7],[44.1,1.8],[11.6,10.4]]){const at=frame(...way(s,-r),A);b.cube(at,-.26,.26,-.24,.24,g,g+.98,0x2c2f31);const T=(f,o,h)=>{const [x,y]=at(f,o);return [x,g+h,y]};b.quad(T(-.3,.28,1),T(.3,.28,1),T(.3,-.28,1.2),T(-.3,-.28,1.2),'eri',flat(),0x222527);for(const f of [-.26,.26])b.quad(T(f,.24,.98),T(f,-.24,.98),T(f,-.24,1.17),T(f,.24,1.02),'eri',flat(),0x2c2f31)}
+ // Names: of the station on the rim, of the shop on the edge of the roof beside the doors, of the owner on the station's roof;
+ // and the boards with the next departures.
+ const [name,shop,owner,times]=plates('jaamakiri',[{t:'BALTI JAAM',font:'600 92px "Barlow Condensed",Barlow,Arial',ink:'#3d4346',w:440,h:96},
+  {w:560,h:104,draw:(c,w,h)=>{c.textBaseline='middle';c.textAlign='left';c.font='900 112px Arial';c.fillStyle='#d8202a';c.fillText('SELVER',4,h*.55,392);c.beginPath();c.moveTo(412,16);c.lineTo(552,10);c.lineTo(556,88);c.lineTo(404,94);c.fill();c.fillStyle='#fff';c.textAlign='center';c.font='900 70px Arial';c.fillText('ABC',482,h*.52,124)}},
+  {w:420,h:130,draw:(c,w,h)=>{c.lineWidth=20;c.strokeStyle='#2f8a63';c.beginPath();c.ellipse(62,66,42,50,0,.35,5.6);c.stroke();c.beginPath();c.moveTo(66,72);c.lineTo(104,72);c.stroke();c.strokeStyle='#2b86bd';c.beginPath();c.ellipse(134,66,38,50,0,0,6.3);c.stroke();c.fillStyle='#f3f5f4';c.font='700 84px Arial';c.textBaseline='middle';c.textAlign='left';c.fillText('Group',186,h*.54,228)}},
+  {w:220,h:90,draw:(c,w,h)=>{c.fillStyle='#101214';c.fillRect(0,0,w,h);c.fillStyle='#ff8a1e';c.font='700 20px Arial';c.textBaseline='top';['5  Männiku  2 min','84  Keskuse  4 min','73  Tehnikaülikool  7 min'].forEach((v,i)=>c.fillText(v,8,8+i*27,204))}}],{glow:.85})
+ const sign=(f,a,c,z0,z1,d,uv)=>b.quad(f(a,z0,d),f(c,z0,d),f(c,z1,d),f(a,z1,d),'jaamakiri',uv,0xffffff)
+ {const f=side([1038,776.2],[1035.7,779.7]);sign(f,.55,3.65,z+.1,z+.78,.02,name)}{const f=side([998.7,751.5],[1038,776.2]);sign(f,1,4.1,z+.1,z+.78,.02,name)}
+ {const f=side([1005.8,766.5],[1002.1,772.4]);sign(f,.2,6.8,t+.15,t+1.38,-.15,shop);for(const u of [.6,2.4,4.2,6.2])b.rod(f(u,t,-.35),f(u,t+1.1,-.2),.025,0x54595b,4)}
+ {const f=side([962.4,747.6],[1001.6,772.5]),h=g+13.6;sign(f,32,39.2,h+.3,h+2.5,-.5,owner);for(const u of [33,35,37,38.6])b.rod(f(u,h-.4,-1.2),f(u,h+1.9,-.6),.04,0x8b9092,4)}
+ for(const [s,r] of [[1.6,12.4],[13.2,12]]){const at=frame(...way(s,-r),A);b.cube(at,-.06,.06,-.62,.62,z-.62,z-.1,BLACK);b.rod(P(s,r-.4,z-.1),P(s,r-.4,z),.02,BLACK,4);b.rod(P(s,r+.4,z-.1),P(s,r+.4,z),.02,BLACK,4)
+  for(const e of [-1,1])b.quad(P(s+e*.07,r-e*.58,z-.59),P(s+e*.07,r+e*.58,z-.59),P(s+e*.07,r+e*.58,z-.13),P(s+e*.07,r-e*.58,z-.13),'jaamakiri',times,0xffffff)}
 }
 export const station={name:'baltijaam',at:[940,850],far:240,gone:[grow(market,3.5),grow(hall,3)],bare:[...decks,market,canopy],roof:[grow(canopy,.6)],
  *build(){
   const a=new Site(890,890,14.8,18);bazaar(a);const out=[a.finished({reach:800})];yield
   const c=new Site(1020,835,15,27);suburban(c);out.push(c.finished({reach:600}));yield
-  const d=new Site(1012,765,height(1010,764),33);shelter(d);out.push(d.finished({reach:420}));yield
+  const d=new Site(1012,765,height(1010,764),33);shelter(d);out.push(d.finished({reach:420,cast:['eri','jaamakatus']}));yield
   const b=new Site(900,780,RAIL,70);railway(b);out.push(b.finished({reach:520,cast:[]}));return out}}
