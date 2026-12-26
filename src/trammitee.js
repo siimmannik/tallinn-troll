@@ -6,7 +6,7 @@ import {post as fixed} from './solid.js'
 import {hanging} from './night.js'
 import {towns} from './linnad.js'
 import {sunk} from './tunnel.js'
-import {deck,spread,BED} from './tekk.js'
+import {deck,spread,tracked,BED} from './tekk.js'
 import {roofed} from './viru.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 const pair=[[main,opp],[opp,main]],step=4
@@ -105,7 +105,7 @@ export function tramway(scene){
  for(const [path,list] of own)for(const l of list){const P=(s,o)=>{const [x,y]=path.at(s,o);return [x,.0145,y]};b.quad(P(l.s+.7,-1.15),P(l.s+.7,1.15),P(l.s+1,1.15),P(l.s+1,-1.15),'paint')}
  // Masts: on the right of the outward track, or between the two, with an arm over both wires.
  const W0=5.5
- const place=(path,s)=>{for(const o of [2.35,2.9,3.6,4.6,5.8,7.2,-2.35,-2.9,-3.6]){const [x,y]=path.at(s,o);if([[0,0],[.35,0],[-.35,0],[0,.35],[0,-.35]].every(([a,c])=>!paved(x+a,y+c))&&off(x,y,path)>1.5&&Math.abs(path.project(x,y).off)>1.5&&!stops.concat().some(p=>Math.abs(p.s-14-s)<22&&path===main&&o>0&&o<p.kerb+3.2))return o}return null}
+ const place=(path,s)=>{for(const o of [2.35,2.9,3.6,4.6,5.8,7.2,-2.35,-2.9,-3.6]){const [x,y]=path.at(s,o);if([[0,0],[.35,0],[-.35,0],[0,.35],[0,-.35]].every(([a,c])=>!paved(x+a,y+c))&&off(x,y,path)>1.5&&Math.abs(path.project(x,y).off)>1.5&&!tracked(x,y,1.6)&&!within(x,y)&&!stops.concat().some(p=>Math.abs(p.s-14-s)<22&&path===main&&o>0&&o<p.kerb+3.2))return o}return null}
  for(let s=14;s<main.length-8;s+=30){
   let q=null,o=null;for(const d of [0,4,-4,8,-8,12,-12]){o=place(main,s+d);if(o!=null){q=s+d;break}}if(q==null||sunk(...main.at(q))||roofed(...main.at(q)))continue
   const up=bed(q),W=W0+up
