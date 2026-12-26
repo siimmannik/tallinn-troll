@@ -356,7 +356,7 @@ button:disabled{opacity:.45;cursor:wait}
  #hud:has(#message.on) #hint,#hud #hint.on~#caption,#hud #message.on~#caption,#hud.more #caption{opacity:0}
 }
 @media(pointer:coarse) and (max-height:460px){
- #hud #message,#hud #caption,#hud #hint{top:14px;left:calc(var(--left) + 344px);max-width:calc(100vw - 500px - var(--sides))}
+ #hud #message,#hud #caption,#hud #hint{top:84px;left:calc(var(--left) + 344px);max-width:calc(100vw - 500px - var(--sides))}
 }
 #rest{margin:-8px 0 14px;font-size:14.5px;line-height:1.35;color:#ffd98a}
 #openSetup{padding:0}
@@ -468,3 +468,14 @@ button:disabled{opacity:.45;cursor:wait}
 .loose #mini{display:block}#list:not([hidden])~#mini{display:none!important}
 @media(max-width:700px),(max-height:560px){#mini{width:112px;height:112px;top:154px}}
 @media(pointer:coarse) and (max-height:460px){#mini{left:calc(var(--left) + 236px);top:84px;width:96px;height:96px}}
+/* A charter ride on a phone held upright, or a tablet: the wish of the group under the points, the small map under the buttons, and
+   what is said below the map. So none of them lies on another. */
+@media(pointer:coarse) and (min-height:461px){
+ #hud{--mini:112px}
+ #hud #wish{left:auto;right:var(--right);top:68px;font-size:12px;padding:4px 9px;max-width:calc(100vw - 206px - var(--sides));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #hud #mini{top:116px;width:var(--mini);height:var(--mini)}
+ .loose #hud #message,.loose #hud #caption,.loose #hud #hint{top:calc(122px + var(--mini))}
+}
+@media(pointer:coarse) and (min-height:461px) and (max-height:620px){#hud{--mini:92px}}
+@media(pointer:coarse) and (min-width:700px) and (min-height:600px){#hud{--mini:190px}#hud #wish{top:74px}}
+@media(pointer:coarse) and (max-width:350px){#hud #due{display:none}#hud #next{gap:7px;padding:9px 8px}#hud #score [data-t=points]{display:none}#hud #dock,#hud #wire{width:146px}}

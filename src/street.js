@@ -592,6 +592,8 @@ function limestone(b){
   const at=(q,off,up)=>{const [x,y]=path.at(q.s,off);return [x,up-base,y]}
   for(let i=0;i<n;i++){
    const p=line[i],q=line[i+1],rows=Math.max(2,Math.round((Math.max(p.top,q.top)-p.foot)/.55))
+   // Behind the layers a plain sheet, or the sky shows through where they do not meet.
+   b.quad(at(p,p.off+.23,p.foot),at(q,q.off+.23,q.foot),at(q,q.off+.73,q.top),at(p,p.off+.73,p.top),'beton',[0,0,1,1],0x6f6859)
    // Each layer stands a hand's breadth further in or out than the next one.
    for(let j=0;j<rows;j++){
     const f=j/rows,g=(j+1)/rows,o=.12*noise(j*7+Math.floor(i/5)*3)+f*.5,A=p.foot+(p.top-p.foot)*f,B=q.foot+(q.top-q.foot)*f,C=p.foot+(p.top-p.foot)*g,D=q.foot+(q.top-q.foot)*g
