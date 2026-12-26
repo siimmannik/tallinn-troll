@@ -13,6 +13,7 @@ import {linnahall} from './linnahall.js'
 import {oldPort} from './vanasadam.js'
 import {seaplanes} from './lennusadam.js'
 import {noblessner} from './noblessner.js'
+import {zoo} from './loomaaed.js'
 // Blocks being built: a point inside, storeys standing at the end of 2026 (reckoned from when
 // each is due, not measured), how many are closed in, how much of the plot the tower takes.
 const sites=[[2104,-67,14,3,.42],[2385,149,16,9,.6],[-1828,-2658,21,14,1]]
@@ -124,5 +125,5 @@ export function landmarks(scene){
  if(near(876,685,350))engine(scene,876.1,685.4,.577)
  pirita(scene);special(scene)
  make('hallituli',{}).userData.glow=1.5;make('hall',{}).userData.glow=.05;terminal(scene)
- linnahall(scene);oldPort(scene);seaplanes(scene);noblessner(scene)
+ linnahall(scene);oldPort(scene);seaplanes(scene);noblessner(scene);zoo(scene)
 }
