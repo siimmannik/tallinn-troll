@@ -100,9 +100,10 @@ function ground(scene){
 }
 function markings(scene){
  const b=new Batch(),Y=.012
+ // A line that a track crosses is broken there; only stop lines and the broad bars of a crossing go on over the rails.
  const strip=(path,a,c,o1,o2,col=0xffffff)=>{
-  const at=(o,s)=>typeof o==='function'?o(s):o,P=(s,o)=>{const [x,y]=path.at(s,at(o,s));return [x,Y,y]}
-  for(let s=a;s<c;s+=4){const e=Math.min(c,s+4);b.quad(P(s,o1),P(s,o2),P(e,o2),P(e,o1),'paint',[0,0,.3,(e-s)/4],col)}
+  const at=(o,s)=>typeof o==='function'?o(s):o,P=(s,o)=>{const [x,y]=path.at(s,at(o,s));return [x,Y,y]},thin=at(o2,a)-at(o1,a)<.3
+  for(let s=a;s<c;s+=thin?2:4){const e=Math.min(c,s+(thin?2:4));if(thin&&[s,(s+e)/2,e].some(t=>railway(...path.at(t,(at(o1,t)+at(o2,t))/2),.85)))continue;b.quad(P(s,o1),P(s,o2),P(e,o2),P(e,o1),'paint',[0,0,.3,(e-s)/4],col)}
  }
  for(const path of [main,opp]){
   const halts=path===main?signals:oppSignals,quiet=s=>halts.some(l=>s>l.s-1&&s<l.end+9)
@@ -135,7 +136,7 @@ function markings(scene){
  }
  // Where the trams run in the street, its lines keep off their rails: how far to the right of the line, at `s`, each track lies.
  const steel=[];for(const [kind,l] of (railed?laid(city.rails):curved(city.rails)))if(kind==='tram')for(let i=0;i+3<l.length;i+=2)steel.push([l[i],l[i+1],l[i+2],l[i+3]])
- const near=new Map();for(const g of steel)for(let i=Math.floor(Math.min(g[0],g[2])/60);i<=Math.floor(Math.max(g[0],g[2])/60);i++)for(let j=Math.floor(Math.min(g[1],g[3])/60);j<=Math.floor(Math.max(g[1],g[3])/60);j++){const k=i+','+j;(near.get(k)||near.set(k,[]).get(k)).push(g)}
+ const near=new Map();for(const g of steel)for(let i=Math.floor((Math.min(g[0],g[2])-14)/60);i<=Math.floor((Math.max(g[0],g[2])+14)/60);i++)for(let j=Math.floor((Math.min(g[1],g[3])-14)/60);j<=Math.floor((Math.max(g[1],g[3])+14)/60);j++){const k=i+','+j;(near.get(k)||near.set(k,[]).get(k)).push(g)}
  const tracks=s=>{const [x,y]=main.at(s),h=main.heading(s),c=Math.cos(h),n=Math.sin(h),out=[]
   for(const [ax,ay,bx,by] of near.get(Math.floor(x/60)+','+Math.floor(y/60))||[]){const f=(ax-x)*c+(ay-y)*n,g=(bx-x)*c+(by-y)*n;if(f*g>0||Math.abs(g-f)<.3)continue;const t=f/(f-g),o=(ax+(bx-ax)*t-x)*n-(ay+(by-ay)*t-y)*c;if(o>-14&&o<3&&!out.some(p=>Math.abs(p-o)<.8))out.push(o)}
   return out.sort((a,b)=>a-b)}
@@ -151,8 +152,9 @@ function markings(scene){
   const on=tracks(s).filter(o=>o>e-1&&o<h+1)
   if(on.length){const m=between(s,(h+e)/2)??between(s,h)??between(s,e),m2=between(s+2.4,(h+e)/2)??between(s+2.4,h)??between(s+2.4,e);run.push(()=>{if(m!==null&&m2!==null&&Math.abs(m-m2)<.5)for(const o of [-.15,.15])strip(main,s,s+2.4,t=>m+(m2-m)*(t-s)/2.4+o-.06,t=>m+(m2-m)*(t-s)/2.4+o+.06)});continue}
   run.push(()=>{
-  b.quad(P(s,h-.06),P(s,h+.06),P(s+2.4,h+.06),P(s+2.4,h-.06),'paint');b.quad(P(s,e-.06),P(s,e+.06),P(s+2.4,e+.06),P(s+2.4,e-.06),'paint')
-  b.quad(P(s+g*.6,e),P(s,h),P(s+.4,h),P(s+.4+g*.6,e),'paint')
+  const clear=(a,b,c,d)=>![0,.2,.4,.6,.8,1].some(k=>railway(...main.at(a+(c-a)*k,b+(d-b)*k),.85))
+  for(const o of [h,e])if(clear(s,o,s+2.4,o))b.quad(P(s,o-.06),P(s,o+.06),P(s+2.4,o+.06),P(s+2.4,o-.06),'paint')
+  if(clear(s+.2,h,s+.2+g*.6,e))b.quad(P(s+g*.6,e),P(s,h),P(s+.4,h),P(s+.4+g*.6,e),'paint')
   })
  }
  // A double line parts the directions where there is no island between them, in the middle of what lies between the two.
