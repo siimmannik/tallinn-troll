@@ -32,7 +32,7 @@ const draw=[
  ['pikk',c=>{glass(c,0,0,I,I);c.fillStyle='#2d3234';for(let i=0;i<=6;i++)c.fillRect(Math.min(I-5,i*I/6-2),0,5,I);c.fillRect(0,0,I,9);c.fillRect(0,I-9,I,9)}]
 ]
 draw.forEach(([k],i)=>tiles[k]=i)
-function skin(){
+export function skin(){
  if(mats.eri)return
  const map=canvas(N*4,N*4,c=>draw.forEach(([,f],i)=>{const e=document.createElement('canvas');e.width=e.height=I;f(e.getContext('2d'),rand(300+i));const x=i%4*N,y=(i>>2)*N;c.drawImage(e,x,y,N,N);c.drawImage(e,x+PAD,y+PAD)}))
  const m=mats.eri=Object.assign(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map}),{name:'eri'});m.customProgramCacheKey=()=>'eri'
