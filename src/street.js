@@ -26,6 +26,7 @@ import {ordinary} from './tavamajad.js'
 import {pave,carve,ours} from './lossiplats.js'
 import {lamplight} from './plats.js'
 import {roofed,deck} from './viru.js'
+import {tracked as railway} from './tekk.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 // Lines that see the open sea.
 const sea=town==='5'||town==='73'||town==='40'||town==='34'||town==='42'
@@ -124,6 +125,14 @@ function markings(scene){
    sign=74;const k=Math.min(.5,w/2-.13),o=path.halfAt(s)+w/2+.03,P=(t,d)=>{const [x,y]=path.at(s+t,o+d);return [x,Y,y]};b.quad(P(0,-k),P(0,k),P(2*k,k),P(2*k,-k),'bike')
   }
  }
+ // The arrows of the lanes, 5 m long, where the map knows them: ahead 1, right 2, left 4, back 8. None over rails.
+ for(const path of [main,opp])for(const [s,k,way] of ways(path).nool){
+  const P=(f,r)=>{const [x,y]=path.at(s+f,path.lane(s+f,k)+r);return [x,Y,y]},put=(m,...q)=>b.quad(...(m<0?q.reverse():q).map(([f,r])=>P(f,r*m)),'paint')
+  if([-5,-2.5,0].some(f=>{const [x,,y]=P(f,0);return railway(x,y,1.7)}))continue
+  if(way===8){put(1,[-5,.2],[-5,.36],[-1,.36],[-1,.2]);put(1,[-1.2,-.36],[-1.2,.2],[-1,.2],[-1,-.36]);put(1,[-1.9,-.36],[-1.9,-.2],[-1.2,-.2],[-1.2,-.36]);put(1,[-3.2,-.28],[-3.2,-.28],[-1.9,.08],[-1.9,-.64]);continue}
+  const on=way&1,low=on?1:0;put(1,[-5,-.08],[-5,.08],[on?-1.3:-3,.08],[on?-1.3:-3,-.08]);if(on)put(1,[-1.3,-.38],[-1.3,.38],[0,0],[0,0])
+  for(const [bit,m] of [[2,1],[4,-1]])if(way&bit){put(m,[-3-low,-.08],[-3-low,.08],[-2-low,.32],[-1.55-low,.32]);put(m,[-2.55-low,.32],[-1.75-low,.88],[-1.75-low,.88],[-.95-low,.32])}
+ }
  // Where the trams run in the street, its lines keep off their rails: how far to the right of the line, at `s`, each track lies.
  const steel=[];for(const [kind,l] of (railed?laid(city.rails):city.rails))if(kind==='tram')for(let i=0;i+3<l.length;i+=2)steel.push([l[i],l[i+1],l[i+2],l[i+3]])
  const near=new Map();for(const g of steel)for(let i=Math.floor(Math.min(g[0],g[2])/60);i<=Math.floor(Math.max(g[0],g[2])/60);i++)for(let j=Math.floor(Math.min(g[1],g[3])/60);j<=Math.floor(Math.max(g[1],g[3])/60);j++){const k=i+','+j;(near.get(k)||near.set(k,[]).get(k)).push(g)}
@@ -132,19 +141,11 @@ function markings(scene){
   return out.sort((a,b)=>a-b)}
  // The middle between two tracks that a line at `o` would touch, or null where there are none.
  const between=(s,o)=>{const l=tracks(s);for(let i=0;i+1<l.length;i++)if(l[i+1]-l[i]<4.4&&o>l[i]-1.1&&o<l[i+1]+1.1)return (l[i]+l[i+1])/2;return null}
- // A double line parts the directions where there is no island between them.
- for(let s=6;s<main.length-8;s+=2){
-  if(signals.some(l=>s>l.s-1&&s<l.end+9))continue
-  const mid=t=>{const h=-main.halfAt(t),[x,y]=main.at(t,h),q=opp.project(x,y);return [h,-opp.halfAt(q.s)-q.off]}
-  const [h,gap]=mid(s),[h2,gap2]=mid(s+2);if(Math.abs(gap)>2.2||Math.abs(gap2)>2.2||![.5,-.5].every(o=>paved(...main.at(s+1,h-Math.abs(gap)/2+o))))continue
-  const m=between(s,h-Math.abs(gap)/2),m2=between(s+2,h2-Math.abs(gap2)/2);if((m===null)!==(m2===null))continue
-  for(const o of [-.15,.15]){const a=(m??h+gap/2)+o,c=(m2??h2+gap2/2)+o;strip(main,s,s+2,t=>a+(c-a)*(t-s)/2-.06,t=>a+(c-a)*(t-s)/2+.06)}
- }
  // A painted island where the directions drift apart without a kerb between them.
- let run=[]
+ let run=[];const isles=[]
  for(let s=8;s<main.length-8;s+=2.4){
   const edge=t=>{const h=-main.halfAt(t),[x,y]=main.at(t,h),q=opp.project(x,y);return [h,h-(opp.halfAt(q.s)+q.off)*-1]},[h,e]=edge(s),g=h-e
-  if(g<1.3||g>7||signals.some(l=>s>l.s-3&&s<l.end+11)||![.2,.5,.8].every(k=>paved(...main.at(s,h-g*k)))){if(run.length>7)for(const q of run)q();run=[];continue}
+  if(g<1.3||g>7||signals.some(l=>s>l.s-3&&s<l.end+11)||![.2,.5,.8].every(k=>paved(...main.at(s,h-g*k)))){if(run.length>7){for(const q of run)q();isles.push([s-run.length*2.4,s])}run=[];continue}
   const P=(t,o)=>{const [x,y]=main.at(t,o);return [x,Y,y]}
   // No hatching over rails: a double line between the two tracks instead.
   const on=tracks(s).filter(o=>o>e-1&&o<h+1)
@@ -153,6 +154,14 @@ function markings(scene){
   b.quad(P(s,h-.06),P(s,h+.06),P(s+2.4,h+.06),P(s+2.4,h-.06),'paint');b.quad(P(s,e-.06),P(s,e+.06),P(s+2.4,e+.06),P(s+2.4,e-.06),'paint')
   b.quad(P(s+g*.6,e),P(s,h),P(s+.4,h),P(s+.4+g*.6,e),'paint')
   })
+ }
+ // A double line parts the directions where there is no island between them, in the middle of what lies between the two.
+ for(let s=6;s<main.length-8;s+=2){
+  if(signals.some(l=>s>l.s-1&&s<l.end+9)||isles.some(([a,z])=>s>a-2&&s<z))continue
+  const mid=t=>{const h=-main.halfAt(t),[x,y]=main.at(t,h),q=opp.project(x,y);return [h,-opp.halfAt(q.s)-q.off]}
+  const [h,gap]=mid(s),[h2,gap2]=mid(s+2);if(Math.abs(gap)>2.2||Math.abs(gap2)>2.2||![.5,-.5].every(o=>paved(...main.at(s+1,h-gap/2+o))))continue
+  const m=between(s,h-gap/2),m2=between(s+2,h2-gap2/2);if((m===null)!==(m2===null))continue
+  for(const o of [-.15,.15]){const a=(m??h-gap/2)+o,c=(m2??h2-gap2/2)+o;strip(main,s,s+2,t=>a+(c-a)*(t-s)/2-.06,t=>a+(c-a)*(t-s)/2+.06)}
  }
  // The bicycles lie on top of the coloured lanes and the wear.
  const g=b.finish(new T.Group());for(const m of g.children)if(m.material===mats.bike)m.renderOrder=4
