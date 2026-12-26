@@ -72,8 +72,6 @@ check('no car is set down on a tram that comes the other way',()=>{
 check('nobody who turns off or joins over the rails on snow gets in the way of a tram that does not brake',()=>{
  const bad=[];let n=0
  for(const b of branches){const r=b.meets.flatMap(m=>m.rails||[]).find(r=>r.path===main);if(!r||b.kind==='over'||b.kind==='off'&&!b.near&&b.meets[0].from<5)continue
-  // In Kopli (370 m) two side streets of the map lie along our rails themselves; there is no place to wait beside them.
-  if(b.kind==='on'&&Math.abs(main.project(...b.way.at(r.from-20)).off)<2.6)continue
   const hit=(r.lo+r.hi)/2;if(hit<260||hit>main.length-60)continue
   for(const back of [40,52,64,76,88]){const g=new Shift({seed:3,weather:'lumi'}),t=g.traffic,c=t.cars.find(c=>c.home&&c.length<5),v=8;let s=hit-back
    t.cars=[c];t.trams.list=[];t.recycle=()=>{};g.bus.place(s);n++

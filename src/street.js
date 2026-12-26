@@ -4,7 +4,7 @@ import * as T from 'three'
 import {street as main,across as opp,stops,oppStops,oppWired,outward,line,streetSignals as signals,acrossSignals as oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,tracked,city,uphill,town,railed,ways,clamp} from './road.js'
 import {tunnel,vault} from './tunnel.js'
 import {lay} from './trammirada.js'
-import {tramway,laid,halts,own,beside,roomy} from './trammitee.js'
+import {tramway,laid,curved,halts,own,beside,roomy} from './trammitee.js'
 import {shown as number} from './masinad.js'
 import {flaws,oppFlaws,slabs} from './surface.js'
 import {Batch,mats,rand,canvas} from './mesh.js'
@@ -93,7 +93,7 @@ function ground(scene){
   cap(.11,.32,0x9a988f);cap(.06,high,0x7a838a)
  }
  // Tram rails set in the street, in paving or in grass.
- const top=new Batch(),all=[...railed?laid(city.rails):city.rails,...spans().filter(s=>s.street).map(s=>['tram',[...s.A,...s.B]])].filter(r=>r[0]==='tram')
+ const top=new Batch(),all=[...railed?laid(city.rails):curved(city.rails),...spans().filter(s=>s.street).map(s=>['tram',[...s.A,...s.B]])].filter(r=>r[0]==='tram')
  lay(b,top,all.map(([,line,rank])=>({line,rank})))
  if(sea)waves(mats.water)
  mats.kerb.side=T.DoubleSide
@@ -101,9 +101,10 @@ function ground(scene){
 }
 function markings(scene){
  const b=new Batch(),Y=.012
+ // A line that a track crosses is broken there; only stop lines and the broad bars of a crossing go on over the rails.
  const strip=(path,a,c,o1,o2,col=0xffffff)=>{
-  const at=(o,s)=>typeof o==='function'?o(s):o,P=(s,o)=>{const [x,y]=path.at(s,at(o,s));return [x,Y,y]}
-  for(let s=a;s<c;s+=4){const e=Math.min(c,s+4);b.quad(P(s,o1),P(s,o2),P(e,o2),P(e,o1),'paint',[0,0,.3,(e-s)/4],col)}
+  const at=(o,s)=>typeof o==='function'?o(s):o,P=(s,o)=>{const [x,y]=path.at(s,at(o,s));return [x,Y,y]},thin=at(o2,a)-at(o1,a)<.3
+  for(let s=a;s<c;s+=thin?2:4){const e=Math.min(c,s+(thin?2:4));if(thin&&[s,(s+e)/2,e].some(t=>railway(...path.at(t,(at(o1,t)+at(o2,t))/2),.85)))continue;b.quad(P(s,o1),P(s,o2),P(e,o2),P(e,o1),'paint',[0,0,.3,(e-s)/4],col)}
  }
  for(const path of [main,opp]){
   const halts=path===main?signals:oppSignals,quiet=s=>halts.some(l=>s>l.s-1&&s<l.end+9)
@@ -135,8 +136,8 @@ function markings(scene){
   for(const [bit,m] of [[2,1],[4,-1]])if(way&bit){put(m,[-3-low,-.08],[-3-low,.08],[-2-low,.32],[-1.55-low,.32]);put(m,[-2.55-low,.32],[-1.75-low,.88],[-1.75-low,.88],[-.95-low,.32])}
  }
  // Where the trams run in the street, its lines keep off their rails: how far to the right of the line, at `s`, each track lies.
- const steel=[];for(const [kind,l] of (railed?laid(city.rails):city.rails))if(kind==='tram')for(let i=0;i+3<l.length;i+=2)steel.push([l[i],l[i+1],l[i+2],l[i+3]])
- const near=new Map();for(const g of steel)for(let i=Math.floor(Math.min(g[0],g[2])/60);i<=Math.floor(Math.max(g[0],g[2])/60);i++)for(let j=Math.floor(Math.min(g[1],g[3])/60);j<=Math.floor(Math.max(g[1],g[3])/60);j++){const k=i+','+j;(near.get(k)||near.set(k,[]).get(k)).push(g)}
+ const steel=[];for(const [kind,l] of (railed?laid(city.rails):curved(city.rails)))if(kind==='tram')for(let i=0;i+3<l.length;i+=2)steel.push([l[i],l[i+1],l[i+2],l[i+3]])
+ const near=new Map();for(const g of steel)for(let i=Math.floor((Math.min(g[0],g[2])-14)/60);i<=Math.floor((Math.max(g[0],g[2])+14)/60);i++)for(let j=Math.floor((Math.min(g[1],g[3])-14)/60);j<=Math.floor((Math.max(g[1],g[3])+14)/60);j++){const k=i+','+j;(near.get(k)||near.set(k,[]).get(k)).push(g)}
  const tracks=s=>{const [x,y]=main.at(s),h=main.heading(s),c=Math.cos(h),n=Math.sin(h),out=[]
   for(const [ax,ay,bx,by] of near.get(Math.floor(x/60)+','+Math.floor(y/60))||[]){const f=(ax-x)*c+(ay-y)*n,g=(bx-x)*c+(by-y)*n;if(f*g>0||Math.abs(g-f)<.3)continue;const t=f/(f-g),o=(ax+(bx-ax)*t-x)*n-(ay+(by-ay)*t-y)*c;if(o>-14&&o<3&&!out.some(p=>Math.abs(p-o)<.8))out.push(o)}
   return out.sort((a,b)=>a-b)}
@@ -162,8 +163,9 @@ function markings(scene){
     side(a,c);side(d,f);rim(a,c,-.16);rim(d,f,.16);if(open(s-2.4))side(f,a);if(open(s+2.4))side(c,d)
    });continue}
   run.push(()=>{
-  b.quad(P(s,h-.06),P(s,h+.06),P(s+2.4,h+.06),P(s+2.4,h-.06),'paint');b.quad(P(s,e-.06),P(s,e+.06),P(s+2.4,e+.06),P(s+2.4,e-.06),'paint')
-  b.quad(P(s+g*.6,e),P(s,h),P(s+.4,h),P(s+.4+g*.6,e),'paint')
+  const clear=(a,b,c,d)=>![0,.2,.4,.6,.8,1].some(k=>railway(...main.at(a+(c-a)*k,b+(d-b)*k),.85))
+  for(const o of [h,e])if(clear(s,o,s+2.4,o))b.quad(P(s,o-.06),P(s,o+.06),P(s+2.4,o+.06),P(s+2.4,o-.06),'paint')
+  if(clear(s+.2,h,s+.2+g*.6,e))b.quad(P(s+g*.6,e),P(s,h),P(s+.4,h),P(s+.4+g*.6,e),'paint')
   })
  }
  // A double line parts the directions where there is no island between them, in the middle of what lies between the two.
@@ -278,14 +280,18 @@ function overhead(scene){
   const arm2=[[0,8.3],[-.12,8.85],[-.5,9.22],[-1.1,9.38],[-1.9,9.42]].map(([r,h])=>{const p=at(0,r);return [p[0],h,p[1]]});for(let i=1;i<arm2.length;i++)b.beam(arm2[i-1],arm2[i],.042,'plain',0xa9adaf,5);b.box(at,-.15,.15,9.34,9.46,-2.5,-1.8,'plain',0x5b6164);hang(at(0,-2.15),9.34)
   for(const d of [-.3,.3]){const [p,q]=at(0,-arm+.25+d);b.beam([p,5.95,q],[p,wire.height,q],.012,'wire',0xffffff,3)}
  }
- const clear=(path,s,off=.75)=>!path.cross[Math.round(s)]&&stands(path,s,off)
+ // Nor does a post stand in the way of a tram, or in a house.
+ const clear=(path,s,off=.75)=>{if(path.cross[Math.round(s)]||!stands(path,s,off))return false;const p=path.at(s,path.edge(s)+off);return !railway(...p,1.75)&&!built(...p)}
  for(const [a,z] of over)for(let s=Math.max(8,a-4);s<z;s+=27){let q=s;while(q<s+25&&!clear(main,q))q+=2;if(stops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(main,q))mast(main,q,main.edge(q)+.75-wireOffset(q)+.25)}
  for(const [a,z] of oppOver)for(let s=Math.max(12,a-4);s<z;s+=27){let q=s;while(q<s+25&&!clear(opp,q))q+=2;if(oppStops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(opp,q))mast(opp,q,opp.edge(q)+.75-oppWire(q)+.25)}
  for(const p of strands)for(let s=14;s<p.length-6;s+=27)if(clear(p,s))mast(p,s,p.edge(s)+.75-keep(p)(s)+.25)
  // Street lamps on the stretch without wires.
  for(const [path,a,z] of [[main,over],[opp,oppOver]].flatMap(([p,w])=>[...w,[p.length+10]].map(([a],i)=>[p,i?w[i-1][1]+15:10,a-20])))for(let base=a;base<z;base+=32){
   // A post that would stand in a junction moves along to the nearest pavement.
-  const rusty=path===(outward?main:opp)&&/Paldiski/.test(path.nameAt(base)),s=[0,3,-3,6,-6,9,-9,12,-12].map(d=>base+d).find(s=>s>4&&s<path.length-4&&clear(path,s,rusty?1.1:.8)&&!roofed(...path.at(s))&&!tracked(...path.at(s,path.halfAt(s)+.8)));if(s==null)continue
+  // Where the rails lie right beside the kerb it stands beyond them.
+  let s=null,out=.8;const rusty=path===(outward?main:opp)&&/Paldiski/.test(path.nameAt(base))
+  for(const o of rusty?[1.1]:[.8,2.5,3.5,4.5,5.5,6.5,7.5]){s=[0,3,-3,6,-6,9,-9,12,-12].map(d=>base+d).find(s=>s>4&&s<path.length-4&&clear(path,s,o)&&!roofed(...path.at(s))&&!tracked(...path.at(s,path.halfAt(s)+.8)));out=o;if(s!=null||!railway(...path.at(base,path.edge(base)+.8),4))break}
+  if(s==null)continue
   if(rusty){
    // The rusty lattice masts that Paldiski maantee kept from its old overhead line.
    const at=frame(path,s,path.edge(s)+1.1),rust=0x7a4a38,H=9.6,leg=(i,y)=>{const w=.30-.19*y/H,[u,v]=at([-1,1,1,-1][i%4]*w,[-1,-1,1,1][i%4]*w);return [u,y,v]}
@@ -293,7 +299,7 @@ function overhead(scene){
    b.box(at,-.4,.4,0,.32,-.4,.4,'plain',0x8f8d87);for(const d of [-1.5,1.5]){const l=at(0,d);b.beam([...at(0,0).slice(0,1),H,at(0,0)[1]],[l[0],H+.28,l[1]],.026,'metal',0x565b5e,5);b.box(at,-.13,.13,H+.2,H+.32,d*1.1-.3,d*1.1+.3,'plain',0x3f4447);hang(at(0,d*1.3),H+.2)}
    continue
   }
-  const at=frame(path,s,path.edge(s)+.8),[x,y]=at(0,0),l=at(0,-1.9);fixed(x,y);b.post(x,y,[[0,.088],[1.15,.088],[1.22,.072],[8.4,.052]],'metal',0x8d9498);near.post(x,y,[[0,.15],[.03,.15],[.035,.09]],'metal',0x767d80);near.box(at,-.094,-.06,.5,.9,-.04,.04,'plain',0x7b8387);b.beam([x,8.3,y],[l[0],8.8,l[1]],.035,'metal',0x8d9498,5);b.box(at,-.15,.15,8.72,8.84,-2.5,-1.75,'plain',0xd7dadb);hang(at(0,-2.12),8.72)
+  const at=frame(path,s,path.edge(s)+out),[x,y]=at(0,0),l=at(0,-1.9);fixed(x,y);b.post(x,y,[[0,.088],[1.15,.088],[1.22,.072],[8.4,.052]],'metal',0x8d9498);near.post(x,y,[[0,.15],[.03,.15],[.035,.09]],'metal',0x767d80);near.box(at,-.094,-.06,.5,.9,-.04,.04,'plain',0x7b8387);b.beam([x,8.3,y],[l[0],8.8,l[1]],.035,'metal',0x8d9498,5);b.box(at,-.15,.15,8.72,8.84,-2.5,-1.75,'plain',0xd7dadb);hang(at(0,-2.12),8.72)
  }
  b.finish(scene,{cast:['metal']});near.finish(scene,{cast:['metal'],reach:100})
 }
@@ -308,10 +314,10 @@ function sidestreets(scene){
  for(const l of byways){
   if(!l.name||l.back&&l.back.id<l.id||l.length<9)continue
   const mid=l.at(l.length/2);if(![0,.5,1].some(k=>{const p=l.at(l.length*k);return city.centre&&p[0]>city.centre[0]&&p[1]>city.centre[1]})||!apart(mid,9))continue
-  const col=0xffffff,dash=(s,e,o,w=.06)=>{const P=(s,o)=>{const [x,y]=l.at(s,o);return [x,Y,y]};b.quad(P(s,o-w),P(s,o+w),P(e,o+w),P(e,o-w),'paint',[0,0,.3,(e-s)/4],col)}
+  const col=0xffffff,dash=(s,e,o,w=.06)=>{const P=(s,o)=>{const [x,y]=l.at(s,o);return [x,Y,y]};if([s,(s+e)/2,e].some(s=>railway(...l.at(s,o),.8)))return;b.quad(P(s,o-w),P(s,o+w),P(e,o+w),P(e,o-w),'paint',[0,0,.3,(e-s)/4],col)}
   const n=Math.max(l.lanes,l.one?1:2),w=l.wide/n;if(l.wide>6.1)for(let k=1;k<n;k++){const middle=!l.one&&k*2===n;for(let s=8;s<l.length-9;s+=middle&&l.lanes>2?3:9)dash(s,Math.min(l.length-8,s+3),l.wide/2-w*k)}
   for(let s=14;s<l.length-5;s+=31){
-   const side=[1,-1].find(d=>{const [x,y]=l.at(s,d*(l.wide/2+.9));return dry(x,y)&&!built(x,y)&&apart([x,y],15)&&!made.some(q=>Math.hypot(q[0]-x,q[1]-y)<17)});if(!side)continue
+   const side=[1,-1].find(d=>{const [x,y]=l.at(s,d*(l.wide/2+.9));return dry(x,y)&&!built(x,y)&&!railway(x,y,1.75)&&apart([x,y],15)&&!made.some(q=>Math.hypot(q[0]-x,q[1]-y)<17)});if(!side)continue
    const at=r=>l.at(s,side*(l.wide/2+.9-r)),[x,y]=at(0),h=at(1.5);made.push([x,y]);fixed(x,y)
    b.post(x,y,[[0,.075],[1.1,.075],[1.16,.06],[7.2,.045]],'metal',0x8d9498);b.beam([x,7.1,y],[h[0],7.5,h[1]],.03,'metal',0x8d9498,5)
    b.beam([h[0],7.5,h[1]],[...at(2.1).slice(0,1),7.5,at(2.1)[1]],.085,'plain',0xd7dadb,4);hang(at(1.8),7.45)
@@ -339,7 +345,7 @@ function signs(scene){
   if(path===opp){const q=main.project(...opp.at(st.s,opp.halfAt(st.s)));if(st.s>opp.length-12||q.s>0&&q.s<main.length&&Math.abs(q.off)<main.halfAt(q.s)+3&&Math.cos(main.heading(q.s)-opp.heading(st.s))>0)return}
   // Dark glass shelter with a lit poster at one end and the tall stop marker beside it.
   // Where a house comes close to the pavement it stands a little further along, or not at all.
-  const spot=[9,11,13,15,7].find(d=>(!railed||roomy(path,st.s-d))&&![-2.6,-1.3,0,1.3,2.6].some(a=>[1.6,2.6,3.7,4.5].some(o=>built(...path.at(st.s-d+a,path.halfAt(st.s-d+a)+o))))),ink=0x24292c
+  const spot=[9,11,13,15,7].find(d=>(!railed||roomy(path,st.s-d))&&![-2.3,0,2.3].some(a=>[1.7,3.3].some(o=>railway(...path.at(st.s-d+a,path.halfAt(st.s-d+a)+o),1.75)))&&![-2.6,-1.3,0,1.3,2.6].some(a=>[1.6,2.6,3.7,4.5].some(o=>built(...path.at(st.s-d+a,path.halfAt(st.s-d+a)+o))))),ink=0x24292c
   if(spot&&!roofed(...path.at(st.s)))shelter(path,st.s-spot,n,ink)
   const pole=frame(path,st.s+.4,path.halfAt(st.s)+.75);fixed(...pole(0,0));b.box(pole,-.07,.07,.1,3.0,-.21,.21,'plain',ink)
   const art=plate(128,912,c=>{c.fillStyle='#22282b';c.fillRect(0,0,128,912);c.fillStyle='#fff';c.beginPath();c.arc(64,70,50,0,7);c.fill();c.fillStyle=railed?'#d2342c':'#1b7fce';c.beginPath();c.arc(64,70,42,0,7);c.fill();c.fillStyle='#fff';if(railed){c.lineWidth=4;c.strokeStyle='#fff';c.beginPath();c.moveTo(52,34);c.lineTo(64,42);c.lineTo(76,34);c.stroke()}c.fillRect(42,48,44,38);c.fillStyle=railed?'#d2342c':'#1b7fce';c.fillRect(47,54,34,14);c.fillStyle='#fff';for(const x of [48,74])c.fillRect(x,86,7,7);c.textAlign='center';c.font='bold 58px Arial';c.fillText(number(line.no),64,196);c.save();c.translate(64,470);c.rotate(-Math.PI/2);c.font='bold 50px Arial';c.textBaseline='middle';c.fillText(st.name,0,0,400);c.restore();c.fillStyle='#e9eef0';c.fillRect(16,700,96,140)})
