@@ -6,6 +6,7 @@ import {post as fixed} from './solid.js'
 import {hanging} from './night.js'
 import {towns} from './linnad.js'
 import {sunk} from './tunnel.js'
+import {deck,spread,BED} from './tekk.js'
 import {roofed} from './viru.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 const pair=[[main,opp],[opp,main]],step=4
@@ -26,13 +27,17 @@ export function laid(rails){
   }
   end()
  }
- for(const [rank,p] of [main,opp].entries()){const l=[];let s=0;while(s<p.length){l.push(p.x[Math.round(s)],p.y[Math.round(s)]);s+=Math.abs(p.curvature(s))>.004?2:step}l.push(p.x[p.length],p.y[p.length]);out.push(['tram',l,rank])}
+ for(const [rank,p] of [main,opp].entries()){const l=[];let s=0;while(s<p.length){{const i=Math.round(s),e=[1,4,6,4,1],v=q=>i<2||i+2>p.length?q[i]:e.reduce((t,w,k)=>t+w*q[i+k-2],0)/16;l.push(v(p.x),v(p.y))}s+=[0,2,4,6].some(d=>Math.abs(p.curvature(Math.min(p.length,s+d)))>.002)?1:step}l.push(p.x[p.length],p.y[p.length]);out.push(['tram',l,rank])}
  return out
 }
 // On grass and gravel the track lies on a bed of its own, above the street (street.js): the tram, its wire
-// and its platforms go up with it, over a few metres.
-const beds=railed?new Map([main,opp].map(p=>{const n=p.length+1,a=Array.from({length:n},(_,i)=>paved(p.x[i],p.y[i])?0:.17),o=new Float32Array(n);for(let i=0;i<n;i++){let v=0,w=0;for(let k=-6;k<=6;k++){v+=a[Math.max(0,Math.min(n-1,i+k))];w++}o[i]=v/w}return [p,o]})):null
-export const bed=(s,path=main)=>{const l=beds?.get(path);return l?l[Math.max(0,Math.min(l.length-1,Math.round(s)))]:0}
+// and its platforms go up with it (tekk.js).
+const beds=new Map()
+export const bed=(s,path=main)=>{
+ if(!railed||!spread())return 0
+ let l=beds.get(path);if(!l)beds.set(path,l=Float32Array.from({length:path.length+1},(_,i)=>(paved(path.x[i],path.y[i])?deck(path.x[i],path.y[i])/BED:1)*.17))
+ const t=Math.max(0,Math.min(l.length-1.001,s)),i=Math.floor(t);return l[i]+(l[i+1]-l[i])*(t-i)
+}
 // How high the people stand who wait right beside the rail.
 export const stand=s=>railed&&edgeAt(s)<2?bed(s):0
 // A platform of its own where the map has one or where people wait right beside the rail.

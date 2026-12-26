@@ -5,6 +5,7 @@ import {fast} from './riders.js'
 import {human} from './actors.js'
 import {mats,rand} from './mesh.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {deck} from './tekk.js'
 const R=.34,FRONT=.56,REAR=-.50,CRANK=[.29,-.02],SEAT=[.90,-.20],ARM=.165
 const paint=(g,c)=>{g=g.index?g.toNonIndexed():g;g.deleteAttribute('uv');const k=new T.Color(c),n=g.attributes.position.count,C=new Float32Array(n*3);for(let i=0;i<n;i++)k.toArray(C,i*3);g.setAttribute('color',new T.BufferAttribute(C,3));return g}
 const tube=(a,b,r,c)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),g=new T.CylinderGeometry(r,r,d.length(),8);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()));g.translate((A.x+B.x)/2,(A.y+B.y)/2,(A.z+B.z)/2);return paint(g,c)}
@@ -93,7 +94,7 @@ export function cyclists(scene){
   f.at=[x0,y0];const k=Math.exp(-dt*2.2);f.dx*=k;f.dy*=k;f.by+=Math.max(-1.1*dt,Math.min(1.1*dt,want-f.by))
   x+=f.dx+s*f.by;y+=f.dy-c*f.by
   const face=h0-(o.foot?0:Math.atan2(o.sway||0,Math.max(1.5,o.v)))*o.dir,turn=Math.atan2(Math.sin(face-f.h),Math.cos(face-f.h));f.h+=turn*Math.min(1,dt*5)
-  const deck=paved(x,y)?.01:.14;f.level=(f.level??deck)+(deck-(f.level??deck))*Math.min(1,dt*9);f.turn=o.turn
+  const high=paved(x,y)?.01+deck(x,y):.14;f.level=(f.level??high)+(high-(f.level??high))*Math.min(1,dt*9);f.turn=o.turn
   show(f,x,y,f.h,o.foot?0:Math.max(-.22,Math.min(.22,turn*o.v*.35))+.018*Math.sin(g.time*2.3+i*2)*Math.min(1,o.v/2),g,cam)
   // Off the saddle, beside the bicycle, on the side away from the traffic.
   if(o.foot){f.p.position.x=-.42;f.p.userData.pose(g.time,o.turn*3,o.side<.8?.7:0,cam.position.distanceTo(f.root.position))}

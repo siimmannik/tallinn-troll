@@ -4,6 +4,7 @@ import {street as main,across as opp,beside as stops,paved} from './road.js'
 import {along} from './branches.js'
 import {human} from './actors.js'
 import {rand} from './mesh.js'
+import {deck} from './tekk.js'
 export function footway(scene){
  const r=rand(77),folk=Array.from({length:22},(_,i)=>{const p=human(i*7+3,(i*.37+.11)%1);p.visible=false;scene.add(p);return {p,s:-1e6,v:1.1+r()*.5,phase:r()*9,wait:0}}),pool=Array.from({length:7},(_,i)=>{const p=human(i*4+2,(i*.53+.3)%1);p.visible=false;scene.add(p);return p})
  // Who gets on and off a tram in the middle of the street (tanavatramm.js).
@@ -28,7 +29,7 @@ export function footway(scene){
   const people=g.walkers?.people||[]
   pool.forEach((p,i)=>{
    const w=people.find(w=>w.slot===i);p.visible=!!w;if(!w)return
-   const [x,y]=main.at(w.s,w.off),h=main.heading(w.s),go=w.state!=='waiting',on=paved(x,y);p.position.set(x,on?.01:.14,-y)
+   const [x,y]=main.at(w.s,w.off),h=main.heading(w.s),go=w.state!=='waiting',on=paved(x,y);p.position.set(x,on?.01+deck(x,y):.14,-y)
    const way=w.dir<0?1:-1;p.rotation.y=Math.atan2(-way*Math.sin(h),-way*Math.cos(h));if(go)w.phase=(w.phase||0)+dt*w.speed*p.userData.rate
    // Someone waiting looks towards the traffic.
    p.userData.pose(g.time,w.phase||0,go?1:0,cam.position.distanceTo(p.position),go?0:way*-.9)
@@ -37,7 +38,7 @@ export function footway(scene){
   const crew=(g.traffic?.trams.folk||[]).filter(w=>w.state!=='aboard')
   riders.forEach((p,i)=>{
    const w=crew.find(w=>w.slot===i);p.visible=!!w;if(!w)return
-   const [x,y]=w.path.at(w.s,w.off),h=w.path.heading(w.s),go=w.state==='cross'||w.state==='gone',way=w.dir<0?1:-1,k=w.turn||0;p.position.set(x,paved(x,y)?.01:.14,-y)
+   const [x,y]=w.path.at(w.s,w.off),h=w.path.heading(w.s),go=w.state==='cross'||w.state==='gone',way=w.dir<0?1:-1,k=w.turn||0;p.position.set(x,paved(x,y)?.01+deck(x,y):.14,-y)
    const X=-way*Math.sin(h)*(1-k)+(w.face||0)*Math.cos(h)*k,Z=-way*Math.cos(h)*(1-k)-(w.face||0)*Math.sin(h)*k;p.rotation.y=Math.atan2(X,Z)
    p.userData.pose(g.time,w.stroll*p.userData.rate,go?1:0,cam.position.distanceTo(p.position),go?0:way*-.6)
   })

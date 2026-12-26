@@ -38,7 +38,7 @@ lin=lambda *c:tuple(((v/255+.055)/1.055)**2.4 if v>10 else v/255/12.92 for v in 
 kere=mat('Kulg_kere',(1,1,1),.3,tex='takere',relief=True);sinine=mat('Alus_sinine',lin(4,96,164),.32);uks_y=mat('Uks_varv_sinine',lin(4,96,164),.36);uks_a=mat('Uks_varv_valge',lin(232,234,234),.36);katus=mat('Alus_katus',(.30,.32,.34),.6)
 klaas=mat('Klaas_esi',(.5,.6,.6),.04,alpha=.07);kklaas=mat('Klaas_kulg',(.22,.27,.27),.05,alpha=.18);must=mat('Must_laik',(.012,.012,.013),.45)
 kumm=mat('Kumm',(.014,.014,.015),.9);tihend=mat('Tihend',(.013,.013,.014),.75);plast=mat('Plast_must',(.034,.035,.038),.6);hall=mat('Hall',(.22,.23,.24),.6)
-teras=mat('Teras',(.62,.63,.64),.32,.55);alu=mat('Alumiinium',(.52,.53,.54),.45,.25);raud_=mat('Velg_raud',(.075,.058,.045),.85,.1);velg=mat('Velg',(.30,.28,.26),.55,.3);valge=mat('Kast_valge',(.80,.81,.80),.4)
+teras=mat('Teras',(.62,.63,.64),.32,.55);alu=mat('Alumiinium',(.52,.53,.54),.45,.25);raud_=mat('Velg_raud',(.135,.108,.085),.85,.1);velg=mat('Velg',(.36,.34,.31),.55,.3);rooste=mat('Rooste',(.17,.070,.042),.8);tolm=mat('Tolmune',(.165,.150,.125),.8);pohi=mat('Pohi',(.045,.045,.047),.85);valge=mat('Kast_valge',(.80,.81,.80),.4)
 nahk=mat('Istmenahk',(1,1,1),.42,tex='tanahk');porand=mat('Porand',(1,1,1),.85,tex='taporand');sein=mat('Sein',(1,1,1),.5,tex='talaminaat');kreem=mat('Kreem',(.72,.58,.27),.45);lagi=mat('Lagi',(.90,.89,.84),.55)
 tuli=mat('Esituli',(1,.93,.78),.2,0,4);puna=mat('Tagatuli',(.72,.012,.012),.25,0,.8);pidur=mat('Pidurituli',(.72,.012,.012),.25,0,.8);suundV=mat('Suund_vasak',(1,.16,.01),.3,0,.2);suundP=mat('Suund_parem',(1,.16,.01),.3,0,.2)
 valgus=mat('Laevalgus',(1,.94,.80),.3,0,1.3);silt=mat('Silt',(1,1,1),.6,0,.25,tex='silt',temit=True);tahvel_=mat('Silt_tahvel',(1,1,1),.6,tex='silt_tahvel');nrsilt=mat('Silt_nr',(1,1,1),.5,tex='silt_nr')
@@ -167,6 +167,53 @@ def pind(y,z,o=0):
         if nina(m,z)[1]<abs(y):a=m
         else:b=m
     s=math.copysign((a+b)/2,y);return Vector(nina(s,z))+Nn(s,z)*o,Nn(s,z)
+def ninaalune(d):
+    # Tallinna KT4 number 105 foto järgi: põrkeraud kahes pooles, selle all alusraam ja kaugele ette ulatuv haakeseade
+    pr=[(.0,.800),(.085,.800),(.100,.785),(.100,.672),(.085,.655),(.0,.655)]
+    for q in(-1,1):
+        us=[q*(.045+.90*i/9) for i in range(10)];P=[[Vector((*(Vector(nina(u,.73))+Nn(u,1.0)*o)[:2],z)) for o,z in pr] for u in us]
+        for a,b in zip(P,P[1:]):
+            for k in range(len(pr)-1):f=[a[k+1],a[k],b[k],b[k+1]];d.face(f if q>0 else f[::-1],sinine,[(0,0)]*4)
+        for e in(P[0],P[-1]):d.face(e,sinine,[(0,0)]*len(pr));d.face(e[::-1],sinine,[(0,0)]*len(pr))
+        # kanduritalad, tõsteaas ja trepiraud
+        d.box((3.05,.09,.15),(1.90,q*.44,.545),pohi);d.box((.30,.07,.12),(.22,q*.40,.60),pohi)
+        d.tube((.10,q*.62,.64),(.13,q*.62,.50),.012,tolm,6);d.tube((.13,q*.62,.50),(.13,q*.40,.50),.012,tolm,6);d.tube((.13,q*.40,.50),(.10,q*.40,.64),.012,tolm,6)
+    d.box((.10,1.45,.17),(.50,0,.545),pohi);d.box((.10,1.60,.15),(1.25,0,.545),pohi);d.box((1.50,1.60,.05),(1.15,0,.635),pohi)
+    # kast nina all, kaks õhuvoolikut ja kaabel
+    d.box((.34,.40,.24),(.86,.52,.42),pohi);d.box((.30,.30,.20),(.84,-.55,.44),hall)
+    for y,z,sag in((.20,.60,.20),(-.17,.60,.24),(-.27,.62,.15)):
+        P=[Vector((.02+.42*k/7,y+.05*math.sin(k),z-sag*math.sin(PI*k/7))) for k in range(8)]
+        for a,b in zip(P,P[1:]):d.tube(a,b,.014,plast,6)
+    # veolatt liigendiga, vedrupuks ja haakepea: raam, koonus ja lehter
+    d.cyl(.075,.16,(.62,0,.44),raud_,seg=14);d.box((.60,.085,.10),(.32,0,.43),raud_);d.cyl(.070,.24,(.18,0,.43),tolm,'X',14);d.box((.42,.07,.085),(-.12,0,.425),raud_);d.tube((.40,.13,.50),(-.16,.09,.44),.014,tolm,6);d.tube((.40,-.13,.50),(-.16,-.09,.44),.014,tolm,6)
+    hx=-.38
+    d.box((.05,.44,.30),(hx+.10,0,.41),raud_)
+    for z in(.265,.555):d.box((.18,.46,.030),(hx,0,z),tolm)
+    for y in(-.215,.215):d.box((.18,.030,.29),(hx,y,.41),tolm)
+    def pea(y,prof,m):
+        O=Vector((hx,y,.41));n=18;R_=[[O+Vector((x,q*math.cos(2*PI*i/n),q*math.sin(2*PI*i/n))) for i in range(n)] for q,x in prof]
+        for a,b in zip(R_,R_[1:]):
+            for i in range(n):j=(i+1)%n;d.face([a[j],a[i],b[i],b[j]],m,[(0,0)]*4,True);d.face([b[j],b[i],a[i],a[j]],m,[(0,0)]*4,True)
+    pea(.10,[(.098,.09),(.095,-.06),(.070,-.13),(.036,-.165),(.001,-.17)],rooste);pea(-.10,[(.100,.09),(.100,-.10),(.088,-.10),(.045,.06),(.001,.06)],tolm)
+    d.box((.10,.06,.09),(hx+.02,.26,.40),raud_);d.tube((hx+.02,.26,.36),(hx+.02,.26,.20),.012,raud_,6);d.tube((hx-.05,-.15,.25),(hx-.05,-.06,.195),.011,tolm,6);d.tube((hx-.05,-.06,.195),(hx-.05,.10,.195),.011,tolm,6);d.tube((hx-.05,.10,.195),(hx-.05,.17,.25),.011,tolm,6)
+def kerealune(d):
+    # ratta ees kaitselaud ja selle küljed, mis ripuvad sinise põlle alt välja peaaegu maani
+    d.box((.03,1.76,.22),(1.12,0,.235),pohi)
+    for q in(-1,1):
+        d.box((1.55,.025,.30),(1.90,q*.90,.265),pohi);d.box((.70,.05,.085),(3.05,q*1.045,.312),tolm)
+        d.box((.012,.008,.27),(2.70,q*(HW+.001),.50),plast);d.box((.012,.008,.27),(7.05,q*(HW+.001),.50),plast) if q<0 else None
+        # akukast raamis ja kontaktorikapp käikude taga, torud piki põhja
+        d.box((.95,.34,.30),(6.42,q*.80,.40),hall)
+        for t in(5.93,6.42,6.91):d.box((.035,.04,.36),(t,q*.985,.40),tolm)
+        for z in(.235,.565):d.box((1.02,.04,.035),(6.42,q*.985,z),tolm)
+        for k in range(5):d.box((.13,.02,.22),(6.04+k*.19,q*.975,.40),pohi)
+        d.box((1.10,.36,.26),(7.72,q*.78,.42),pohi);d.box((.60,.10,.10),(8.36,q*.84,.36),hall)
+        d.tube((3.3,q*.30,.74),(8.6,q*.30,.70),.022,tolm,6);d.tube((3.3,q*.38,.72),(8.6,q*.38,.68),.014,rooste,6)
+        # jämedad kaablid põhjast mootoriteni
+        for t,e in((3.72,4.05),(5.50,5.15)):
+            P=[Vector((t+(e-t)*k/6,q*(.80-.25*k/6),.66-.26*math.sin(PI*k/8))) for k in range(7)]
+            for a,b in zip(P,P[1:]):d.tube(a,b,.022,rooste if q>0 else plast,7)
+    d.box((1.05,1.05,.26),(1.95,0,.43),pohi);d.box((.50,.80,.20),(3.0,0,.50),hall)
 def detailid(r):
     d=Osa(r);nm='Sabadetailid' if r else 'Ninadetailid'
     # põrkeraud: sinine liist ümber nina alumise serva
@@ -186,9 +233,7 @@ def detailid(r):
         s=q*.95;p=Vector(nina(s,1.22));n=Nn(s,1.22);yaw=math.atan2(q*.076,.5);pp=(suundP if q>0 else suundV);d.box((.075,.045,.165),p+n*.006,plast,(0,0,yaw));d.box((.062,.050,.150),p+n*.012,pp,(0,0,yaw))
         # gabariidituled katuse all
         p=Vector(nina(q*.60,EAVE+.03));n=Nn(q*.60,2.8);d.box((.03,.07,.026),p-n*.012,puna if r else tuli)
-    # siduri rest: kang, kast ja sarv
-    d.box((.70,.10,.10),(.42,0,.52),raud_);d.box((.16,.30,.20),(-.06,0,.52),hall);d.cyl(.072,.06,(-.15,.055,.52),hall,'X',18);d.cyl(.045,.064,(-.152,.055,.52),plast,'X',14);d.cyl(.030,.10,(-.17,-.085,.52),teras,'X',12);d.box((.05,.36,.05),(.02,0,.64),hall)
-    d.tube((-.02,.16,.42),(-.02,-.16,.42),.018,raud_,8)
+    ninaalune(d)
     # püstised torukäepidemed ja luugi hing
     if not r:
         p,_=pind(-.30,1.56);d.box((.02,.05,.03),p,plast)
@@ -199,6 +244,7 @@ def detailid(r):
     for q in(-1,1):d.tube((.45,q*.35,.55),(.05,q*.12,.56),.018,raud_,8)
     # raudteepuhastaja laud ratta ees
     d.box((.03,1.5,.20),(2.95,0,.22),raud_)
+    kerealune(d)
     # katus: luugid, õhutid
     for t in(2.6,6.5):
         d.box((.74,.62,.045),(t,0,TOP+.018),katus);d.box((.80,.68,.014),(t,0,TOP-.002),hall)
@@ -285,13 +331,13 @@ def vanker(k):
     g=tyhi('Vanker_%d'%k,root,(PV if not k else L-PV,0,0));d=MB()
     for q in(-1,1):
         # külgraam vedrudega, magnetpidur, liivatoru, amortisaator
-        d.box((2.25,.09,.13),(0,q*.40,.40),raud_);d.box((.50,.22,.16),(0,q*.52,.52),raud_)
-        for x in(-.16,.16):d.cyl(.062,.24,(x,q*.62,.60),raud_,seg=12);[d.cyl(.072,.018,(x,q*.62,.51+j*.045),velg,seg=12) for j in range(5)]
+        d.box((2.25,.09,.13),(0,q*.40,.40),raud_);d.box((1.50,.075,.15),(0,q*.74,.40),raud_);d.box((.46,.05,.10),(0,q*.79,.36),tolm);d.box((.50,.22,.16),(0,q*.52,.52),raud_)
+        for x in(-.16,.16):d.cyl(.050,.24,(x,q*.66,.58),raud_,seg=12);[d.cyl(.080,.020,(x,q*.66,.48+j*.042),tolm,seg=14) for j in range(6)]
         d.box((.92,.075,.09),(0,q*.535,.075),raud_);[d.box((.05,.05,.24),(x,q*.535,.22),velg) for x in(-.30,.30)];d.box((.95,.05,.05),(0,q*.62,.17),raud_)
         for x in(-1,1):
             d.box((.24,.16,.20),(x*RV,q*.66,RR),raud_);d.cyl(.085,.10,(x*RV,q*.735,RR),velg,'Y',16);d.cyl(.035,.12,(x*RV,q*.74,RR),raud_,'Y',10)
             d.tube((x*(RV+.36),q*.535,.44),(x*(RV+.30),q*.535,.08),.022,raud_,8);d.box((.16,.10,.14),(x*(RV+.36),q*.535,.52),raud_)
-            d.tube((x*.42,q*.66,.30),(x*.34,q*.70,.70),.030,hall,8)
+            d.tube((x*.44,q*.78,.26),(x*.34,q*.80,.50),.034,rooste,10);d.tube((x*.34,q*.80,.50),(x*.29,q*.81,.68),.022,tolm,8);d.box((.12,.16,.05),(x*.44,q*.72,.26),raud_);d.tube((x*.62,q*.74,.20),(x*1.22,q*.74,.30),.016,tolm,6)
         d.cyl(.15,.80,(q*.42,-.02,.42),raud_,'X',16);d.cyl(.13,.10,(q*.86,.20,.36),raud_,'Y',16)
         d.box((.09,.95,.12),(q*1.16,0,.42),raud_)
     d.box((.34,1.30,.14),(0,0,.66),raud_);d.cyl(.22,.10,(0,0,.74),raud_,seg=18);obj(d,'Vankriraam_%d'%k,parent=g)

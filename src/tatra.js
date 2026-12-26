@@ -2,7 +2,7 @@
 // four folding doors of four leaves, and the people. The model is the project's own (tools/tatra.py).
 // It gives the same things back as the CAF in trammimudel.js; what the halves do is in tramm.js.
 import * as T from 'three'
-import {canvas,rand} from './mesh.js'
+import {mats,canvas,rand} from './mesh.js'
 import {model as loadModel} from './assets.js'
 import {kit,line,stops,sign} from './road.js'
 import {shown} from './masinad.js'
@@ -32,6 +32,9 @@ export async function tatraVehicle(scene){
  for(const m of inner)m.traverse(o=>{if(o.isMesh&&o.material.name==='Silt')o.material=destination(mat.Silt,sign===line?no+'   '+line.to.toUpperCase():sign.no+'   '+sign.to,kit.sign,kit.board)})
  // The bogies follow the rails whatever the bodies do over them.
  const bogies=[0,1].map(k=>{const g=new T.Group(),m=get('Vanker_'+k);m.position.set(0,0,0);g.add(m);secs[k].add(g);g.position.x=kit.pivots[k]-zero[k];return g}),wheels=[]
+ // Beneath the floor it is dark in any light.
+ const dusk=new T.MeshBasicMaterial({map:mats.shadow.map,color:0xffffff,transparent:true,opacity:.95,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
+ secs.forEach((g,k)=>{const [a,b]=k?[J[1],J[2]]:[J[0],J[1]],m=new T.Mesh(new T.PlaneGeometry(1,1),dusk);m.name='Vari';m.rotation.x=-Math.PI/2;m.scale.set(b-a+2.6,4.1,1);m.position.set((a+b)/2-zero[k],.004,0);g.add(m)})
  for(const g of bogies){g.traverse(o=>{if(/^Ratas_/.test(o.name))wheels.push(o)});fuse(g,/^Ratas_/)}
  // A shut door is part of the side: its sixteen leaves are drawn one by one only while they move.
  const leaves=[],shut=[],moving=[]

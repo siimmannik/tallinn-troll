@@ -1,7 +1,8 @@
 // How high the ground is under each wheel, so that a vehicle driven onto the pavement
 // stands on it and not in it.
 import {paved,lawn} from './road.js'
-export const ground=(x,y)=>paved(x,y)?0:lawn(x,y)?.11:.145
+import {deck} from './tekk.js'
+export const ground=(x,y)=>paved(x,y)?deck(x,y):lawn(x,y)?.11:.145
 // `wheels` are [x,z] on the vehicle: x back from its origin, z to the left; `at` gives the
 // east and north of such a spot. Returns the tilt of the body and what is left for each wheel.
 export function rests(wheels){

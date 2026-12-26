@@ -44,6 +44,7 @@ import {look,lift,level,flatten} from './relief.js'
 import {hill} from './toompea.js'
 import {looking} from './kaunistus.js'
 import {stand} from './trammitee.js'
+import {under} from './tekk.js'
 import {sunk} from './tunnel.js'
 import {departures,serviceDay,next as following,now,hhmm,lightAt,kinds as dayNames} from './timetable.js'
 import voices from './voices.json' with {type:'json'}
@@ -687,7 +688,7 @@ function loop(now,once){
  game.blink=game.doors!=='closed'||game.stop&&!game.away&&game.left<45&&game.left>1&&b.v>.3?1:0
  bus.update(game,dt,game.crash?2:mode,input,game.aboard);lights(game.time)
  const poses=game.traffic.cars.map(c=>game.traffic.pose(c))
- game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];const away=Math.hypot(at[0]-game.bus.x,at[1]-game.bus.y);m.visible=!c.away&&away<340;if(m.userData.far){const far=away>55;m.userData.far.visible=far;m.userData.fine.visible=!far}m.position.set(at[0],0,-at[1]);m.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h));if(m.visible)m.userData.update?.(c,game.time,away)})
+ game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];const away=Math.hypot(at[0]-game.bus.x,at[1]-game.bus.y);m.visible=!c.away&&away<340;if(m.userData.far){const far=away>55;m.userData.far.visible=far;m.userData.fine.visible=!far}const [high,slope]=m.visible?under(at[0],at[1],h):[0,0];m.position.set(at[0],high,-at[1]);m.rotation.set(-Math.atan(slope),Math.atan2(Math.cos(h),-Math.sin(h)),0,'YXZ');if(m.visible)m.userData.update?.(c,game.time,away)})
  railway?.(game.traffic.trams,game.bus);elron?.(game);towing(game,dt)
  surroundings(game.bus.x,-game.bus.y,frame%15);if(frame%15===0){stretch(scene,renderer,game.bus.s,game.bus.x,game.bus.y);hill(scene,renderer,game.bus.x,game.bus.y,ready1)}
  view(dt,mode);people(dt);looking(game,cam);beat(constable,game,bus,cam);strollers();if(state==='run'||state==='menu'){strolling(game,dt,cam);cycling(game,dt,cam,strolling.folk);const hit=dodging(game,dt,[...crowd,...walkers,...strolling.folk,...cycling.folk]);if(hit&&state==='run'&&!auto)game.scare(hit>1)};if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()

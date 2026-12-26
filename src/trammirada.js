@@ -4,9 +4,10 @@ import * as T from 'three'
 import {mats,canvas,rand} from './mesh.js'
 import {main,opp,paved,walked,lawn,city,railed} from './road.js'
 import {sunk,vault,underground,shade} from './tunnel.js'
+import {BED,SIDE,setDeck,deck} from './tekk.js'
 import data from './rada.json' with {type:'json'}
 const cells=data.kinds.map(l=>{const s=new Set();let v=0;for(const d of l)s.add(v+=d);return s})
-const RAIL=.5335,HALF=1.25,BED=.158,STEP=3
+const RAIL=.5335,HALF=1.25,STEP=3
 // The one stretch of line 2 with concrete between the rails and patterned blocks between the tracks: by Rotermann, from
 // Vanasadam to Laeva (the aerial photo shows it nowhere else). Along the middle of the outward track.
 const blocky=[[2245.4,1279.2,2242.3,1268.6,2238.7,1257.2,2235.4,1246.7,2232.1,1236.2,2228.8,1225.7,2224.4,1214.5,2218.6,1205.2],[2101.4,1143.6,2096.1,1133.0,2095.3,1121.0,2097.3,1109.2,2101.0,1097.8,2105.0,1086.5,2109.5,1074.3,2113.6,1063.0,2117.5,1051.7,2121.5,1040.4,2125.6,1029.1,2129.8,1017.8,2133.9,1006.6,2138.1,995.3,2142.2,984.1,2146.4,972.8,2150.5,961.5,2154.9,949.3,2159.0,938.0,2163.0,926.7,2166.4,915.2,2167.7,903.3,2166.5,891.4]]
@@ -105,7 +106,7 @@ export const wetted=[...['sillutis','rajaplaat','rajaplaat1','kirju','kirju1','g
 export const flatNames=['rail','vanarail','serv','vanaplaat','laine','tumeplaat','punakivi','rohurail','narmas','sillutis','rajaplaat','rajaplaat1','kirju','kirju1','liiprid','killustik','roobas']
 // One track after another; `b` takes the ground, `top` what lies on it.
 export function lay(b,top,lines){
- materials()
+ materials();setDeck(lines.map(l=>l.line))
  const own=railed?[main,opp]:[],shift=n=>n===0?0:n===1?-.004:-.008
  lines.forEach(({line,rank=2})=>{
   // Points no farther apart than STEP, with the way across at each: the pieces meet at their corners.
@@ -125,7 +126,7 @@ export function lay(b,top,lines){
   for(let s=Math.min(1.5,L);;s=Math.min(L,s+1.5)){const k=what(s);if(k!==now){const e=edge(Math.max(0,s-1.5),s,now);runs.push([now,from,e]);from=e;now=k}if(s>=L)break}
   runs.push([now,from,L])
   runs=runs.reduce((l,r)=>{const p=l.at(-1);if(p&&(p[0]===r[0]||r[2]-r[1]<5&&r[0]!=='paved'&&p[0]!=='paved'&&r[0]!=='none'&&p[0]!=='none'))p[2]=r[2];else l.push([...r]);return l},[])
-  const dy=shift(rank),ramp=r=>r?Math.min(2.6,(r[2]-r[1])*.45):0,ease=t=>{t=Math.max(0,Math.min(1,1-t));return t*t*(3-2*t)}
+  const dy=shift(rank)
   runs.forEach(([k,a,c],n)=>{
    if(k==='none'||c-a<.02)return
    const stations=[];for(let i=0;i<N;i++)if(D[i]>a+.05&&D[i]<c-.05)stations.push(D[i])
@@ -150,9 +151,6 @@ export function lay(b,top,lines){
     else if(k==='dark'){band(left,-RAIL,Y,Y,'tumeplaat',3.2,6);band(-RAIL,0,Y,Y,'tumeplaat',3.2,6,0xa8a9ab);band(0,RAIL,Y,Y,'tumeplaat',3.2,6,0xa8a9ab);band(RAIL,right,Y,Y,'tumeplaat',3.2,6)}
     else{band(left,-RAIL,Y,Y,mat,U,V);band(-RAIL,0,Y,Y,mat,U,V);band(0,RAIL,Y,Y,mat,U,V);band(RAIL,right,Y,Y,mat,U,V)}
     if(k!=='gravel'){const side=k==='grass'?s=>id('grass',s):'kerb',out=k==='grass'?.34:.02,low=k==='grass'?.10:0;band(s=>left(s)-out,left,low,Y,side,k==='grass'?6:1,k==='grass'?6:1.05);band(right,s=>right(s)+out,Y,low,side,k==='grass'?6:1,k==='grass'?6:1.05)}
-    // Onto the street the track goes down gently, over a low ramp of asphalt.
-    for(const [on,pick,d,R] of [[prev==='paved',start,-1,ramp(runs[n-1])],[next==='paved',stop,1,ramp(runs[n+1])]])if(on){const e=pick(0)-d*.3,l=left(Math.max(0,Math.min(L,e))),g=right(Math.max(0,Math.min(L,e))),O=[l-.35,l,...(l<-1.5?[-1.2]:[]),-RAIL,0,RAIL,...(g>1.5?[1.2]:[]),g,g+.35],J=5,last=O.length-1,stone=railed&&halt(...at(Math.max(0,Math.min(L,pick(0)+d*R/2)),0)),P=(i,j)=>{const [x,y]=at(Math.max(0,Math.min(L,pick(Math.max(l,Math.min(g,O[i])))+d*R*j/J)),O[i]);return [x,i%last?Math.max(.004,Y*ease(j/J)):.003,y]}
-     for(let i=0;i<last;i++)for(let j=0;j<J;j++){const A=P(i,j),B=P(i+1,j),C=P(i+1,j+1),E=P(i,j+1),m=!stone?id('asphalt',Math.max(0,Math.min(L,pick(0)+d))):l<-1.5&&O[i]<-1.21||g>1.5&&O[i+1]>1.21?'kirju':'rajaplaat',U=m==='rajaplaat'?3.2:m==='kirju'?2.4:4,V=m==='kirju'?2.4:4,z=pick(0),v=[(z+d*j*R/J)/V,(z+d*(j+1)*R/J)/V],o=stone?.5:0;b.quad(...(d>0?[A,B,C,E]:[E,C,B,A]),m,[O[i]/U+o,d>0?v[0]:v[1],O[i+1]/U+o,d>0?v[1]:v[0]])}}
     if(k==='gravel'){const m=s=>vault(...at(s,0))>0?'roobas':'roobas0';for(const o of [-RAIL,RAIL]){band(o-.033,o+.033,.2,.2,m,.066,2,0xffffff);band(o-.05,o-.033,Y,.2,m,9,2,0x6b5646);band(o+.033,o+.05,.2,Y,m,9,2,0x6b5646)}}
     else for(const o of [-RAIL,RAIL]){if(k==='worn'){const d=Math.sign(o),n=o+d*.03,f=o+d*.21;band(Math.min(n,f),Math.max(n,f),Y+.006,Y+.006,'serv',1,4.2,0xffffff,{quad:(A,B,C,E,m,uv,col)=>top.quad(A,B,C,E,m,[d>0?0:1,uv[1],d>0?1:0,uv[3]],col)})}
      if(k==='grass')band(o-.24,o+.24,Y+.006,Y+.006,'narmas',-.48,3,0xffffff,top)
@@ -161,18 +159,32 @@ export function lay(b,top,lines){
    }else{
     // Where that stretch is level with a street: the same slabs in the asphalt.
     if(railed)for(let s=a,on=null;;s=Math.min(c,s+1)){const h=s<c&&halt(...at(s,0));if(h&&on===null)on=s;if(!h&&on!==null){flush(on,s);on=null}if(s>=c)break}
+    rise(a,c)
     for(const o of [-RAIL,RAIL])rails(o,.1,.0105,.0105,'rail')
    }
    function flush(f,t){
     const rows=[f,...stations.filter(s=>s>f+.05&&s<t-.05),t],gap=s=>{let m=0;for(const p of own){if(rank>1||own[rank]===p)continue;const z=at(s,0),r=p.project(...z);if(r.s<1||r.s>p.length-1)continue;const q=p.at(r.s,0),o=at(s,1),d=(q[0]-z[0])*(o[0]-z[0])+(q[1]-z[1])*(o[1]-z[1]);if(Math.abs(d)>2.5&&Math.abs(d)<6)m=d/2}return m}
-    const g=rows.map(gap),put=(i,o0,o1,e0,e1,mat,U,V)=>{const s=rows[i],e=rows[i+1],A=at(s,o0),B=at(s,o1),C=at(e,e1),E=at(e,e0);b.quad([A[0],.0065,A[1]],[B[0],.0065,B[1]],[C[0],.0065,C[1]],[E[0],.0065,E[1]],mat,[o0/U+.5,s/V,o1/U+.5,e/V])}
+    const g=rows.map(gap),put=(i,o0,o1,e0,e1,mat,U,V)=>{const s=rows[i],e=rows[i+1],A=at(s,o0),B=at(s,o1),C=at(e,e1),E=at(e,e0);const z=p=>[p[0],.0065+deck(...p)*1.01,p[1]];b.quad(z(A),z(B),z(C),z(E),mat,[o0/U+.5,s/V,o1/U+.5,e/V])}
     for(let i=0;i+1<rows.length;i++){if(rows[i+1]<=rows[i])continue;put(i,-1.2,1.2,-1.2,1.2,'rajaplaat1',3.2,4);const x=g[i],y=g[i+1];if(x*y>0&&Math.abs(x)>1.25){const k=Math.sign(x);k>0?put(i,1.2,x,1.2,y,'kirju1',2.4,2.4):put(i,x,-1.2,y,-1.2,'kirju1',2.4,2.4)}}
+   }
+   // The asphalt of the street, brought up to the rail.
+   function rise(a,c){
+    const O=[...SIDE.map(([o])=>-o).reverse(),-RAIL,0,RAIL,...SIDE.map(([o])=>o)],n=Math.max(1,Math.ceil((c-a)/1.5))
+    // Each line along the track begins where it comes out of the bed, or past its end where the street runs on beside it.
+    const find=(s0,o,into)=>{const p=s=>paved(...at(s,o));let best=null,d=9;for(let e=-10;e<10;e+=.25){const x=s0+e;if(x<0||x+.25>L||p(x)!==(into<0)||p(x+.25)!==(into>0)||Math.abs(e+.12)>=d)continue;d=Math.abs(e+.12);let lo=x,hi=x+.25;for(let i=0;i<4;i++){const m=(lo+hi)/2;p(m)===(into<0)?lo=m:hi=m}best=(lo+hi)/2}return best}
+    const col=O.map(o=>{const inner=Math.abs(o)<1.3,f=prev&&prev!=='none'?find(a,o,1)??(inner?start(o):null):a,t=next&&next!=='none'?find(c,o,-1)??(inner?stop(o):null):c;return {o,inner,a:f??Math.max(0,a-9),c:t??Math.min(L,c+9),A:f!==null,C:t!==null}})
+    const G=Array.from({length:n+1},(_,j)=>col.map(q=>{const s=q.a+(q.c-q.a)*j/n,p=at(s,q.o),h=deck(...p);return [p[0],h<.003?-.012:q.inner||j===0&&q.A||j===n&&q.C||paved(...p)?h:Math.min(h,.07),p[1],h]}))
+    for(let j=0;j<n;j++)for(let i=0;i+1<O.length;i++){
+     const Q=[G[j][i],G[j][i+1],G[j+1][i+1],G[j+1][i]];if(Q.every(p=>p[3]<.003))continue
+     const z=b.part(id('asphalt',Math.max(0,Math.min(L,(a+(c-a)*(j+.5)/n)))),Q[0][0],Q[0][2]),m=z.p.length/3
+     for(const p of Q){z.p.push(p[0],p[1],-p[2]);z.uv.push(p[0]/5,p[2]/5);z.c.push(1,1,1);z.r.push(0)}
+     const [A,B,C]=Q,up=(B[0]-A[0])*(C[2]-A[2])-(B[2]-A[2])*(C[0]-A[0])>0;up?z.i.push(m,m+1,m+2,m,m+2,m+3):z.i.push(m,m+2,m+1,m,m+3,m+2)
+    }
    }
    function rails(o,w,y0,y1,mat){
     const s0=start(o),e0=stop(o),rows=[s0,...stations.filter(s=>s>s0+.03&&s<e0-.03),e0],turn=o<0?[0,1]:[1,0],put=(s,t,h0,h1)=>{const A=at(s,o-w),B=at(s,o+w),C=at(t,o+w),E=at(t,o-w);top.quad([A[0],h0,A[1]],[B[0],h0,B[1]],[C[0],h1,C[1]],[E[0],h1,E[1]],mat,[turn[0],s/2,turn[1],t/2])}
-    // On the ramps at the kerb the rail goes down with the asphalt.
-    const low=.0105,high=BED+dy+.014
-    if(hard){const up=r=>r&&r[0]!=='none',u=up(prev&&runs[n-1])?ramp(runs[n]):0,v=up(next&&runs[n+1])?ramp(runs[n]):0,H=s=>low+(high-low)*Math.max(u?ease((s-s0)/u):0,v?ease((e0-s)/v):0),r=[...rows,...[1,2,3,4,5].flatMap(j=>[...(u?[s0+u*j/5]:[]),...(v?[e0-v*j/5]:[])])].filter(s=>s>=s0&&s<=e0).sort((a,b)=>a-b).filter((s,i,l)=>!i||i===l.length-1||s-l[i-1]>.03);for(let i=0;i+1<r.length;i++)if(r[i+1]>r[i])put(r[i],r[i+1],H(r[i]),H(r[i+1]))}
+    // In a street the rail lies in the asphalt, however high that stands.
+    if(hard){const Z=s=>.0105+deck(...at(s,o))/BED*(BED+dy+.0035),r=[];for(let i=0;i<rows.length;i++){r.push(rows[i]);if(i+1<rows.length&&(Z(rows[i])>.011||Z(rows[i+1])>.011))for(let j=1;j<3;j++)r.push(rows[i]+(rows[i+1]-rows[i])*j/3)}for(let i=0;i+1<r.length;i++)if(r[i+1]>r[i])put(r[i],r[i+1],Z(r[i]),Z(r[i+1]))}
     else for(let i=0;i+1<rows.length;i++)if(rows[i+1]>rows[i])put(rows[i],rows[i+1],y0,y1)
    }
   })

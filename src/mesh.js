@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {bends,drape} from './relief.js'
+import {over} from './tekk.js'
 export function rand(seed){let v=(seed*49295+1994841)|0;return ()=>{v=Math.imul(v^v>>>16,0x45d9f3b)+14822|0;return (v>>>0)/4294967296}}
 // `live` is for pictures that are drawn again and again: they stay in ordinary memory, since
 // fetching them back from the graphics card each time stalls the whole frame.
@@ -22,6 +23,10 @@ export class Batch{
    if(bends(b[0],-b[2],c[0],-c[2],.004)||bends(a[0],-a[2],d[0],-d[2],.004)){const p=m(a,d),q=m(b,c),v=(uv[1]+uv[3])/2;this.quad(a,b,q,p,mat,[uv[0],uv[1],uv[2],v],col);this.quad(p,q,c,d,mat,[uv[0],v,uv[2],uv[3]],col);return}
    if(bends(a[0],-a[2],b[0],-b[2],.004)||bends(d[0],-d[2],c[0],-c[2],.004)){const p=m(a,b),q=m(d,c),u=(uv[0]+uv[2])/2;this.quad(a,p,q,d,mat,[uv[0],uv[1],u,uv[3]],col);this.quad(p,b,c,q,mat,[u,uv[1],uv[2],uv[3]],col);return}
   }
+  if(!this.rise&&over(a,b,c,d,mat,uv,(a,b,c,d,uv)=>this.lay(a,b,c,d,mat,uv,col)))return
+  this.lay(a,b,c,d,mat,uv,col)
+ }
+ lay(a,b,c,d,mat,uv,col){
   const z=this.part(mat,a[0],a[2]),n=z.p.length/3,k=new T.Color(col)
   for(const q of [a,b,c,d]){z.p.push(q[0],q[1],-q[2]);z.c.push(k.r,k.g,k.b);z.r.push(this.rise)}
   z.uv.push(uv[0],uv[1],uv[2],uv[1],uv[2],uv[3],uv[0],uv[3]);z.i.push(n,n+1,n+2,n,n+2,n+3)

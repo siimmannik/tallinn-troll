@@ -78,7 +78,7 @@ export const machines={
   inside:[20.4,2.25,1.55],aisle:[[8.0,.1],[5.4,-.1],[13.4,.05],[18.6,-.05],[11.6,.1],[24.6,0],[28.0,.05],[15.2,.2],[20.4,-.1],[22.0,.15],[6.5,.3],[27.2,-.1]]},
  // Tatra KT4SU of the eighties (tools/tatra.py): 4 × 40 kW in 19.5 tonnes, two halves on one bogie each, whose
  // centres are `pivots`. `chase`: how far behind the view from outside flies, and what it looks at.
- kt4:{kind:'tramm',power:'rail',motor:'tatra',name:'kt4',model:'troll/tatra.glb?v=1',poles:null,sign:'#181816',board:'#eceae2',joints:[0,9.055,18.11],pivots:[4.605,13.505],outside:true,shake:.5,chase:[30,-4.4,6.4,8],
+ kt4:{kind:'tramm',power:'rail',motor:'tatra',name:'kt4',model:'troll/tatra.glb?v=2',poles:null,sign:'#181816',board:'#eceae2',joints:[0,9.055,18.11],pivots:[4.605,13.505],outside:true,shake:.5,chase:[30,-4.4,6.4,8],
   size:{length:18.11,width:2.2,height:3.1,base:5.6,front:3.65,rear:8.86},axles:[4.605,13.505],wheel:.35,deck:.9,doorway:[2.61,7.08,11.03,15.5],
   mount:4.45,poleTime:0,launch:1.0,brakes:1.24,bite:1,punch:7.5,
   cab:{eye:[1.32,-.12,2.16],aim:[-6,-.06,.55],pilot:[1.30,.62,.12],hands:0,saloon:[2.02,2.58,1.5],mirror:[.98,2.16,196]},

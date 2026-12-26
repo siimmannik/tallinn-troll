@@ -3,6 +3,7 @@ import * as T from 'three'
 import {canvas,mats} from './mesh.js'
 import {joints} from './trams.js'
 import {town,paved,railed,outward} from './road.js'
+import {deck} from './tekk.js'
 import {night} from './night.js'
 import {coat} from './paint.js'
 const numbers=town==='T6'?[['6',outward?'KOPLI':'SUUR-PAALA']]:town==='T5'?[['5',outward?'KOPLI':'VANA-LÕUNA']]:town==='T1'?[['1',outward?'KOPLI':'KADRIORG']]:town==='T2'?[['2',outward?'KOPLI':'LENNUJAAM']]:town==='T4'?[['4',outward?'TONDI':'LENNUJAAM']]:town==='T3'?(outward?[['3','TONDI'],['4','TONDI'],['3','TONDI']]:[['3','KADRIORG'],['4','LENNUJAAM'],['3','KADRIORG']]):town==='72'?[['1','KOPLI'],['2','KOPLI'],['1','KADRIORG']]:town==='73'?[['2','KOPLI'],['1','KADRIORG'],['4','TONDI'],['1','KOPLI']]:[['2','ÜLEMISTE'],['4','LENNUJAAM'],['3','KADRIORG'],['4','TONDI']]
@@ -29,7 +30,7 @@ export function tramcars(scene,model,list){
   for(const m of panes)m.opacity=.8*(1-.45*night.dark.value)
   trams.list.forEach((t,i)=>{
    const parts=t.away?null:trams.parts(t)
-   cars[i].forEach((g,k)=>{const q=parts?.[k];g.visible=!!q&&Math.hypot(q.at[0]-bus.x,q.at[1]-bus.y)<430;if(!g.visible)return;const high=paved(...q.at)?0:.17;g.position.set(q.at[0],g.position.y+(high-g.position.y)*.08,-q.at[1]);g.rotation.y=q.h+Math.PI})
+   cars[i].forEach((g,k)=>{const q=parts?.[k];g.visible=!!q&&Math.hypot(q.at[0]-bus.x,q.at[1]-bus.y)<430;if(!g.visible)return;const high=paved(...q.at)?deck(...q.at)*1.076:.17;g.position.set(q.at[0],g.position.y+(high-g.position.y)*.3,-q.at[1]);g.rotation.y=q.h+Math.PI})
   })
  }
 }
