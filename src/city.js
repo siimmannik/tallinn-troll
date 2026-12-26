@@ -16,6 +16,7 @@ import {reach,OFF,fits,CLOSE,SOON} from './lehed.js'
 import {lay,weight} from './pakk.js'
 import {hollow} from './viru.js'
 import {mended} from './parandus.js'
+import {stay} from './kohad.js'
 export {crisp,send as sent}
 export const list=towns[town].homes
 const folder='majad/'
@@ -45,7 +46,8 @@ async function shapes(s,seen){
  const b=gunzipSync(new Uint8Array(await bytes(folder+'a'+s.i+'.bin',true))),v=new DataView(b.buffer,b.byteOffset),n=v.getInt32(0,true),x0=v.getInt32(4,true)/1e3,y0=v.getInt32(8,true)/1e3,q=v.getInt32(12,true)/1e3
  const column=(o,l)=>{const c=new Uint16Array(l);let k=0;for(let i=0;i<l;i++)c[i]=k=k+(b[o+i]|b[o+l+i]<<8)&65535;return c},c=[0,1,2,3,4].map(k=>column(16+k*n*2,n)),ground=column(16+n*10,n/3)
  for(const [t,...at] of mended[s.i]||[])at.forEach((p,k)=>{c[3+k%2][t*3+(k>>1)]=p})
- const spans=[];if(s.runs)for(let i=0,at=0;i<s.runs.length;i+=2){at+=s.runs[i];spans.push([at,at+=s.runs[i+1]])}else spans.push([0,n/3])
+ let spans=[];if(s.runs)for(let i=0,at=0;i<s.runs.length;i+=2){at+=s.runs[i];spans.push([at,at+=s.runs[i+1]])}else spans.push([0,n/3])
+ spans=stay(spans,i=>[1,0].map(k=>k?x0+(c[0][i*3]+c[0][i*3+1]+c[0][i*3+2])*q/3:y0+(c[1][i*3]+c[1][i*3+1]+c[1][i*3+2])*q/3))
  const own=spans.reduce((a,[f,e])=>a+e-f,0)*3,pos=new Float32Array(own*3),uv=new Uint16Array(own*2),rise=new Float32Array(own);let o=0
  for(const [f,e] of spans)for(let i=f*3;i<e*3;i++,o++){pos[o*3]=x0+c[0][i]*q;pos[o*3+1]=c[2][i]*q-1;pos[o*3+2]=-(y0+c[1][i]*q);uv[o*2]=c[3][i];uv[o*2+1]=c[4][i];rise[o]=1+ground[i/3|0]/20}
  // Line 34 drives out from under Viru keskus.
