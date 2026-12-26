@@ -26,7 +26,7 @@ export function laid(rails){
   }
   end()
  }
- for(const p of [main,opp]){const l=[];let s=0;while(s<p.length){l.push(p.x[Math.round(s)],p.y[Math.round(s)]);s+=Math.abs(p.curvature(s))>.004?2:step}l.push(p.x[p.length],p.y[p.length]);out.push(['tram',l])}
+ for(const [rank,p] of [main,opp].entries()){const l=[];let s=0;while(s<p.length){l.push(p.x[Math.round(s)],p.y[Math.round(s)]);s+=Math.abs(p.curvature(s))>.004?2:step}l.push(p.x[p.length],p.y[p.length]);out.push(['tram',l,rank])}
  return out
 }
 // On grass and gravel the track lies on a bed of its own, above the street (street.js): the tram, its wire

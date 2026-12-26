@@ -10,6 +10,7 @@ export function speaksUp(kind,since,hard=false,random=Math.random){return kind==
 const T=(...n)=>n.map(i=>['talk',i])
 const scenes=[
  {lines:T(24,25)},{lines:T(26,27)},{lines:T(28,29)},{lines:T(30)},{lines:T(31,32)},{lines:T(33,34)},{lines:T(35,36)},{lines:T(37,38)},{lines:T(39)},{lines:T(40)},{lines:T(41)},{lines:T(42)},{lines:T(43,44)},{lines:T(45,46)},{lines:T(49)},{lines:T(50,51)},
+ {lines:T(75)},{lines:T(76,77,78)},{lines:T(79)},{lines:T(80,81)},{lines:T(82)},{lines:T(83)},{lines:T(84)},{lines:T(85,86)},{lines:T(87)},{lines:T(88)},{lines:T(89)},{lines:T(90)},
  {lines:T(48),when:g=>g.kind==='kuiv'},{lines:T(52),when:g=>g.kind==='lumi'},{lines:T(53),when:g=>g.kind==='vihm'},{lines:T(54),when:g=>g.kind==='vihm'||g.kind==='lorts'},{lines:T(55),when:g=>g.kind==='lorts'},
  {at:'Estonia',lines:T(56),when:()=>outward},{at:'Kelmiküla',lines:T(59,60)},{at:'Välja',lines:T(57)},{at:'Marja',lines:T(61,62)},{at:'Akadeemia tee',lines:T(58)},
  {at:'Sepa',lines:T(63)},{at:'Marati',lines:T(64)},{at:'Ädala',lines:T(65)},{at:'Kolde puiestee',lines:T(66)},{at:'Linnu tee',lines:T(67)},{at:'Siili',lines:T(68)},{at:'Vambola',lines:T(69)},{at:'Keskuse',lines:T(70)},{at:'Toompark',lines:T(71)},{at:'Kelmiküla',lines:T(72),when:()=>line.no!=='81'&&outward},{at:'Koidu',lines:T(73)},{at:'Taksopark',lines:T(74)},

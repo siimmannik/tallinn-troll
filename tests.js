@@ -8,7 +8,7 @@ import {crossings} from './src/walkers.js'
 import {along as shared,branches,tracks} from './src/branches.js'
 import {unfinished,numberOf} from './src/masinad.js'
 import {announce,fitting,listen} from './src/intercom.js'
-import {readFileSync,existsSync} from 'node:fs'
+import {readFileSync,existsSync,readdirSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {setRelief} from './src/relief.js'
 setRelief(gunzipSync(readFileSync('public/'+ground)))
@@ -201,7 +201,9 @@ check('a runner is picked up by waiting and left behind by haste',()=>{
 })
 check('every spoken line has its recording',()=>{
  const V=JSON.parse(readFileSync('src/voices.json','utf8')),has=k=>assert(existsSync('public/haaled/et-'+k+'.mp3'),k)
- for(const k in V)for(const [i] of V[k])has(k+'-'+i);for(const k in lines)if(!unfinished.includes(numberOf(k)))map.stops[k].forEach(([n],i,all)=>{const h=heard(n,i===all.length-1);has(h[0]+'-'+h[1]);if(i)has('next-'+h[1])})
+ for(const k in V){assert.equal(new Set(V[k].map(v=>v[0])).size,V[k].length,k);for(const [i,et,en] of V[k]){assert(et&&en);has(k+'-'+i)}}
+ const kinds=new RegExp('^et-('+Object.keys(V).join('|')+')-(\\d+)\\.mp3$');for(const f of readdirSync('public/haaled')){const m=kinds.exec(f);if(m)assert(V[m[1]].some(v=>v[0]===+m[2]),f)}
+ for(const k in lines)if(!unfinished.includes(numberOf(k)))map.stops[k].forEach(([n],i,all)=>{const h=heard(n,i===all.length-1);has(h[0]+'-'+h[1]);if(i)has('next-'+h[1])})
  assert(speaksUp('crash',0));assert(speaksUp('saved',0));assert(!speaksUp('red',29));assert(speaksUp('red',30));assert(speaksUp('brake',30,true,()=>.99));assert(!speaksUp('brake',30,false,()=>.6));assert(pause.least>=60)
  const used=new Set();for(let i=0;i<18;i++)for(const kind of ['kuiv','vihm','lumi','lorts'])for(const [k,n] of pick({i,stop:stops[i],kind,aboard:30,left:200,bus:{live:true,v:5,s:100}},used)||[])assert(V[k].some(v=>v[0]===n),k+n)
  for(const k of ['launch','brake','bend','hole','late','saved','smooth'])assert(V[k].length>=9,k)

@@ -1,8 +1,8 @@
-// The charter rides on the page: the list to choose from, the card of the one that was taken, what the leader of the
-// group says on the way, and the stars at the end. The rides themselves are in tellimused.js, the words in tellimustekst.js.
+// The charter rides on the page: the list to choose from, the card of the one that was taken,
+// and the stars at the end. The rides themselves are in tellimused.js, the words in tellimustekst.js.
 import {job,lines as runs,map,railed,wired} from './road.js'
-import {jobs,take,wish,stars,people,served} from './tellimused.js'
-import {w,about,lines,line,wishText} from './tellimustekst.js'
+import {jobs,take,wish,stars,people} from './tellimused.js'
+import {w,about,wishText} from './tellimustekst.js'
 import {machines,numberOf} from './masinad.js'
 import {hhmm} from './timetable.js'
 import {earned} from './auhinnad.js'
@@ -44,17 +44,8 @@ export const redraw=draw
 export function state(g){const {now,of,ok}=wish(g),{kind}=g.job.wish;return {ok,text:w('now')[kind]+' '+now+(kind==='mood'?' %':kind==='kerb'?'/'+of+' cm':of?'/'+of:'')}}
 export const aims=g=>{const s=state(g);return [...goals(g.job).slice(1),s.text]}
 export const words=w,named=id=>about(id).title
-export const thanks=()=>about(job.id).thanks
+const thanks=()=>about(job.id).thanks
 export const first=()=>w('pick').replace('#',job.stops[0].n)
-// The next thing to say, once each: as the bus drives off from the stop where they got on, or comes to the place it is about.
-export function speech(g,told){
- for(const l of lines(job.id)){
-  if(told.has(l[0]))continue
-  const i=g.stops.findIndex((s,k)=>k>=job.halts[0]&&s.name===l[0]);if(i<0)continue
-  const d=g.bus.s-g.stops[i].s,on=!!served(job,i);if(d>(on?14:-90)&&d<(on?160:60)&&!(on&&g.i<=i)){told.add(l[0]);return line(l)}
- }
- return null
-}
 // The end: the title, a line of text and the three stars with what each was for.
 export function result(g){
  const s=stars(g),list=el('span','','goals');goals(g.job).forEach((text,i)=>{const e=el('span','',s.all[i]?'':'missed');e.append(el('i','','star'+(s.all[i]?' on':'')),el('span',text));list.append(e)})

@@ -63,7 +63,5 @@ const words={
 }
 export const w=k=>words[language()][k]
 export const about=id=>{const [title,text,thanks]=all[id][language()];return {title,text,thanks}}
-export const lines=id=>all[id].lines||[]
-export const line=l=>l[language()==='en'?2:1]
 export const wishText=({kind,n})=>w(kind==='rough'&&n===1?'rough1':kind).replace('#',n)
 export {all as texts}

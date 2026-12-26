@@ -64,6 +64,21 @@
    12,
    "Nüüd on mul salat särgi peal!",
    "Now I've got salad on my shirt!"
+  ],
+  [
+   13,
+   "Mu prillid läksid ilma minuta edasi!",
+   "My glasses went on without me!"
+  ],
+  [
+   14,
+   "Pidur töötab. Seda me nüüd teame.",
+   "The brakes work. Now we know."
+  ],
+  [
+   15,
+   "Sinna läksid mu munad!",
+   "There go my eggs!"
   ]
  ],
  "bend": [
@@ -126,6 +141,21 @@
    12,
    "Vabandust! Kas teiega on kõik korras?",
    "Sorry! Are you all right?"
+  ],
+  [
+   13,
+   "Kurv tuli, aga mina läksin otse!",
+   "The bend came, but I went straight on!"
+  ],
+  [
+   14,
+   "Nüüd olen ma kõigi naabritega tuttav.",
+   "Now I have met all my neighbours."
+  ],
+  [
+   15,
+   "Mul läheb pea ringi!",
+   "My head is spinning!"
   ]
  ],
  "smooth": [
@@ -173,6 +203,16 @@
    8,
    "Kas me üldse liigume? Nii vaikne!",
    "Are we moving at all? So quiet!"
+  ],
+  [
+   9,
+   "Ma jäin peaaegu magama. See on kiitus!",
+   "I almost fell asleep. That is praise!"
+  ],
+  [
+   10,
+   "Selle juhiga sõidan ma homme ka.",
+   "I am riding with this driver tomorrow as well."
   ]
  ],
  "crash": [
@@ -267,6 +307,16 @@
    9,
    "Oi-oi, see läheb kalliks!",
    "Ooh, that'll be expensive!"
+  ],
+  [
+   10,
+   "Punane oli, ma nägin ise!",
+   "It was red, I saw it myself!"
+  ],
+  [
+   11,
+   "Kunagi peatuti punase tule taga!",
+   "People used to stop at red lights!"
   ]
  ],
  "speed": [
@@ -334,6 +384,16 @@
    14,
    "Jeerum, see on lahedam kui lõbustuspark!",
    "Whoa, this beats the funfair!"
+  ],
+  [
+   15,
+   "Ma pole testamenti veel teinud!",
+   "I have not made my will yet!"
+  ],
+  [
+   16,
+   "Linnas on piirang, juht!",
+   "There is a limit in town, driver!"
   ]
  ],
  "late": [
@@ -386,6 +446,21 @@
    9,
    "Trenn algas viis minutit tagasi.",
    "My workout started five minutes ago."
+  ],
+  [
+   10,
+   "Supp jahtub kodus ära.",
+   "My soup is getting cold at home."
+  ],
+  [
+   11,
+   "Kui me kohale jõuame, on juba homme.",
+   "By the time we get there it will be tomorrow."
+  ],
+  [
+   12,
+   "Kell liigub kiiremini kui meie.",
+   "The clock is moving faster than we are."
   ]
  ],
  "door": [
@@ -473,6 +548,16 @@
    19,
    "Mul on kuupilet ja ikka jala!",
    "I've got a monthly pass and I'm still walking!"
+  ],
+  [
+   20,
+   "Juht! Sa ju vaatasid mulle otsa!",
+   "Driver! You looked right at me!"
+  ],
+  [
+   21,
+   "No muidugi! Otse minu nina ees!",
+   "Of course! Right in front of my nose!"
   ]
  ],
  "saved": [
@@ -951,6 +1036,86 @@
    74,
    "Taksopargi peatus. Takso on kallis, sellepärast ma trollis istungi.",
    "The Taxi Park stop. Taxis are expensive, that's why I'm on the trolley."
+  ],
+  [
+   75,
+   "Panin võtmed kindlasse kohta. Nii kindlasse, et ise ka ei leia.",
+   "I put my keys in a safe place. So safe that I cannot find them myself."
+  ],
+  [
+   76,
+   "Naaber õpib trompetit. Juba viiendat aastat.",
+   "My neighbour is learning the trumpet. For the fifth year now."
+  ],
+  [
+   77,
+   "Ja kas läheb paremaks?",
+   "And is it getting any better?"
+  ],
+  [
+   78,
+   "Ei. Aga valjemaks.",
+   "No. But louder."
+  ],
+  [
+   79,
+   "Tellisin internetist kingad. Kohale jõudis üks.",
+   "I ordered a pair of shoes online. One arrived."
+  ],
+  [
+   80,
+   "Kas sa oled kindel, et see on õige suund?",
+   "Are you sure this is the right direction?"
+  ],
+  [
+   81,
+   "Küsi juhilt, mitte minult.",
+   "Ask the driver, not me."
+  ],
+  [
+   82,
+   "Arst ütles, et pean rohkem liikuma. Nüüd ma liigun. Ühistranspordiga.",
+   "The doctor told me to move more. So I do. By public transport."
+  ],
+  [
+   83,
+   "Meil on kontoris täna tordipäev. Hommikust ma igaks juhuks ei söönud.",
+   "It is cake day at the office. I skipped breakfast just in case."
+  ],
+  [
+   84,
+   "Vanasti teadsin kõiki telefoninumbreid peast. Nüüd ei tea enda omagi.",
+   "I used to know every phone number by heart. Now I do not even know my own."
+  ],
+  [
+   85,
+   "Kas sa ajaloo tegid ära?",
+   "Did you do the history homework?"
+  ],
+  [
+   86,
+   "Ajalugu kordub. Teen järgmine kord.",
+   "History repeats itself. I will do it next time."
+  ],
+  [
+   87,
+   "Lapselaps õpetas mulle nutitelefoni selgeks. Nüüd ma ei oska enam helistada.",
+   "My grandchild taught me to use a smartphone. Now I cannot make a call any more."
+  ],
+  [
+   88,
+   "Suvila katus laseb läbi. Aga ainult siis, kui sajab.",
+   "The roof of our summer house leaks. But only when it rains."
+  ],
+  [
+   89,
+   "Ostsin kümme tomatitaime. Aknalaudu on mul üks.",
+   "I bought ten tomato plants. I have one windowsill."
+  ],
+  [
+   90,
+   "Ma ei maga, ma puhkan silmi.",
+   "I am not asleep, I am resting my eyes."
   ]
  ],
  "hole": [
@@ -998,6 +1163,21 @@
    8,
    "Ai! Ma hammustasin keelde.",
    "Ow! I bit my tongue."
+  ],
+  [
+   9,
+   "Selle augu peaks kaardile kandma!",
+   "That hole ought to be on the map!"
+  ],
+  [
+   10,
+   "Oi, mu plommid!",
+   "Oh, my fillings!"
+  ],
+  [
+   11,
+   "Kas see oli auk või maanteekraav?",
+   "Was that a hole or a ditch?"
   ]
  ],
  "launch": [
@@ -1060,6 +1240,21 @@
    11,
    "Nüüd on kogu kohv mu salli peal!",
    "Now my scarf is covered in coffee!"
+  ],
+  [
+   12,
+   "Ma alles otsisin piletit!",
+   "I was still looking for my ticket!"
+  ],
+  [
+   13,
+   "Kas kuskil põleb?",
+   "Where is the fire?"
+  ],
+  [
+   14,
+   "Mu müts jäi eelmisesse sajandisse!",
+   "My hat is still in the last century!"
   ]
  ],
  "driver": [

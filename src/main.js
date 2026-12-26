@@ -25,6 +25,7 @@ import {within} from './trolley.js'
 import {model as modelFile,data} from './assets.js'
 import {footway} from './footway.js'
 import {pick as topic,speaksUp,pause as lull} from './talk.js'
+import {groups,choose as remark,spent,quiet,speech,soon,farewell} from './grupijutt.js'
 import {Shift,autopilot,parts,waiting,wireLeft} from './shift.js'
 import {main,stops,wire,wireAt,endsEarly,clamp,guide,paved,setCity,city,map,lines as runs,numbers,town,run,line,outward,long,kit,wired,poled,buss,pair,machine,railed,edgeAt,job} from './road.js'
 import * as charter from './tellimusleht.js'
@@ -460,27 +461,47 @@ let heard={};try{heard=JSON.parse(localStorage.getItem('troll-kuuldud'))||{}}cat
 const times=([kind,i])=>heard[kind+i]||0
 let captionUntil=0,soaks=0,runner,constable
 function passenger(kind,hard=false){
- if(job||!speaksUp(kind,game.time-chat.moan,hard))return
+ if(!speaksUp(kind,game.time-chat.moan,hard))return
+ if(job)return grumble(kind)
  const all=voices[kind],least=Math.min(...all.map(v=>times([kind,v[0]]))),list=all.filter(v=>times([kind,v[0]])===least),[i,et,en]=list[Math.floor(Math.random()*list.length)]
  if(kind!=='crash'&&performance.now()<captionUntil-900)return
  if(kind!=='saved')chat.moan=game.time
  chat.lines=[];speak(kind,[i,et,en])
 }
+// A group on a charter ride has words of its own for this, and says nothing else. Nobody interrupts anybody, and when everything has
+// been said it takes a while before it starts all over.
+const matter={launch:'raputus',brake:'raputus',bend:'raputus',hole:'raputus',crash:'raputus',red:'reegel',speed:'reegel'}
+function grumble(kind){
+ const as=matter[kind],since=game.time-chat.moan;if(!as||game.aboard<1||game.time<chat.busy||performance.now()<captionUntil-900||spent(job.id,as,chat.used)&&since<150)return
+ chat.moan=game.time;chat.lines=[];utter('g_'+job.id,remark(job.id,as,chat.used,Math.random,times)[0])
+}
+// Foreigners speak their own language whatever the language of the game is.
+const abroad=()=>!!job&&groups[job.id].lang!=='et'
+// Says a line and keeps the others quiet for as long as it lasts.
+function utter(kind,line,least=2){
+ const g=game;chat.busy=g.time+60
+ sound.length(kind,line[0]).then(s=>{if(game!==g)return;const len=Math.max(least,s||line[1].length*.07);chat.busy=g.time+len+.25;if(state==='run')speak(kind,line,len+.2)})
+}
 function speak(kind,[i,et,en],seconds=3.2){
  heard[kind+i]=times([kind,i])+1;try{localStorage.setItem('troll-kuuldud',JSON.stringify(heard))}catch{}
  $('caption').textContent=language()==='en'?en:et;$('caption').className='on';captionUntil=performance.now()+seconds*1000
- if(language()==='et')setTimeout(()=>sound.voice_line(kind,i),kind==='talk'||kind==='chat'?0:250)
+ if(language()==='et'||kind.startsWith('g_')&&abroad())setTimeout(()=>sound.voice_line(kind,i),kind==='talk'||kind==='chat'||kind.startsWith('g_')?0:250)
 }
 // Stop announcements and the talk among passengers share the air: one at a time.
 // What the leader of a group has already said.
-const told=new Set(),leader=(text,seconds=6)=>{$('caption').textContent=text;$('caption').className='on';captionUntil=performance.now()+seconds*1000}
+const told=new Set(),leader=(line,least)=>{chat.lines=[];utter('g_'+job.id,line,least)}
 const chat={moan:-99,used:new Set(),next:lull.first,lines:[],busy:0,pa:null,called:-1}
 function chatter(){
  const g=game,now=g.time;if(g.phase!=='drive')return
  if(job){
-  if(g.i===g.last&&g.flow&&!g.elsewhere&&!g.failed&&!told.has('!')){told.add('!');return leader(charter.thanks(),7)}
-  if(g.away||g.doors!=='closed'||g.bus.v<2||g.aboard<1||performance.now()<captionUntil+1500)return
-  const text=charter.speech(g,told);if(text)leader(text);return
+  if(g.i===g.last&&g.flow&&!g.elsewhere&&!g.failed&&!told.has('!')&&now>=chat.busy){told.add('!');return leader(farewell(),6)}
+  if(now<chat.busy||performance.now()<captionUntil||g.aboard<1)return
+  if(chat.lines.length)return utter('g_'+job.id,chat.lines.shift())
+  if(g.doors!=='closed'||g.bus.v<2||performance.now()<captionUntil+1500)return
+  if(!g.away){const line=speech(g,told);if(line)return leader(line,5)}
+  // Small talk, once each, when neither a stop nor the leader is about to come.
+  if(now<chat.next||g.bus.v<3||!g.away&&(g.left<110||soon(g,told))||spent(job.id,'jutt',chat.used))return
+  chat.lines=[...remark(job.id,'jutt',chat.used,Math.random,times)];chat.next=now+quiet(job);return
  }
  if(g.stop&&!g.away&&g.doors==='closed'&&g.left<85&&g.left>4&&chat.called!==g.i&&g.bus.v>1){chat.called=g.i;chat.pa={kind:'stop',i:g.i,at:now}}
  if(chat.pa&&now>=chat.pa.at&&now>chat.busy&&performance.now()>captionUntil-600){const {kind,i}=chat.pa;chat.pa=null;const final=i===stops.length-1,[as,n]=recording(stops[i].name,final);sound.announce(kind==='next'?'next':as,n);chat.busy=now+(kind==='next'?3.6:final?6.1:1.7)}
@@ -490,8 +511,7 @@ function chatter(){
   chat.lines=[...topic(g,chat.used,Math.random,times)||[]];chat.next=now+lull.least+Math.random()*lull.more
  }
  const line=chat.lines.shift();if(!line)return
- const [kind,n]=line,text=voices[kind].find(v=>v[0]===n);chat.busy=now+60
- sound.length(kind,n).then(s=>{const len=Math.max(2,s||text[1].length*.07);chat.busy=game.time+len+.25;if(game===g&&state==='run')speak(kind,text,len+.2)})
+ const [kind,n]=line;utter(kind,voices[kind].find(v=>v[0]===n))
 }
 let backTo=null
 const bad=new Set(['early','yield','yield-tram','red','speed','curb','dewired','missed','pothole','skid','crash','left','police','police-run','police-forced','wall','tree','post','parked','oneway','person','scare']),good=new Set(['tow-done','tow-charged','live','ready','saved'])
@@ -519,7 +539,7 @@ function handle(){
    let hit=0
    for(const p of crowd){const u=p.userData;if(u.home.stop===e.stop&&!(u.gone>0)&&!u.soak&&Math.abs(u.home.s-e.at)<6.5){u.soak=game.time+.12+Math.random()*.2;hit++}}
    if(hit)weather.wave(e.force,game.bus)
-   if(hit&&performance.now()>captionUntil-2200&&speaksUp('soaked',game.time-chat.moan)){chat.moan=game.time;const lines=say('soakedLines');const n=soaks++%lines.length;$('caption').textContent=lines[n];if(language()==='et')setTimeout(()=>sound.voice_line('soaked',n),200);$('caption').className='on';captionUntil=performance.now()+3000}
+   if(hit&&performance.now()>captionUntil-2200&&!(job&&game.time<chat.busy)&&speaksUp('soaked',game.time-chat.moan)){chat.moan=game.time;const lines=say('soakedLines');const n=soaks++%lines.length;$('caption').textContent=lines[n];if(language()==='et')setTimeout(()=>sound.voice_line('soaked',n),200);$('caption').className='on';captionUntil=performance.now()+3000}
    if(hit)message('soaked','bad',2.6)
    continue
   }
@@ -527,7 +547,7 @@ function handle(){
   if(job&&(e.type==='back'||e.type==='away'||e.type==='passed')){note(charter.words(e.type),e.type==='passed'?'bad':'good',5);if(e.type==='away')freely=true;continue}
   if(e.type==='back'){message(e.skipped?'back-skipped':'back','good',5);continue}
   if(e.type==='hole-ahead'){if(!auto)message(e.side<0?'hole-left':'hole-right','',3.6);continue}
-  if(e.type==='flow'){leave(e);if(e.stop>=0&&e.stop!==game.last&&e.out&&game.mood>80&&Math.random()<.2){chat.lines=[['talk',22+Math.round(Math.random())]];chat.busy=Math.max(chat.busy,game.time+2.4)}continue}
+  if(e.type==='flow'){leave(e);if(!job&&e.stop>=0&&e.stop!==game.last&&e.out&&game.mood>80&&Math.random()<.2){chat.lines=[['talk',22+Math.round(Math.random())]];chat.busy=Math.max(chat.busy,game.time+2.4)}continue}
   if(e.type==='depart'){chat.pa={kind:'next',i:e.to,at:game.time+1.6};continue}
   sound.play(e.type);if(reply[e.type])passenger(reply[e.type]);if(e.type==='jolt'){passenger(e.kind,e.hard);message('jolt-'+e.kind,'bad',2.2);continue}
   message(e.type==='crash'&&game.crash?.car.derail?'derail':e.type==='ready'&&(game.i===game.last||job&&!game.flow?.into)?'empty':e.type,bad.has(e.type)?'bad':good.has(e.type)?'good':'')
@@ -541,7 +561,7 @@ function handle(){
 }
 document.querySelector('[data-do=poles]').hidden=!poled&&!railed;document.querySelector('[data-do=gear]').hidden=railed
 const call=Object.fromEntries(['doors','poles','wiper','gear','tow'].map(n=>[n,document.querySelector('[data-do='+n+']')]))
-const ear=()=>{const i=listen(game);if(i!=null){captionUntil=0;speak('reply',voices.reply.find(v=>v[0]===i),3)}}
+const ear=()=>{const i=listen(game);if(i!=null&&!abroad()){captionUntil=0;speak('reply',voices.reply.find(v=>v[0]===i),3)}}
 let astray=false,freely=(()=>{try{return localStorage.getItem('troll-vabalt')==='1'}catch{return true}})()
 const wrapped=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const marker=id=>$(id).querySelector('i')

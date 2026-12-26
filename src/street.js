@@ -2,7 +2,8 @@
 import {lite} from './lite.js'
 import * as T from 'three'
 import {street as main,across as opp,stops,oppStops,oppWired,outward,line,streetSignals as signals,acrossSignals as oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,tracked,city,uphill,town,railed,ways,clamp} from './road.js'
-import {tunnel,vault,sheltered} from './tunnel.js'
+import {tunnel,vault} from './tunnel.js'
+import {lay} from './trammirada.js'
 import {tramway,laid,halts,own,beside,roomy} from './trammitee.js'
 import {shown as number} from './masinad.js'
 import {flaws,oppFlaws,slabs} from './surface.js'
@@ -89,20 +90,12 @@ function ground(scene){
   for(const o of [-1,1]){wall(o*.11,-.4,.32,0x8d8b84);wall(o*.03,.32,high,0x69727a);for(let k=0,n=Math.round(l/.5);k<n;k++)wall(o*.045,.32,high-.03,0x59626a,(k+.3)/n,(k+.62)/n)}
   cap(.11,.32,0x9a988f);cap(.06,high,0x7a838a)
  }
- // Tram rails set in the street.
- for(const [kind,line] of [...railed?laid(city.rails):city.rails,...spans().filter(s=>s.street).map(s=>['tram',[...s.A,...s.B]])]){
-  if(kind!=='tram')continue
-  for(let i=0;i+3<line.length;i+=2){
-   const [ax,ay,bx,by]=line.slice(i,i+4),l=Math.hypot(bx-ax,by-ay);if(l<.05)continue
-   const nx=(by-ay)/l,ny=-(bx-ax)/l,green=!paved((ax+bx)/2,(ay+by)/2)
-   // On grass the track lies on its own bed.
-   if(green)b.quad([ax+nx*-1.15,.158,ay+ny*-1.15],[ax+nx*1.15,.158,ay+ny*1.15],[bx+nx*1.15,.158,by+ny*1.15],[bx+nx*-1.15,.158,by+ny*-1.15],sheltered((ax+bx)/2,(ay+by)/2)||'plain',[0,0,1,1],0x5f5a52)
-   for(const o of [-.54,.54])for(const [w,m,y] of green?[[.035,'steel',.185]]:[[.10,'seam',.0085],[.035,'steel',.0105]])b.quad([ax+nx*(o-w),y,ay+ny*(o-w)],[ax+nx*(o+w),y,ay+ny*(o+w)],[bx+nx*(o+w),y,by+ny*(o+w)],[bx+nx*(o-w),y,by+ny*(o-w)],m,[0,0,1,l/6])
-  }
- }
+ // Tram rails set in the street, in paving or in grass.
+ const top=new Batch(),all=[...railed?laid(city.rails):city.rails,...spans().filter(s=>s.street).map(s=>['tram',[...s.A,...s.B]])].filter(r=>r[0]==='tram')
+ lay(b,top,all.map(([,line,rank])=>({line,rank})))
  if(sea)waves(mats.water)
  mats.kerb.side=T.DoubleSide
- b.finish(scene);carve();pave(scene)
+ b.finish(scene);const over=top.finish(new T.Group());for(const m of over.children)m.renderOrder=m.material===mats.narmas?1:2;scene.add(over);carve();pave(scene)
 }
 function markings(scene){
  const b=new Batch(),Y=.012
