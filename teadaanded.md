@@ -385,3 +385,17 @@ Salvestatud 24.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvest
 | 384 | Suur-Paala | Järgmine peatus: Suur-Paala. | Suur-Paala. |
 
 Lõpp-peatus: `et-end-384.mp3` „Suur-Paala. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“
+
+# Liini 44 peatuseteadaanded
+
+Salvestatud 26.12.2026 sama häälega nagu liin 5. Ülejäänud peatuste salvestused ja Hobujaama lõpp-peatus (`et-end-93.mp3`) olid juba olemas.
+
+| N | Peatus tabloos | et-next-N | et-stop-N |
+|---|---|---|---|
+| 385 | Paekalda | Järgmine peatus: Paekalda. | Paekalda. |
+| 386 | Varraku | Järgmine peatus: Varraku. | Varraku. |
+| 387 | Pikri | Järgmine peatus: Pikri. | Pikri. |
+| 388 | P. Pinna | Järgmine peatus: Paul Pinna. | Paul Pinna. |
+| 389 | Lasnamäe turg | Järgmine peatus: Lasnamäe turg. | Lasnamäe turg. |
+
+Lõpp-peatus: `et-end-388.mp3` „Paul Pinna. Lõpp-peatus. Palume kõigil väljuda. Täname, et sõitsite meiega.“
