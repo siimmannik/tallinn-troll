@@ -13,13 +13,13 @@ const drive={0:'doors',2:'poles',3:'camera',4:'horn',5:'wiper',8:'list',11:'mute
 const keys={E:0,Space:1,P:2,C:3,H:4,V:5,S:6,W:7,L:8,Esc:9,M:11,K:12,T:13,R:14,B:15,D:'steer',go:0}
 const shapes={cross:'<path d="M5 5 15 15M15 5 5 15"/>',ring:'<circle cx="10" cy="10" r="6"/>',square:'<path d="M4.5 4.5h11v11h-11z"/>',triangle:'<path d="M10 3.6 16.6 15H3.4z"/>'}
 let host=null,on=false,kind='xbox',ps5=false,raf=0,mine=-1,busy=0,last=0,was=new Map(),rest=null,rumble=true,shaken=0,stop=false,at=null,root=null,again=0,way='',moved=0,movedAt=0,box=null
-const seen=new Map(),val={gas:0,brake:0,turn:0,look:0}
+const seen=new Map(),val={gas:0,brake:0,turn:0,look:0,lift:0}
 try{rumble=localStorage.getItem('troll-varin')!=='0'}catch{}
 
 // ---- How a button looks: the letters of an Xbox pad, the signs of a PlayStation one.
 const svg=(s,c)=>'<svg viewBox="0 0 20 20" class="'+c+'" aria-hidden="true">'+s+'</svg>'
 function face(n){
- if(n==='steer'||n==='look')return (n==='steer'?'L':'R')+(kind==='xbox'?'S':'')+' ↔'
+ if(n==='steer'||n==='look')return (n==='steer'?'L':'R')+(kind==='xbox'?'S':'')+(n==='steer'?' ↔':' ↔ ↕')
  if(n>11)return svg('<path class="arms" d="M6.8 1h6.4v5.8H19v6.4h-5.8V19H6.8v-5.8H1V6.8h5.8z"/><path class="arm" d="M6.8 1h6.4v6.6L10 10.4 6.8 7.6z" transform="rotate('+[0,180,270,90][n-12]+' 10 10)"/>','cross4')
  if(n===8&&kind==='ps'&&ps5)return 'Create'
  const s=names[kind][n];return shapes[s]?svg(shapes[s],s):n<4?'<b class="'+s+'">'+s+'</b>':s
@@ -40,7 +40,7 @@ function use(v){
  moved=0;if(!v){let_go();rest=null;$('valik')?.remove()}
  repaint();legend();overview()
 }
-const let_go=()=>{val.gas=val.brake=val.turn=val.look=0;stop=false}
+const let_go=()=>{val.gas=val.brake=val.turn=val.look=val.lift=0;stop=false}
 const off=()=>{if(on)use(false)}
 // These listen before all others: the map keeps the keys to itself.
 addEventListener('keydown',off,true);addEventListener('pointerdown',off,true);addEventListener('wheel',off,{capture:true,passive:true})
@@ -84,7 +84,7 @@ function tick(now){
  const driving=host.state()==='run'&&(!root||root.id==='mic')
  if(driving){
   // The stick is short: finer near the middle than the wheel on the screen.
-  val.turn=railed?0:Math.sign(lx)*Math.abs(lx)**1.7;val.gas=pedal(now6[5]);val.brake=pedal(now6[4]);val.look=Math.sign(rx)*Math.abs(rx)**1.4
+  val.turn=railed?0:Math.sign(lx)*Math.abs(lx)**1.7;val.gas=pedal(now6[5]);val.brake=pedal(now6[4]);val.look=Math.sign(rx)*Math.abs(rx)**1.4;val.lift=Math.sign(ry)*Math.abs(ry)**1.4
   if(!held[BACK])stop=false;else if(fresh[BACK]&&!root)stop=true
   if(val.gas>.2||val.brake>.2||Math.abs(val.turn)>.15||stop)host.take()
   for(const n in drive)if(fresh[n]&&!(root&&(n==OK||n>11))){host.act[drive[n]]();if(n==8)$('list').querySelector('.now')?.scrollIntoView({block:'center'})}
@@ -181,8 +181,10 @@ function feel(k){
 export const pult={
  get on(){return on},get gas(){return val.gas},get brake(){return val.brake},get turn(){return val.turn},get stop(){return stop},feel,
  // Where the driver looks: in the cab as far as the stick is pushed, outside round and round.
- look(pan,dt,outside){return !val.look?pan:outside?pan-val.look*dt*1.9:pan+(val.look*1.55-pan)*(1-Math.exp(-dt*7))},
- get looks(){return val.look!==0},
+ look(pan,dt,outside){return outside?pan-val.look*dt*1.9:pan+(val.look*1.55-pan)*(1-Math.exp(-dt*7))},
+ // Up and down: the stick pushed forward looks up.
+ lift(tilt,dt,outside){return outside?tilt+val.lift*dt*1.3:tilt+(-val.lift*.8-tilt)*(1-Math.exp(-dt*7))},
+ get looks(){return val.look!==0||val.lift!==0},
  // A small label with a key on it, or with the button that does the same.
  key:(key,was)=>mark(document.createElement('kbd'),key,was),
  // A tip that names keys by their letters, such as (E). `fill` puts in the numbers and the names,

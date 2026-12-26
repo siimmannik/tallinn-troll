@@ -114,7 +114,7 @@ const light=()=>{when=hour==='kell'?lightAt(game?.trip?game.clock/60:trip?.at??7
 let part='koik';try{part=localStorage.getItem('troll-osa')||part}catch{}
 if(!parts[part]||job)part='koik'
 const plan=()=>({weather:sort,part,trip,job})
-let watched=false,towing,strolling,cycling,railway,elron,weather,game=new Shift(plan()),mode=2,state='menu',auto=false,lights,bus,sky,pan=0,last=performance.now(),tipped=false,messageUntil=0,frame=0
+let watched=false,towing,strolling,cycling,railway,elron,weather,game=new Shift(plan()),mode=2,state='menu',auto=false,lights,bus,sky,pan=0,tilt=0,last=performance.now(),tipped=false,messageUntil=0,frame=0
 const cars=[],crowd=[],walkers=[],keys=new Set(),held=new Set(),input={gas:0,brake:0,turn:0,emergency:false}
 
 const passing='varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
@@ -214,7 +214,7 @@ async function load(){
  requestAnimationFrame(loop);if(LOAD?.want&&state==='menu')begin(LOAD.want==='demo',LOAD.want==='resume'?cutShort():null)
  if(location.hostname==='localhost')window.__game={
   get g(){return game},get bus(){return bus},scene,cam,renderer,input,air,sound,main,lift,
-  view:m=>{mode=m},turn:p=>{pan=p},draw:()=>loop(performance.now(),true),tick:(n,f)=>{for(let i=0;i<n&&!f?.();i++)loop(last+1000/60,true)},
+  view:m=>{mode=m},turn:(p,t=0)=>{pan=p;tilt=t},draw:()=>loop(performance.now(),true),tick:(n,f)=>{for(let i=0;i<n&&!f?.();i++)loop(last+1000/60,true)},
   run:s=>{for(let i=0;i<s*60;i++){game.step(1/60,autopilot(game));game.events.length=0}}
  }
 }
@@ -365,7 +365,7 @@ function message(k,kind='',seconds=3.4,...fill){
 // A message in words of its own.
 function note(text,kind='',seconds=5){$('message').textContent=text;$('message').className='on '+kind;messageUntil=performance.now()+seconds*1000}
 const act={
- doors(){game.toggleDoors()},poles(){game.togglePoles()},gear(){if(!auto)game.toggleGear()},camera(){mode=(mode+1)%4;pan=0;backTo=null},horn(){sound.horn()},
+ doors(){game.toggleDoors()},poles(){game.togglePoles()},gear(){if(!auto)game.toggleGear()},camera(){mode=(mode+1)%4;pan=tilt=0;backTo=null},horn(){sound.horn()},
  assist(){if(railed)return;const b=game.bus;b.assist=!b.assist;b.aim=b.off-guide(b.s);message(b.assist?'assistOn':'assistOff')},
  wiper(){game.wiper=(game.wiper+1)%3;message('wiper'+game.wiper,'',1.6)},
  mute(){sound.mute=!sound.mute;document.querySelector('[data-tool=mute]').classList.toggle('off',sound.mute)},tow(){game.callHelp()},mic(){talk()},list(){tool.list()}
@@ -397,6 +397,15 @@ function talk(open=$('mic').hidden){
  document.querySelector('[data-do=mic]').classList.toggle('call',!$('mic').hidden)
 }
 function tell(i){if(state==='run'&&!auto&&announce(game,i))talk(false)}
+// Up and down: a head nods; from outside the camera climbs, and once it is as low as it goes, it looks up instead.
+// `mine`: not while a collision is shown from a view that was not chosen.
+function nod(mine){if(mine)cam.rotateX(tilt=clamp(tilt,-.7,.95))}
+function raise(v,mine){
+ if(!mine)return 0
+ const d=cam.position.clone().sub(v),l=d.length(),flat=Math.hypot(d.x,d.z),e=Math.atan2(d.y,flat),low=Math.min(e,Math.asin(clamp((.8-v.y)/l,-1,1)))
+ tilt=clamp(tilt,low-.6-e,1.35-e);const a=Math.max(low,e+tilt),k=Math.cos(a)*l/flat
+ cam.position.set(v.x+d.x*k,v.y+Math.sin(a)*l,v.z+d.z*k);return a-e-tilt
+}
 // Drag to look around.
 let drag=null
 // The four large buttons in the cab can be pressed with a click or a tap.
@@ -407,9 +416,9 @@ function pressed(e){
  let o=finger.intersectObjects(bus.buttons,true)[0]?.object;while(o&&!o.name.startsWith('Vajuta_'))o=o.parent
  return o?{uks:'doors',sarv:'poles',koja:'wiper',kaik:'gear',signaal:'horn',mikrofon:'mic'}[o.name.slice(7).split('_')[0]]:null
 }
-renderer.domElement.addEventListener('pointerdown',e=>{const k=pressed(e);if(k){act[k]();return}drag={x:e.clientX,p:pan,id:e.pointerId}})
+renderer.domElement.addEventListener('pointerdown',e=>{const k=pressed(e);if(k){act[k]();return}drag={x:e.clientX,y:e.clientY,p:pan,t:tilt,id:e.pointerId}})
 renderer.domElement.addEventListener('pointermove',e=>{renderer.domElement.style.cursor=pressed(e)?'pointer':''})
-addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){const p=drag.p-(e.clientX-drag.x)*.005;pan=mode===1||mode===2?p:clamp(p,-2.4,2.4)}})
+addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){const p=drag.p-(e.clientX-drag.x)*.005;pan=mode===1||mode===2?p:clamp(p,-2.4,2.4);tilt=drag.t+(e.clientY-drag.y)*.005}})
 for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(drag&&e.pointerId===drag.id)drag=null})
 function panel(title,text,button,action,marks=[]){
  $('endTitle').textContent=title;$('endText').textContent=text;$('again').textContent=button;$('again').onclick=action
@@ -532,7 +541,7 @@ function handle(){
   if(e.type==='tow-come'){if(mode===0){mode=1;backTo=0}}
   if((e.type==='tow-done'||e.type==='tow-charged')&&backTo!=null){mode=backTo;backTo=null}
   // The work at the back of the old trolley is watched from behind.
-  if(wired&&!auto&&(e.type==='raising'||e.type==='lowering')&&mode===0){mode=1;pan=0;backTo=0}
+  if(wired&&!auto&&(e.type==='raising'||e.type==='lowering')&&mode===0){mode=1;pan=tilt=0;backTo=0}
   if(wired&&(e.type==='live'||e.type==='stowed')&&backTo!=null&&!game.tow){mode=backTo;backTo=null}
   if(e.type==='announce'){
    // The driver has the loudspeakers now: whoever was talking stops.
@@ -664,19 +673,19 @@ function view(dt,chosen){
  // A collision is shown from in front, with the car in the picture.
  const mode=game.crash?2:chosen
  if(mode===0){
-  const {eye:[x,y,z],aim}=kit.cab;bus.world(x-(portrait?.24:0)+lurch.x*.022,y-lurch.y*.018,z,cam.position);bus.world(...aim,v);look(cam,v);cam.rotateOnWorldAxis(up,-pan-b.steer*.3);fov=portrait?90:66
+  const {eye:[x,y,z],aim}=kit.cab;bus.world(x-(portrait?.24:0)+lurch.x*.022,y-lurch.y*.018,z,cam.position);bus.world(...aim,v);look(cam,v);cam.rotateOnWorldAxis(up,-pan-b.steer*.3);nod(chosen===mode);fov=portrait?90:66
   // An old trolley shakes its driver: a hum standing still, and everything at speed.
   if(kit.shake&&state==='run'){const k=kit.shake*(.0016+.0075*Math.min(1,b.v/9)),u=game.time;cam.position.y+=k*(Math.sin(u*71)+.6*Math.sin(u*113+1));cam.position.x+=k*.45*Math.sin(u*89+2);cam.rotateZ(k*.35*Math.sin(u*97))}
  }else if(mode===1){
   if(kit.chase)bus.world(...kit.chase.slice(0,3),goal);else if(railed)bus.world(43,-5.2,7.6,goal);else if(long)bus.world(pair?33.5:28.5,pair?-4.6:-4.2,pair?7:6.3,goal);else bus.world(21,-3.4,5.4,goal);if(eye.distanceTo(goal)>(railed?46:30))eye.copy(goal);eye.lerp(goal,1-Math.exp(-dt*5))
-  bus.world(kit.chase?kit.chase[3]:railed?14:pair?10:long?8:3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));indoors(game.bus,cam.position);cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));look(cam,v);fov=portrait?74:52
+  bus.world(kit.chase?kit.chase[3]:railed?14:pair?10:long?8:3,0,1.6,v);cam.position.copy(w.copy(eye).sub(v).applyAxisAngle(up,pan).add(v));const rest=raise(v,chosen===mode);indoors(game.bus,cam.position);cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));look(cam,v);cam.rotateX(rest);fov=portrait?74:52
  }else if(mode===2){
-  bus.world(-9,railed&&sunk(game.bus.x,game.bus.y)?-3.9:5.2,2.1,w);bus.world(4.5,.2,1.7,v);cam.position.copy(w.sub(v).applyAxisAngle(up,pan).add(v));{const d=Math.min(9,...shelters.map(([x,y])=>Math.hypot(x-cam.position.x,y+cam.position.z))),k=clamp((7.5-d)/3.5,0,1);cam.position.y+=2.3*k*k*(3-2*k)}bus.world(-1.2,1.5,2,w);clearView(w,cam.position);indoors(game.bus,cam.position);cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));look(cam,v);fov=portrait?78:50
- }else{const [x,y,z]=kit.inside;bus.world(x+lurch.x*.05,.1-lurch.y*.04,y,cam.position);bus.world(0,.15,z,v);look(cam,v);cam.rotateOnWorldAxis(up,-pan);fov=portrait?86:68}
+  bus.world(-9,railed&&sunk(game.bus.x,game.bus.y)?-3.9:5.2,2.1,w);bus.world(4.5,.2,1.7,v);cam.position.copy(w.sub(v).applyAxisAngle(up,pan).add(v));const rest=raise(v,chosen===mode);{const d=Math.min(9,...shelters.map(([x,y])=>Math.hypot(x-cam.position.x,y+cam.position.z))),k=clamp((7.5-d)/3.5,0,1);cam.position.y+=2.3*k*k*(3-2*k)}bus.world(-1.2,1.5,2,w);clearView(w,cam.position);indoors(game.bus,cam.position);cam.position.y=Math.min(cam.position.y,headroom(cam.position.x,cam.position.z));look(cam,v);cam.rotateX(rest);fov=portrait?78:50
+ }else{const [x,y,z]=kit.inside;bus.world(x+lurch.x*.05,.1-lurch.y*.04,y,cam.position);bus.world(0,.15,z,v);look(cam,v);cam.rotateOnWorldAxis(up,-pan);nod(true);fov=portrait?86:68}
  clearing.value=mode===1||mode===2?1:0
  if(game.crash){const k=Math.max(0,1-(game.time-game.crash.time)*1.6);cam.rotateZ(Math.sin(game.time*38)*.03*k)}
  // A view from outside stays the way it was turned.
- if(pult.looks)pan=pult.look(pan,dt,mode===1||mode===2);else if(!drag&&(mode===0||mode===3))pan*=Math.exp(-dt*(b.v>1?1.6:.25))
+ if(pult.looks){pan=pult.look(pan,dt,mode===1||mode===2);tilt=pult.lift(tilt,dt,mode===1||mode===2)}else if(!drag&&(mode===0||mode===3)){const k=Math.exp(-dt*(b.v>1?1.6:.25));pan*=k;tilt*=k}
  if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
 }
 function loop(now,once){
