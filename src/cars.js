@@ -239,6 +239,8 @@ export class Traffic{
   let off=c.path.drive(c.s,c.k+c.drift)-(c.veer||0)
   // Line 36: a long bus in the other lane keeps away from us in a bend, where the corners of both swing out.
   if(town==='36'&&c.length>7&&c.path===main&&c.k>0)off-=Math.min(.35,3*Math.max(0,main.value(main.swing,c.s-c.length/2)))
+  // A long one lies along its lane with both ends: where the lanes shift sideways its back is still where the lane was, not beside its nose (line 42: there it brushed ours).
+  if(c.length>7&&c.s>c.length+3){const back=c.s-c.length+2,q=c.path.at(c.s-2,off+c.path.drive(c.s-2,c.k+c.drift)-c.path.drive(c.s,c.k+c.drift)),r=c.path.at(back,off+c.path.drive(back,c.k+c.drift)-c.path.drive(c.s,c.k+c.drift));return {at:[(q[0]+r[0])/2,(q[1]+r[1])/2],h:Math.atan2(q[1]-r[1],q[0]-r[0])}}
   return {at:c.path.at(c.s-c.length/2,off),h:c.path.heading(c.s-c.length/2)}
  }
  step(dt,time,bus){
