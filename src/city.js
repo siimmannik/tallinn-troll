@@ -11,6 +11,7 @@ import {weathered} from './weather.js'
 import {Fronts} from './fronts.js'
 import {standing,join,gather} from './merge.js'
 import {setRelief,rises} from './relief.js'
+import {tracked as railway} from './tekk.js'
 import {skyline} from './skyline.js'
 import {reach,OFF,fits,CLOSE,SOON} from './lehed.js'
 import {lay,weight} from './pakk.js'
@@ -258,17 +259,26 @@ const poster=(r,c,w,h)=>{
 }
 export function boards(scene){
  const all=[]
- const r=rand(41),steel=new T.MeshLambertMaterial({color:0x3d4448}),cap=new T.MeshLambertMaterial({color:0x2c3a36})
+ const r=rand(41),kerb=new T.MeshLambertMaterial({color:0x9b9a94}),steel=new T.MeshLambertMaterial({color:0x3d4448}),cap=new T.MeshLambertMaterial({color:0x2c3a36})
  const skins=Array.from({length:6},()=>new T.MeshLambertMaterial({userData:{glow:.8},map:canvas(256,384,(c,w,h)=>poster(r,c,w,h))}))
  const wide=Array.from({length:4},()=>new T.MeshLambertMaterial({userData:{glow:.8},map:canvas(512,256,(c,w,h)=>poster(r,c,w,h))}))
- for(const [kind,x,y] of city.boards){
+ // The map gives their places to a metre or two: one that would stand on the asphalt, on the rails or in a house
+ // moves to the nearest free ground, and one in the middle of a wide yard gets a foot with a kerb.
+ const housed=(x,y)=>city.houses.some(({p})=>{if(Math.abs(p[0]-x)>150||Math.abs(p[1]-y)>150)return false;let on=false;for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if(p[i+1]>y!==p[j+1]>y&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])on=!on;return on})
+ // Nothing may stand on the carriageway.
+ const onway=(x,y)=>{const p=main.project(x,y),q=opp.project(x,y);return Math.abs(p.off)<main.halfAt(p.s)+1.2&&p.s>0&&p.s<main.length||Math.abs(q.off)<opp.halfAt(q.s)+1}
+ const open=(x,y,r)=>!onway(x,y)&&![[0,0],[r,0],[-r,0],[0,r],[0,-r]].some(([a,c])=>paved(x+a,y+c)||housed(x+a,y+c))&&!railway(x,y,r+1.3)
+ for(const [kind,u,v] of city.boards){
+  const half=kind==='billboard'?1.9:.75;let x=u,y=v,foot=false
+  if(!open(x,y,.1)||railway(x,y,half+1.3)){
+   let to=null;for(let d=.5;d<4.1&&!to;d+=.5)for(let k=0;k<12&&!to;k++){const e=[u+Math.cos(k*Math.PI/6)*d,v+Math.sin(k*Math.PI/6)*d];if(open(...e,half))to=e}
+   if(to)[x,y]=to;else if(onway(x,y)||railway(x,y,half+1.3)||housed(x,y))continue;else foot=true
+  }
   const p=main.project(x,y),a=main.heading(p.s),o=new T.Group();o.position.set(x,.12,-y)
   // The map has some of them twice in the same place.
   if(all.some(q=>Math.hypot(q.position.x-x,q.position.z+y)<2))continue
-  // Nothing may stand on the carriageway.
-  if(Math.abs(p.off)<main.halfAt(p.s)+1.2&&p.s>0&&p.s<main.length)continue
-  const q=opp.project(x,y);if(Math.abs(q.off)<opp.halfAt(q.s)+1)continue
   const put=(g,m,px,py,pz=0)=>{const e=new T.Mesh(g,m);e.position.set(px,py,pz);e.castShadow=true;o.add(e);return e}
+  if(foot){const e=put(new T.CylinderGeometry(half+.35,half+.35,.14,24),kerb,0,-.05);e.castShadow=false}
   if(kind==='column'){
    put(new T.CylinderGeometry(.66,.66,2.9,28,1,true),skins[r()*6|0],0,1.6);put(new T.CylinderGeometry(.74,.74,.3,28),steel,0,.15);put(new T.CylinderGeometry(.34,.82,.5,28),cap,0,3.3);put(new T.SphereGeometry(.14,12,8),cap,0,3.6)
   }else if(kind==='poster_box'){put(new T.BoxGeometry(1.35,2.1,.2),steel,0,1.55);for(const d of [1,-1]){const e=put(new T.PlaneGeometry(1.15,1.75),skins[r()*6|0],0,1.6,.105*d);if(d<0)e.rotation.y=Math.PI}put(new T.BoxGeometry(.3,.5,.14),steel,0,.25)}
