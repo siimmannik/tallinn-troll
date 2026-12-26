@@ -5,6 +5,8 @@
  --top:max(0px,calc(env(safe-area-inset-top) - 8px));--sides:calc(var(--left) + var(--right) - 28px);--tall:100vh;--high:calc(var(--tall) - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 /* In a phone's browser 100vh reaches below its own bars; this is what is really seen. */
 @supports(height:100dvh){:root{--tall:100dvh}}
+/* See tall() in main.js. */
+html.full{--tall:var(--full);height:var(--full)}html.full body{position:relative;height:var(--full)}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 html,body{height:100%;overflow:hidden;background:#9fb4c2;color:#fff;font:500 15px/1.4 Inter,Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
