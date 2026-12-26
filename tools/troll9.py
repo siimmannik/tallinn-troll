@@ -171,7 +171,7 @@ for part,l in parts.items():
         elif part in('right_trolley','left_trolley') and n>600:thin(o,.5)
         elif o.name.startswith(('body_metal_overlay','body_ladder','interior_Material_0','interior_biege','dashboard_Material.034','body_overhead')):thin(o,.32)
 # ---- rattad: rehv, pöia äär, kuus valatud kodarat klambrite ja mutritega, nende taga pidurit varjav ketas, rumm
-AL=alus.ained(lambda n,c,r=.5,metal=0:mat(n,c,r));velg=mat('Velg',(.50,.50,.48),.55);must=mat('Plast_must',(.034,.035,.038),.6);hall=mat('Hall',(.22,.23,.24),.6);laas=mat('Lambiklaas',(.50,.53,.55),.10,.30)
+AL=alus.ained(lambda n,c,r=.5,metal=0:mat(n,c,r));velg=mat('Velg',(.50,.50,.48),.55);must=mat('Plast_must',(.034,.035,.038),.6);hall=mat('Hall',(.22,.23,.24),.6);laas=mat('Lambiklaas',(.17,.19,.20),.10,.35)
 AX=(at['front_wheel_right'].x,at['rear_wheel_right_1'].x);RW=at['front_wheel_right'].z
 def vork_obj(m,name,loc=(0,0,0)):o=bpy.data.objects.new(name,m.mesh(name));sc.collection.objects.link(o);o.location=loc;o.parent=root;return o
 def ratas(name,x,y,dual):
@@ -244,10 +244,10 @@ def leht(name,y,z,front,w,h,m,nz=1,off=.006):
 leht('Number_ees',-.42,1.24,True,.19,.095,num);leht('Number_taga',.76,1.30,False,.16,.08,num)
 leht('Haakepaneel',0,.685,False,.245,.145,bpy.data.materials['Alus_punane'],3)
 # ---- esilaternad: klaas kroomitud võru sees, taga väike hõõguv pirn
-m=MB();kroom=mat('Kroom',(.66,.67,.68),.22,0)
+m=MB();kroom=mat('Kroom',(.40,.41,.42),.20,.75)
 for q in(-.775,.775):
     x=min(pind(q-.05,1.025,True),pind(q+.05,1.025,True));O=(x,q,1.025)
-    alus.treitud(m,O,(-1,0,0),[(.104,-.06),(.106,.012),(.100,.024),(.090,.022),(.086,.010)],kroom,26);alus.treitud(m,O,(-1,0,0),[(.088,.008),(.080,.026),(.055,.041),(.028,.048),(.001,.050)],laas,22)
+    alus.treitud(m,O,(-1,0,0),[(.104,-.06),(.106,.012),(.100,.024),(.090,.022),(.086,.010)],kroom,26);alus.treitud(m,O,(-1,0,0),[(.118,-.06),(.118,.004),(.112,.010),(.104,.008)],must,26);alus.treitud(m,O,(-1,0,0),[(.088,.008),(.080,.026),(.055,.041),(.028,.048),(.001,.050)],laas,22)
     m.ball(.044,(x-.030,q,1.025),esi,(.62,1,1),12,8)
 vork_obj(m,'Laternad')
 # ---- põhja all: must põhi, sillad lehtvedrudel, mootor, kardaan, aparaadikastid, kompressor ja õhupudelid
