@@ -4,6 +4,7 @@ import * as T from 'three'
 import {main,city,town} from './road.js'
 import {wood as slopes} from './toompea.js'
 import {height} from './relief.js'
+import {ledge} from './paeserv.js'
 import {Batch,canvas,mats,rand} from './mesh.js'
 import {air} from './weather.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -118,10 +119,10 @@ export function grow(kind,v,full){
 // From here on the trees beside the line are drawn lightly.
 const AWAY=240
 // Where the ground is steep a whole tree stands at the height of its foot.
-const steep=([x,y])=>x>840&&x<1440&&y>0&&y<760
-function upright(g,mine){
+const steep=([x,y])=>x>840&&x<1440&&y>0&&y<760,above=([x,y])=>ledge(x,y)!==null
+export function upright(g,mine){
  const o=new T.BufferGeometry();o.setIndex(g.index);for(const k in g.attributes)o.setAttribute(k,g.attributes[k])
- o.setAttribute('rise',new T.InstancedBufferAttribute(new Float32Array(mine.map(([x,y])=>1+height(x,y))),1));return o
+ o.setAttribute('rise',new T.InstancedBufferAttribute(new Float32Array(mine.map(([x,y])=>1+(ledge(x,y)??height(x,y)))),1));return o
 }
 export function trees(scene){
  for(const K of Object.values(kinds))foliage(K.mat,K.tex())
@@ -137,14 +138,14 @@ export function trees(scene){
   // trees behind the houses.
   const far=near?made[k+v+0]??=grow(k,+v,false):null
   for(const m of made[k+v+close]??=grow(k,+v,near)){
-   const leaves=m.material===mats[kinds[k].mat],inst=new T.InstancedMesh(!near&&mine.some(steep)?upright(m.geometry,mine):m.geometry,m.material,mine.length);inst.castShadow=near;inst.receiveShadow=!leaves
+   const leaves=m.material===mats[kinds[k].mat],inst=new T.InstancedMesh(!near&&mine.some(steep)||mine.some(above)?upright(m.geometry,mine):m.geometry,m.material,mine.length);inst.castShadow=near;inst.receiveShadow=!leaves
    mine.forEach(([x,y,i],j)=>{
     const s=(i<city.omad?1.08:i>=city.trees.length?1.12:.8)+(town==='10'&&k==='p'?.4:0)+hash(x,y,7.3,3.1)*.5,w=.9+hash(x,y,3.7,9.1)*.26;o.position.set(x,0,-y);o.rotation.y=i*2.4;o.scale.set(s*w,s,s*w);o.updateMatrix();inst.setMatrixAt(j,o.matrix)
     if(leaves){const g=hash(x,y,5.1,1.7);inst.setColorAt(j,tint.setRGB(.86+.32*g,.9+.18*g,.84+.2*g))}
    })
    inst.computeBoundingSphere();inst.userData.reach=near?AWAY:900;scene.add(inst)
    const light=far?.find(q=>q.material===m.material);if(!light)continue
-   const i2=new T.InstancedMesh(light.geometry,m.material,0);i2.count=mine.length;i2.instanceMatrix=inst.instanceMatrix;i2.instanceColor=inst.instanceColor;i2.boundingSphere=inst.boundingSphere.clone();i2.receiveShadow=!leaves
+   const i2=new T.InstancedMesh(mine.some(above)?upright(light.geometry,mine):light.geometry,m.material,0);i2.count=mine.length;i2.instanceMatrix=inst.instanceMatrix;i2.instanceColor=inst.instanceColor;i2.boundingSphere=inst.boundingSphere.clone();i2.receiveShadow=!leaves
    i2.userData.from=AWAY;i2.userData.reach=900;scene.add(i2)
   }
  }

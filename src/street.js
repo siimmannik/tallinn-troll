@@ -11,6 +11,7 @@ import {Batch,mats,rand,canvas} from './mesh.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {plate,squares} from './materials.js'
 import {trees} from './trees.js'
+import {cutting,rooted} from './laagna.js'
 import {photo as fetched,warm} from './assets.js'
 import {hanging,night} from './night.js'
 import {standing,gather} from './merge.js'
@@ -514,7 +515,7 @@ function bridges(scene){
    b.quad(fore(-2.6,a.top),fore(2.6,a.top),a.point(2.6,a.top),a.point(-2.6,a.top),'beton',[0,0,1,1],0x77726a)
   }
  }
- viaducts(b);if(town==='42')limestone(b);if(town==='44')overpass(b);b.finish(scene,{cast:['beton']})
+ viaducts(b);if(town==='44')overpass(b);b.finish(scene,{cast:['beton']})
 }
 // Streets that go over ours (city.viaducts, line 2 at Ülemiste): half the width, then points of the middle with the height of
 // the road above the sea and whether the way on from there is open below. The rest stands on walls down to the ground.
@@ -581,30 +582,6 @@ function overpass(b){
  }
  b.rise=0
 }
-// Laagna tee (line 42) lies in a cutting. Its sides are mostly grass; where the aerial photo shows a sheer edge there is a wall of
-// limestone, in layers, on the right of the road: opposite Kumu and below two car parks. [way out?, from, to].
-function limestone(b){
- for(const [out,from,to] of [[0,11412,11852],[0,14300,14396],[1,3400,3516]]){
-  const path=out===(outward?1:0)?main:opp,n=Math.round((to-from)/4),noise=i=>{const v=Math.sin(i*12.9898)*43758.5453;return v-Math.floor(v)}
-  const raw=Array.from({length:n+1},(_,i)=>{const s=from+(to-from)*i/n,h=path.halfAt(s);return {s,h,foot:height(...path.at(s,h+3)),back:height(...path.at(s,h+17))}})
-  const base=raw[0].foot;b.rise=base+1
-  const mid=(k,i,w)=>{let a=0,m=0;for(let j=Math.max(0,i-w);j<=Math.min(n,i+w);j++){a+=raw[j][k];m++}return a/m}
-  const line=raw.map((q,i)=>{const near=Math.min(1,Math.min(i,n-i)/3),foot=q.foot-.15,top=foot+.15+Math.max(.2,(mid('back',i,4)-q.foot)*near);return {s:q.s,off:mid('h',i,3)+5.6,foot,top}})
-  const at=(q,off,up)=>{const [x,y]=path.at(q.s,off);return [x,up-base,y]}
-  for(let i=0;i<n;i++){
-   const p=line[i],q=line[i+1],rows=Math.max(2,Math.round((Math.max(p.top,q.top)-p.foot)/.55))
-   // Behind the layers a plain sheet, or the sky shows through where they do not meet.
-   b.quad(at(p,p.off+.23,p.foot),at(q,q.off+.23,q.foot),at(q,q.off+.73,q.top),at(p,p.off+.73,p.top),'beton',[0,0,1,1],0x6f6859)
-   // Each layer stands a hand's breadth further in or out than the next one.
-   for(let j=0;j<rows;j++){
-    const f=j/rows,g=(j+1)/rows,o=.12*noise(j*7+Math.floor(i/5)*3)+f*.5,A=p.foot+(p.top-p.foot)*f,B=q.foot+(q.top-q.foot)*f,C=p.foot+(p.top-p.foot)*g,D=q.foot+(q.top-q.foot)*g
-    b.quad(at(p,p.off+o,A),at(q,q.off+o,B),at(q,q.off+o+.08,D),at(p,p.off+o+.08,C),'beton',[0,f,1,g],[0xa39a88,0x8f8776,0xb1a893,0x9b9280,0x857e6f][Math.floor(noise(j*31+Math.floor(i/3)*17)*5)])
-   }
-   const back=r=>height(...path.at(r.s,r.off+11))+.1;b.quad(at(p,p.off+.5,p.top),at(q,q.off+.5,q.top),at(q,q.off+11,Math.max(back(q),q.top-1)),at(p,p.off+11,Math.max(back(p),p.top-1)),'beton',[0,0,1,2],from===11412?noise(i)>.5?0x66733a:0x707a42:0x6b6a66)
-  }
-  b.rise=0
- }
-}
 // How high the outside camera may be here without ending up inside a bridge.
 export function headroom(x,z){
  if(roofed(x,-z))return 4
@@ -642,4 +619,4 @@ export function street(scene){
  for(const o of [...scene.children])if(!before.has(o)){standing(o);if(o.isGroup&&!o.geometry)for(const c of o.children)still.push(c);else still.push(o)}
  return lamps
 }
-function all(scene){ground(scene);bridges(scene);worn(scene);markings(scene);cycleways(scene);houses(scene);landmarks(scene);boards(scene);crossingSigns(scene);trees(scene);overhead(scene);sidestreets(scene);if(railed){tunnel(scene);tramway(scene)}signs(scene);const l=lights(scene);if(uphill)lamplight(hanging);return l}
+function all(scene){ground(scene);bridges(scene);worn(scene);markings(scene);cycleways(scene);houses(scene);landmarks(scene);boards(scene);crossingSigns(scene);rooted();trees(scene);cutting(scene);overhead(scene);sidestreets(scene);if(railed){tunnel(scene);tramway(scene)}signs(scene);const l=lights(scene);if(uphill)lamplight(hanging);return l}

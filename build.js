@@ -69,7 +69,7 @@ copyFileSync('src/sw.js',packed+'sw.js')
 const sha=b=>createHash('sha1').update(b).digest('hex').slice(0,20),names=readdirSync(packed,{recursive:true}).map(f=>f.replace(/\\/g,'/')).filter(f=>!/(^|\/)LICENSE|^(\.well-known|index\.html|jaga\.jpg|sw\.js|salvesta\.json)($|\/)/.test(f)&&statSync(packed+f).isFile()).sort()
 const files=names.map(f=>[f,sha(readFileSync(packed+f)),statSync(packed+f).size]),nth=new Map(names.map((f,i)=>[f,i])),own={}
 for(const no of towns){
- const city=public_('linn'+no+'.json'),need=['game'+no+'.js','linn'+no+'.json',...public_('majad/liin'+(no||'81')+'.json').sheets.flatMap(([i])=>['majad/a'+i+'.webp','majad/a'+i+'.bin']),...city.cells.filter(c=>!c.nofoto).map(c=>'street/maa_'+c.i+'_'+c.j+'.webp')]
+ const city=public_('linn'+no+'.json'),need=['game'+no+'.js','linn'+no+'.json',...public_('majad/liin'+(no||'81')+'.json').sheets.flatMap(([i])=>['majad/a'+i+'.webp','majad/a'+i+'.bin']),...(city.paas?['street/paesein.webp']:[]),...city.cells.filter(c=>!c.nofoto).map(c=>'street/maa_'+c.i+'_'+c.j+'.webp')]
  for(const f of need)if(!nth.has(f))throw Error('Line '+(no||'81')+' needs a file that is not there: '+f)
  own[no||'81']=[...new Set(need.map(f=>nth.get(f)))]
 }
