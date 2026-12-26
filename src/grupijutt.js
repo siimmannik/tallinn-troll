@@ -159,7 +159,14 @@ export const groups={
    [[3,'Ühiselamus on kõik olemas. Peale vaikuse.','The hall of residence has everything. Except silence.']]],
   raputus:[[[4,'Ai! Mu kohv! Mu ainus hommikusöök!','Ow! My coffee! My only breakfast!']],[[5,'Palun vaikselt, mu pea on veel eilses päevas.','Quietly, please, my head is still in yesterday.']]],
   reegel:[[[6,'Eksamil oleksid sa nüüd läbi kukkunud.','You would have failed the exam with that.']]],
-  juht:{'Tondi':7,'Hobujaama':8,'!':9}}
+  juht:{'Tondi':7,'Hobujaama':8,'!':9}},
+ oobuss:{lang:'et',
+  jutt:[[[0,'Ma käisin teatris. Magasin kogu teise vaatuse maha.','I have been to the theatre. I slept through the whole second act.']],
+   [[1,'Mina lähen alles tööle. Head ööd teile, head hommikut mulle.','I am only just going to work. Good night to you, good morning to me.']],
+   [[2,'Kas keegi äratab mind lõpp-peatuses?','Will somebody wake me at the terminus?'],[3,'Mina tahtsin sama paluda.','I was about to ask the same.']]],
+  raputus:[[[4,'Mis? Kas oleme kohal?','What? Are we there?']],[[5,'Nii mind kodus küll ei äratata!','That is not how I am woken at home!']]],
+  reegel:[[[6,'Öösel on foorid ka tööl, juht!','The lights are on duty at night too, driver!']]],
+  juht:{'Vabaduse väljak':7,'Lennusadam':8,'!':9}}
 }
 // Whether everything of this kind has been said on this ride.
 export const spent=(id,kind,used)=>groups[id][kind].every(l=>used.has(l))

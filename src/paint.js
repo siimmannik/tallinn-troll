@@ -12,8 +12,11 @@ const kinds={
  paint:{gloss:1,base:.075,dirt:1},dark:{gloss:1,base:.12,dirt:.7},glass:{gloss:1,base:.15,dirt:.35},rubber:{gloss:.2,base:.04,dirt:1}
 }
 export const kindOf=n=>/^(Valge|Sinine|Kulg_|Alus|Uks_varv)/.test(n)?'paint':/^Must_laik/.test(n)?'dark':/^Klaas/.test(n)?'glass':/^(Kumm|Velg|Vahe)/.test(n)?'rubber':null
+// Wheels and outside trim (1) and what is under the floor (2) stand in the street, not in the lit saloon above them (night.js).
+const below=n=>/^(Pohi|Raud|Tolmune|Rooste)/.test(n)?2:/^(Velg|Kroom|Teras_liist|Kumm($|_rehv|_muster))/.test(n)?1:0
 export function coat(m,kind=kindOf(m.name)){
- const k=kinds[kind];if(!k||m.userData.coat)return m
+ const k=kinds[kind];if(m.userData.coat)return m
+ const b=m.userData.below=below(m.name);if(!k){if(b)m.customProgramCacheKey=()=>'all-'+b;return m}
  m.userData.coat=kind;const glass=kind==='glass';if(m.envMapIntensity!=null)m.envMapIntensity=glass?.25:kind==='rubber'?1:.45
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,{cloudy:air.cloudy,indoors,grime,axleAt:{value:at},wetBody:air.wet,snowBody:air.snow,slushBody:air.slush})
@@ -58,5 +61,5 @@ export function coat(m,kind=kindOf(m.name)){
  }
  #include <opaque_fragment>`)
  }
- m.customProgramCacheKey=()=>'kere-'+kind;m.needsUpdate=true;return m
+ m.customProgramCacheKey=()=>'kere-'+kind+(b||'');m.needsUpdate=true;return m
 }

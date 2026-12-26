@@ -11,7 +11,7 @@ import {jobOn} from './tellimused.js'
 //  and `rear` the overhangs; hitch.base runs from the joint to the axle that trails.
 //  launch, brakes in m/s², punch in W/kg. bite: the part of the weight on the driven axle.
 const newer={kind:'troll',power:'wire-battery',motor:'inverter',needles:null,highFloor:false,shake:0,
- model:'troll/troll.glb?v=22',size:{length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3},axles:[2.75,8.70],wheel:.478,deck:.36,doorway:[1.5,5.43,10.35],
+ model:'troll/troll.glb?v=23',size:{length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3},axles:[2.75,8.70],wheel:.478,deck:.36,doorway:[1.5,5.43,10.35],
  mount:7.4,boom:[6.05,3.52],poleTime:5.5,launch:2.35,brakes:4.2,bite:.62,punch:165e3/15e3,
  // Where the driver's eyes are and what they look at; the figure at the wheel; the mirrors' cameras.
  cab:{eye:[1.74,-.61,1.86],aim:[-6,-.54,-.04],pilot:[1.47,.25,.62],hands:.222,saloon:[.75,2.22,1.28],mirror:[.28,2.6,220]},
@@ -19,11 +19,12 @@ const newer={kind:'troll',power:'wire-battery',motor:'inverter',needles:null,hig
  aisle:[[5.35,.72],[4.95,.1],[7.15,.05],[6.15,-.1],[3.05,.12],[8.05,.02],[9.55,.62],[10.4,.5]],
  // The windscreen: half its width, its lower and upper edge, how far back it lies at each place,
  // and the wipers: height of their hubs, how far in front of the glass, then place and length.
- glass:{half:1.14,low:1.16,high:2.52,foot:1.17,hub:.115,arms:[[-.10,1.0],[.82,1.07]],deep:(y,z)=>.10+.30*(Math.abs(y)/1.2)**3.4+.115*(z-1.16)},
+ // `pan`: the arm carries a blade that stays upright, as on a city bus: length of the arm, half the length of the blade.
+ glass:{half:1.14,low:1.16,high:2.52,foot:1.17,hub:.115,pan:[.79,.53],arms:[[-.56,1,-1],[.56,1]],deep:(y,z)=>.10+.30*(Math.abs(y)/1.2)**3.4+.115*(z-1.16)},
  // The lit room for the night: floor, ceiling, back wall, front, partition behind the driver, colour.
  room:['.25','2.74','-8.45','3.1','-6.5','1.05,.99,.88']}
 const older={...newer,power:'wire',motor:'thyristor',needles:'14',highFloor:true,shake:.5,
- model:'troll/troll14.glb?v=1',size:{length:11.34,width:2.5,height:3.4,base:5.42,front:2.64,rear:3.28},axles:[2.64,8.06],wheel:.49,deck:.86,doorway:[1.30,5.17,9.35],
+ model:'troll/troll14.glb?v=2',size:{length:11.34,width:2.5,height:3.4,base:5.42,front:2.64,rear:3.28},axles:[2.64,8.06],wheel:.49,deck:.86,doorway:[1.30,5.17,9.35],
  mount:5.75,boom:[6.22,3.26],poleTime:16,launch:2.25,brakes:3.9,bite:.62,punch:118e3/12.5e3,
  cab:{eye:[1.62,-.61,2.17],aim:[-6,-.54,.30],pilot:[1.52,.50,.60],hands:.245,saloon:[.62,2.44,1.62],mirror:[.05,2.04,196]},
  inside:[8.5,2.40,1.95],
@@ -31,9 +32,9 @@ const older={...newer,power:'wire',motor:'thyristor',needles:'14',highFloor:true
  glass:{half:1.13,low:1.50,high:2.46,foot:1.50,hub:.065,arms:[[-.12,.90],[1.02,.90]],deep:(y,z)=>.035+.125*(z-1.36)+.10*(Math.abs(y)/1.2)**9},
  room:['.38','2.84','-7.84','3.05','-6.08','.86,.75,.58']}
 const oldest={...older,motor:'rheostat',needles:'9',shake:1,
- model:'troll/troll9.glb?v=5',size:{length:10.97,width:2.5,height:3.4,base:5.38,front:2.27,rear:3.32},axles:[2.27,7.65],wheel:.525,deck:.81,doorway:[1.03,4.97,9.12],mount:4.98,boom:[6.4,3.05],
+ sign:'#181816',board:'#e6e4d6',model:'troll/troll9.glb?v=6',size:{length:10.97,width:2.5,height:3.4,base:5.38,front:2.27,rear:3.32},axles:[2.27,7.65],wheel:.525,deck:.81,doorway:[1.03,4.97,9.12],mount:4.98,boom:[6.4,3.05],
  glass:{half:1.02,low:1.78,high:2.53,foot:1.78,hub:.03,arms:[[-.50,.60],[.50,.60]],deep:(y,z)=>.022+.16*Math.abs(y)**2.6+.27*(z-1.8)},
- cab:{...older.cab,eye:[1.22,-.52,2.36],aim:[-6,-.46,.62],pilot:[1.13,.80,.52],hands:.28}}
+ cab:{...older.cab,mirror:[.64,2.21,196],eye:[1.22,-.52,2.36],aim:[-6,-.46,.62],pilot:[1.13,.80,.52],hands:.28}}
 const trails=(doorway,shift,from)=>[...doorway,...doorway.map(d=>d+shift)].filter((_,i)=>from.includes(i))
 // Solaris Urbino on natural gas (tools/solaris.py). `outside`: its right mirror is in sight of
 // the driver without a turn of the head. `sign`: the colour of the letters above the windscreen.
@@ -41,11 +42,11 @@ const trails=(doorway,shift,from)=>[...doorway,...doorway.map(d=>d+shift)].filte
 // stays in the gearbox and the fans. The weights are estimates.
 const gasBus={...newer,kind:'buss',power:'gas',motor:'gas',kneels:true,model:'troll/solaris.glb?v=1',outside:true,sign:'#f4f6f2',
  size:{length:12,width:2.55,height:3.5,base:5.90,front:2.70,rear:3.40},axles:[2.70,8.60],doorway:[1.22,5.475,10.31],
- glass:{half:1.16,low:1.05,high:2.42,foot:1.06,hub:.065,arms:[[-.12,.98],[.80,1.04]],deep:(y,z)=>.021+.189*(Math.abs(y)/1.2)**4.8+.043*(z-1.05)},
+ glass:{half:1.16,low:1.05,high:2.42,foot:1.06,hub:.065,pan:[.79,.53],arms:[[-.56,1,-1],[.56,1]],deep:(y,z)=>.021+.189*(Math.abs(y)/1.2)**4.8+.043*(z-1.05)},
  poleTime:0,launch:1.55,brakes:3.9,punch:10.6,bite:.55}
 // Ikarus of the eighties (tools/ikarus.py): 141 kW diesel, five gears by hand (kast.js). `mass`:
 // tonnes with an ordinary load of people. The 280 is 12.5 t empty, the 260 about 9 t.
-const ikarus={...older,kind:'buss',power:'diesel',motor:'diesel',mass:10.8,needles:'ikarus',shake:.5,model:'troll/ikarus.glb?v=1',outside:true,sign:'#181816',board:'#e6e4d6',drop:['Ainult_280','Saba_280'],
+const ikarus={...older,kind:'buss',power:'diesel',motor:'diesel',mass:10.8,needles:'ikarus',shake:.5,model:'troll/ikarus.glb?v=2',outside:true,sign:'#181816',board:'#e6e4d6',drop:['Ainult_280','Saba_280'],
  size:{length:11,width:2.5,height:3.16,base:5.40,front:2.46,rear:3.14},axles:[2.46,7.86],wheel:.492,deck:.94,doorway:[1.12,5.41,9.88],poleTime:0,launch:1.4,brakes:3.9,bite:.62,
  cab:{eye:[1.62,-.61,2.20],aim:[-6,-.54,.42],pilot:[1.52,.60,.60],hands:.245,saloon:[.60,2.62,1.75],mirror:[.42,2.35,206]},inside:[8.9,2.42,1.95],
  aisle:[[5.4,.10],[4.3,.0],[6.9,.0],[3.3,.0],[8.3,.02],[9.9,.30],[10.4,-.1],[7.6,.0]],

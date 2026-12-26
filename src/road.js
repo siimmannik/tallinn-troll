@@ -149,7 +149,15 @@ export const wireOffset=s=>guide(s)-.5
 export const city={cells:[]}
 // Line 72 never comes near Toompea; the others have its streets and what is parked there too.
 export const uphill=!!hill&&town!=='72'
-export function setCity(data){Object.assign(city,data,clear(data.trees||[],data.liigid,data.omad??1e9,town));if(uphill)city.parked=[...apart(city.parked||[]),...hill.cars.flatMap(([x,y,h,k])=>[Math.round(x*10),Math.round(y*10),h,k])];city.at=new Map(data.cells.map(c=>[c.i+','+c.j,c]))}
+// The trees of the map were found from the air, some of them by a crown over the tram's track: none stands on it.
+function felled({trees,liigid,omad},rails){
+ const near=new Set(),key=(x,y)=>Math.round(x)*65536+Math.round(y),put=(x,y)=>{for(let i=-2;i<3;i++)for(let j=-2;j<3;j++)if(i*i+j*j<6)near.add(key(x+i,y+j))}
+ for(const [k,p] of rails)if(k==='tram')for(let i=0;i+3<p.length;i+=2){const u=p[i+2]-p[i],v=p[i+3]-p[i+1],n=Math.ceil(Math.hypot(u,v));for(let s=0;s<=n;s++)put(p[i]+u*s/(n||1),p[i+1]+v*s/(n||1))}
+ if(railed)for(const p of [main,opp])for(let s=0;s<p.length;s++)put(...p.at(s))
+ const stay=trees.map(([x,y])=>!near.has(key(x,y)))
+ return {trees:trees.filter((_,i)=>stay[i]),liigid:[...liigid].filter((_,i)=>stay[i]).join(''),omad:stay.slice(0,omad).filter(Boolean).length}
+}
+export function setCity(data){Object.assign(city,data,felled(clear(data.trees||[],data.liigid,data.omad??1e9,town),data.rails||[]));if(uphill)city.parked=[...apart(city.parked||[]),...hill.cars.flatMap(([x,y,h,k])=>[Math.round(x*10),Math.round(y*10),h,k])];city.at=new Map(data.cells.map(c=>[c.i+','+c.j,c]))}
 // Ways down from Toompea that this town's map does not go on with: closed by a barrier.
 export const shut=()=>uphill?hill.ends.filter(([a,b,c,d])=>{const x=(a+c)/2,y=(b+d)/2,l=Math.hypot(x-1080,y-250);return !within('asphalt',x+(x-1080)/l*2.5,y+(y-250)/l*2.5)}).map(([a,b,c,d])=>{const x=(a+c)/2,y=(b+d)/2,l=Math.hypot(x-1080,y-250),u=(1080-x)/l*1.6,v=(250-y)/l*1.6;return [a+u,b+v,c+u,d+v]}):[]
 export const paved=(x,y)=>within('asphalt',x,y)||uphill&&hillway(x,y),lawn=(x,y)=>within('grass',x,y),walked=(x,y)=>within('walk',x,y)
@@ -197,9 +205,9 @@ export const beyond=kopli?10:12
 export const beside=railed?stops.map(p=>({...p,s:level(p.s)[0]})):stops
 // The names of the runs whose side streets and corners belong to those two.
 export const own=railed?sides[run]:run,other=railed?sides[back]:back
-// What there is for bicycles beside each run: `rada` painted lanes, `tee` cycle tracks, `keeld` no cycling (tools/rattarajad.py).
+// What there is for bicycles beside each run: `rada` painted lanes, `tee` cycle tracks, `keeld` no cycling (tools/rattarajad.py), and `nool` the arrows on the lanes (tools/nooled.py).
 // Lanes that only change colour follow on each other: `opens` and `ends` say where one really begins and stops, narrowing over 9 m.
-export const ways=p=>{const d={rada:[],tee:[],keeld:[],...towns[town].bikes[p===street?own:p===across?other:'']};return {...d,rada:d.rada.map(([a,b,w,red])=>[a,b,w,red,!d.rada.some(q=>q[1]===a),!d.rada.some(q=>q[0]===b)])}}
+export const ways=p=>{const d={rada:[],tee:[],keeld:[],nool:[],...towns[town].bikes[p===street?own:p===across?other:'']};return {...d,rada:d.rada.map(([a,b,w,red])=>[a,b,w,red,!d.rada.some(q=>q[1]===a),!d.rada.some(q=>q[0]===b)])}}
 for(const p of [street,across]){p.extra=new Float32Array(p.length+1);for(const [a,b,w,,opens,ends] of ways(p).rada)for(let i=a;i<b&&i<=p.length;i++)p.extra[i]=w*Math.min(1,opens?(i-a)/9:1,ends?(b-1-i)/9:1)}
 // The edge of the pavement or platform, where people wait and walk.
 export const edgeAt=s=>{if(!railed)return main.halfAt(s);let e=1.3,d=70;for(const p of stops){const k=p.from==null?Math.abs(p.s-14-s):Math.max(0,p.from-s,s-p.to);if(k<d){d=k;e=p.kerb}}return e}

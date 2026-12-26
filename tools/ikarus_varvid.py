@@ -115,6 +115,10 @@ for k,im in kiht.items():
     if k=='':im.save(os.path.join(OUT,'ikkere.png'))
     else:im.resize((2048,1024) if k=='_r' else (W,H),Image.LANCZOS).save(os.path.join(OUT,'ikkere'+k+'.png'))
 for k in kiht:os.remove(TMP+k+'.png')
+# Järjekorranumbrid läbipaistval lehel: nende ümber jääb näha kere oma värv ja tolm.
+im=Image.new('RGBA',(256,192),(*INK,0));p=ImageDraw.Draw(im)
+for i,nr in enumerate(('1036','1133')):p.text((128,48+96*i),nr,font=F(92,'BOD_B'),fill=(*INK,255),anchor='mm')
+im.save(os.path.join(OUT,'numbrid.png'))
 # ---- mõõdikud 1024 x 1024: kiirus | pöörded / temperatuur ja kütus | õhurõhk
 def moodikud():
     im=Image.new('RGB',(1024,1024),(10,10,10));p=ImageDraw.Draw(im)

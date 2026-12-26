@@ -27,7 +27,8 @@ export const jobs=[
  {id:'varalend',run:'T2v',machine:'caf',at:265,sky:'vihm',light:'oo',slow:1.5,wish:{kind:'calm',n:0},stops:[{n:'Balti jaam',m:0,on:18},{n:'Vanasadam',m:8,on:22},{n:'Lennujaam',m:24}]},
  {id:'kontsert',run:'5t',machine:'i280',at:1385,sky:'kuiv',light:'oo',slow:1.1,wish:{kind:'mood',n:78},stops:[{n:'Lauluväljak',m:0,on:92},{n:'Viru',m:9,off:38},{n:'Kosmos',m:13,off:20},{n:'Tallinn-Väike',m:18}]},
  {id:'talisuplus',run:'34v',machine:'s12',at:615,sky:'lorts',light:'paev',slow:1.2,wish:{kind:'dry',n:0},stops:[{n:'Viru keskus',m:0,on:26},{n:'Pirita',m:18}]},
- {id:'rebased',run:'T3v',machine:'caf',at:545,sky:'kuiv',light:'paev',slow:1,wish:{kind:'rough',n:2},stops:[{n:'Tondi',m:0,on:38},{n:'Kosmos',m:7,on:34},{n:'Tallinna Ülikool',m:15}]}
+ {id:'rebased',run:'T3v',machine:'caf',at:545,sky:'kuiv',light:'paev',slow:1,wish:{kind:'rough',n:2},stops:[{n:'Tondi',m:0,on:38},{n:'Kosmos',m:7,on:34},{n:'Tallinna Ülikool',m:15}]},
+ {id:'oobuss',run:'73v',machine:'i260',at:1420,sky:'vihm',light:'oo',slow:1,wish:{kind:'kerb',n:60},stops:[{n:'Vabaduse väljak',m:0,on:24},{n:'Linnahall',m:7,on:9},{n:'Karjamaa',m:13,off:14},{n:'Kopli liinid',m:18}]}
 ]
 const KEY='troll-tellimus',find=id=>jobs.find(j=>j.id===id)
 // Which one was taken. It holds for this visit only, and only on its own run. Tests name it with TELLIMUS=id.

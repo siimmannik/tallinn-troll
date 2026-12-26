@@ -5,7 +5,7 @@ import {night,tone,follow,shine,lanterns} from './night.js'
 import * as T from 'three'
 import {conditions} from './conditions.js'
 import {vault} from './tunnel.js'
-import {street as main,across as opp,beside as stops,paved,kit,buss,long,railed} from './road.js'
+import {clamp,street as main,across as opp,beside as stops,paved,kit,buss,long,railed} from './road.js'
 import {wetted,flatNames} from './trammirada.js'
 import {puddles,oppPuddles} from './surface.js'
 import {tracked} from './tekk.js'
@@ -249,12 +249,19 @@ function windscreen(bus,renderer){
   // The softer sizes of the picture are what the film shows.
   const gl=r.getContext(),id=r.properties.get(copy).__webglTexture;r.state.bindTexture(gl.TEXTURE_2D,id);gl.generateMipmap(gl.TEXTURE_2D);r.state.unbindTexture()
  }
- let wet=0,owed=0,rest=0
+ let wet=0,owed=0,rest=0,thaw=0
  const black=new T.MeshLambertMaterial({color:0x121315}),arms=kit.glass.arms.map(([y,L,to=1])=>{
   const hub=new T.Group();hub.position.set(deep(y,foot)-kit.glass.hub,foot,-y)
   const arm=new T.Mesh(new T.BoxGeometry(.018,.62,.022),black),blade=new T.Mesh(new T.BoxGeometry(.022,.82,.03),black);arm.position.y=.31;blade.position.set(.012,.66,.02);hub.add(arm,blade);hub.scale.y=L/1.07;bus.model.add(hub);return {hub,y,L,to}
  })
  const UP=new T.Vector3(0,1,0),lean=new T.Vector3()
+ // The upright kind: at rest arm and blade lie along the foot of the glass, on the way up the blade stands up and crosses the glass like that.
+ const pan=kit.glass.pan,held=(i,q)=>{const [y,,to=1]=kit.glass.arms[i],[A,B]=pan,k=clamp((q-.85)/.55,0,1),w=k*k*(3-2*k),n=q*(.16+.84*w),cy=y-to*Math.sin(q)*A,cz=foot+.02+i*.05*w+Math.cos(q)*A;return {mid:[cy,cz],ends:[-1,1].map(e=>[cy-to*e*Math.sin(n)*B,cz+e*Math.cos(n)*B])}}
+ if(pan)for(const h of arms){h.hub.clear();h.hub.scale.y=1;h.hub.add(h.arm=new T.Mesh(new T.BoxGeometry(.020,1,.024),black));h.blade=new T.Mesh(new T.BoxGeometry(.022,2*pan[1],.028),black);bus.model.add(h.blade)}
+ const strip=(i,a,b)=>{for(const [c,W,H] of [[pane.image.getContext('2d'),768,480],[f,vw,vh]]){
+  const at=([y,z])=>[(y-y0)/(y1-y0)*W,(1-(z-z0)/(z1-z0))*H],n=Math.max(1,Math.ceil(Math.abs(b-a)/.12));c.globalCompositeOperation='destination-out';c.fillStyle=c.strokeStyle='#000';c.lineWidth=W*.012
+  for(let j=0;j<n;j++){const p=held(i,a+(b-a)*j/n).ends.map(at),q=held(i,a+(b-a)*(j+1)/n).ends.map(at);c.beginPath();c.moveTo(...p[0]);c.lineTo(...p[1]);c.lineTo(...q[1]);c.lineTo(...q[0]);c.closePath();c.fill();c.stroke()}
+  c.globalCompositeOperation='source-over'}}
  const still=bus.model.getObjectByName('Kojamehed');if(still)still.visible=false
  let phase=0,last=0,drops=0
  const X=y=>(y-y0)/(y1-y0)*W,Z=z=>(1-(z-z0)/(z1-z0))*H,r=Math.random
@@ -266,14 +273,19 @@ function windscreen(bus,renderer){
  }
  return {clear,veil:()=>wet,dim(d){mat.color.setScalar(1-.72*d)},step(g,dt,on,weather,splat){
   glass.visible=on&&(weather.wet>0||weather.snow>0)
-  const park=1.49,far=-.28,before=phase
+  const park=1.49,far=pan?-.84:-.28,before=phase
   // Slow wipers rest between strokes, fast ones never stop. Switched off, they finish the stroke.
   if(rest>0)rest-=dt
   else if(g.wiper||phase>0){phase+=dt*(g.wiper===2?6.2:4.2);if(phase>=6.2832){phase=0;rest=g.wiper===2?0:g.wiper?1.5:0}}
   const ang=p=>park+(far-park)*(.5-.5*Math.cos(p)),a=ang(before),b=ang(phase)
   // At rest both blades lie to the driver's side, inside the width of the glass, and
   // they lean with its curve.
-  for(const {hub,y,L,to} of arms){const dy=Math.sin(b)*L*to,up=Math.cos(b)*L;hub.quaternion.setFromUnitVectors(UP,lean.set((deep(y-dy,foot+up)-deep(y,foot))*(.65+.35*Math.cos(b)),up,dy).normalize())}
+  if(pan)arms.forEach(({hub,arm,blade,y},i)=>{
+   const {mid,ends:[p,q]}=held(i,b),x=([y,z])=>deep(y,z)-kit.glass.hub*.55,my=mid[0]-y,mz=mid[1]-foot,mx=x(mid)-hub.position.x
+   hub.quaternion.setFromUnitVectors(UP,lean.set(mx,mz,-my).normalize());arm.scale.y=Math.hypot(mx,my,mz);arm.position.y=arm.scale.y/2
+   blade.position.set((x(p)+x(q))/2,(p[1]+q[1])/2,-(p[0]+q[0])/2);blade.quaternion.setFromUnitVectors(UP,lean.set(x(q)-x(p),q[1]-p[1],p[0]-q[0]).normalize())
+  })
+  else for(const {hub,y,L,to} of arms){const dy=Math.sin(b)*L*to,up=Math.cos(b)*L;hub.quaternion.setFromUnitVectors(UP,lean.set((deep(y-dy,foot+up)-deep(y,foot))*(.65+.35*Math.cos(b)),up,dy).normalize())}
   if(!glass.visible){lens.visible=false;return}
   // The film thickens faster at speed. Without wipers it hides the road in some fifteen seconds.
   // Under a roof nothing new falls on it.
@@ -284,7 +296,8 @@ function windscreen(bus,renderer){
   }
   lens.visible=glass.visible
   if(a!==b)film.needsUpdate=true
-  if(a!==b)for(const {y,L,to} of arms)sector(y,L,Math.min(a,b)-.03,Math.max(a,b)+.03,to)
+  if(a!==b&&pan)arms.forEach((_,i)=>strip(i,a,b))
+  else if(a!==b)for(const {y,L,to} of arms)sector(y,L,Math.min(a,b)-.03,Math.max(a,b)+.03,to)
   const heavy=weather.slush?1:0,flake=weather.snow&&!heavy,rate=(flake?46:heavy?60:95)*(.45+g.bus.v/13);if(!under)drops+=rate*dt
   while(drops>1){
    drops--;const x=r()*W,y=r()*H
@@ -292,6 +305,8 @@ function windscreen(bus,renderer){
    else if(heavy){const k=168+r()*56|0,q=1.5+r()*r()*8;c.fillStyle='rgba('+k+','+k+','+(k+4)+','+(.35+r()*.4)+')';c.beginPath();c.ellipse(x,y,q,q*1.5,0,0,7);c.fill();if(r()<.2){c.fillStyle='rgba('+k+','+k+','+k+',.22)';c.fillRect(x-q*.4,y,q*.8,12+r()*46)}}
    else{const q=1+r()*2.2,k=c.createRadialGradient(x-q*.3,y-q*.4,0,x,y,q);k.addColorStop(0,'rgba(240,246,252,.5)');k.addColorStop(.55,'rgba(150,165,178,.22)');k.addColorStop(1,'rgba(30,38,46,.36)');c.fillStyle=k;c.beginPath();c.ellipse(x,y,q*.8,q,0,0,7);c.fill();if(r()<.12){c.fillStyle='rgba(205,216,226,.16)';c.fillRect(x-1,y-r()*70,2.4,70)}}
   }
+  // With the wipers on, the heater and the wind keep what they do not reach from closing up.
+  if(g.wiper&&(thaw+=dt)>.4){thaw=0;for(const [c,W,H] of [[pane.image.getContext('2d'),768,480],[f,vw,vh]]){c.globalCompositeOperation='destination-out';c.fillStyle='rgba(0,0,0,.13)';c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over'}film.needsUpdate=true}
   // Dirty water from a car ahead.
   if(splat>0&&r()<splat*dt*26)for(let i=0;i<9;i++){const x=r()*W,y=H*(.2+r()*.8);c.fillStyle=heavy?'rgba(96,88,76,.6)':'rgba(186,196,204,.3)';c.beginPath();c.ellipse(x,y,1+r()*4,1.5+r()*7,0,0,7);c.fill()}
   last+=dt;if(last>.04){last=0;pane.needsUpdate=true}

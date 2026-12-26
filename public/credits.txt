@@ -41,7 +41,7 @@ Kaubabussid, universaalid, luukpärad, politseiauto ja puksiirauto on tehtud sel
 Juht, istuvad reisijad ja loo tegelased: Microsoft Rocketbox, MIT, © 2020 Microsoft, litsents failis cast/LICENSE-Rocketbox.md
 https://github.com/microsoft/Microsoft-Rocketbox
 
-Škoda 9Tr: "Skoda 9tr", autor Randonavt, Creative Commons Attribution 4.0 (CC BY 4.0), mängu jaoks kohandatud
+Škoda 9Tr: "Skoda 9tr", autor Randonavt, Creative Commons Attribution 4.0 (CC BY 4.0), mängu jaoks kohandatud (rattad, põhjaalune, esilaternad ja liinisildid tehtud juurde)
 https://sketchfab.com/3d-models/skoda-9tr-91832c52b6214966a5c8385b4514d720
 https://creativecommons.org/licenses/by/4.0/
 Teised sõidukid on tehtud selle mängu jaoks avalike fotode järgi: Škoda 32Tr (fotod: Tallinna Linnatransport, ERR),

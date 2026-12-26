@@ -5,6 +5,8 @@ import {Batch,mats,canvas,rand} from './mesh.js'
 import {height} from './relief.js'
 import {weathered} from './weather.js'
 import {more} from './sadam.js'
+import {built} from './noblessner.js'
+import {built as regatta} from './regatt.js'
 // ---- One picture for all of them: 4 × 4 tiles, each for a piece of wall of 3 × 3 m or for one window, door or sign.
 const N=256,PAD=8,I=N-2*PAD,tiles={}
 const speck=(c,r,n,a=.06)=>{for(let i=0;i<n;i++){c.fillStyle='rgba('+(r()<.5?'255,255,255,':'0,0,0,')+a*(.4+r())+')';c.fillRect(r()*I,r()*I,1+r()*7,1+r()*2)}}
@@ -32,7 +34,7 @@ const draw=[
  ['pikk',c=>{glass(c,0,0,I,I);c.fillStyle='#2d3234';for(let i=0;i<=6;i++)c.fillRect(Math.min(I-5,i*I/6-2),0,5,I);c.fillRect(0,0,I,9);c.fillRect(0,I-9,I,9)}]
 ]
 draw.forEach(([k],i)=>tiles[k]=i)
-function skin(){
+export function skin(){
  if(mats.eri)return
  const map=canvas(N*4,N*4,c=>draw.forEach(([,f],i)=>{const e=document.createElement('canvas');e.width=e.height=I;f(e.getContext('2d'),rand(300+i));const x=i%4*N,y=(i>>2)*N;c.drawImage(e,x,y,N,N);c.drawImage(e,x+PAD,y+PAD)}))
  const m=mats.eri=Object.assign(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map}),{name:'eri'});m.customProgramCacheKey=()=>'eri'
@@ -249,7 +251,7 @@ function kaitseliit(scene){
  b.done(scene)
 }
 // ---- Which mapped houses these stand in for: a point inside each, and who draws it.
-const drawn=[[864,900,market],[800,955,null],[1009,-212,toompuiestee],[1000,-239,endla],[1097,-45,vabamu],[1104,-8,kaitseliit],...more]
+const drawn=[[864,900,market],[800,955,null],[1009,-212,toompuiestee],[1000,-239,endla],[1097,-45,vabamu],[1104,-8,kaitseliit],...more,...[...built,...regatta].map(p=>[...p,null])]
 const found=new Set()
 export function known(p,n,inside){const at=drawn.find(q=>inside(p,n,q[0],q[1]));if(!at)return false;if(at[2])found.add(at[2]);return true}
 export function special(scene){if(!found.size)return;skin();for(const f of found)f(scene)}

@@ -9,6 +9,7 @@
 import bpy,sys,os,math,bmesh
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import vork,nimeta
+import alusraam as alus
 from vork import MB,Vector,Euler,Matrix,PI
 A=sys.argv[sys.argv.index('--')+1:];OUT=os.path.abspath(A[0]);TEX=os.path.join(OUT,'tekstuurid');IK=os.path.join(TEX,'ikarus')
 bpy.ops.wm.read_factory_settings(use_empty=True);scene=vork.scene=bpy.context.scene
@@ -30,7 +31,8 @@ def mat(n,rgb,rough=.5,metal=0,emit=0,alpha=1,tex=None,temit=False,relief=False)
     if emit:
         if not temit:b.inputs['Emission Color'].default_value=(*rgb,1)
         b.inputs['Emission Strength'].default_value=emit
-    if alpha<1:b.inputs['Alpha'].default_value=alpha;m.surface_render_method='BLENDED'
+    if alpha=='tex':nt.links.new(i.outputs[1],b.inputs['Alpha']);m.surface_render_method='BLENDED'
+    elif alpha<1:b.inputs['Alpha'].default_value=alpha;m.surface_render_method='BLENDED'
     return m
 # Nimed algavad nii, nagu src/paint.js, src/vehicle.js ja src/fleet.js neid otsivad.
 YEL=(.871,.381,.008)
@@ -39,8 +41,8 @@ klaas=mat('Klaas_esi',(.5,.6,.6),.04,alpha=.06);kklaas=mat('Klaas_kulg',(.26,.31
 kumm=mat('Kumm',(.014,.014,.015),.9);tihend=mat('Tihend',(.013,.013,.014),.75);plast=mat('Plast_must',(.034,.035,.038),.6);hall=mat('Hall',(.22,.23,.24),.6)
 teras=mat('Teras',(.62,.63,.64),.32,.55);alu=mat('Alumiinium',(.52,.53,.54),.45,.25);velg=mat('Velg',(.50,.50,.48),.55,.2)
 nahk=mat('Istmenahk',(1,1,1),.42,tex='iknahk');porand=mat('Porand',(1,1,1),.85,tex='ikporand');sein=mat('Sein',(.60,.60,.63),.5);lagi=mat('Lagi',(.74,.69,.60),.55);beez=mat('Beez',(.56,.50,.40),.6)
-tuli=mat('Esituli',(1,.93,.78),.2,0,4);puna=mat('Tagatuli',(.72,.012,.012),.25,0,.8);pidur=mat('Pidurituli',(.72,.012,.012),.25,0,.8);suundV=mat('Suund_vasak',(1,.22,.01),.3,0,.2);suundP=mat('Suund_parem',(1,.22,.01),.3,0,.2);tagurd=mat('Tagurdustuli',(.85,.87,.88),.3,0,.1)
-valgus=mat('Laevalgus',(1,.94,.80),.3,0,1.3);silt=mat('Silt',(1,1,1),.6,0,.25,tex='silt',temit=True);silid=mat('Kleebis',(1,1,1),.5,tex='ikkere')
+tuli=mat('Esituli',(1,.93,.78),.2,0,4);laas=mat('Lambiklaas',(.50,.53,.55),.10,.55,.30);puna=mat('Tagatuli',(.72,.012,.012),.25,0,.8);pidur=mat('Pidurituli',(.72,.012,.012),.25,0,.8);suundV=mat('Suund_vasak',(1,.22,.01),.3,0,.2);suundP=mat('Suund_parem',(1,.22,.01),.3,0,.2);tagurd=mat('Tagurdustuli',(.85,.87,.88),.3,0,.1)
+valgus=mat('Laevalgus',(1,.94,.80),.3,0,1.3);silt=mat('Silt',(1,1,1),.6,0,.25,tex='silt',temit=True);silid=mat('Alus_kleebis',(1,1,1),.5,tex='ikkere');nrk=mat('Alus_number',(1,1,1),.5,tex='numbrid',alpha='tex');NU=lambda nr:[(0,1-.5*nr-.5),(1,1-.5*nr-.5),(1,1-.5*nr),(0,1-.5*nr)];AL=alus.ained(mat)
 def obj(mb,name,loc=(0,0,0),bevel=0,parent=None,weld=False,sharp=None):
     me=mb.mesh(name,bevel)
     if weld or sharp:
@@ -140,6 +142,9 @@ def jupp(xa,xb,parts,axles,parent,tag):
     n=max(1,round((xb-xa)/1.5));rx=[xa+i*(xb-xa)/n for i in range(n+1)]
     for a,b in zip(rx,rx[1:]):
         for (p,z0),(q,z1) in zip(R,R[1:]):sh.face([(a,p,z0),(b,p,z0),(b,q,z1),(a,q,z1)],koll,[(0,0)]*4,True)
+    # katusepleki liited: madal liist iga kahe tahvli vahel
+    for x in rx[1:-1]:
+        for (p,z0),(q,z1) in zip(R,R[1:]):n_=Vector((0,z0-z1,q-p)).normalized()*(-1 if q<p else 1);n_=n_ if n_.z>=0 else -n_;a_=[Vector((x+e,y,z))+n_*o for e,o,y,z in((-.022,.0005,p,z0),(-.012,.007,p,z0),(.012,.007,p,z0),(.022,.0005,p,z0))];b_=[Vector((x+e,y,z))+n_*o for e,o,y,z in((-.022,.0005,q,z1),(-.012,.007,q,z1),(.012,.007,q,z1),(.022,.0005,q,z1))];[sh.face([a_[k],a_[k+1],b_[k+1],b_[k]],koll,[(0,0)]*4) for k in range(3)]
     obj(sh,'Kere'+tag,parent=parent,sharp=32);obj(gl,'Aknad'+tag,parent=parent);obj(fr,'Aknaraamid'+tag,parent=parent)
 jupp(X0,LOIK,{1:(AK['P'],[D0,D1],0),-1:(AK['V'],[],1)},AX,root,'')
 jupp(LOIK,10.86,{1:([],[D2],0),-1:(AK['V260'],[],1)},(),A260,'_260')
@@ -226,13 +231,13 @@ for k in range(37):y=-.90+k*.05;vr.box((.004,.006,.36),(skin(y,.95)-.002,y,.955)
 for z in(.915,1.025):
     for i in range(14):a,b=-.86+1.72*i/14,-.86+1.72*(i+1)/14;d.tube(F_(a,z,.012),F_(b,z,.012),.0075,alu,8)
 for s in(-1,1):
-    y=s*1.055;x=skin(y,.955);d.cyl(.128,.05,(x-.006,y,.955),alu,'X',30);d.cyl(.117,.05,(x-.011,y,.955),plast,'X',30);d.ball(.112,(x-.028,y,.955),tuli,(.28,1,1),24,12)
+    y=s*1.055;x=skin(y,.955);d.cyl(.128,.05,(x-.006,y,.955),alu,'X',30);d.cyl(.117,.05,(x-.011,y,.955),plast,'X',30);d.ball(.112,(x-.028,y,.955),laas,(.28,1,1),24,12);d.ball(.062,(x-.0490,y,.955),tuli,(.20,1,1),18,10)
     for k in range(-4,5):vr.box((.003,.002,.20*math.sqrt(1-(k/5)**2)),(x-.0605,y+k*.022,.955),alu)
     y=s*1.02;x=skin(y,1.262);d.box((.045,.225,.092),(x+.004,y,1.262),suundP if s>0 else suundV,(0,0,-s*.20));d.box((.030,.242,.108),(x+.009,y,1.262),plast,(0,0,-s*.20))
 raud(d,S_n,1,[(.060,1.012,.780),(.075,1.016,.745),(.075,1.016,.565),(.060,1.012,.535),(-.01,1,.525),(-.01,1,.79)],koll,.93)
 for s in(-1,1):
     y=s*.565;x=skin(y,.65)-.080;d.box((.035,.225,.285),(x,y,.655),must);d.box((.030,.19,.22),(x-.012,y,.648),plast);d.cyl(.022,.02,(x-.030,y,.62),must,'X',14)
-d.box((.012,.60,.135),(skin(0,.655)-.082,0,.652),plast)
+d.box((.012,.60,.135),(skin(0,.655)-.082,0,.652),plast);d.cyl(.024,.012,(skin(.40,.70)-.078,.40,.70),must,'X',14)   # veoaasa auk
 # keskpost: lai alumiiniumliist kahe klaasipoole vahel
 for a,b in zip([1.66,2.1,2.5],[2.1,2.5,2.96]):
     p,q=S_n(0,a),S_n(0,b);D=(q-p);c=(p+q)/2;d.box((.030,.062,D.length+.004),(c.x-.012,0,c.z),alu,(0,math.atan2(D.x,D.z),0))
@@ -292,22 +297,63 @@ def ratas(name,x,y,dual,parent):
 for i,x in enumerate(AX):
     for sg,n in((1,'P'),(-1,'V')):ratas('Ratas_%d_%s'%(i,n),x,sg*(HW-.17),i==1,root)
 for sg,n in((1,'P'),(-1,'V')):ratas('Ratas_2_'+n,7.86,sg*(HW-.17),False,S280)      # x' 7,86 = tegelik 14,06
-def koobas(axles,xa,xb,parent,tag,hang):
-    ar=MB()
+def koobas(axles,xa,xb,parent,tag,doors=()):
+    # Rattakoopad on seest kinni ja põhi on üleni must: läbi auto ei paista kusagilt valgust.
+    ar=MB();po=AL['pohi']
     for a in axles:
         for sg in(1,-1):
-            pr=[(a+RR*math.cos(PI*i/14),.47+RR*math.sin(PI*i/14)) for i in range(15)]
-            for p,q in zip(pr,pr[1:]):f=[(p[0],sg*(HW-.012),p[1]),(q[0],sg*(HW-.012),q[1]),(q[0],sg*.57,q[1]),(p[0],sg*.57,p[1])];ar.face(f if sg<0 else f[::-1],plast,[(0,0)]*4);ar.face(f[::-1] if sg<0 else f,plast,[(0,0)]*4)
-            fan=[(p[0],sg*.57,p[1]) for p in pr]+[(a-RR,sg*.57,.3),(a+RR,sg*.57,.3)];ar.face(fan,plast,[(0,0)]*17);ar.face(fan[::-1],plast,[(0,0)]*17);ar.box((.012,.38,.34),(a+RR+.03,sg*1.03,.36),kumm)
-    ar.box((xb-xa-.1,1.12,.05),((xa+xb)/2,0,.62),plast);l=[xa+.05]+[c for a in axles for c in(a-RR,a+RR)]+[xb-.05]
+            pr=[(a+RR*math.cos(PI*i/14),.47+RR*math.sin(PI*i/14)) for i in range(15)];pr=[p for p in pr if p[1]>=.60];pr=[(pr[0][0],.36)]+pr+[(pr[-1][0],.36)]
+            for p,q in zip(pr,pr[1:]):f=[(p[0],sg*(HW-.012),p[1]),(q[0],sg*(HW-.012),q[1]),(q[0],sg*.57,q[1]),(p[0],sg*.57,p[1])];ar.face(f if sg<0 else f[::-1],po,[(0,0)]*4,True)
+            # äär kere ava taga: ava on kaarest veidi laiem ja salongi hele sein paistis praost
+            o=lambda p:(a+(p[0]-a)*1.16,p[1] if p[1]<.6 else .47+(p[1]-.47)*1.16)
+            for p,q in zip(pr,pr[1:]):f=[(k[0],sg*(HW-.016),k[1]) for k in(p,q,o(q),o(p))];ar.face(f if sg>0 else f[::-1],po,[(0,0)]*4)
+            fan=[(p[0],sg*.57,p[1]) for p in pr[1:-1]]+[(pr[-1][0],sg*.57,.62),(pr[0][0],sg*.57,.62)];ar.face(fan if sg<0 else fan[::-1],po,[(0,0)]*len(fan))
+            # vahekäigu põranda serv (y .61, z .92) ulatub kaare ülaossa: must laud ette
+            ar.box((1.04,.012,.16),(a,sg*.632,.975),po)
+            ar.box((.012,.38,.34),(a+RR+.03,sg*1.03,.36),kumm);ar.box((.03,.40,.035),(a+RR+.025,sg*1.03,.525),AL['raud'])
+    # põhi: keskelt madalam, külgedel seina ja uste vahel
+    ar.box((xb-xa-.1,1.16,.03),((xa+xb)/2,0,.735),po);cut=sorted([(a-RR-.02,a+RR+.02) for a in axles]+[(p-.03,q+.03) for p,q in doors])
     for sg in(-1,1):
+        l=[xa+.03]+[c for p,q in (cut if sg>0 else [(a-RR-.02,a+RR+.02) for a in axles]) for c in(p,q)]+[xb-.03]
         for u,w_ in zip(l[::2],l[1::2]):
-            if w_-u>.1:ar.box((w_-u-.02,.02,.34),((u+w_)/2,sg*.62,.55),plast)
-    for (x,y,z),s in hang:ar.box(s,(x,y,z),hall if s[2]<.3 else plast)
+            if w_-u>.05:
+                ar.box((w_-u,.66,.03),((u+w_)/2,sg*.90,.60),po);ar.box((w_-u,.02,.15),((u+w_)/2,sg*.58,.67),po);ar.box((w_-u,.03,.05),((u+w_)/2,sg*1.17,.40),AL['raud'])
+                for x in(u+.012,w_-.012):ar.box((.02,.60,.24),(x,sg*.90,.49),po)
+    for p,q in doors:ar.box((q-p+.06,.66,.02),((p+q)/2,.91,.372),po)
+    alus.raam(ar,AL,xa+.05,xb-.05,.40,.655,1.05,[(a-.80,a+.80) for a in axles],.62)
     obj(ar,'Koopad'+tag,parent=parent)
-koobas(AX,.40,LOIK,root,'',[((5.25,-.05,.50),(1.9,.92,.36)),((3.9,.2,.52),(.7,.45,.28)),((6.6,-.1,.52),(.8,.3,.12)),((8.75,-.55,.48),(.7,.45,.26))])   # lamav mootor kahe telje vahel
-koobas((),LOIK,10.9,A260,'_260',[((10.3,-.3,.50),(.9,.5,.24)),((9.6,-.7,.48),(.6,.4,.26))])
-koobas((7.86,),TR,10.2,S280,'_280',[((6.0,-.3,.52),(1.0,.5,.22)),((9.3,0,.52),(.7,.7,.18)),((5.2,0,.50),(2.0,.16,.14))])
+koobas(AX,.40,LOIK,root,'',[D0,D1]);koobas((),LOIK,10.9,A260,'_260',[D2]);koobas((7.86,),TR,10.2,S280,'_280',[E2,E3])
+# ---- mis põhja all on: sillad, mootor ja käigukast, kardaan, summuti, õhk ja kütus
+d=MB();RW=.492;TR_=HW-.17
+alus.esisild(d,AL,AX[0],RW,TR_,True);alus.veosild(d,AL,AX[1],RW,TR_,0,True,.62)
+alus.diisel(d,AL,3.70,5.20,.02,.555);alus.kardaan(d,AL,(5.96,.12,.53),(7.56,0,.50))
+# väljalase: kollektorist mööda vasakut poolt üle tagasilla summutini
+V_=lambda P,r,m=AL['rooste'],n=10:alus.voolik(d,P,r,m,n)
+V_([(5.20,-.26,.35),(5.75,-.27,.42),(6.75,-.27,.44),(7.30,-.27,.66),(8.35,-.27,.68),(8.60,-.34,.46)],.044);alus.summuti(d,AL,(9.02-.02,-.36,.44),.125,.62)
+# suruõhk: pudelid esisilla taga ja tagasilla taga, torud mööda pikitala
+for y in(.27,-.27):alus.pudel(d,AL,(8.72,y+.45 if y>0 else -.80,.45),.115,.62)
+for y in(-.80,):alus.pudel(d,AL,(3.42,y,.44),.105,.50)
+alus.pudel(d,AL,(1.55,.0,.50),.115,.70,'Y');alus.pudel(d,AL,(1.83,.0,.50),.115,.70,'Y')
+for y,m,r in((.46,AL['tolm'],.011),(.485,AL['rooste'],.011),(-.46,AL['kumm'],.016)):d.tube((.7,y,.60),(9.1,y,.60),r,m,5)
+# kütusepaak vasakul, akukast nina taga, kütusefilter ja kliirensit mõõtev alumine serv
+d.box((1.02,.50,.24),(4.72,-.86,.47),AL['pohi']);[d.box((.035,.52,.26),(x,-.86,.47),AL['tolm']) for x in(4.35,5.09)];d.box((.80,.46,.22),(1.05,-.76,.47),AL['pohi']);d.box((.70,.42,.02),(1.05,-.76,.355),AL['raud'])
+for sg in(-1,1):d.box((.05,.06,.20),(.52,sg*.40,.56),AL['raud'])
+alus.konks(d,AL,.42,.50,-1);obj(d,'Alus',parent=root)
+def tagaosa(X,parent,tag,toru):
+    d=MB();alus.konks(d,AL,X-.12,.46,1);d.box((.10,1.50,.10),(X-.30,0,.55),AL['raud'])
+    if toru:V_=alus.voolik;V_(d,[(9.36,-.36,.44),(9.70,-.33,.42),(X-.45,-.32,.38)],.042,AL['rooste'],10);alus.kast(d,AL,(9.75,.25,.52),(.80,.46,.22),1);d.box((.62,.40,.20),(9.75,-.82,.48),AL['pohi'])
+    else:
+        alus.pudel(d,AL,(9.25,.34,.50),.115,.70);alus.pudel(d,AL,(9.25,-.34,.50),.115,.70);d.box((.70,.42,.22),(9.3,-.84,.48),AL['pohi'])
+    obj(d,'Alus'+tag,parent=parent)
+tagaosa(11.0,A260,'_260',True);tagaosa(10.30,S280,'_280',False)
+# 280 kolmas sild on pööratav: tala, õhkvedrud ja roolivardad, mis tulevad liigendist
+d=MB();alus.esisild(d,AL,7.86,RW,TR_,True);alus.voolik(d,[(4.2,.12,.50),(6.0,.16,.50),(7.62,.30,.46)],.022,AL['tolm'],8);alus.pudel(d,AL,(6.70,-.10,.52),.115,.70);alus.kast(d,AL,(6.65,-.82,.48),(.70,.40,.20),-1)
+for y,m in((.46,AL['tolm']),(-.46,AL['kumm'])):d.tube((4.2,y,.60),(10.0,y,.60),.012,m,5)
+# liigend altpoolt: järelosa tiisel, pöördpärg ja selle kaks amortisaatorit (telg x' = 3,52)
+alus.tala(d,[(4.30,-.46,.52),(4.02,-.44,.40),(3.60,-.12,.375)],.11,.09,AL['raud']);alus.tala(d,[(4.30,.46,.52),(4.02,.44,.40),(3.60,.12,.375)],.11,.09,AL['raud']);alus.treitud(d,(3.52,0,.335),(0,0,1),[(.001,0),(.15,0),(.15,.03),(.36,.035),(.36,.075),(.001,.08)],AL['raud'],22);d.box((.10,1.10,.10),(4.28,0,.52),AL['raud']);obj(d,'Alus_280',parent=S280)
+d=MB();alus.treitud(d,(9.72,0,.42),(0,0,1),[(.40,0),(.44,.005),(.44,.05),(.001,.05)],AL['tolm'],24)
+for q in(-1,1):alus.tala(d,[(8.95,q*.46,.55),(9.22,q*.46,.44),(9.60,q*.26,.445)],.11,.09,AL['raud']);alus.amort(d,AL,(9.05,q*.72,.47),(9.70,q*.40,.40),.034)
+d.box((.10,1.60,.10),(8.98,0,.55),AL['raud']);d.tube((9.0,-.42,.42),(9.0,-.9,.40),.042,AL['rooste'],12);obj(d,'Alus_liigend',parent=A280)
 # ---- uksed: neli kitsast paneeli; iga poole välimine pool on eraldi laps (Uks_0a_volt), et saaks kokku käia
 UZ,HU=.40,2.29
 def paneel_(name,loc,w,dr,low,parent,edge):
@@ -350,7 +396,7 @@ def saba(X,parent,tag,nr):
         d.box((.03,.05,.11),(skin(s*.32,.93,S)+.010,s*.315,.93),plast)
     d.box((.03,.48,.045),(skin(0,1.07,S)+.012,0,1.075),alu)
     d.quad([(X+.012,-.26,.872),(X+.012,.26,.872),(X+.012,.26,.988),(X+.012,-.26,.988)],silid,KU(SX+270,1028+nr*100,391,85))
-    x=X+.006;d.quad([(x-.002,.58,1.095),(x-.010,1.03,1.095),(x-.010,1.03,1.265),(x-.002,.58,1.265)],silid,KU(SX+16,1024+nr*100+4,230,88))
+    x=X+.006;d.quad([(x-.002,.58,1.095),(x-.010,1.03,1.095),(x-.010,1.03,1.265),(x-.002,.58,1.265)],nrk,NU(nr))
     if nr==0:d.tube((X-.50,-.32,.38),(X+.01,-.32,.36),.042,hall,14);d.cyl(.036,.012,(X+.012,-.32,.36),must,'X',14)
     luuk(d,X-1.35 if nr else X-1.2)
     obj(d,'Sabadetailid'+tag,bevel=.004,parent=parent);t=MB();tahvel(t,.12,1.02,1.90,2.085,silt,((0,0),(1,0),(1,1),(0,1)),.075,S,-1)
@@ -360,7 +406,7 @@ def margid(parent,tag,nr,s):
     m=MB();x=skin(-.30,.97)-.020;m.box((.004,.40,.128),(x+.006,-.30,.97),must);seitse(m,s,-.30,.97,x,.078,alu)
     xp=skin(0,.655)-.0895;m.quad([(xp,.26,.597),(xp,-.26,.597),(xp,-.26,.711),(xp,.26,.711)],silid,KU(SX+270,1028+nr*100,391,85))
     for sg,c in((1,2.78),(-1,2.62)):
-        y=sg*(HW+.0025);q=[(c+sg*.215,y,1.155),(c-sg*.215,y,1.155),(c-sg*.215,y,1.32),(c+sg*.215,y,1.32)];m.quad(q,silid,KU(SX+16,1024+nr*100+4,230,88))
+        y=sg*(HW+.0025);q=[(c+sg*.215,y,1.155),(c-sg*.215,y,1.155),(c-sg*.215,y,1.32),(c+sg*.215,y,1.32)];m.quad(q,nrk,NU(nr))
     obj(m,'Margid'+tag,parent=parent)
 margid(A260,'_260',0,'260');margid(A280,'_280',1,'280')
 t=MB();t.tube((9.0,-.9,.40),(9.0,-1.18,.36),.042,hall,14)

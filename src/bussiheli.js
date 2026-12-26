@@ -61,10 +61,17 @@ export class BusEngine{
   this.howl.forEach((h,i)=>{set(h.o.frequency,hz*h.k,.03);set(h.f.frequency,4000);set(h.g.gain,[.24*ring,.02,.005][i]*r*still*(outside?.5:where===3?1:.55),.09)})
   // Air: the stop brake goes on, the brakes let go, and the dryer blows off now and then.
   if(on&&this.was){
-   if(held&&!this.was.held)this.air(.4,3200,1700,.10);else if(this.was.friction>.35&&friction<.12&&v<2.5)this.air(.22,4200,2600,.07)
-   if(t>(this.purge??=t+40)){this.purge=t+55+t%23;this.air(.5,2600,1300,.10*near)}
+   this.brakes(v,held,[.4,3200,1700,.09],[.22,4200,2600,.05])
+   if(t>(this.purge??=t+150)){this.purge=t+230+t%67;this.air(.5,2600,1300,.07*near)}
   }
-  this.was={held,friction:friction>.35?friction:friction<.12?0:this.was?.friction||0}
+  this.was={held}
+ }
+ // The brakes are heard once when the bus has driven and comes to rest, and once when it leaves again:
+ // not at every touch of the pedal, and not while it creeps along in a queue.
+ brakes(v,held,on,off){
+  if(v>4)this.driven=true
+  if(held&&!this.was.held&&this.driven){this.driven=false;this.rests=true;this.air(...on)}
+  else if(!held&&this.was.held&&this.rests){this.rests=false;this.air(...off)}
  }
  // A puff of air that falls, or rises, from one pitch to another.
  air(len,from,to,gain,delay=0){
@@ -116,11 +123,11 @@ export class DieselEngine extends BusEngine{
   if(on&&this.was){
    const w=this.was
    // The clutch bites and the lever goes home; the hand brake, the brakes that let go, the compressor.
-   if(box.lever!==w.lever&&(box.shift||g)){this.note('sine',150,70,.07,.16);this.air(.05,2600,1500,.05)}
-   if(held&&!w.held)this.air(.55,3600,1500,.15);else if(w.friction>.35&&friction<.12&&v<2.5)this.air(.35,4600,2200,.11)
-   if(w.pump&&!box.pump)this.air(.7,3000,1100,.15*near)
+   if(box.lever!==w.lever&&(box.shift||g)){this.note('sine',150,70,.07,.16);this.air(.05,2600,1500,.02)}
+   this.brakes(v,held,[.55,3600,1500,.13],[.35,4600,2200,.08])
+   if(w.pump&&!box.pump)this.air(.7,3000,1100,.10*near)
   }
-  this.was={held,lever:box.lever,pump:box.pump,friction:friction>.35?friction:friction<.12?0:this.was?.friction||0}
+  this.was={held,lever:box.lever,pump:box.pump}
  }
  play(e){
   // Panels that fold: they hiss, rattle on the way and clap at the end. A buzzer warns first.

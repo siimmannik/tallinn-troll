@@ -41,9 +41,9 @@ function light(m,s){
  s.fragmentShader='uniform float dark,nightGlow'+(kit.joints?',within':'')+';uniform sampler2D nightSheet;uniform vec3 nightArea;uniform mat4 cabin,trailer'+(kit.joints?',third':'')+';\n'+mine+varyings+s.fragmentShader.replace('#include <opaque_fragment>',`
  if(dark>0.){
   vec3 q=(cabin*vec4(vNight,1.)).xyz,fall=vec3(0.),r=(trailer*vec4(vNight,1.)).xyz,face=normalize(vNightUp);${kit.joints?'\n  vec3 k=(third*vec4(vNight,1.)).xyz;if(abs(k.z)<1.36&&abs(k.x)<4.72)r=k;':''}
-${/^(paint|dark)$/.test(m.userData.coat||'')?'  ':`  if(abs(q.z)<${kit.joints?'1.36':'1.2'}&&q.y>${floor}&&q.y<${ceiling}&&q.x>${rear}&&q.x<${nose})fall=q.x>${wall}?vec3(${lit})*(.55+.45*smoothstep(.3,2.2,q.y)):vec3(${kit.joints?'.035,.038,.045':'.105,.115,.135'});
+${m.userData.below||/^(paint|dark)$/.test(m.userData.coat||'')?'  ':`  if(abs(q.z)<${kit.joints?'1.36':'1.2'}&&q.y>${floor}&&q.y<${ceiling}&&q.x>${rear}&&q.x<${nose})fall=q.x>${wall}?vec3(${lit})*(.55+.45*smoothstep(.3,2.2,q.y)):vec3(${kit.joints?'.035,.038,.045':'.105,.115,.135'});
   else if(abs(r.z)<${kit.joints?'1.36':'1.2'}&&r.y>.25&&r.y<${kit.joints?kit.pivots?'3.':'2.62':'2.74'}&&r.x>${kit.joints?'-5.02&&r.x<5.02':'-4.5&&r.x<3.28'})fall=vec3(1.05,.99,.88)*(.55+.45*smoothstep(.3,2.2,r.y));
-  else`}{vec2 u=(vNight.xz${/^(paint|dark)$/.test(m.userData.coat||'')?'-face.xz*1.2':''}-nightArea.xy)/nightArea.z;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){fall=texture2D(nightSheet,u).rgb+own(u*nightArea.z+nightArea.xy,vNight.y);fall=min(fall,1.);fall*=fall*2.1*mix(.42,1.,clamp(face.y,0.,1.))*smoothstep(12.5,5.5,vNight.y);}}
+  else`}{vec2 u=(vNight.xz${/^(paint|dark)$/.test(m.userData.coat||'')?'-face.xz*1.2':''}-nightArea.xy)/nightArea.z;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){fall=texture2D(nightSheet,u).rgb+own(u*nightArea.z+nightArea.xy,vNight.y);fall=min(fall,1.);fall*=fall*2.1*mix(.42,1.,clamp(face.y,0.,1.))*smoothstep(12.5,5.5,vNight.y)${m.userData.below===2?'*.3':''};}}
 ${kit.joints&&/^(paint|dark)$/.test(m.userData.coat||'')?'  fall=mix(fall,vec3(.035,.038,.045),within);\n':''}  outgoingLight+=diffuseColor.rgb*(fall+nightGlow)*dark;${m.userData.windows?`
   // Somebody is at home behind about every fourth window.
   float wall=1.-smoothstep(.3,.6,abs(face.y)),run=vNight.x*face.z-vNight.z*face.x;vec2 g=vec2(run/2.9,(vNight.y-.8)/2.9),cell=floor(g),f=fract(g);

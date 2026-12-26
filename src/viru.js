@@ -8,15 +8,15 @@ import {crossingFace} from './city.js'
 import {height} from './relief.js'
 import {hanging} from './night.js'
 import {post as fixed} from './solid.js'
+import {flight,WIDE,wall,END} from './linnahall.js'
 // The floor lies 1.4 m below Narva maantee (tools/viru.py): the ceiling has to clear a bus halfway up the way out.
 export const HIGH=5.2
 // The hall seen from above. Sides 5 to 8 are the way out to Narva maantee, along the round front of the building.
 const viru=[[2053,318],[2086,318],[2084,412],[2071,428.6],[2057.2,429.4],[2057.2,430.3],[2052.8,429.7],[2049.9,428.2],[2047.1,426],[2045.2,423.8],[2044.4,421],[2045,416],[2053,408]],out=i=>i>4&&i<9
 // What is cut out of the building: the hall, and its front as far as the wall of the tower, which stays whole.
 const gap=[[2052.1,317],[2087,317],[2085,412.4],[2071.4,429.3],[2057.3,429.4],[2057.3,430.7],[2052.6,430.1],[2049.5,428.6],[2046.6,426.3],[2045,424.2],[2045.7,423.4],[2045,421],[2045.3,415.6],[2052.1,407.4]]
-// Tram 2 goes below the stairs of Linnahall: a passage 56 m long. `flight` turns metres east and north of the foot of the stairs
-// into places on the map; the open part lies between `wall` and the building.
-const linnahall=town==='T2',flight=(a,n)=>[1917.5+a*.9978-n*.067,1296+n*.9978+a*.067],WIDE=28,wall=25.4,END=51.6
+// Tram 2 goes below the stairs of Linnahall: a passage 56 m long, drawn in linnahall.js.
+const linnahall=town==='T2'
 const hall=linnahall?[flight(-WIDE,wall),flight(WIDE,wall),flight(WIDE,END),flight(-WIDE,END)]:viru
 const lane=outward?main:opp,here=town==='34'||town==='44'||linnahall,within=(l,x,y)=>{let on=false;for(let i=0,j=l.length-1;i<l.length;j=i++)if(l[i][1]>y!==l[j][1]>y&&x<(l[j][0]-l[i][0])*(y-l[i][1])/(l[j][1]-l[i][1])+l[i][0])on=!on;return on}
 // The stop at the airport lies under a canopy of concrete, which the photographed models lack: its outline from the aerial photo.
@@ -50,8 +50,7 @@ export function hollow(pos,uv,rise){
 }
 export function terminal(scene){
  if(airport)shelter(scene)
- if(!here)return
- if(linnahall)return passage(scene)
+ if(!here||linnahall)return
  // No snow lies under a roof.
  const m=mats.hall,was=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{was.call(m,s,r);s.fragmentShader=s.fragmentShader.replaceAll('top*snow','0.*snow')};m.customProgramCacheKey=()=>'hall'
  const b=new Batch(true),base=height(...mid),F=.17,n=hall.length;b.rise=1+base
@@ -76,27 +75,6 @@ export function terminal(scene){
  // Benches by the glass and the number of the platform over the kerb.
  for(let y=334;y<400;y+=11){const x=2084.6-(y-318)*.0213;b.box((f,r)=>[x+r,y+f],-1.1,1.1,F+.38,F+.44,-.9,-.45,'hall',0x8a6a4a);for(const f of [-.9,.9])b.box((g,r)=>[x+r,y+f+g],-.04,.04,F,F+.38,-.85,-.5,'hall',0x2e3336)}
  b.finish(scene,{reach:420})
- return base
-}
-// The stairs, the deck over the tracks, the cycleway and Rumbi street, and the pillars between them.
-function passage(scene){
- const b=new Batch(true),base=height(...mid),TOP=6.9,LOW=5.85,stone=0xa39e92,dark=0x8b877d,p=(a,n,z)=>{const [x,y]=flight(a,n);return [x,z,y]},foot=(a,n)=>height(...flight(a,n))-base-.3;b.rise=1+base
- const flat=(a0,n0,a1,n1,z,mat,ink)=>b.quad(p(a0,n0,z),p(a1,n0,z),p(a1,n1,z),p(a0,n1,z),mat,[0,0,(a1-a0)/4,(n1-n0)/4],ink)
- const side=(a,n0,n1,z0,z1,m0=foot(a,n0),m1=foot(a,n1))=>a<0?b.quad(p(a,n1,m1),p(a,n0,m0),p(a,n0,z0),p(a,n1,z1),'beton',[0,0,(n1-n0)/3,1],dark):b.quad(p(a,n0,m0),p(a,n1,m1),p(a,n1,z1),p(a,n0,z0),'beton',[0,0,(n1-n0)/3,1],dark)
- // Three flights with a landing after each.
- let n=0,z=foot(0,0)+.3;const rise=(TOP-z)/33;for(let i=0;i<33;i++){const deep=i%11===10?1.9:.34;b.quad(p(-WIDE,n,z),p(WIDE,n,z),p(WIDE,n,z+rise),p(-WIDE,n,z+rise),'beton',[0,0,14,1],dark);z+=rise;flat(-WIDE,n,WIDE,n+deep,z,'beton',stone);for(const a of [-WIDE,WIDE])side(a,n,n+deep,z,z);n+=deep}
- for(let a=-WIDE;a<WIDE;a+=14)flat(a,n,a+14,END,TOP,'beton',stone)
- for(const a of [-WIDE,WIDE]){
-  side(a,n,wall,TOP,TOP);side(a,wall,END,TOP,TOP,LOW,LOW)
-  const s=Math.sign(a),i=a-s*.35;b.quad(...[p(i,n,TOP),p(i,END,TOP),p(i,END,TOP+.95),p(i,n,TOP+.95)],'beton',[0,0,9,1],stone);b.quad(...[p(i,END,TOP),p(i,n,TOP),p(i,n,TOP+.95),p(i,END,TOP+.95)],'beton',[0,0,9,1],stone);side(a,n,END,TOP+.95,TOP+.95,TOP,TOP);flat(Math.min(a,i),n,Math.max(a,i),END,TOP+.95,'beton',0xb5b0a4)
- }
- // Below: the wall on the south side, the ceiling with its beams, and two rows of pillars.
- for(let a=-WIDE;a<WIDE;a+=7){b.quad(p(a+7,wall,-.3),p(a,wall,-.3),p(a,wall,LOW),p(a+7,wall,LOW),'hall',[0,0,2,1],0x77736a)
-  b.quad(p(a,END,LOW),p(a+7,END,LOW),p(a+7,wall,LOW),p(a,wall,LOW),'hall',[0,0,2,6],0x6f6b64)
-  const [x,y]=flight(a+3.5,0);for(const r of [33.8,44.4]){const at=flight(a+3.5,r);b.post(...at,[[-.3,.36],[LOW,.36]],'hall',0x9b968b,12);fixed(...at)}
-  for(const r of [29,39.5])b.quad(p(a+4.4,r+.12,LOW-.05),p(a+4.4,r-.12,LOW-.05),p(a+2.6,r-.12,LOW-.05),p(a+2.6,r+.12,LOW-.05),'hallituli',[0,0,1,1],0xfff6e2)}
- for(const a of [-18,0,18]){const [x,y]=flight(a,36);hanging.push([x,LOW-.1,-y,0])}
- b.finish(scene,{reach:420,cast:['beton']})
  return base
 }
 // The canopy at the airport: a slab on round columns, the lane beside the rails, and an island with benches between it and the
