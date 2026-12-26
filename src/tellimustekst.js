@@ -49,7 +49,31 @@ const all={
  muuseum:{
   et:['Muuseumiöö','Kumu on täna öösel lahti, aga lund tuleb nagu jaanuaris. Vii kunstisõbrad kohale. Pidurda varem kui tavaliselt, tee on libe.','Aitäh! Lumes oli see sõit ise nagu maal.'],
   en:['A night at the museum','Kumu is open tonight, but the snow keeps falling. Take the art lovers there. Brake earlier than usual, for the road is slippery.','Thank you! In this snow the ride was a painting itself.'],
-  lines:[['Estonia','Kas keegi teab, kui kaua see lumi kestab?','Does anybody know how long this snow will last?'],['Laulupeo','Kumu avati 2006. aastal.','Kumu opened in 2006.']]}
+  lines:[['Estonia','Kas keegi teab, kui kaua see lumi kestab?','Does anybody know how long this snow will last?'],['Laulupeo','Kumu avati 2006. aastal.','Kumu opened in 2006.']]},
+ jouluturg:{
+  et:['Jõuluturule','Pool Õismäed tahab jõuluturule piparkooke ja glögi. Võta rahvas peale Väike-Õismäelt ja Hipodroomi peatusest ning vii nad Vabaduse väljakule, sealt on Raekoja platsini mõni minut jalutada. Lund sajab ja tee on libe, sõida sujuvalt.','Aitäh ja häid jõule! Piparkook ootab sind ka.'],
+  en:['To the Christmas market','Half of Õismäe wants gingerbread and mulled wine. Pick the people up at Väike-Õismäe and Hipodroom and take them to Vabaduse väljak, a few minutes’ walk from the Town Hall Square. It is snowing and the road is slippery, so drive smoothly.','Thank you and merry Christmas! There is gingerbread for you too.'],
+  lines:[['Väike-Õismäe','Kõik peal? Salme, kas mütsi panid pähe?','Is everybody on? Salme, have you got your hat on?'],['Koidu','Räägitakse, et Raekoja platsil seisis jõulupuu juba 1441. aastal.','They say there was a Christmas tree on the Town Hall Square as early as 1441.']]},
+ meremuuseum:{
+  et:['Klassireis Lennusadamasse','Kuues klass läheb Lennusadamasse allveelaeva vaatama. Tee Linnahalli juures pildipaus. Õpetaja hindab juhti sama rangelt kui õpilasi: ei mingit kiiruseületamist ega punast tuld.','Aitäh, juht! Sinu hinne on viis.'],
+  en:['A school trip to the Seaplane Harbour','Year six is going to see the submarine at the Seaplane Harbour. Stop at Linnahall for pictures. The teacher marks the driver as strictly as the pupils: no speeding and no red lights.','Thank you, driver! You get top marks.'],
+  lines:[['Vabaduse väljak','Loeme üle! Nelikümmend neli, kõik on kohal.','Let us count! Forty-four, everybody is here.'],['Mere puiestee','Vasakul on Paks Margareeta. See on vana suurtükitorn ja seal on ka meremuuseum.','On the left is Fat Margaret, an old gun tower. The maritime museum has rooms there too.'],['Kalarand','Allveelaev Lembit ehitati Inglismaal ja lasti vette 1936. aastal.','The submarine Lembit was built in England and launched in 1936.']]},
+ varalend:{
+  et:['Hommikune lend','Kell on pool viis, linn magab ja lennuk Tenerifele väljub kell kuus. Sõida eritrammiga Balti jaamast läbi sadama lennujaama. Kohvreid on palju ja sajab vihma. Foorid ja kiirus kehtivad ka öösel!','Jõudsime! Nüüd päikese kätte!'],
+  en:['The early flight','It is half past four, the city is asleep and the plane to Tenerife leaves at six. Take a special tram from Balti jaam by way of the harbour to the airport. There are many cases and it is raining. Lights and limits hold at night too!','We made it! Now for some sun!'],
+  lines:[['Balti jaam','Passid, piletid, päikesekreem. Lähme!','Passports, tickets, sun cream. Off we go!'],['Keskturg','Kas keegi pani kodus triikraua välja?','Did anybody switch off the iron at home?'],['Ülemiste jaam','Tallinna lennujaam kannab Lennart Meri nime.','Tallinn Airport is named after Lennart Meri.']]},
+ kontsert:{
+  et:['Kontserdilt koju','Rokk-kontsert Lauluväljakul sai läbi ja üheksakümmend väsinud fänni tahab koju. Buss on vana lõõtsaga Ikarus. Kõik laulavad veel, hoia tuju üleval!','Aitäh! Parim lisalugu oli bussisõit!'],
+  en:['Home from the concert','The rock concert at the Song Festival Grounds is over and ninety tired fans want to go home. The bus is an old bendy Ikarus. They are all still singing, so keep the mood up!','Thank you! The bus ride was the best encore!'],
+  lines:[['Lauluväljak','Kõik peale! Lõõtsa sees on kõige parem koht!','All aboard! The best place is in the joint!'],['Viru','Kes tahab burgerit, see läheb siin maha!','Anybody who wants a burger gets off here!']]},
+ talisuplus:{
+  et:['Talisuplejad Piritale','Talisuplejate klubi läheb Piritale vette. Termosed ja villased mütsid on kaasas. Teel on lörts: ära pritsi ootajaid märjaks, sest märjaks saavad täna ainult need, kes seda ise tahavad.','Aitäh! Tule meiega, vesi on karastav!'],
+  en:['Winter swimmers to Pirita','The winter swimmers’ club is going in at Pirita, with flasks and woolly hats. There is slush on the road: do not splash the people at the stops, for only those who want to get wet today will.','Thank you! Come with us, the water is refreshing!'],
+  lines:[['Reidi tee','Vesi on täna kaks kraadi. Peaaegu soe!','The water is two degrees today. Almost warm!'],['Maarjamägi','Uued tulijad: ainult hetkeks sisse ja kohe sooja mütsi alla!','Newcomers: just a quick dip and straight back under a warm hat!']]},
+ rebased:{
+  et:['Rebaste esimene päev','On septembri esimene nädal ja uued tudengid ehk rebased sõidavad ülikooli avaaktusele. Võta nad peale Tondilt ja Kosmosest. Osa neist sai öösel vähe magada, seega ära raputa.','Aitäh! Nüüd oleme ametlikult tudengid!'],
+  en:['The freshers’ first day','It is the first week of September and the new students are on their way to the opening ceremony at the university. Pick them up at Tondi and Kosmos. Some of them had little sleep last night, so please do not shake them.','Thank you! Now we are officially students!'],
+  lines:[['Tondi','Rebased, siia! Kõik ühte trammi!','Freshers, over here! All into one tram!'],['Hobujaama','Tallinna Ülikool loodi 2005. aastal mitme kõrgkooli liitmisel.','Tallinn University was formed in 2005 out of several schools.']]}
 }
 const words={
  et:{jobs:'Tellimusveod',job:'Tellimus',intro:'Vii grupp kohale. Iga tellimuse eest saab kuni kolm tärni.',take:'Võta vastu',others:'Teised tellimused',plain:'Tagasi liinisõidule',there:'Vii kogu grupp kohale',intime:'Jõua kohale kella # ajaks',
