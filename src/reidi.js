@@ -21,11 +21,11 @@ function russalka(b){
  const R=rand(1902),at=frame(RX,RY,F),P=(f,r,z)=>{const [x,y]=at(f,r);return [x,z,y]},face=d=>(u,z,out=0)=>P(d+out,-u,z),g=Math.max(...[0,1,2,3,4,5,6,7].map(i=>height(RX+Math.cos(i*.785)*12,RY+Math.sin(i*.785)*12)-b.base)),q=(...l)=>b.quad(...l)
  // The round of paving with a rim of pale slabs.
  const z=g+.12,n0=48,on=(j,r,h)=>[RX+Math.cos(j/n0*6.2832)*r,h,RY+Math.sin(j/n0*6.2832)*r]
- for(let i=0;i<n0;i++){const k=i%2?1:.97;q(on(i,0,z),on(i+1,0,z),on(i+1,12.4,z),on(i,12.4,z),'eri',flat(),shade(0xa8928a,k));q(on(i,12.4,z),on(i+1,12.4,z),on(i+1,14.6,z),on(i,14.6,z),'eri',flat(),shade(PALE,k));q(on(i,14.6,z-1.2),on(i+1,14.6,z-1.2),on(i+1,14.6,z),on(i,14.6,z),'eri',flat(),0xaaa598)}
+ for(let i=0;i<n0;i++){const k=i%2?1:.97;q(on(i,12.4,z),on(i+1,12.4,z),on(i+1,0,z),on(i,0,z),'eri',flat(),shade(0xa8928a,k));q(on(i,14.6,z),on(i+1,14.6,z),on(i+1,12.4,z),on(i,12.4,z),'eri',flat(),shade(PALE,k));q(on(i,14.6,z-1.2),on(i+1,14.6,z-1.2),on(i+1,14.6,z),on(i,14.6,z),'eri',flat(),0xaaa598)}
  // The deck, shaped like a ship's bow towards the sea, with a parapet of dark granite and stairs at the front.
  const deck=[[2.6,-1.9],[2.6,1.9],[1.4,3.3],[-1.6,3.2],[-4.2,1.5],[-5.6,0],[-4.2,-1.5],[-1.6,-3.2],[1.4,-3.3]],top=z+2.3
- for(let i=0;i<deck.length;i++){const p=deck[i],s=deck[(i+1)%deck.length];q(P(p[0]*.94,p[1]*.94,z),P(s[0]*.94,s[1]*.94,z),P(...s,top),P(...p,top),'eri',flat(),shade(GREY,.92+.05*(i%3)));q(P(...p,top),P(...s,top),P(0,0,top),P(0,0,top),'eri',flat(),0x8d8b88)
-  if(i){for(const [k,h0] of [[1.03,-.12],[.93,0]])q(P(p[0]*k,p[1]*k,top+h0),P(s[0]*k,s[1]*k,top+h0),P(s[0]*k,s[1]*k,top+.5),P(p[0]*k,p[1]*k,top+.5),'eri',flat(),0x6b6e70);q(P(p[0]*1.03,p[1]*1.03,top+.5),P(s[0]*1.03,s[1]*1.03,top+.5),P(s[0]*.93,s[1]*.93,top+.5),P(p[0]*.93,p[1]*.93,top+.5),'eri',flat(),0x85888a)}}
+ for(let i=0;i<deck.length;i++){const p=deck[i],s=deck[(i+1)%deck.length];q(P(p[0]*.94,p[1]*.94,z),P(s[0]*.94,s[1]*.94,z),P(...s,top),P(...p,top),'eri',flat(),shade(GREY,.92+.05*(i%3)));q(P(...s,top),P(...p,top),P(0,0,top),P(0,0,top),'eri',flat(),0x8d8b88)
+  if(i){for(const [k,h0] of [[1.03,-.12],[.93,0]])q(P(p[0]*k,p[1]*k,top+h0),P(s[0]*k,s[1]*k,top+h0),P(s[0]*k,s[1]*k,top+.5),P(p[0]*k,p[1]*k,top+.5),'eri',flat(),0x6b6e70);q(P(p[0]*.93,p[1]*.93,top+.5),P(s[0]*.93,s[1]*.93,top+.5),P(s[0]*1.03,s[1]*1.03,top+.5),P(p[0]*1.03,p[1]*1.03,top+.5),'eri',flat(),0x85888a)}}
  for(let i=0;i<8;i++)b.cube(at,2.2,5.1-i*.34,-1.5,1.5,z+i*.29,z+(i+1)*.29,i%2?0x98928b:0x8f8982)
  // Boulders heaped on both sides, a tall one at each corner with a spar leaning on it.
  for(let i=0;i<(lite?46:92);i++){const s=i%2?1:-1,a=.62+R()*2.35,r=3.4+R()*2.5,f=Math.cos(a)*r*1.12,e=s*Math.sin(a)*r;if(f>2&&Math.abs(e)<2.4)continue;stone(b,R,...at(f,e),.55+R()*.5,z-.2,.5+(1-(r-3.4)/2.6)*(1.2+R()*.9),[GRANITE,0x8d7f78,0xa3897c,0x857f7c][i%4])}
@@ -75,7 +75,7 @@ export const shore={name:'reidi',at:[4080,1140],far:380,bare:[Array.from({length
   const b=new Site(3800,1170,0,20),R=rand(2019)
   // Its height is that of the ground a few steps inland, evened out.
   const S=along(edge,4),ground=S.map(([x,y,a])=>Math.max(...[5,8].map(d=>height(x+Math.sin(a)*d,y-Math.cos(a)*d)))),Z=ground.map((_,i)=>{let s=0,n=0;for(let k=-4;k<=4;k++){const v=ground[i+k];if(v!==undefined){s+=v;n++}}return Math.max(2.55,s/n)+.16}),p=(i,d,z)=>{const [x,y]=S[i],a=((S[i-1]||S[i])[2]+S[i][2])/2;return [x+Math.sin(a)*d,Z[i]+z,y-Math.cos(a)*d]}
-  for(let i=0;i+1<S.length;i++){const w=(d0,z0,d1,z1,ink)=>b.quad(p(i,d0,z0),p(i+1,d0,z0),p(i+1,d1,z1),p(i,d1,z1),'eri',flat(),shade(ink,i%2?1:.97));w(.6,0,5.6,0,0xc8c5bb);w(5.6,0,5.6,-.7,0xb3b0a7);w(.6,0,.6,.55,0xbdbab1);w(.6,.55,0,.55,0xd2cfc6);w(0,.55,0,-1.4,0xa9a69d)
+  for(let i=0;i+1<S.length;i++){const w=(d0,z0,d1,z1,ink)=>b.quad(p(i,d0,z0),p(i+1,d0,z0),p(i+1,d1,z1),p(i,d1,z1),'eri',flat(),shade(ink,i%2?1:.97));w(5.6,0,.6,0,0xc8c5bb);w(5.6,0,5.6,-.7,0xb3b0a7);w(.6,0,.6,.55,0xbdbab1);w(.6,.55,0,.55,0xd2cfc6);w(0,.55,0,-1.4,0xa9a69d)
    if(!lite||i%2)for(let k=0;k<4;k++){const [x,,y]=p(i,-1.1-k*1.5-R()*.8,0),h=height(x,y);if(h<-.3&&k>2)continue;stone(b,R,x+(R()-.5)*3,y+(R()-.5),.75+R()*.6,Math.max(-.5,Math.min(Z[i]-.6-k*.62,Math.max(h,Z[i]-1.1-k*.62))),.8+R()*.4,[0xa98f80,0x9a8d86,0xb39a88,0x8b8580][k],5)}
    if(i%3===1){const [x,,y]=p(i,6.3,0);bench(b,x,y,S[i][2]+Math.PI/2,WOOD,Z[i])}}
   yield

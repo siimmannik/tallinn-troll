@@ -10,6 +10,7 @@ export const flat=()=>part('krohv',.4,.5,.4,.5)
 export const frame=(x,y,a)=>{const c=Math.cos(a),s=Math.sin(a);return (f,r)=>[x+c*f+s*r,y+s*f-c*r]}
 // A batch for one place. `base` is the height above the sea that its walls are reckoned from; with `loose` true things
 // follow the ground instead, each corner by itself.
+// Snow lies on what faces up: a floor's corners go anticlockwise, seen from above.
 export class Site extends House{
  constructor(x,y,base,seed=1){skin();super([[x,y]],seed);this.base=base??height(x,y);this.level()}
  level(){this.rise=1+this.base;return this}
@@ -21,7 +22,7 @@ export class Site extends House{
  // A box on a street frame (forward from f0 to f1, right from r0 to r1).
  cube(at,f0,f1,r0,r1,z0,z1,ink,t){
   const P=(f,r,z)=>{const [x,y]=at(f,r);return [x,z,y]},uv=t?part(t,.05,.95,.05,.95):flat(),q=(...l)=>this.quad(...l,'eri',uv,ink)
-  q(P(f0,r1,z0),P(f0,r0,z0),P(f0,r0,z1),P(f0,r1,z1));q(P(f1,r0,z0),P(f1,r1,z0),P(f1,r1,z1),P(f1,r0,z1));q(P(f0,r0,z0),P(f1,r0,z0),P(f1,r0,z1),P(f0,r0,z1));q(P(f1,r1,z0),P(f0,r1,z0),P(f0,r1,z1),P(f1,r1,z1));q(P(f0,r0,z1),P(f1,r0,z1),P(f1,r1,z1),P(f0,r1,z1))
+  q(P(f0,r1,z0),P(f0,r0,z0),P(f0,r0,z1),P(f0,r1,z1));q(P(f1,r0,z0),P(f1,r1,z0),P(f1,r1,z1),P(f1,r0,z1));q(P(f0,r0,z0),P(f1,r0,z0),P(f1,r0,z1),P(f0,r0,z1));q(P(f1,r1,z0),P(f0,r1,z0),P(f0,r1,z1),P(f1,r1,z1));q(P(f0,r1,z1),P(f1,r1,z1),P(f1,r0,z1),P(f0,r0,z1))
  }
  // A round body through rings [height, radius]; `n` sides.
  turned(x,y,rings,ink,n=10,t='krohv'){
