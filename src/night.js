@@ -17,7 +17,7 @@ export const night={dark:{value:0},sheet:{value:sheet},area:{value:new T.Vector3
 // front, `n` the way it faces, `u` out from it and `v` along it in metres, `top` where it ends; `glow` is how much of the
 // photograph shines, from `high` (metres up), `w` (u and v) and `bright` (of the photograph, 0 to 1).
 const fronts=[
- {at:[2385,-58],n:[.877,-.481],u:[-20,12],v:[-55,40],top:32,glow:'high>(w.y>11.6?10.5:7.9)?.05+.95*smoothstep(.16,.42,bright):w.y>11.6?.55:.12'},
+ {at:[2385,-58],n:[.877,-.481],u:[-20,12],v:[-55,40],top:32,glow:'high>(w.y>11.6?10.5:7.9)?.05+.95*smoothstep(.16,.42,bright)+.16*step(diffuseColor.b*1.8,diffuseColor.r):w.y>11.6?.55:.12'},
  {at:[982,760.1],n:[.54,-.842],u:[-3,3],v:[-45,33],top:18,glow:'high<10.6?.5:0.'},
  {at:[2090.3,281.9],n:[.997,.076],u:[-34,2.5],v:[-17.6,17.6],top:15,glow:'high>5.?.65:.1'}
 ].filter(f=>[main,opp].some(w=>{for(let i=0;i<w.length;i+=60){const [x,y]=w.at(i);if(Math.hypot(x-f.at[0],y-f.at[1])<900)return true}return false}))
