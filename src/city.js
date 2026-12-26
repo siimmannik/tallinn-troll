@@ -279,11 +279,12 @@ export function boards(scene){
  gather(scene,all,{reach:420,cell:200})
 }
 // Pedestrian crossing signs at both kerbs.
-export function crossingSigns(scene){
- const face=new T.MeshLambertMaterial({userData:{glow:.12},emissive:0x222222,map:canvas(128,128,c=>{
+export function crossingFace(){return canvas(128,128,c=>{
   c.fillStyle='#fff';c.fillRect(0,0,128,128);c.fillStyle='#1659a8';c.fillRect(4,4,120,120);c.fillStyle='#fff';c.beginPath();c.moveTo(64,16);c.lineTo(114,106);c.lineTo(14,106);c.fill()
   c.fillStyle='#111';c.beginPath();c.arc(66,44,7,0,7);c.fill();c.lineWidth=8;c.strokeStyle='#111';c.lineCap='round';c.beginPath();c.moveTo(64,56);c.lineTo(61,74);c.lineTo(48,94);c.moveTo(61,74);c.lineTo(76,94);c.moveTo(64,60);c.lineTo(50,70);c.moveTo(64,60);c.lineTo(79,70);c.stroke();for(const x of [30,48,66,84])c.fillRect(x,98,11,5)
- })}),post=new T.MeshLambertMaterial({color:0x9aa1a5}),pole=new T.CylinderGeometry(.03,.03,2.9,7),plate=new T.PlaneGeometry(.66,.66),rear=new T.BoxGeometry(.68,.68,.02)
+ })}
+export function crossingSigns(scene){
+ const face=new T.MeshLambertMaterial({userData:{glow:.12},emissive:0x222222,map:crossingFace()}),post=new T.MeshLambertMaterial({color:0x9aa1a5}),pole=new T.CylinderGeometry(.03,.03,2.9,7),plate=new T.PlaneGeometry(.66,.66),rear=new T.BoxGeometry(.68,.68,.02)
  const all=[]
  for(const path of [main,opp])for(const s of path.crossings){
   if(s<8||s>path.length-8)continue

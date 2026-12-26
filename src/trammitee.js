@@ -38,7 +38,7 @@ export const stand=s=>railed&&edgeAt(s)<2?bed(s):0
 // A platform of its own where the map has one or where people wait right beside the rail.
 const plats=path=>(path===main?stops:oppStops).filter(p=>p.kerb<2).map(p=>({...p,from:Math.max(3,p.from??p.s-34),to:Math.min(path.length-2,p.to??p.s+2)}))
 // Reddish granite on the platforms, and at the newest also the granite edge and the studded plates; the rest are grey.
-const red=/^(Linnahall|Vanasadam|Laeva|Keskturg|Bussijaam|Ülemiste linnak|Lennujaam)$/,studs=/^(Linnahall|Vanasadam|Laeva)$/
+const red=/^(Linnahall|Vanasadam|Laeva|Keskturg|Bussijaam|Ülemiste linnak)$/,studs=/^(Linnahall|Vanasadam|Laeva)$/
 // Paths as signs() of street.js wants them: the edge of the pavement is where the people stand.
 const edges=(path,list)=>s=>{let e=2.2,d=70;for(const p of list){const k=Math.abs(p.s-14-s);if(k<d){d=k;e=p.kerb<2?p.kerb+.1:p.kerb}}return e}
 const seen=(path,list)=>{const e=edges(path,list);return {at:(s,o)=>path.at(s,o),heading:s=>path.heading(s),project:(x,y)=>path.project(x,y),halfAt:e,edge:e,length:path.length}}
@@ -63,8 +63,9 @@ export function tramway(scene){
    const wide=s=>{let w=.6;while(w<3.4){const [x,y]=path.at(s,p.kerb+w+.3);if(paved(x,y)||off(x,y,path)<1.55)break;w+=.35}return w}
    let a=p.from,wa=wide(a);const P=(s,o,h)=>{const [x,y]=path.at(s,o);return [x,h,y]}
    for(;a<p.to;){
-    const e=Math.min(p.to,a+3),we=wide(e),k=p.kerb,Y=.15+bed(a,path),Z=.15+bed(e,path),v=a-p.from,z=e-p.from,fine=studs.test(p.name),m=fine?Math.min(.9,wa,we):.3,top=red.test(p.name)?'perroon':'perroon0'
+    const e=Math.min(p.to,a+3),we=wide(e),k=p.kerb,Y=.15+bed(a,path),Z=.15+bed(e,path),v=a-p.from,z=e-p.from,fine=studs.test(p.name),m=fine?Math.min(.9,wa,we):.3,air=p.name==='Lennujaam',top=air?'punakivi':red.test(p.name)?'perroon':'perroon0'
     if(fine){b.quad(P(a,k,Y),P(a,k+.3,Y),P(e,k+.3,Z),P(e,k,Z),'graniit',[0,v,1,z]);b.quad(P(a,k+.3,Y),P(a,k+m,Y),P(e,k+m,Z),P(e,k+.3,Z),'muhkplaat',[0,v/.6,(m-.3)/.6,z/.6])}
+    else if(air)b.quad(P(a,k,Y),P(a,k+.3,Y),P(e,k+.3,Z),P(e,k,Z),'graniit',[0,v,1,z],0x9b9a98)
     else{b.quad(P(a,k,Y),P(a,k+.3,Y),P(e,k+.3,Z),P(e,k,Z),'plain',[0,0,1,1],0xc4c2ba);b.quad(P(a,k+.42,Y+.004),P(a,k+.56,Y+.004),P(e,k+.56,Z+.004),P(e,k+.42,Z+.004),'plain',[0,0,1,1],0xe0c044)}
     if(Math.max(wa,we)>m)b.quad(P(a,k+m,Y),P(a,k+wa,Y),P(e,k+we,Z),P(e,k+m,Z),top,[0,v/1.6,((wa+we)/2-m)/1.6,z/1.6])
     b.quad(P(a,k,0),P(e,k,0),P(e,k,Z),P(a,k,Y),...(fine?['graniit',[0,v,1,z],0xb9b7b0]:['plain',[0,0,1,1],0xb3b1a9]));b.quad(P(a,k+wa,0),P(e,k+we,0),P(e,k+we,Z),P(a,k+wa,Y),'plain',[0,0,1,1],0xa3a19a);a=e;wa=we

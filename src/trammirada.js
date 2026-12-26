@@ -14,12 +14,15 @@ const along=(l,x,y)=>{for(let i=0;i+3<l.length;i+=2){const u=l[i+2]-l[i],v=l[i+3
 const halt=(x,y)=>railed&&blocky.some(l=>along(l,x,y))
 // The old track of Tartu maantee: cracked concrete between the rails, wavy blocks with weeds in the joints beside them.
 const worn=[2450.4,2.6,2465.2,-10.9,2480.9,-23.1,2498.0,-33.6,2515.6,-43.0,2532.5,-51.6,2550.4,-60.6,2568.4,-69.3,2586.6,-77.7,2604.9,-85.8,2623.3,-93.5,2641.8,-101.2,2660.2,-108.9,2678.7,-116.7,2696.2,-124.1,2714.5,-132.0,2733.0,-139.7,2751.3,-147.7,2769.0,-156.9,2786.0,-167.5,2801.8,-179.8,2816.9,-192.8,2832.0,-206.0,2847.5,-218.7,2862.2,-230.7,2877.7,-243.4,2893.1,-256.1,2908.5,-268.9,2923.9,-281.6,2939.3,-294.4,2954.7,-307.1,2970.1,-319.9,2985.6,-332.6,3000.2,-344.6,3015.7,-357.3,3031.2,-369.9,3046.7,-382.6,3062.2,-395.3,3077.6,-407.9,3093.1,-420.6,3108.6,-433.2,3124.1,-445.9,3139.6,-458.6,3154.2,-470.7,3169.6,-483.5,3185.2,-495.9,3200.4,-509.0,3215.7,-521.9,3231.0,-534.8,3246.2,-547.7,3261.5,-560.6,3276.8,-573.5,3291.1,-586.0,3306.2,-599.1,3321.2,-612.3,3336.5,-625.2,3353.8,-635.1]
-// 'paved' the street itself, 'grass', 'stone', 'gravel', 'slab' by Rotermann, or 'worn'.
+// The loop at the airport: dark concrete, also below the canopy of the stop (viru.js).
+const turn=[4453.8,-1591.6,4451.0,-1599.1,4449.3,-1606.9,4448.5,-1614.9,4448.3,-1622.9,4448.2,-1630.9,4449.2,-1638.8,4453.0,-1645.7,4459.3,-1650.6,4467.0,-1652.7,4474.9,-1653.0,4482.9,-1653.1,4490.9,-1653.2,4498.9,-1653.2,4506.9,-1653.4,4514.9,-1653.5,4522.9,-1653.6,4530.9,-1652.6,4538.0,-1649.2,4543.8,-1643.6,4547.6,-1636.7,4549.0,-1628.8,4547.8,-1620.9]
+// 'paved' the street itself, 'grass', 'stone', 'gravel', 'slab' by Rotermann, 'worn' or 'dark'.
 const kind=(x,y)=>{
  if(paved(x,y))return 'paved'
  if(railed&&sunk(x,y))return 'gravel'
  if(halt(x,y))return 'slab'
  if(railed&&along(worn,x,y))return 'worn'
+ if(railed&&along(turn,x,y))return 'dark'
  const k=(Math.floor(x/4)+4096)*8192+Math.floor(y/4)+4096
  return cells[0].has(k)?'grass':cells[1].has(k)?'stone':walked(x,y)?'stone':'grass'
 }
@@ -76,6 +79,9 @@ function materials(){
   }
   grit(c,r,w,h,26000,.09);for(let i=0;i<60;i++){const x=Math.round(r()*w/W)*W,y=r()*h;for(let k=0;k<16;k++){c.fillStyle='rgba('+[70+r()*40,92+r()*46,44].map(v=>v|0)+',.75)';c.fillRect(x+(r()-.5)*15,y+(r()-.5)*34,2+r()*3,2+r()*4)}}
  })})
+ // The airport: concrete 3.2 m across in lengths of 6 m, brushed along and dark with use; reddish and grey slabs of its platforms.
+ L('tumeplaat',{map:canvas(512,1024,(c,w,h)=>{const r=rand(111);c.fillStyle='#74716c';c.fillRect(0,0,w,h);for(let i=0;i<30;i++){const x=r()*w,y=r()*h,q=40+r()*120,g=c.createRadialGradient(x,y,0,x,y,q);g.addColorStop(0,r()<.6?'rgba(34,32,30,.16)':'rgba(190,184,172,.12)');g.addColorStop(1,'rgba(100,100,100,0)');c.fillStyle=g;for(const o of [-h,0,h]){c.save();c.translate(0,o);c.fillRect(x-q,y-q,q*2,q*2);c.restore()}}for(let i=0;i<4200;i++){c.fillStyle=r()<.6?'rgba(26,25,24,.13)':'rgba(230,226,216,.07)';c.fillRect(r()*w,r()*h,1+r()*1.4,20+r()*110)}grit(c,r,w,h,9000,.08);c.fillStyle='rgba(22,21,20,.8)';c.fillRect(0,0,w,4);c.fillStyle='rgba(22,21,20,.45)';c.fillRect(0,h*.5,w,2)})})
+ L('punakivi',{map:canvas(512,512,(c,w,h)=>{const r=rand(113);c.fillStyle='#2b2624';c.fillRect(0,0,w,h);for(let j=0;j<8;j++){let x=-r()*150;while(x<w){const l=150+r()*110,k=.88+r()*.24,red=r()<.62;c.fillStyle='rgb('+(red?[126,103,98]:[122,116,112]).map(v=>v*k|0)+')';c.fillRect(x+1.5,j*64+1.5,l-3,61);x+=l}}grit(c,r,w,h,9000,.1)})})
  // Beside the old rails: a broken edge, dark gaps where blocks have sunk, and tufts of grass.
  L('serv',{...over,polygonOffset:true,polygonOffsetFactor:-1.2,polygonOffsetUnits:-2,map:canvas(128,1024,(c,w,h)=>{const r=rand(101);c.clearRect(0,0,w,h);let e=40;for(let y=0;y<h;y+=5){e+=(r()-.5)*13;e=Math.max(20,Math.min(74,e));c.fillStyle='rgba(38,33,28,.88)';c.fillRect(0,y,e,5);c.fillStyle='rgba(150,140,124,.5)';if(r()<.5)c.fillRect(r()*e,y,5+r()*10,4)}for(let i=0;i<7;i++){const y=r()*h,x=14+r()*50;for(let k=0;k<26;k++){c.fillStyle='rgba('+[78+r()*44,96+r()*40,50+r()*20].map(v=>v|0)+',.9)';c.fillRect(x+(r()-.5)*44,y+(r()-.5)*46,2+r()*3,4+r()*9)}}})})
  // The platform itself: an edge of pale granite in lengths of a metre, dark plates with studs for the blind, reddish granite.
@@ -95,8 +101,8 @@ function materials(){
  mats.roobas.userData.windows=false;if(railed)underground('roobas0',mats.roobas.map)
 }
 // What the weather and the picture of the wet street have to know of them: [kind of weather, material].
-export const wetted=[...['sillutis','rajaplaat','rajaplaat1','kirju','kirju1','graniit','muhkplaat','perroon','perroon0'].map(n=>['walk',n]),['walk','vanaplaat'],['walk','laine'],['decal','serv'],['decal','vanarail'],['ground','liiprid'],['ground','killustik'],['build','sein'],['decal','narmas'],['decal','rohurail'],['decal','rail'],['build','roobas']]
-export const flatNames=['rail','vanarail','serv','vanaplaat','laine','rohurail','narmas','sillutis','rajaplaat','rajaplaat1','kirju','kirju1','liiprid','killustik','roobas']
+export const wetted=[...['sillutis','rajaplaat','rajaplaat1','kirju','kirju1','graniit','muhkplaat','perroon','perroon0'].map(n=>['walk',n]),['walk','vanaplaat'],['walk','laine'],['walk','tumeplaat'],['walk','punakivi'],['decal','serv'],['decal','vanarail'],['ground','liiprid'],['ground','killustik'],['build','sein'],['decal','narmas'],['decal','rohurail'],['decal','rail'],['build','roobas']]
+export const flatNames=['rail','vanarail','serv','vanaplaat','laine','tumeplaat','punakivi','rohurail','narmas','sillutis','rajaplaat','rajaplaat1','kirju','kirju1','liiprid','killustik','roobas']
 // One track after another; `b` takes the ground, `top` what lies on it.
 export function lay(b,top,lines){
  materials()
@@ -136,11 +142,12 @@ export function lay(b,top,lines){
    if(!hard){
     const lid=k==='gravel'?s=>vault(...at(s,0))>0?'liiprid':'liiprid0':null,mat=k==='grass'?s=>id('grass',s):k==='gravel'?lid:'sillutis',Y=BED+dy
     // Narrower where the street or its kerb runs close by; as far as the middle where the other track is near.
-    const wide=side=>s=>{let w=HALF;if(k!=='gravel')for(const p of own){if(rank>1||own[rank]===p)continue;const r=p.project(...at(s,0));if(r.s<1||r.s>p.length-1)continue;const t=p.at(r.s,0),o=at(s,1),z=at(s,0),d=(t[0]-z[0])*(o[0]-z[0])+(t[1]-z[1])*(o[1]-z[1]);if(Math.sign(d)===side&&Math.abs(d)>1.9&&Math.abs(d)<(k==='slab'?6:4.8))w=Math.max(w,Math.abs(d)/2+.01)}const beside=()=>[-4,0,4].every(d=>paved(...at(Math.max(0,Math.min(L,s+d)),side*w)));while(w>.8&&beside())w-=.15;if(k==='slab'&&w===HALF)w=1.36;return side*w}
+    const wide=side=>s=>{let w=HALF;if(k!=='gravel')for(const p of own){if(rank>1||own[rank]===p)continue;const r=p.project(...at(s,0));if(r.s<1||r.s>p.length-1)continue;const t=p.at(r.s,0),o=at(s,1),z=at(s,0),d=(t[0]-z[0])*(o[0]-z[0])+(t[1]-z[1])*(o[1]-z[1]);if(Math.sign(d)===side&&Math.abs(d)>1.9&&Math.abs(d)<(k==='slab'?6:4.8))w=Math.max(w,Math.abs(d)/2+.01)}const beside=()=>[-4,0,4].every(d=>paved(...at(Math.max(0,Math.min(L,s+d)),side*w)));while(w>.8&&beside())w-=.15;if(k==='slab'&&w===HALF)w=1.36;if(k==='dark'&&w===HALF)w=1.42;return side*w}
     const memo=f=>{const m=new Map();return s=>{const i=Math.round(s*50);if(!m.has(i))m.set(i,f(s));return m.get(i)}},left=memo(wide(-1)),right=memo(wide(1))
     const V=k==='gravel'?2.5:k==='stone'?1.6:6,U=k==='gravel'?2.5:k==='stone'?1.6:6
     if(k==='slab'){const l=s=>Math.max(left(s),-1.2),g=s=>Math.min(right(s),1.2),q=[l,-RAIL,0,RAIL,g];for(let i=0;i<4;i++)band(q[i],q[i+1],Y,Y,'rajaplaat',3.2,4);for(const [o,e] of [[left,l],[g,right]])if(Math.abs(o(a)-e(a))>.3||Math.abs(o((a+c)/2)-e((a+c)/2))>.3)band(o,e,Y,Y,'kirju',2.4,2.4);else band(o,e,Y,Y,'rajaplaat',3.2,4)}
     else if(k==='worn'){band(left,-RAIL,Y,Y,'laine',1.8,1.8);band(-RAIL,0,Y,Y,'vanaplaat',1.1,5);band(0,RAIL,Y,Y,'vanaplaat',1.1,5);band(RAIL,right,Y,Y,'laine',1.8,1.8)}
+    else if(k==='dark'){band(left,-RAIL,Y,Y,'tumeplaat',3.2,6);band(-RAIL,0,Y,Y,'tumeplaat',3.2,6,0xa8a9ab);band(0,RAIL,Y,Y,'tumeplaat',3.2,6,0xa8a9ab);band(RAIL,right,Y,Y,'tumeplaat',3.2,6)}
     else{band(left,-RAIL,Y,Y,mat,U,V);band(-RAIL,0,Y,Y,mat,U,V);band(0,RAIL,Y,Y,mat,U,V);band(RAIL,right,Y,Y,mat,U,V)}
     if(k!=='gravel'){const side=k==='grass'?s=>id('grass',s):'kerb',out=k==='grass'?.34:.02,low=k==='grass'?.10:0;band(s=>left(s)-out,left,low,Y,side,k==='grass'?6:1,k==='grass'?6:1.05);band(right,s=>right(s)+out,Y,low,side,k==='grass'?6:1,k==='grass'?6:1.05)}
     // Onto the street the track goes down gently, over a low ramp of asphalt.
@@ -150,7 +157,7 @@ export function lay(b,top,lines){
     else for(const o of [-RAIL,RAIL]){if(k==='worn'){const d=Math.sign(o),n=o+d*.03,f=o+d*.21;band(Math.min(n,f),Math.max(n,f),Y+.006,Y+.006,'serv',1,4.2,0xffffff,{quad:(A,B,C,E,m,uv,col)=>top.quad(A,B,C,E,m,[d>0?0:1,uv[1],d>0?1:0,uv[3]],col)})}
      if(k==='grass')band(o-.24,o+.24,Y+.006,Y+.006,'narmas',-.48,3,0xffffff,top)
      // The groove is on the inner side.
-     const h=Y+.014,w=.1;rails(o,w,h,h,k==='grass'?'rohurail':k==='worn'?'vanarail':'rail')}
+     const h=Y+.014,w=.1;rails(o,w,h,h,k==='grass'?'rohurail':k==='worn'||k==='dark'?'vanarail':'rail')}
    }else{
     // Where that stretch is level with a street: the same slabs in the asphalt.
     if(railed)for(let s=a,on=null;;s=Math.min(c,s+1)){const h=s<c&&halt(...at(s,0));if(h&&on===null)on=s;if(!h&&on!==null){flush(on,s);on=null}if(s>=c)break}

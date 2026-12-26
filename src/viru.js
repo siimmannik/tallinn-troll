@@ -2,7 +2,9 @@
 // waiting room. The photographed model knows the building only from above, as a block that stands on the ground, so
 // whatever of it hangs lower than the ceiling is cut away here.
 import {main,opp,outward,town} from './road.js'
-import {Batch,mats} from './mesh.js'
+import * as T from 'three'
+import {Batch,mats,canvas,rand} from './mesh.js'
+import {crossingFace} from './city.js'
 import {height} from './relief.js'
 import {hanging} from './night.js'
 import {post as fixed} from './solid.js'
@@ -14,16 +16,20 @@ const viru=[[2053,318],[2086,318],[2084,412],[2071,428.6],[2058.8,429.4],[2051.8
 const linnahall=town==='T2',flight=(a,n)=>[1917.5+a*.9978-n*.067,1296+n*.9978+a*.067],WIDE=28,wall=25.4,END=51.6
 const hall=linnahall?[flight(-WIDE,wall),flight(WIDE,wall),flight(WIDE,END),flight(-WIDE,END)]:viru
 const lane=outward?main:opp,here=town==='34'||linnahall,within=(l,x,y)=>{let on=false;for(let i=0,j=l.length-1;i<l.length;j=i++)if(l[i][1]>y!==l[j][1]>y&&x<(l[j][0]-l[i][0])*(y-l[i][1])/(l[j][1]-l[i][1])+l[i][0])on=!on;return on}
+// The stop at the airport lies under a canopy of concrete, which the photographed models lack: its outline from the aerial photo.
+const airport=town==='T2'||town==='T4',canopy=[[4467,-1638.5],[4526,-1642.1],[4523.6,-1657.7],[4485.3,-1657.1],[4481.3,-1660],[4472.8,-1665.2],[4471.1,-1664.4],[4471.1,-1645.6]]
 const mid=linnahall?flight(0,39):[2067,376],wide=hall.map(([x,y])=>{const d=Math.hypot(x-mid[0],y-mid[1]),k=1+.9/d;return [mid[0]+(x-mid[0])*k,mid[1]+(y-mid[1])*k]})
 // How far a place is from the deck, for the outside camera (headroom in street.js).
 export const deck=(x,y)=>{if(!linnahall)return 99;const a=(x-1917.5)*.9978+(y-1296)*.067,n=(y-1296)*.9978-(x-1917.5)*.067;return Math.hypot(Math.max(0,Math.abs(a)-WIDE),Math.max(0,wall-n,n-END))}
-export const roofed=(x,y)=>here&&within(wide,x,y)
+const halls=[...(here?[wide]:[]),...(airport?[canopy]:[])]
+export const roofed=(x,y)=>halls.some(l=>within(l,x,y))
 // The same for a vertex shader: no rain or snow falls at `p` in the hall.
-export const dryInside=here?'{bool on=false;'+wide.map(([x,y],i)=>{const [u,v]=wide.at(i-1),g=n=>n.toFixed(2);return `if((${g(y)}>-p.z)!=(${g(v)}>-p.z)&&p.x<${g((u-x)/(v-y||1e-6))}*(-p.z-(${g(y)}))+${g(x)})on=!on;`}).join('')+'if(on)fade=0.;}':''
+const inside=l=>'{bool on=false;'+l.map(([x,y],i)=>{const [u,v]=l.at(i-1),g=n=>n.toFixed(2);return `if((${g(y)}>-p.z)!=(${g(v)}>-p.z)&&p.x<${g((u-x)/(v-y||1e-6))}*(-p.z-(${g(y)}))+${g(x)})on=!on;`}).join('')+'if(on)fade=0.;}'
+export const dryInside=halls.map(inside).join('')
 // And for the ground in a fragment shader: `open` is nought under the roof, where the floor stays dry and free of snow.
 // The box round the hall is looked at first, for the shader runs along the whole line.
-const box=[0,1].map(k=>wide.map(p=>p[k])).map(l=>[Math.min(...l),Math.max(...l)])
-export const underRoof=code=>here&&code?`float open=1.;if(vPlace.x>${box[0][0].toFixed(1)}&&vPlace.x<${box[0][1].toFixed(1)}&&-vPlace.z>${box[1][0].toFixed(1)}&&-vPlace.z<${box[1][1].toFixed(1)}){vec3 p=vPlace;float fade=1.;${dryInside}open=fade;}\n`+code.replace(/\b(snow|slush|wet)\b/g,'($1*open)'):code
+const boxed=l=>{const [[a,c],[d,e]]=[0,1].map(k=>l.map(p=>p[k])).map(l=>[Math.min(...l),Math.max(...l)].map(v=>v.toFixed(1)));return `if(vPlace.x>${a}&&vPlace.x<${c}&&-vPlace.z>${d}&&-vPlace.z<${e}){vec3 p=vPlace;float fade=1.;${inside(l)}open=min(open,fade);}\n`}
+export const underRoof=code=>halls.length&&code?'float open=1.;'+halls.map(boxed).join('')+code.replace(/\b(snow|slush|wet)\b/g,'($1*open)'):code
 // Cuts the hall out of a sheet of houses: triangles that reach into it are split small, and what lies in it is left out.
 export function hollow(pos,uv,rise){
  const top=height(...mid)+HIGH+1.05;let any=false
@@ -40,6 +46,7 @@ export function hollow(pos,uv,rise){
  return any?[new Float32Array(P),new Uint16Array(U),new Float32Array(R)]:null
 }
 export function terminal(scene){
+ if(airport)shelter(scene)
  if(!here)return
  if(linnahall)return passage(scene)
  // No snow lies under a roof.
@@ -87,4 +94,34 @@ function passage(scene){
  for(const a of [-18,0,18]){const [x,y]=flight(a,36);hanging.push([x,LOW-.1,-y,0])}
  b.finish(scene,{reach:420,cast:['beton']})
  return base
+}
+// The canopy at the airport: a slab on round columns, the lane beside the rails, and an island with benches between it and the
+// road of the buses. Measured off a photograph by the gauge of the rails; the spacing of the columns is a guess.
+function shelter(scene){
+ const base=height(4497,-1650),b=new Batch(true),g=new Batch(),CEIL=6.15,TOP=6.95,track=x=>-1652.9-(x-4470)*.0135,P=(x,o,h)=>[x,h,track(x)+o]
+ const L=(name,p)=>mats[name]=Object.assign(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,...p}),{name})
+ // Raw concrete from below: panels of 2.5 by 1.25 m, streaked, with the joints of the boards.
+ const under=canvas(1024,1024,(c,w,h)=>{const r=rand(131);c.fillStyle='#a9a096';c.fillRect(0,0,w,h);for(let j=0;j<4;j++)for(let i=0;i<2;i++){c.fillStyle=r()<.5?'rgba(80,70,62,'+r()*.09+')':'rgba(222,212,198,'+r()*.1+')';c.fillRect(i*512,j*256,512,256)}for(let i=0;i<46;i++){const x=r()*w,y=r()*h,q=40+r()*150,g=c.createRadialGradient(0,0,0,0,0,q);g.addColorStop(0,r()<.55?'rgba(76,66,58,.17)':'rgba(232,224,212,.15)');g.addColorStop(1,'rgba(150,140,130,0)');c.save();c.translate(x,y);c.scale(1.6,.6);c.fillStyle=g;c.fillRect(-q,-q,2*q,2*q);c.restore()}for(let i=0;i<9000;i++){c.fillStyle=r()<.5?'rgba(60,52,46,.10)':'rgba(236,228,216,.09)';c.fillRect(r()*w,r()*h,1+r()*5,1+r()*2)}c.fillStyle='rgba(52,46,42,.75)';for(let j=0;j<4;j++)c.fillRect(0,j*256,w,3);for(const x of [0,512])c.fillRect(x,0,3,h)})
+ L('lagi',{map:under,emissive:0xffffff,emissiveMap:under,emissiveIntensity:.16});L('ylekaik',{map:crossingFace(),emissive:0x222222}).userData.glow=.12
+ b.rise=1+base
+ const ring=canopy.flat();b.flat([ring],CEIL,'lagi',5);b.flat([ring],TOP,'beton',4,0x8e9295)
+ canopy.forEach((p,i)=>{const q=canopy[(i+1)%canopy.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]);b.quad([p[0],CEIL,p[1]],[q[0],CEIL,q[1]],[q[0],TOP,q[1]],[p[0],TOP,p[1]],'beton',[0,0,l/3,1],0xb7b2a8)})
+ for(let x=4481.3;x<4523;x+=10)b.quad([x-.12,TOP+.03,-1657],[x+.12,TOP+.03,-1657],[x+.12,TOP+.03,-1641.6],[x-.12,TOP+.03,-1641.6],'beton',[0,0,1,1],0x5c6063)
+ const pillar=(x,y)=>{b.post(x,y,[[-.3,.27],[CEIL,.27]],'hall',0xcfd1cf,18);b.post(x,y,[[4.35,.27],[4.35,.36],[4.43,.36],[4.43,.27]],'hall',0x8d9294,18);b.post(x,y,[[5.6,.27],[5.6,.31],[5.85,.31],[5.85,.27]],'hall',0x8d9294,18);fixed(x,y)}
+ for(let i=0;i<10;i++){const x=4475.5+i*5;pillar(x,track(x)+4.5);if(i%2===0)pillar(x+1,-1642.1)
+  // The wire hangs from a rope between a column and the wall of the building.
+  if(i%2===0){const w=-1657.5;b.beam([x,5.74,track(x)+4.4],[x,5.74,w],.011,'hall',0x24282a,3);b.beam([x,5.74,track(x)-1.1],[x,5.74,track(x)-.8],.035,'hall',0x3a2f2a,6);b.beam([x,5.74,track(x)+.8],[x,5.74,track(x)+1.1],.035,'hall',0x3a2f2a,6);b.beam([x,5.74,track(x)],[x,5.56,track(x)],.012,'hall',0x24282a,3)}
+  for(const o of [-2.9,2.6,7.4])if(i%2)b.quad([x-.9,CEIL-.03,track(x)+o-.1],[x+.9,CEIL-.03,track(x)+o-.1],[x+.9,CEIL-.03,track(x)+o+.1],[x-.9,CEIL-.03,track(x)+o+.1],'hallituli',[0,0,1,1],0xfff6e2)}
+ for(const x of [4478,4494,4510])hanging.push([x,CEIL-.1,-(track(x)+1.5),0])
+ // Benches back to back with the road, and the signs of the crossing at the end of the island.
+ for(const x of [4483,4486.2,4498,4501.2,4513]){const at=(f,r)=>[x+f,track(x)+4.95+r];b.box(at,-1.2,1.2,.3+.38,.3+.46,-.28,.24,'hall',0x7b5b3e);b.box(at,-1.2,1.2,.3+.5,.3+.92,.24,.3,'hall',0x7b5b3e);for(const f of [-1.25,1.17])b.box(at,f,f+.08,.25,.3+.95,-.32,.34,'hall',0x1e454b)}
+ for(const [x,o] of [[4476.8,3.95],[4478.2,5]]){const y=track(x)+o;b.post(x,y,[[.2,.03],[2.95,.03]],'hall',0x9aa1a5,8);for(const [d,u,v] of [[-.04,1,0],[.04,0,1]])b.quad([x+d,2.25,y+.33],[x+d,2.25,y-.33],[x+d,2.91,y-.33],[x+d,2.91,y+.33],'ylekaik',[u,0,v,1])}
+ b.finish(scene,{reach:700,cast:['beton','hall']})
+ // The ground: the lane as dark as the track, and the island with its kerb.
+ const strip=(x0,x1,o0,o1,h0,h1,mat,U,V,ink=0xffffff)=>{for(let x=x0;x<x1;x+=3){const e=Math.min(x1,x+3),f=o=>typeof o==='function'?o:()=>o,q=f(o0),p=f(o1);g.quad(P(x,q(x),h0),P(e,q(e),h0),P(e,p(e),h1),P(x,p(x),h1),mat,mat==='punakivi'?[0,x/1.6,(p(x)-q(x))/1.6,e/1.6]:[q(x)/U,x/V,p(x)/U,e/V],ink)}}
+ const W=4474,E=4523,road=x=>-1647.62-track(x)
+ strip(W,E,1.38,3.62,.156,.156,'tumeplaat',3.2,6);for(const [x0,x1] of [[4463.5,W],[E,4529]])strip(x0,x1,1.38,road,.156,.156,'tumeplaat',3.2,6)
+ strip(W,E,3.6,3.6,.1,.3,'graniit',1,1,0x8a8988);strip(W,E,3.6,3.8,.3,.3,'graniit',.2,1,0x9b9a98);strip(W,E,3.8,x=>road(x)-.2,.3,.3,'punakivi',1,1);strip(W,E,x=>road(x)-.2,road,.3,.3,'graniit',.2,1,0x9b9a98);strip(W,E,road,road,.3,0,'graniit',1,1,0x8a8988)
+ for(const x of [W,E]){const q=[P(x,3.6,.1),P(x,road(x),.1),P(x,road(x),.3),P(x,3.6,.3)];g.quad(...(x===E?q:q.reverse()),'graniit',[0,0,1,2],0x8a8988)}
+ g.finish(scene)
 }
