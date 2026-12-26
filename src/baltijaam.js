@@ -3,8 +3,10 @@
 // heights from the city's model, looks after photographs. The trains carry no name.
 import {height} from './relief.js'
 import {lite} from './lite.js'
+import {hanging} from './night.js'
+import {post as fixed} from './solid.js'
 import {part,pairs,walls,shade,side} from './majad.js'
-import {Site,frame,flat,plates,clock,grow,bench} from './kohaabi.js'
+import {Site,frame,flat,plates,clock,grow,bench,stuff} from './kohaabi.js'
 const STONE=0xfdf3de,TIN=0x62686d,DARK=0x2a2e31,TIMBER=0x9a6a42,RED=0x7a3a28,ORANGE=0xe4571c,ZINC=0x8b9195
 const market=pairs([755.6,957.1,778,944.9,803.6,937.6,787.7,928.7,790.1,899.4,827.4,877.1,835.3,870.6,880.8,847.5,894.6,871.1,904.3,865.3,917.3,873.3,953.3,895.7,945.5,903.3,840,964.6])
 const hall=pairs([987.3,855.9,999.8,863.7,1006.4,853.4,1024.1,864.6,1022.6,867.1,1027.9,870.4,1054.1,829.2,998.2,793.4,994.2,799.6,1014.8,812.7]),shell=pairs([1008.1,852.1,1027.1,864.1,1039.2,845,1020.2,833.3]),yard=pairs([1021,830.7,1027.3,820.7,1041.1,829.5,1036.9,836,1029.6,831.4,1027.4,834.8])
@@ -89,8 +91,25 @@ function suburban(b){
  for(let i=0;i<n;i++){const a=A.l*i/n,c=A.l*(i+1)/n;b.quad(B(a,rise(a),-.9),B(c,rise(c),-.9),B(c,rise(c),dep+.9),B(a,rise(a),dep+.9),'eri',part('plekk',0,.4,0,1),0x9aa1a5);for(const d of [0,dep]){b.quad(B(a,z,d),B(c,z,d),B(c,rise(c)-.1,d),B(a,rise(a)-.1,d),'eri',part('klaas',0,1,0,1,i%2?3:1),0x93a7ae);b.rod(B(a,z,d),B(a,rise(a),d),.06,DARK,4)}for(const d of [-.9,dep+.9])b.quad(B(a,rise(a)-.35,d),B(c,rise(c)-.35,d),B(c,rise(c),d),B(a,rise(a),d),'eri',flat(),0xc9ccca)}
  for(const f of [fs[i0+1],fs[(i0+3)%4]])b.wall(f,z,z+1.7,'paas',STONE)
 }
-export const station={name:'baltijaam',at:[940,850],far:240,gone:[grow(market,3.5),grow(hall,3)],bare:[...decks,market],
+// ---- The canopy before the main entrance: a thin flat roof on slender columns, wide at the doors, with a field of small
+// openings for daylight, and from there a long arm that narrows along the bus lane. Outline from OpenStreetMap and the aerial
+// photo, the height from the length of its shadow. The columns and what it looks like from below are a guess.
+const canopy=pairs([1002.1,772.4,1005.8,766.5,1014.9,770.5,1035.7,779.7,1038,776.2,998.7,751.5,995,758,990.8,765.1]),CEIL=3.75,TOP=4.1
+function shelter(b){
+ b.level();b.rise=1;b.base=0;const g=height(1010,764),z=g+CEIL,t=g+TOP,q=clock(canopy),lamp=stuff('katusetuli',{emissive:0x8a8478},.85).name,under=stuff('katusealune',{emissive:0x30353a},.2).name
+ b.lid(q,t,0x8b8f8e);b.flat([q.flat()],z,under,4,0xd9dcdd);for(const f of walls(q)){b.quad(f(0,z,0),f(f.l,z,0),f(f.l,t,0),f(0,t,0),'eri',flat(),0x4a4f52);b.block(f,0,f.l,t,t+.06,.03,0x9da2a2,'krohv',-.25)}
+ // Daylight through small squares, set like bricks.
+ const at=frame(1000.6,760.6,.573),sq=(f,r,h,w,m,ink)=>{const P=(a,c)=>{const [x,y]=at(a,c);return [x,h,y]};b.quad(P(f-w,r+w),P(f+w,r+w),P(f+w,r-w),P(f-w,r-w),m,flat(),ink)}
+ for(let i=0;i<10;i++)for(let k=0;k<6;k++){const f=(i-4.5)*.95+(k%2)*.42-.2,r=(k-2.5)*.8;sq(f,r,z-.015,.27,lamp,0xf4f7f6);sq(f,r,t+.015,.27,'eri',0xdfe6e8)}
+ // Along the arm: columns, lamps between them, benches.
+ const A=[1003.5,760.8],Z=[1035.2,777.4],l=Math.hypot(Z[0]-A[0],Z[1]-A[1]),way=frame(...A,Math.atan2(Z[1]-A[1],Z[0]-A[0])),post=(x,y)=>{fixed(x,y);b.turned(x,y,[[g-.3,.11],[z,.11]],0xe4e6e4,10)}
+ for(let i=0;i<=5;i++)post(...way(l*i/5,0));for(const [x,y] of [[993.6,763.8],[998.6,754.4],[1002.6,769.4]])post(x,y)
+ for(let i=0;i<5;i++){const c=l*(i+.5)/5,P=(f,r)=>{const [x,y]=way(c+f,r);return [x,z-.02,y]};b.quad(P(-1.3,.06),P(1.3,.06),P(1.3,-.06),P(-1.3,-.06),lamp,flat(),0xfff4dc);if(i%3===1){const [x,y]=way(c,0);hanging.push([x,CEIL,-y,1])}
+  if(i<4)bench(b,...way(c,.55),Math.atan2(Z[1]-A[1],Z[0]-A[0])-1.5708,0x8a6a48,g)}
+}
+export const station={name:'baltijaam',at:[940,850],far:240,gone:[grow(market,3.5),grow(hall,3)],bare:[...decks,market,canopy],roof:[grow(canopy,.6)],
  *build(){
   const a=new Site(890,890,14.8,18);bazaar(a);const out=[a.finished({reach:800})];yield
   const c=new Site(1020,835,15,27);suburban(c);out.push(c.finished({reach:600}));yield
+  const d=new Site(1012,765,height(1010,764),33);shelter(d);out.push(d.finished({reach:420}));yield
   const b=new Site(900,780,RAIL,70);railway(b);out.push(b.finished({reach:520,cast:[]}));return out}}

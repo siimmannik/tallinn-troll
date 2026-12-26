@@ -12,7 +12,7 @@ import {forecourt} from './teletorn.js'
 import {station} from './baltijaam.js'
 import {corner} from './tornimae.js'
 // A place: `at` and `far` from there, `gone` rings within which the photographed houses give way, `bare` more rings without
-// mapped trees, `*build()` that ends in a list of groups, `stir(time,x,y)` for what moves.
+// mapped trees, `roof` rings under which nothing tall stands, `*build()` that ends in a list of groups, `stir(time,x,y)` for what moves.
 const all=[airport,park,museum,shore,songs,forecourt,station,corner]
 const inside=(p,x,y)=>{let on=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if(p[i][1]>y!==p[j][1]>y&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])on=!on;return on}
 const near=p=>[main,opp].some(w=>{for(let i=0;i<w.length;i+=40){const [x,y]=w.at(i);if(Math.hypot(x-p.at[0],y-p.at[1])<p.far)return true}return false})
@@ -21,6 +21,9 @@ const mine=all.filter(near).map(p=>({p,state:0}))
 const gone=ringed(mine.flatMap(m=>m.p.gone||[])),bare=ringed(mine.flatMap(m=>[...m.p.gone||[],...m.p.bare||[]]))
 const within=(l,x,y)=>l.some(r=>x>r.x0&&x<r.x1&&y>r.y0&&y<r.y1&&inside(r.q,x,y))
 export const cleared=(x,y)=>within(gone,x,y)
+// Under a low roof (`roof`: more rings of a place) no mast or street lamp goes up.
+const low=ringed(mine.flatMap(m=>m.p.roof||[]))
+export const covered=(x,y)=>within(low,x,y)
 // Right after the city's plan has come: mapped trees that would stand in a sight go, and a place may add to the plan.
 export function plant(){
  if(!mine.length)return

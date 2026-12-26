@@ -3,7 +3,7 @@
 // So any number of lamps costs the same as one.
 import * as T from 'three'
 import {canvas} from './mesh.js'
-import {kit} from './road.js'
+import {kit,main,across as opp} from './road.js'
 const [floor,ceiling,rear,nose,wall,lit]=kit.room
 import {raise} from './relief.js'
 export const hours=['kell','paev','hamar','oo']
@@ -12,6 +12,16 @@ sheet.flipY=false;sheet.wrapS=sheet.wrapT=T.ClampToEdgeWrapping;sheet.generateMi
 export const night={dark:{value:0},sheet:{value:sheet},area:{value:new T.Vector3(0,0,reach)},cabin:{value:new T.Matrix4().makeTranslation(0,1e6,0)},third:{value:new T.Matrix4().makeTranslation(0,1e6,0)},trailer:{value:new T.Matrix4().makeTranslation(0,1e6,0)},
  // The skin of the tram is also the inside wall of its cab: seen from there no street lamp falls on it.
  within:{value:0}}
+// Shop fronts with hardly a window: Stockmann with one great advertisement and its name, the station with its shops, the
+// gallery of Viru keskus. At night these are lit as photographed, and no windows are drawn over them. `at` a point of the
+// front, `n` the way it faces, `u` out from it and `v` along it in metres, `top` where it ends; `glow` is how much of the
+// photograph shines, from `high` (metres up), `w` (u and v) and `bright` (of the photograph, 0 to 1).
+const fronts=[
+ {at:[2385,-58],n:[.877,-.481],u:[-20,12],v:[-55,40],top:32,glow:'high>(w.y>11.6?10.5:7.9)?.05+.95*smoothstep(.16,.42,bright):w.y>11.6?.55:.12'},
+ {at:[982,760.1],n:[.54,-.842],u:[-3,3],v:[-45,33],top:18,glow:'high<10.6?.5:0.'},
+ {at:[2090.3,281.9],n:[.997,.076],u:[-34,2.5],v:[-17.6,17.6],top:15,glow:'high>5.?.65:.1'}
+].filter(f=>[main,opp].some(w=>{for(let i=0;i<w.length;i+=60){const [x,y]=w.at(i);if(Math.hypot(x-f.at[0],y-f.at[1])<900)return true}return false}))
+const gl=v=>v.toFixed(3)
 // Where street lamps hang: east, height, minus north. Filled in as the street is built.
 export const hanging=[]
 const varyings='varying vec3 vNight,vNightUp;\n'
@@ -49,7 +59,9 @@ ${kit.joints&&/^(paint|dark)$/.test(m.userData.coat||'')?'  fall=mix(fall,vec3(.
   float wall=1.-smoothstep(.3,.6,abs(face.y)),run=vNight.x*face.z-vNight.z*face.x;vec2 g=vec2(run/2.9,(vNight.y-.8)/2.9),cell=floor(g),f=fract(g);
   float home=fract(sin(dot(cell+floor(face.xz*3.),vec2(127.1,311.7)))*43758.5),tint=fract(home*97.3);
   float pane=smoothstep(.20,.25,f.x)*smoothstep(.80,.75,f.x)*smoothstep(.24,.29,f.y)*smoothstep(.82,.77,f.y),deep=1.-smoothstep(.05,.30,dot(diffuseColor.rgb,vec3(.333)));
-  outgoingLight+=mix(vec3(1.,.66,.30),vec3(.86,.90,1.),step(.82,tint))*pane*wall*step(home,.25*dark)*step(1.,cell.y+step(3.,vNight.y))*(.22+.78*deep)*(.35+.6*tint)*dark;`:''}
+${fronts.map(({at,n,u,v,top,glow})=>`  {vec2 o=vec2(vNight.x-(${gl(at[0])}),-vNight.z-(${gl(at[1])})),w=vec2(dot(o,vec2(${gl(n[0])},${gl(n[1])})),dot(o,vec2(${gl(-n[1])},${gl(n[0])})));float high=vNight.y;
+  if(w.x>${gl(u[0])}&&w.x<${gl(u[1])}&&w.y>${gl(v[0])}&&w.y<${gl(v[1])}&&high<${gl(top)}){pane=0.;float bright=dot(diffuseColor.rgb,vec3(.333));outgoingLight+=diffuseColor.rgb*wall*dark*(${glow});}}
+`).join('')}  outgoingLight+=mix(vec3(1.,.66,.30),vec3(.86,.90,1.),step(.82,tint))*pane*wall*step(home,.25*dark)*step(1.,cell.y+step(3.,vNight.y))*(.22+.78*deep)*(.35+.6*tint)*dark;`:''}
  }
  #include <opaque_fragment>`)
 }

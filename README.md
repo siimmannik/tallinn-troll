@@ -254,3 +254,5 @@ Tellimusveod: nimekiri, kellaajad ja soovid on failis `src/tellimused.js`, tekst
 sõidust, millel teenindatakse ainult grupi peatusi; valitud tellimus on brauseri selle külastuse mälus (`troll-tellimus`). Uue tellimuse kellaajad sea nii, et testi juht jõuab 1–2 minutit varem.
 Bussiga (ja akuga trolliga) valib juht tee ise: kell käib ka kõrvaltänaval, mööda sõidetud peatus ootab 10 minutit (`loose` ja `patience` failis `src/shift.js`), väike kaart on failis `src/minikaart.js`.
 Kontroll: `node tests_tellimused.js` sõidab kõik läbi, `node tests_tellimused.js laev` ainult ühe.
+
+Öösel süttivad aknad kõigil fotodega seintel ühe mustri järgi. Maja, mille seinal on akende asemel reklaam või nimi, lisa nimekirja `fronts` failis `src/night.js`: seal paistab öösel foto ise.

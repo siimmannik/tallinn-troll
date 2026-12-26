@@ -22,7 +22,7 @@ import {list as photographed,boards,crossingSigns} from './city.js'
 import {taken} from './skyline.js'
 import {gone} from './toompea.js'
 import {claims,concrete,landmarks,plastered} from './landmarks.js'
-import {cleared} from './kohad.js'
+import {cleared,covered} from './kohad.js'
 import {ordinary} from './tavamajad.js'
 import {pave,carve,ours} from './lossiplats.js'
 import {lamplight} from './plats.js'
@@ -283,7 +283,7 @@ function overhead(scene){
   for(const d of [-.3,.3]){const [p,q]=at(0,-arm+.25+d);b.beam([p,5.95,q],[p,wire.height,q],.012,'wire',0xffffff,3)}
  }
  // Nor does a post stand in the way of a tram, or in a house.
- const clear=(path,s,off=.75)=>{if(path.cross[Math.round(s)]||!stands(path,s,off))return false;const p=path.at(s,path.edge(s)+off);return !railway(...p,1.75)&&!built(...p)}
+ const clear=(path,s,off=.75)=>{if(path.cross[Math.round(s)]||!stands(path,s,off))return false;const p=path.at(s,path.edge(s)+off);if([.75,2,4].some(o=>covered(...path.at(s,path.edge(s)+o))))return false;return !railway(...p,1.75)&&!built(...p)}
  for(const [a,z] of over)for(let s=Math.max(8,a-4);s<z;s+=27){let q=s;while(q<s+25&&!clear(main,q))q+=2;if(stops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(main,q))mast(main,q,main.edge(q)+.75-wireOffset(q)+.25)}
  for(const [a,z] of oppOver)for(let s=Math.max(12,a-4);s<z;s+=27){let q=s;while(q<s+25&&!clear(opp,q))q+=2;if(oppStops.some(p=>Math.abs(q-p.s+12)<7))q+=14;if(clear(opp,q))mast(opp,q,opp.edge(q)+.75-oppWire(q)+.25)}
  for(const p of strands)for(let s=14;s<p.length-6;s+=27)if(clear(p,s))mast(p,s,p.edge(s)+.75-keep(p)(s)+.25)
