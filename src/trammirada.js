@@ -4,13 +4,18 @@ import * as T from 'three'
 import {mats,canvas,rand} from './mesh.js'
 import {main,opp,paved,walked,lawn,city,railed} from './road.js'
 import {sunk,vault,underground,shade} from './tunnel.js'
+import {plats} from './trammitee.js'
 import data from './rada.json' with {type:'json'}
 const cells=data.kinds.map(l=>{const s=new Set();let v=0;for(const d of l)s.add(v+=d);return s})
 const RAIL=.5335,HALF=1.25,BED=.158,STEP=3
-// 'paved' the street itself, 'grass', 'stone' or 'gravel'.
+// Beside the platforms of either way.
+let halts=null
+const halt=(x,y)=>{if(!railed)return false;halts??=[main,opp].map(p=>[p,plats(p)]);return halts.some(([p,l])=>{const q=p.project(x,y);return Math.abs(q.off)<4.8&&l.some(h=>q.s>h.from-1&&q.s<h.to+1)})}
+// 'paved' the street itself, 'grass', 'stone', 'gravel', or 'slab' at the stops.
 const kind=(x,y)=>{
  if(paved(x,y))return 'paved'
  if(railed&&sunk(x,y))return 'gravel'
+ if(halt(x,y))return 'slab'
  const k=(Math.floor(x/4)+4096)*8192+Math.floor(y/4)+4096
  return cells[0].has(k)?'grass':cells[1].has(k)?'stone':walked(x,y)?'stone':'grass'
 }
@@ -32,6 +37,22 @@ function materials(){
  L('narmas',{...over,polygonOffset:true,polygonOffsetFactor:-1.2,polygonOffsetUnits:-2,map:canvas(256,512,(c,w,h)=>{const r=rand(31);c.clearRect(0,0,w,h);for(let i=0;i<9000;i++){const d=(r()+r()+r()-1.5)/1.5,k=62+r()*78;c.fillStyle='rgba('+[k*1.05,k*.95,k*.78].map(v=>v|0)+','+(.25+.6*r())*(1-Math.abs(d)*.55)+')';const q=1.5+r()*4;c.fillRect(w/2+d*w*.46,r()*h,q,q)}})})
  // Paving blocks of 20 by 10 cm, laid across the track and stained by it.
  L('sillutis',{map:canvas(512,512,(c,w,h)=>{const r=rand(17);c.fillStyle='#57514a';c.fillRect(0,0,w,h);const bw=64,bh=32;for(let j=0;j<h/bh;j++)for(let i=-1;i<w/bw;i++){const k=122+r()*46,x=i*bw+(j%2)*bw/2;c.fillStyle='rgb('+[k*1.03,k*.97,k*.87].map(v=>v|0)+')';for(const o of [0,w])c.fillRect(x+o+1.5,j*bh+1.5,bw-3,bh-3)}grit(c,r,w,h,9000,.09)})})
+ // At the stops: slabs of brushed concrete, 3.2 m of the way across by 4 m along, darker outside the rails and with grit from
+ // the sand boxes; between the two tracks blocks of 30 by 15 cm, pale and dark.
+ const slab=canvas(1024,1024,(c,w,h)=>{
+  const r=rand(51),m=w/3.2,X=x=>w/2+x*m
+  c.fillStyle='#a5a59f';c.fillRect(0,0,w,h);for(const k of [-1,1]){c.fillStyle='#77797a';c.fillRect(k<0?0:X(RAIL),0,X(-RAIL),h)}
+  for(let i=0;i<34;i++){const x=r()*w,y=r()*h,q=50+r()*170,g=c.createRadialGradient(x,y,0,x,y,q);g.addColorStop(0,r()<.55?'rgba(50,52,54,.13)':'rgba(236,234,224,.13)');g.addColorStop(1,'rgba(128,128,128,0)');c.fillStyle=g;for(const o of [-h,0,h]){c.save();c.translate(0,o);c.fillRect(x-q,y-q,q*2,q*2);c.restore()}}
+  for(let i=0;i<5200;i++){const l=30+r()*170;c.fillStyle=r()<.55?'rgba(38,40,42,.10)':'rgba(255,255,250,.09)';c.fillRect(r()*w-l/2,r()*h,l,1+r()*1.3)}
+  for(const o of [-RAIL,RAIL]){const g=c.createLinearGradient(X(o-.22),0,X(o+.22),0);g.addColorStop(0,'rgba(40,38,36,0)');g.addColorStop(.5,'rgba(40,38,36,.5)');g.addColorStop(1,'rgba(40,38,36,0)');c.fillStyle=g;c.fillRect(X(o-.22),0,.44*m,h)}
+  c.fillStyle='rgba(32,32,33,.85)';c.fillRect(X(-RAIL),0,2*RAIL*m,4);c.fillRect(0,h*.5,X(-RAIL),3);c.fillRect(X(RAIL),h*.5,w,3);for(const x of [-1.02,1.02])c.fillRect(X(x),0,3,h)
+  for(let i=0;i<620;i++){const q=1+r()*3.4;c.fillStyle='rgba(28,27,27,'+(.45+r()*.45)+')';c.beginPath();c.arc(X((r()+r()+r()-1.5)*.36),(.12+.76*(r()+r())/2)*h,q*.7,0,7);c.fill()}
+ }),blocks=canvas(512,512,(c,w,h)=>{const r=rand(61);c.fillStyle='#2f2f2f';c.fillRect(0,0,w,h);const bw=64,bh=32;for(let j=0;j<h/bh;j++){let pale=r()<.5;const row=Array.from({length:w/bw},()=>{if(r()<.55)pale=!pale;return pale});for(let i=0;i<=w/bw;i++){const on=row[i%row.length],k=(on?184:88)+((i*37+j*91)%23)-11,x=i*bw-(j%2)*bw/2;c.fillStyle='rgb('+[k,k,k*.98].map(v=>v|0)+')';c.fillRect(x+1.5,j*bh+1.5,bw-3,bh-3);if(!i&&j%2)c.fillRect(w-bw/2+1.5,j*bh+1.5,bw,bh-3)}}grit(c,r,w,h,9000,.1)})
+ L('rajaplaat',{map:slab});L('kirju',{map:blocks});const low={polygonOffset:true,polygonOffsetFactor:-.8,polygonOffsetUnits:-1.5};L('rajaplaat1',{map:slab,...low});L('kirju1',{map:blocks,...low})
+ // The platform itself: an edge of pale granite in lengths of a metre, dark plates with studs for the blind, reddish granite.
+ L('graniit',{map:canvas(128,512,(c,w,h)=>{const r=rand(71);c.fillStyle='#c4c3bd';c.fillRect(0,0,w,h);for(let i=0;i<5200;i++){const k=r();c.fillStyle=k<.4?'rgba(70,70,70,.32)':k<.7?'rgba(255,255,252,.4)':'rgba(140,138,132,.4)';c.fillRect(r()*w,r()*h,1+r()*2,1+r()*2)}c.fillStyle='rgba(40,40,40,.8)';c.fillRect(0,0,w,4)})})
+ L('muhkplaat',{map:canvas(256,256,(c,w,h)=>{const r=rand(73);c.fillStyle='#5a5c5e';c.fillRect(0,0,w,h);grit(c,r,w,h,3000,.12);const n=6,q=w/n;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=(i+.5)*q,y=(j+.5)*q;c.fillStyle='rgba(18,18,19,.62)';c.beginPath();c.arc(x+2.5,y+3,q*.33,0,7);c.fill();c.fillStyle='#7d7f80';c.beginPath();c.arc(x,y,q*.31,0,7);c.fill();c.fillStyle='rgba(255,255,255,.22)';c.beginPath();c.arc(x-1.5,y-2,q*.2,0,7);c.fill()}c.fillStyle='rgba(22,22,22,.9)';c.fillRect(0,0,w,3);c.fillRect(0,0,3,h)})})
+ L('perroon',{map:canvas(512,512,(c,w,h)=>{const r=rand(79);for(let j=0;j<2;j++)for(let i=0;i<2;i++){const k=.94+r()*.12;c.fillStyle='rgb('+[182*k,152*k,136*k].map(v=>v|0)+')';c.fillRect(i*w/2,j*h/2,w/2,h/2)}for(let i=0;i<21000;i++){const k=r();c.fillStyle=k<.3?'rgba(74,62,58,.42)':k<.62?'rgba(238,212,190,.42)':'rgba(190,136,112,.32)';c.fillRect(r()*w,r()*h,1+r()*2.6,1+r()*2.6)}c.fillStyle='rgba(58,48,44,.85)';for(const o of [0,w/2]){c.fillRect(o,0,3,h);c.fillRect(0,o,w,3)}})})
  // Two metres and a half of gravel, and of track on it with four sleepers.
  const stones=(c,r,w,h)=>{c.fillStyle='#6d6962';c.fillRect(0,0,w,h);for(let i=0;i<15000;i++){const k=74+r()*108,q=2+r()*5,x=r()*w,y=r()*h;c.fillStyle='rgb('+[k*1.02,k,k*.95].map(v=>v|0)+')';c.fillRect(x,y,q,q*(.6+r()*.6))}}
  const gravel=canvas(512,512,(c,w,h)=>stones(c,rand(29),w,h)),sleepers=canvas(512,512,(c,w,h)=>{
@@ -44,8 +65,8 @@ function materials(){
  mats.roobas.userData.windows=false;if(railed)underground('roobas0',mats.roobas.map)
 }
 // What the weather and the picture of the wet street have to know of them: [kind of weather, material].
-export const wetted=[['walk','sillutis'],['ground','liiprid'],['ground','killustik'],['build','sein'],['decal','narmas'],['decal','rohurail'],['decal','rail'],['build','roobas']]
-export const flatNames=['rail','rohurail','narmas','sillutis','liiprid','killustik','roobas']
+export const wetted=[...['sillutis','rajaplaat','rajaplaat1','kirju','kirju1','graniit','muhkplaat','perroon'].map(n=>['walk',n]),['ground','liiprid'],['ground','killustik'],['build','sein'],['decal','narmas'],['decal','rohurail'],['decal','rail'],['build','roobas']]
+export const flatNames=['rail','rohurail','narmas','sillutis','rajaplaat','rajaplaat1','kirju','kirju1','liiprid','killustik','roobas']
 // One track after another; `b` takes the ground, `top` what lies on it.
 export function lay(b,top,lines){
  materials()
@@ -83,21 +104,31 @@ export function lay(b,top,lines){
    }
    const id=(name,s)=>{const [x,y]=at(s,0),m=name+'#'+Math.floor(x/city.cell)+','+Math.floor(y/city.cell);return mats[m]?m:'farland'}
    if(!hard){
-    const lid=k==='gravel'?s=>vault(...at(s,0))>0?'liiprid':'liiprid0':null,mat=k==='grass'?s=>id('grass',s):k==='stone'?'sillutis':lid,Y=BED+dy
+    const lid=k==='gravel'?s=>vault(...at(s,0))>0?'liiprid':'liiprid0':null,mat=k==='grass'?s=>id('grass',s):k==='gravel'?lid:'sillutis',Y=BED+dy
     // Narrower where the street or its kerb runs close by; as far as the middle where the other track is near.
-    const wide=side=>s=>{let w=HALF;if(k!=='gravel')for(const p of own){if(rank>1||own[rank]===p)continue;const r=p.project(...at(s,0));if(r.s<1||r.s>p.length-1)continue;const t=p.at(r.s,0),o=at(s,1),z=at(s,0),d=(t[0]-z[0])*(o[0]-z[0])+(t[1]-z[1])*(o[1]-z[1]);if(Math.sign(d)===side&&Math.abs(d)>1.9&&Math.abs(d)<4.8)w=Math.max(w,Math.abs(d)/2+.01)}const beside=()=>[-4,0,4].every(d=>paved(...at(Math.max(0,Math.min(L,s+d)),side*w)));while(w>.8&&beside())w-=.15;return side*w}
+    const wide=side=>s=>{let w=HALF;if(k!=='gravel')for(const p of own){if(rank>1||own[rank]===p)continue;const r=p.project(...at(s,0));if(r.s<1||r.s>p.length-1)continue;const t=p.at(r.s,0),o=at(s,1),z=at(s,0),d=(t[0]-z[0])*(o[0]-z[0])+(t[1]-z[1])*(o[1]-z[1]);if(Math.sign(d)===side&&Math.abs(d)>1.9&&Math.abs(d)<4.8)w=Math.max(w,Math.abs(d)/2+.01)}const beside=()=>[-4,0,4].every(d=>paved(...at(Math.max(0,Math.min(L,s+d)),side*w)));while(w>.8&&beside())w-=.15;if(k==='slab'&&w===HALF)w=1.36;return side*w}
     const memo=f=>{const m=new Map();return s=>{const i=Math.round(s*50);if(!m.has(i))m.set(i,f(s));return m.get(i)}},left=memo(wide(-1)),right=memo(wide(1))
     const V=k==='gravel'?2.5:k==='stone'?1.6:6,U=k==='gravel'?2.5:k==='stone'?1.6:6
-    band(left,-RAIL,Y,Y,mat,U,V);band(-RAIL,0,Y,Y,mat,U,V);band(0,RAIL,Y,Y,mat,U,V);band(RAIL,right,Y,Y,mat,U,V)
+    if(k==='slab'){const l=s=>Math.max(left(s),-1.2),g=s=>Math.min(right(s),1.2),q=[l,-RAIL,0,RAIL,g];for(let i=0;i<4;i++)band(q[i],q[i+1],Y,Y,'rajaplaat',3.2,4);for(const [o,e] of [[left,l],[g,right]])if(Math.abs(o(a)-e(a))>.3||Math.abs(o((a+c)/2)-e((a+c)/2))>.3)band(o,e,Y,Y,'kirju',2.4,2.4);else band(o,e,Y,Y,'rajaplaat',3.2,4)}
+    else{band(left,-RAIL,Y,Y,mat,U,V);band(-RAIL,0,Y,Y,mat,U,V);band(0,RAIL,Y,Y,mat,U,V);band(RAIL,right,Y,Y,mat,U,V)}
     if(k!=='gravel'){const side=k==='grass'?s=>id('grass',s):'kerb',out=k==='grass'?.34:.02,low=k==='grass'?.10:0;band(s=>left(s)-out,left,low,Y,side,k==='grass'?6:1,k==='grass'?6:1.05);band(right,s=>right(s)+out,Y,low,side,k==='grass'?6:1,k==='grass'?6:1.05)}
     // Onto the street the track goes down gently, over a low ramp of asphalt.
-    for(const [on,pick,d,R] of [[prev==='paved',start,-1,ramp(runs[n-1])],[next==='paved',stop,1,ramp(runs[n+1])]])if(on){const e=pick(0)-d*.3,l=left(Math.max(0,Math.min(L,e))),g=right(Math.max(0,Math.min(L,e))),O=[l-.35,l,-RAIL,0,RAIL,g,g+.35],J=5,P=(i,j)=>{const [x,y]=at(Math.max(0,Math.min(L,pick(Math.max(l,Math.min(g,O[i])))+d*R*j/J)),O[i]);return [x,i%6?Math.max(.004,Y*ease(j/J)):.003,y]}
-     for(let i=0;i<6;i++)for(let j=0;j<J;j++){const A=P(i,j),B=P(i+1,j),C=P(i+1,j+1),E=P(i,j+1),m=id('asphalt',Math.max(0,Math.min(L,pick(0)+d)));b.quad(...(d>0?[A,B,C,E]:[E,C,B,A]),m,[O[i]/4,j*R/J/4,O[i+1]/4,(j+1)*R/J/4])}}
+    for(const [on,pick,d,R] of [[prev==='paved',start,-1,ramp(runs[n-1])],[next==='paved',stop,1,ramp(runs[n+1])]])if(on){const e=pick(0)-d*.3,l=left(Math.max(0,Math.min(L,e))),g=right(Math.max(0,Math.min(L,e))),O=[l-.35,l,...(l<-1.5?[-1.2]:[]),-RAIL,0,RAIL,...(g>1.5?[1.2]:[]),g,g+.35],J=5,last=O.length-1,stone=railed&&halt(...at(Math.max(0,Math.min(L,pick(0)+d*R/2)),0)),P=(i,j)=>{const [x,y]=at(Math.max(0,Math.min(L,pick(Math.max(l,Math.min(g,O[i])))+d*R*j/J)),O[i]);return [x,i%last?Math.max(.004,Y*ease(j/J)):.003,y]}
+     for(let i=0;i<last;i++)for(let j=0;j<J;j++){const A=P(i,j),B=P(i+1,j),C=P(i+1,j+1),E=P(i,j+1),m=!stone?id('asphalt',Math.max(0,Math.min(L,pick(0)+d))):l<-1.5&&O[i]<-1.21||g>1.5&&O[i+1]>1.21?'kirju':'rajaplaat',U=m==='rajaplaat'?3.2:m==='kirju'?2.4:4,V=m==='kirju'?2.4:4,z=pick(0),v=[(z+d*j*R/J)/V,(z+d*(j+1)*R/J)/V],o=stone?.5:0;b.quad(...(d>0?[A,B,C,E]:[E,C,B,A]),m,[O[i]/U+o,d>0?v[0]:v[1],O[i+1]/U+o,d>0?v[1]:v[0]])}}
     if(k==='gravel'){const m=s=>vault(...at(s,0))>0?'roobas':'roobas0';for(const o of [-RAIL,RAIL]){band(o-.033,o+.033,.2,.2,m,.066,2,0xffffff);band(o-.05,o-.033,Y,.2,m,9,2,0x6b5646);band(o+.033,o+.05,.2,Y,m,9,2,0x6b5646)}}
     else for(const o of [-RAIL,RAIL]){if(k==='grass')band(o-.24,o+.24,Y+.006,Y+.006,'narmas',-.48,3,0xffffff,top)
      // The groove is on the inner side.
      const h=Y+.014,w=.1;rails(o,w,h,h,k==='grass'?'rohurail':'rail')}
-   }else for(const o of [-RAIL,RAIL])rails(o,.1,.0105,.0105,'rail')
+   }else{
+    // A stop in the street: the same slabs level with the asphalt.
+    if(railed)for(let s=a,on=null;;s=Math.min(c,s+1)){const h=s<c&&halt(...at(s,0));if(h&&on===null)on=s;if(!h&&on!==null){flush(on,s);on=null}if(s>=c)break}
+    for(const o of [-RAIL,RAIL])rails(o,.1,.0105,.0105,'rail')
+   }
+   function flush(f,t){
+    const rows=[f,...stations.filter(s=>s>f+.05&&s<t-.05),t],gap=s=>{let m=0;for(const p of own){if(rank>1||own[rank]===p)continue;const z=at(s,0),r=p.project(...z);if(r.s<1||r.s>p.length-1)continue;const q=p.at(r.s,0),o=at(s,1),d=(q[0]-z[0])*(o[0]-z[0])+(q[1]-z[1])*(o[1]-z[1]);if(Math.abs(d)>2.5&&Math.abs(d)<4.8)m=d/2}return m}
+    const g=rows.map(gap),put=(i,o0,o1,e0,e1,mat,U,V)=>{const s=rows[i],e=rows[i+1],A=at(s,o0),B=at(s,o1),C=at(e,e1),E=at(e,e0);b.quad([A[0],.0065,A[1]],[B[0],.0065,B[1]],[C[0],.0065,C[1]],[E[0],.0065,E[1]],mat,[o0/U+.5,s/V,o1/U+.5,e/V])}
+    for(let i=0;i+1<rows.length;i++){if(rows[i+1]<=rows[i])continue;put(i,-1.2,1.2,-1.2,1.2,'rajaplaat1',3.2,4);const x=g[i],y=g[i+1];if(x*y>0&&Math.abs(x)>1.25){const k=Math.sign(x);k>0?put(i,1.2,x,1.2,y,'kirju1',2.4,2.4):put(i,x,-1.2,y,-1.2,'kirju1',2.4,2.4)}}
+   }
    function rails(o,w,y0,y1,mat){
     const s0=start(o),e0=stop(o),rows=[s0,...stations.filter(s=>s>s0+.03&&s<e0-.03),e0],turn=o<0?[0,1]:[1,0],put=(s,t,h0,h1)=>{const A=at(s,o-w),B=at(s,o+w),C=at(t,o+w),E=at(t,o-w);top.quad([A[0],h0,A[1]],[B[0],h0,B[1]],[C[0],h1,C[1]],[E[0],h1,E[1]],mat,[turn[0],s/2,turn[1],t/2])}
     // On the ramps at the kerb the rail goes down with the asphalt.
