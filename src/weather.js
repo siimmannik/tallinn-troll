@@ -8,6 +8,7 @@ import {vault} from './tunnel.js'
 import {street as main,across as opp,beside as stops,paved,kit,buss,long,railed} from './road.js'
 import {wetted,flatNames} from './trammirada.js'
 import {puddles,oppPuddles} from './surface.js'
+import {tracked} from './tekk.js'
 import {mats,canvas,rand,Batch} from './mesh.js'
 import {roofed,dryInside,underRoof} from './viru.js'
 // One set of values shared by every surface shader.
@@ -140,7 +141,7 @@ function pools(scene){
  }
  const g=b.finish(new T.Group());for(const m of g.children)m.renderOrder=6;scene.add(g);return g
 }
-// Snow cleared off the carriageway lies along the kerbs, except at stops and crossings.
+// Snow cleared off the carriageway lies along the kerbs, except at stops and crossings, and never on the rails.
 function banks(scene){
  const lump=new T.IcosahedronGeometry(1,2),p=lump.attributes.position
  for(let i=0;i<p.count;i++){const y=p.getY(i),w=1+.17*Math.sin(p.getX(i)*5.1+p.getZ(i)*3.7)+.1*Math.sin(p.getZ(i)*9.3);p.setXYZ(i,p.getX(i)*w,Math.max(-.1,y)*w,p.getZ(i)*w)}
@@ -158,7 +159,7 @@ function banks(scene){
    let z=.34+rnd(key+.7)*.5
    if(t<4||t>path.length-6||path.cross[Math.round(t)]||path===main&&side>0&&stops.some(p=>t>p.s-24&&t<p.s+5)||path.crossings.some(c=>Math.abs(c-t)<3.5))z=0
    if(weather.slush)z*=.6
-   const [x,y]=path.at(t,side*((side>0?path.edge(t):path.halfAt(t))+.5+rnd(key+.3)*.3));if(z&&(paved(x,y)||roofed(x,y)))z=0
+   const [x,y]=path.at(t,side*((side>0?path.edge(t):path.halfAt(t))+.5+rnd(key+.3)*.3));if(z&&(paved(x,y)||roofed(x,y)||tracked(x,y,2.6)))z=0
    o.position.set(x,.05,-y);o.rotation.y=path.heading(t)+rnd(key+.5)*.6;o.scale.set((1.2+rnd(key+.9)*.8)*z,.52*z,.62*z);o.updateMatrix();mesh.setMatrixAt(n,o.matrix)
    const g=weather.slush?.40+rnd(key+.2)*.2:.82+rnd(key+.2)*.18;mesh.setColorAt(n++,tone.setRGB(g,g*.99,g*(weather.slush?.95:1.02)))
   }
