@@ -22,7 +22,7 @@ export const jobs=[
  {id:'asendus',run:'10t',machine:'s12',at:430,sky:'lorts',light:'hamar',slow:1,wish:{kind:'dry',n:0},stops:[{n:'Pääsküla',m:0,on:34},{n:'Hiiu jaam',m:13,on:16,off:5},{n:'Nõmme',m:15}]},
  {id:'film',run:'73v',machine:'i260',at:1170,sky:'vihm',light:'oo',slow:1.6,wish:{kind:'rough',n:2},stops:[{n:'Viru',m:0,on:22},{n:'Noblessneri',m:10,off:6},{n:'Kopli liinid',m:19}]},
  {id:'muuseum',run:'42t',machine:'s12',at:1320,sky:'lumi',light:'oo',slow:1.1,wish:{kind:'rough',n:2},stops:[{n:'Vabaduse väljak',m:0,on:38},{n:'Kumu',m:10}]},
- {id:'jouluturg',run:'16t',machine:'s18',at:1020,sky:'lumi',light:'oo',slow:1.3,wish:{kind:'rough',n:2},stops:[{n:'Väike-Õismäe',m:0,on:46},{n:'Hipodroom',m:19,on:16},{n:'Vabaduse väljak',m:25}]},
+ {id:'jouluturg',run:'16t',machine:'s18',at:1020,sky:'lumi',light:'oo',slow:1.3,wish:{kind:'rough',n:2},stops:[{n:'Väike-Õismäe',m:0,on:46},{n:'Hipodroom',m:19,on:16},{n:'Vabaduse väljak',m:26}]},
  {id:'meremuuseum',run:'73v',machine:'s12',at:600,sky:'kuiv',light:'paev',slow:1,wish:{kind:'calm',n:0},stops:[{n:'Vabaduse väljak',m:0,on:44},{n:'Linnahall',m:6,look:18},{n:'Lennusadam',m:11}]},
  {id:'varalend',run:'T2v',machine:'caf',at:265,sky:'vihm',light:'oo',slow:1.5,wish:{kind:'calm',n:0},stops:[{n:'Balti jaam',m:0,on:18},{n:'Vanasadam',m:8,on:22},{n:'Lennujaam',m:24}]},
  {id:'kontsert',run:'5t',machine:'i280',at:1385,sky:'kuiv',light:'oo',slow:1.1,wish:{kind:'mood',n:78},stops:[{n:'Lauluväljak',m:0,on:92},{n:'Viru',m:9,off:38},{n:'Kosmos',m:13,off:20},{n:'Tallinn-Väike',m:18}]},
