@@ -124,7 +124,9 @@ const yard=[.6,1.2,.83,.53,.33,.26,.2,.14,.14,.14,.14,.15,.17],outer={
  '34t':[['Pirita',[.6,1.2,1.75,2.05,2.05,1.8,1.2,.95,.8,.6,.28,.14,.14]]],
  '36v':[['Kosmos',[.25,.3,.35,.4,.45,.48,.48,.44,.36,.23,.2,.18,.2]],['Väike-Õismäe parkla',yard]],
  '36t':[['Risti',[.45,.34,.26,.2,.16,.15,.16,.16,.15,.14,.15,.16,.16]]],
- '73t':[['Maleva',[.6,1.2,1.25,1.17,1,.62,.4,.38,.35,.2,.18,.18,.25]]]}[run]?.map(([n,l])=>[stops.find(p=>p.name===n).s-64,[0,...l,0,0]])
+ // The way out of the ring at Paekalda: further in, for in the snow the nose runs wide there. The number is where the list begins, from the sign.
+ '44t':[['Paekalda',[-.3,-.6,-.8,-.8,-.8,-.7,-.4],152]],
+ '73t':[['Maleva',[.6,1.2,1.25,1.17,1,.62,.4,.38,.35,.2,.18,.18,.25]]]}[run]?.map(([n,l,d=-64])=>[stops.find(p=>p.name===n).s+d,[0,...l,0,0]])
 const out=s=>{for(const [from,l] of outer||[]){const d=(s-from)/4,i=Math.floor(d);if(i>=0&&i<l.length-1)return (l[i]+(l[i+1]-l[i])*(d-i))*(!long?.5:kit.power==='diesel'?1.12:1)}return 0}
 // The stop by the Estonia (line 24) lies between two tight left turns: how far right of the axis
 // the nose may be at so many metres from the sign, to stand along the kerb and leave it clean.

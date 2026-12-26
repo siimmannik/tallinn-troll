@@ -248,7 +248,7 @@ check('people at a crossing are let over, by the trolley and by the cars',()=>{
  const rude=ride(false),kind=ride(true);assert.equal(rude.faults.yield,1);assert(!kind.faults.yield);assert(kind.bus.s>=c.s+10,'the trolley never got away again')
 })
 check('an announcement helps when it fits, and only then',()=>{
- const fresh=(o={})=>{const g=new Shift({seed:5});g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(run==='63t'?O+1000:O+706);g.mood=60;g.random=()=>.9;return Object.assign(g,o)},wait=(g,s)=>{let r=null;for(let i=0;i<s*60;i++){g.time+=dt;r??=listen(g)}return r}
+ const fresh=(o={})=>{const g=new Shift({seed:5});g.traffic.cars=[];g.traffic.recycle=()=>{};g.bus.place(run==='63t'||run==='44t'?O+1000:O+706);g.mood=60;g.random=()=>.9;return Object.assign(g,o)},wait=(g,s)=>{let r=null;for(let i=0;i<s*60;i++){g.time+=dt;r??=listen(g)}return r}
  {const g=fresh();g.due=g.time-60;assert(fitting(g)[0]);assert(announce(g,0));assert(!announce(g,0),'one at a time');assert(g.mood>=70);assert.equal(wait(g,5),0);announce(g,0);assert(g.mood<71,'the same apology helps once')}
  {const g=fresh();g.due=g.time+90;announce(g,0);assert.equal(g.mood,60);assert.equal(wait(g,5),2);for(let k=0;k<3;k++){announce(g,0);wait(g,4)}assert(g.mood<60,'chatter annoys')}
  // A warning keeps people on their feet.
