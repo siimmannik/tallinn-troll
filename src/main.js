@@ -84,9 +84,13 @@ function ease(){
  tried=null;if(enough||slow<=20||sharp<=.55)return
  tried={slow,sharp};sharp*=.75;fit()
 }
+// From the home screen an iPhone gives a page less height than it shows, by as much as its status bar is high: the rest
+// stayed an empty strip below. The page is then made as tall as the screen.
+const tall=()=>{const {width:a,height:b}=screen,full=innerWidth<innerHeight?Math.max(a,b):Math.min(a,b),gap=full-innerHeight;return navigator.standalone&&gap>0&&gap<90?full:innerHeight}
 const fit=()=>{
- renderer.setPixelRatio(sharp*Math.min(devicePixelRatio,1.6,Math.sqrt(2400000/innerWidth/innerHeight)))
- renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
+ const high=tall(),root=document.documentElement;root.classList.toggle('full',high!==innerHeight);root.style.setProperty('--full',high+'px')
+ renderer.setPixelRatio(sharp*Math.min(devicePixelRatio,1.6,Math.sqrt(2400000/innerWidth/high)))
+ renderer.setSize(innerWidth,high);cam.aspect=innerWidth/high;cam.updateProjectionMatrix()
 }
 addEventListener('resize',fit);fit()
 scene.fog=new T.FogExp2(0xc6d3dc,.0017)
@@ -398,7 +402,7 @@ let drag=null
 const finger=new T.Raycaster(),spot=new T.Vector2();finger.layers.enableAll()
 function pressed(e){
  if(state!=='run'||mode!==0||!bus?.buttons.length)return null
- spot.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);finger.setFromCamera(spot,cam);flatten(finger.ray);finger.far=1.8
+ spot.set(e.clientX/innerWidth*2-1,1-e.clientY/tall()*2);finger.setFromCamera(spot,cam);flatten(finger.ray);finger.far=1.8
  let o=finger.intersectObjects(bus.buttons,true)[0]?.object;while(o&&!o.name.startsWith('Vajuta_'))o=o.parent
  return o?{uks:'doors',sarv:'poles',koja:'wiper',kaik:'gear',signaal:'horn',mikrofon:'mic'}[o.name.slice(7).split('_')[0]]:null
 }
@@ -659,7 +663,7 @@ function view(dt,chosen){
  // A collision is shown from in front, with the car in the picture.
  const mode=game.crash?2:chosen
  if(mode===0){
-  const {eye:[x,y,z],aim}=kit.cab;bus.world(x+lurch.x*.022,y-lurch.y*.018,z,cam.position);bus.world(...aim,v);look(cam,v);cam.rotateOnWorldAxis(up,-pan-b.steer*.3);fov=portrait?84:66
+  const {eye:[x,y,z],aim}=kit.cab;bus.world(x-(portrait?.24:0)+lurch.x*.022,y-lurch.y*.018,z,cam.position);bus.world(...aim,v);look(cam,v);cam.rotateOnWorldAxis(up,-pan-b.steer*.3);fov=portrait?90:66
   // An old trolley shakes its driver: a hum standing still, and everything at speed.
   if(kit.shake&&state==='run'){const k=kit.shake*(.0016+.0075*Math.min(1,b.v/9)),u=game.time;cam.position.y+=k*(Math.sin(u*71)+.6*Math.sin(u*113+1));cam.position.x+=k*.45*Math.sin(u*89+2);cam.rotateZ(k*.35*Math.sin(u*97))}
  }else if(mode===1){

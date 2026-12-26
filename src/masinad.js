@@ -19,7 +19,8 @@ const newer={kind:'troll',power:'wire-battery',motor:'inverter',needles:null,hig
  aisle:[[5.35,.72],[4.95,.1],[7.15,.05],[6.15,-.1],[3.05,.12],[8.05,.02],[9.55,.62],[10.4,.5]],
  // The windscreen: half its width, its lower and upper edge, how far back it lies at each place,
  // and the wipers: height of their hubs, how far in front of the glass, then place and length.
- glass:{half:1.14,low:1.16,high:2.52,foot:1.17,hub:.115,arms:[[-.10,1.0],[.82,1.07]],deep:(y,z)=>.10+.30*(Math.abs(y)/1.2)**3.4+.115*(z-1.16)},
+ // `pan`: the arm carries a blade that stays upright, as on a city bus: length of the arm, half the length of the blade.
+ glass:{half:1.14,low:1.16,high:2.52,foot:1.17,hub:.115,pan:[.79,.53],arms:[[-.56,1,-1],[.56,1]],deep:(y,z)=>.10+.30*(Math.abs(y)/1.2)**3.4+.115*(z-1.16)},
  // The lit room for the night: floor, ceiling, back wall, front, partition behind the driver, colour.
  room:['.25','2.74','-8.45','3.1','-6.5','1.05,.99,.88']}
 const older={...newer,power:'wire',motor:'thyristor',needles:'14',highFloor:true,shake:.5,
@@ -41,7 +42,7 @@ const trails=(doorway,shift,from)=>[...doorway,...doorway.map(d=>d+shift)].filte
 // stays in the gearbox and the fans. The weights are estimates.
 const gasBus={...newer,kind:'buss',power:'gas',motor:'gas',kneels:true,model:'troll/solaris.glb?v=1',outside:true,sign:'#f4f6f2',
  size:{length:12,width:2.55,height:3.5,base:5.90,front:2.70,rear:3.40},axles:[2.70,8.60],doorway:[1.22,5.475,10.31],
- glass:{half:1.16,low:1.05,high:2.42,foot:1.06,hub:.065,arms:[[-.12,.98],[.80,1.04]],deep:(y,z)=>.021+.189*(Math.abs(y)/1.2)**4.8+.043*(z-1.05)},
+ glass:{half:1.16,low:1.05,high:2.42,foot:1.06,hub:.065,pan:[.79,.53],arms:[[-.56,1,-1],[.56,1]],deep:(y,z)=>.021+.189*(Math.abs(y)/1.2)**4.8+.043*(z-1.05)},
  poleTime:0,launch:1.55,brakes:3.9,punch:10.6,bite:.55}
 // Ikarus of the eighties (tools/ikarus.py): 141 kW diesel, five gears by hand (kast.js). `mass`:
 // tonnes with an ordinary load of people. The 280 is 12.5 t empty, the 260 about 9 t.
