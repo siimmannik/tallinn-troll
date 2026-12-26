@@ -2,7 +2,9 @@
 @font-face{font-family:Barlow;src:url(normal.woff2);font-weight:800}
 :root{--blue:#1b7fce;--amber:#b87606;--red:#d2342c;--ok:#3fd68c;--warn:#ffb13d;--bad:#ff5b45;--low:max(14px,env(safe-area-inset-bottom));--left:max(14px,env(safe-area-inset-left));--right:max(14px,env(safe-area-inset-right));
  /* How far the top row moves down under a camera or a clock, what the sides take beyond the usual margin, and what is left of the height. */
- --top:max(0px,calc(env(safe-area-inset-top) - 8px));--sides:calc(var(--left) + var(--right) - 28px);--high:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ --top:max(0px,calc(env(safe-area-inset-top) - 8px));--sides:calc(var(--left) + var(--right) - 28px);--tall:100vh;--high:calc(var(--tall) - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+/* In a phone's browser 100vh reaches below its own bars; this is what is really seen. */
+@supports(height:100dvh){:root{--tall:100dvh}}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 html,body{height:100%;overflow:hidden;background:#9fb4c2;color:#fff;font:500 15px/1.4 Inter,Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -72,7 +74,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;
 #hint{left:50%;bottom:calc(var(--low) + 112px + var(--pile));transform:translateX(-50%);background:var(--blue);border-radius:10px;padding:10px 16px;font-weight:700;font-size:16px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 #hint.on{opacity:1}
 #hint kbd,#again kbd{font:700 13px Inter;background:#ffffff2e;border-radius:5px;padding:2px 7px;margin-left:8px}
-#list{left:var(--left);top:124px;width:268px;max-height:min(560px,calc(100vh - 150px - var(--top)));overflow:auto;background:#0d1a22ed;border-radius:12px;padding:13px 15px;z-index:3;touch-action:pan-y}
+#list{left:var(--left);top:124px;width:268px;max-height:min(560px,calc(var(--tall) - 150px - var(--top)));overflow:auto;background:#0d1a22ed;border-radius:12px;padding:13px 15px;z-index:3;touch-action:pan-y}
 #list{scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
 #list b{display:block;margin-bottom:8px}
 #list ol{list-style:none;padding:0}
@@ -453,7 +455,7 @@ button:disabled{opacity:.45;cursor:wait}
 #job>small,#jobs .more>small{display:block;color:#b5c8d3;font-size:13.5px}#job h2{font:800 30px/1.05 Barlow;margin:3px 0 6px}#job p{margin:0 0 10px;line-height:1.42}#job .way{font-weight:650}#job{margin:12px 0 16px}
 .goals{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:5px}.goals>*{display:flex;gap:9px;align-items:center;font-size:14.5px;line-height:1.25}.goals .star{width:17px;height:17px}.goals .missed{color:#93a7b3}
 #jobfoot{margin:8px 0 0}#jobfoot button{flex:1;padding:11px 10px;font-size:14px}
-#jobs{display:flex;flex-direction:column}#jobs[hidden]{display:none}#jobs h1{font-size:clamp(32px,5vw,42px)}#jobs>p{margin:6px 0 4px;color:#cfe0ea}
+#jobs{display:flex;flex-direction:column}#jobs[hidden]{display:none}#jobs{overflow:hidden}#jobs>:not(ol){flex:none}#jobs h1{font-size:clamp(32px,5vw,42px)}#jobs>p{margin:6px 0 4px;color:#cfe0ea}
 #jobs ol:not(.goals){list-style:none;padding:0;margin:6px 0 14px;flex:1 1 auto;min-height:0;overflow:auto;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
 #jobs li:not(.goals *){border-bottom:1px solid #ffffff24}#jobs li>button{display:flex;width:100%;gap:12px;align-items:center;justify-content:space-between;text-align:left;min-height:56px;padding:8px 4px 8px 0}#jobs li>button small{display:block;color:#b5c8d3;font-size:13px;margin-top:2px}#jobs li>button:disabled{opacity:.5}
 #jobs .more{padding:2px 0 16px}#jobs .more p{margin:0 0 10px;line-height:1.42}#jobs .more .go{margin-top:12px}#jobs .shut{flex:none;align-self:flex-start;padding:13px 20px;border-radius:9px;background:#ffffff1f;font-weight:650;min-height:48px}
