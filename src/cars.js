@@ -23,8 +23,9 @@ export const both=(()=>{
  return {from:l[0][0],to:l.at(-1)[0],ours:l[0][1],end:l.at(-1)[1]}
 })()
 // Line 42 weaves the same way over 50 m of the one-way ring at Sinilille: those from the other path wait for a gap, then drive on ours.
+// So does line 44 for 750 m: both ways go down Neemiku tänav, round the ring at Paekalda and back.
 const weave=(()=>{
- if(town!=='42')return null
+ if(town!=='42'&&town!=='44')return null
  const l=[];for(let s=0;s<opp.length;s+=2){const [x,y]=opp.at(s),q=main.project(x,y);if(Math.abs(q.off)<2.2&&q.s>5&&q.s<main.length-5&&Math.cos(main.heading(q.s)-opp.heading(s))>.92)l.push([s,q.s])}
  return l.length?{from:l[0][0],to:l.at(-1)[0],ours:l[0][1],end:l.at(-1)[1]}:null
 })()
@@ -34,9 +35,9 @@ const first=(path,bus)=>!both?0:path===main?outward?0:both.ours:outward?bus.s<bo
 // The run back on line 73 begins in our own lane and goes round Sepa tänav: its cars set out on the far side of that ring. At its other
 // end the way out crosses our lane just before the last stop: cars of that path set out past the crossing. Line 40 too turns back in our
 // own lane: at Supelranna the way back sets out past our last stop.
-// Line 34 begins in the bus terminal: other cars are first met on Narva maantee.
+// Lines 34 and 44 begin in the bus terminal: other cars are first met on Narva maantee.
 // The first bends of line 63 at Maneeži are too tight for two long buses side by side: another line's bus joins the street after them.
-const from=(c,bus)=>first(c.path,bus)+(town==='63'&&!outward&&c.path===opp&&c.length>7?180:0)+(town==='73'&&c.path===opp?outward?330:170:0)+(town==='40'&&outward&&c.path===opp?190:0)+(town==='34'&&outward&&c.path===main?205:0)
+const from=(c,bus)=>first(c.path,bus)+(town==='63'&&!outward&&c.path===opp&&c.length>7?180:0)+(town==='73'&&c.path===opp?outward?330:170:0)+(town==='40'&&outward&&c.path===opp?190:0)+((town==='34'||town==='44')&&outward&&c.path===main?205:0)
 // The same few models in many colours; now and then a taxi or a city bus of another line.
 const paints=[null,'#c9ccd0','#1d2125','#7c1f24','#24508c','#e9e9e6','#5b6a58','#8d9298','#b4522c','#2f6d6a','#d8c79a','#3a3f63']
 function looks(i){
@@ -96,7 +97,7 @@ export class Traffic{
   const q=opp.project(...main.at(bus.s,0)).s;let a=0,b=0
   // Nobody starts inside the trolley or right on its tail: from there on they stand ahead of it.
   const gap=15/(this.out/2)
-  for(const c of this.cars){c.branch=c.turn=null;c.guest=false;if(c.patrol||c.spare){c.away=true;continue}if(!c.home){c.away=true;c.path=null;c.rest=this.rnd()*4;continue}c.path=c.home;const n=(c.path===main?a++:b++)*gap;c.s=c.path===main?bus.s-150+n*46+(n*46-150>-bus.length-28?bus.length+42:0):q-560+n*50;c.s+=this.rnd()*16;c.k=Math.min(c.k,c.path.open(c.s)-1);c.away=c.s<from(c,bus)+4||c.s>endOf(c.path)-6;c.drift=0}
+  for(const c of this.cars){c.branch=c.turn=null;c.guest=false;if(c.patrol||c.spare){c.away=true;continue}if(!c.home){c.away=true;c.path=null;c.rest=this.rnd()*4;continue}c.path=c.home;const n=(c.path===main?a++:b++)*gap;c.s=c.path===main?bus.s-150+n*46+(n*46-150>-bus.length-28?bus.length+42:0):q-560+n*50;c.s+=this.rnd()*16;c.k=Math.min(c.k,c.path.open(c.s)-1);c.away=c.s<from(c,bus)+4||c.s>endOf(c.path)-6||town==='44'&&c.path===opp&&c.s>weave.from-8&&c.s<weave.to+8;c.drift=0}
  }
  // While the trolley is towed its half of the street is closed, and the other one too
  // where the truck has to use it. Cars already past the barrier are gone by then.
@@ -137,7 +138,7 @@ export class Traffic{
  // On the tram lines it is so for ours as well, where the turn leads over the rails: it could not stop short of them and slid in the way of the tram.
  // How fast a car gets across: on snow it takes the bend more slowly (line 40, Vana-Kuuli; line 63, the turn at 5.6 km).
  // On the other lines this counts only for our half of the street: whoever turns off in front of the bus would hold it up for longer.
- across(m){return this.weather.grip<5&&(m.path===main&&!railed||town==='40'||town==='63'||town==='42')?3.6:5.2}
+ across(m){return this.weather.grip<5&&(m.path===main&&!railed||town==='40'||town==='63'||town==='42'||town==='44')?3.6:5.2}
  // Over the rails on snow it counts the whole way it still has to go, at the speed it really has there, and decides while it can still stop.
  slick(m){return railed&&this.weather.grip<5&&!!m?.rails}
  brink(c){return this.weather.grip<5&&(c.path===opp||railed&&c.turn.meets[0]?.rails)?9:4}
@@ -211,13 +212,15 @@ export class Traffic{
  recycle(c,bus){
   if(this.here==null||Math.abs(this.hereAt-bus.s)>15){const at=main.at(bus.s,0);let q=opp.project(...at,this.here);if(both&&Math.abs(q.off)>25)q=opp.project(...at);this.here=q.s;this.hereAt=bus.s}
   const at=c.path===main?bus.s:this.here,d=c.s-at,far=c.path===main?(d>560||d<-240):(d>260||d<-640)
-  if(!far&&!c.away||both&&!c.away&&c.home&&Math.hypot(c.path.at(c.s)[0]-bus.x,c.path.at(c.s)[1]-bus.y)<200)return
+  if(!far&&!c.away||(both||town==='44')&&!c.away&&c.home&&Math.hypot(c.path.at(c.s)[0]-bus.x,c.path.at(c.s)[1]-bus.y)<200)return
   c.turn=null;c.guest=false;if(!c.home){this.leave(c);return}
   // Come back at the edge of sight: slow streets feed cars in from behind, or from ahead.
   const s=c.path===main?(d>0&&this.rnd()<.55||bus.pace<3?at-200-this.rnd()*30:at+430+this.rnd()*110):at-520-this.rnd()*110
-  if(s<from(c,bus)+5||s>endOf(c.path)-8||Math.hypot(c.path.at(s)[0]-bus.x,c.path.at(s)[1]-bus.y)<75||this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&Math.abs(o.s-s)<15)||this.riders?.list.some(r=>!r.away&&r.path===c.path&&r.s>s-c.length-6&&r.s<s+14)||along&&this.trams.near(c.path,s)||railed&&this.trams.busy(c.path,s,c.length,bus)){c.away=true;return}
+  if(s<from(c,bus)+5||s>endOf(c.path)-8||Math.hypot(c.path.at(s)[0]-bus.x,c.path.at(s)[1]-bus.y)<75||town==='44'&&this.crowded(c,s,bus)||this.cars.some(o=>o!==c&&!o.away&&o.path===c.path&&Math.abs(o.s-s)<15)||this.riders?.list.some(r=>!r.away&&r.path===c.path&&r.s>s-c.length-6&&r.s<s+14)||along&&this.trams.near(c.path,s)||railed&&this.trams.busy(c.path,s,c.length,bus)){c.away=true;return}
   Object.assign(c,{s,away:false,v:7,drift:0,veer:0,k:this.rnd()<.45?0:Math.max(0,Math.min(1,c.path.open(s)-1))})
  }
+ // Line 44: the street down to the ring is also the one back, so what is far along the way may stand right there.
+ crowded(c,s,bus){const [x,y]=c.path.at(s);return Math.hypot(x-bus.x,y-bus.y)<160||this.cars.some(o=>o!==c&&!o.away&&o.path&&o.path!==c.path&&Math.hypot(o.path.at(o.s)[0]-x,o.path.at(o.s)[1]-y)<16)}
  // Where both directions share their lanes a car goes over to the path that it belongs on.
  swap(c,bus){
   const to=c.path===opp?(outward?c.s>both.from&&c.s<both.to-12&&bus.s>both.ours-240:c.s>both.from+4)?main:null:outward&&c.s>both.end-6?opp:null;if(!to)return
@@ -226,7 +229,7 @@ export class Traffic{
  // Line 42: the way to Priisle leaves the ring to the right, the way to Väike-Õismäe goes straight on, so each takes its own lane.
  blend(c,bus){
   const w=weave,over=c.path===opp&&c.s>w.from&&c.s<w.to-12,back=c.path===main&&c.guest&&c.s>w.end-6;if(!over&&!back)return
-  const to=over?main:opp,[x,y]=c.path.at(c.s),q=to.project(x,y,over?w.ours+c.s-w.from:w.to+c.s-w.end),k=over?outward?0:1:c.k;c.guest=over;c.path=to;c.s=q.s;c.drift+=c.k-k;c.k=k;c.turn=null;c.asked=null
+  const to=over?main:opp,[x,y]=c.path.at(c.s),q=to.project(x,y,over?w.ours+c.s-w.from:w.to+c.s-w.end),k=over&&town==='42'?outward?0:1:Math.min(c.k,to.laneCount(q.s)-1);c.guest=over;c.path=to;c.s=q.s;c.drift+=c.k-k;c.k=k;c.turn=null;c.asked=null
  }
  // Is somebody on our path where a car from the other one is about to come in, or will be soon?
  filled(c,bus){

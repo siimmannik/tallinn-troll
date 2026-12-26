@@ -8,7 +8,7 @@ import {cutting,together,makeRoom,leaveRoom,tramLights,beside as lateral,along} 
 const all=Object.values(towns).map(t=>t.map),join=k=>Object.assign({},...all.map(m=>m[k])),map={lane:all[0].lane,paths:join('paths'),stops:join('stops'),wire:join('wire'),scenery:join('scenery')}
 // The runs that can be driven: out to Mustamäe (v) and back (t). 81 and 85 share their city,
 // the others have one each.
-export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'},'84v':{no:'84',to:'Keskuse'},'84t':{no:'84',to:'Balti jaam'},'83v':{no:'83',to:'Mustamäe'},'83t':{no:'83',to:'Kaubamaja'},'72v':{no:'72',to:'Mustamäe'},'72t':{no:'72',to:'Kopli'},'24v':{no:'24',to:'Kadaka'},'24t':{no:'24',to:'Estonia'},'5v':{no:'5',to:'Metsakooli tee'},'5t':{no:'5',to:'Männiku'},'2v':{no:'2',to:'Mõigu'},'2t':{no:'2',to:'Balti jaam'},'16v':{no:'16',to:'Väike-Õismäe'},'16t':{no:'16',to:'Tallinn-Väike'},'36v':{no:'36',to:'Väike-Õismäe'},'36t':{no:'36',to:'Viru'},'63v':{no:'63',to:'Priisle'},'63t':{no:'63',to:'Maneeži'},'11v':{no:'11',to:'Kadaka'},'11t':{no:'11',to:'Kaubamaja'},'73v':{no:'73',to:'Kopli liinid'},'73t':{no:'73',to:'Vana-Lõuna'},'40v':{no:'40',to:'Pelguranna'},'40t':{no:'40',to:'Priisle'},'34v':{no:'34',to:'Muuga aedlinn'},'34t':{no:'34',to:'Viru keskus'},'10v':{no:'10',to:'Vana-Pääsküla'},'10t':{no:'10',to:'Väike-Õismäe'},'42v':{no:'42',to:'Väike-Õismäe'},'42t':{no:'42',to:'Priisle'},'T1v':{no:'T1',to:'Kadriorg'},'T1t':{no:'T1',to:'Kopli'},'T2v':{no:'T2',to:'Lennujaam'},'T2t':{no:'T2',to:'Kopli'},'T3v':{no:'T3',to:'Kadriorg'},'T3t':{no:'T3',to:'Tondi'},'T4v':{no:'T4',to:'Lennujaam'},'T4t':{no:'T4',to:'Tondi'},'T5v':{no:'T5',to:'Vana-Lõuna'},'T5t':{no:'T5',to:'Kopli'},'T6v':{no:'T6',to:'Suur-Paala'},'T6t':{no:'T6',to:'Kopli'}}
+export const lines={'81v':{no:'81',to:'Mustamäe'},'81t':{no:'81',to:'Kaubamaja'},'85v':{no:'85',to:'Mustamäe'},'85t':{no:'85',to:'Balti jaam'},'84v':{no:'84',to:'Keskuse'},'84t':{no:'84',to:'Balti jaam'},'83v':{no:'83',to:'Mustamäe'},'83t':{no:'83',to:'Kaubamaja'},'72v':{no:'72',to:'Mustamäe'},'72t':{no:'72',to:'Kopli'},'24v':{no:'24',to:'Kadaka'},'24t':{no:'24',to:'Estonia'},'5v':{no:'5',to:'Metsakooli tee'},'5t':{no:'5',to:'Männiku'},'2v':{no:'2',to:'Mõigu'},'2t':{no:'2',to:'Balti jaam'},'16v':{no:'16',to:'Väike-Õismäe'},'16t':{no:'16',to:'Tallinn-Väike'},'36v':{no:'36',to:'Väike-Õismäe'},'36t':{no:'36',to:'Viru'},'63v':{no:'63',to:'Priisle'},'63t':{no:'63',to:'Maneeži'},'11v':{no:'11',to:'Kadaka'},'11t':{no:'11',to:'Kaubamaja'},'73v':{no:'73',to:'Kopli liinid'},'73t':{no:'73',to:'Vana-Lõuna'},'40v':{no:'40',to:'Pelguranna'},'40t':{no:'40',to:'Priisle'},'34v':{no:'34',to:'Muuga aedlinn'},'34t':{no:'34',to:'Viru keskus'},'10v':{no:'10',to:'Vana-Pääsküla'},'10t':{no:'10',to:'Väike-Õismäe'},'42v':{no:'42',to:'Väike-Õismäe'},'42t':{no:'42',to:'Priisle'},'44v':{no:'44',to:'P. Pinna'},'44t':{no:'44',to:'Viru keskus'},'T1v':{no:'T1',to:'Kadriorg'},'T1t':{no:'T1',to:'Kopli'},'T2v':{no:'T2',to:'Lennujaam'},'T2t':{no:'T2',to:'Kopli'},'T3v':{no:'T3',to:'Kadriorg'},'T3t':{no:'T3',to:'Tondi'},'T4v':{no:'T4',to:'Lennujaam'},'T4t':{no:'T4',to:'Tondi'},'T5v':{no:'T5',to:'Vana-Lõuna'},'T5t':{no:'T5',to:'Kopli'},'T6v':{no:'T6',to:'Suur-Paala'},'T6t':{no:'T6',to:'Kopli'}}
 // A page built without the lines still being made has no streets for them.
 for(const k in lines)if(!map.paths[k])delete lines[k]
 export const numbers=[...new Set(Object.values(lines).map(l=>l.no))]
@@ -36,7 +36,7 @@ export const narrow=town==='2'||town==='36'
 export const kopli=railed
 // The heights of the ground; lines 5, 2, 16 and 36 go far beyond the others and have files of their own.
 // T3 runs where the heights of line 5 are known.
-export const ground=town==='T3'?'korgus5.bin':town==='T1'||town==='T5'||town==='T6'?'korgusT2.bin':town==='5'||town==='16'||narrow||town==='63'||town==='73'||town==='40'||town==='34'||town==='T4'||town==='10'||town==='42'||town==='T2'?'korgus'+town+'.bin':'korgus.bin'
+export const ground=town==='T3'?'korgus5.bin':town==='T1'||town==='T5'||town==='T6'?'korgusT2.bin':town==='5'||town==='16'||narrow||town==='63'||town==='73'||town==='40'||town==='34'||town==='T4'||town==='10'||town==='42'||town==='44'||town==='T2'?'korgus'+town+'.bin':'korgus.bin'
 export {map}
 export const LANE=map.lane
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
@@ -97,8 +97,15 @@ export const stops=halts(run),oppStops=halts(back)
 export const job=jobOn(run)&&planned(jobOn(run),stops),sign=job?{no:'★',to:'TELLITUD'}:line
 // The photographed houses are kept in sheets along one path of the city; this finds the place there.
 const ref=run===home?main:new Path(map.paths[home]),near=ref===main?null:Array.from({length:Math.ceil(main.length/20)+1},(_,i)=>ref.project(...main.at(i*20)).s)
+// Line 44 goes down Neemiku tänav to the ring at Paekalda and back, and so does the way out: there both paths lie in the same lanes, and
+// the other half of the street is our own of a little earlier or later. For every other metre: how far to the left it lies there, and where on our way.
+export const doubled=town!=='44'?null:(()=>{
+ const l=[],at=[];for(let s=0;s<main.length;s+=2)l.push([s,...main.at(s),main.heading(s)])
+ for(const [s,x,y,h] of l){let best=null;for(const [t,u,v,g] of l){const a=u-x,b=v-y;if(a*a+b*b<81&&Math.cos(h-g)<-.9&&(!best||a*a+b*b<best[2]))best=[Math.abs(a*Math.sin(h)-b*Math.cos(h)),t,a*a+b*b]}if(best)at[s/2]=best}
+ return s=>at[clamp(Math.round(s/2),0,at.length)]||null
+})()
 // On a two-way street the left edge of our half is a line, not a kerb.
-const joined=Array.from({length:Math.ceil(main.length/4)+1},(_,i)=>{const s=i*4,q=opp.project(...main.at(s)),gap=Math.abs(q.off)-main.halfAt(s)-opp.halfAt(q.s);return q.off<0&&gap<1.2&&Math.cos(main.heading(s)-opp.heading(q.s))<-.6})
+const joined=Array.from({length:Math.ceil(main.length/4)+1},(_,i)=>{const s=i*4,twin=doubled?.(s);if(twin)return twin[0]-main.halfAt(s)*2<1.2;const q=opp.project(...main.at(s)),gap=Math.abs(q.off)-main.halfAt(s)-opp.halfAt(q.s);return q.off<0&&gap<1.2&&Math.cos(main.heading(s)-opp.heading(q.s))<-.6})
 export const shared=s=>joined[clamp(Math.round(s/4),0,joined.length-1)]
 export const refAt=s=>near?near[clamp(Math.round(s/20),0,near.length-1)]:s
 export const refOf=(x,y)=>ref.project(x,y).s

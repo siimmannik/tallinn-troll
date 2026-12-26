@@ -1,7 +1,7 @@
 // Everything that stands still along the section, from the OpenStreetMap extract.
 import {lite} from './lite.js'
 import * as T from 'three'
-import {street as main,across as opp,stops,oppStops,oppWired,outward,line,streetSignals as signals,acrossSignals as oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,tracked,city,uphill,town,railed,ways,clamp} from './road.js'
+import {street as main,across as opp,stops,oppStops,oppWired,outward,line,streetSignals as signals,acrossSignals as oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,tracked,city,uphill,town,railed,ways,clamp,doubled} from './road.js'
 import {tunnel,vault} from './tunnel.js'
 import {lay} from './trammirada.js'
 import {tramway,laid,halts,own,beside,roomy} from './trammitee.js'
@@ -28,7 +28,7 @@ import {lamplight} from './plats.js'
 import {roofed,deck} from './viru.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 // Lines that see the open sea.
-const sea=town==='5'||town==='73'||town==='40'||town==='34'||town==='42'
+const sea=town==='5'||town==='73'||town==='40'||town==='34'||town==='42'||town==='44'
 // Two sheds on a pier off Pirita tee; the pier is not in the map, so they would stand in the sea.
 const afloat=new Set([2601,2602])
 const kerbH=.14,area=r=>{let a=0;for(let i=0,n=r.length;i<n;i+=2)a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1];return a/2}
@@ -135,6 +135,8 @@ function markings(scene){
  // A double line parts the directions where there is no island between them.
  for(let s=6;s<main.length-8;s+=2){
   if(signals.some(l=>s>l.s-1&&s<l.end+9))continue
+  // Where the other half is ours as well, its line is painted once, by the first of the two.
+  const twin=doubled?.(s);if(twin){const far=doubled(s+2);if(twin[1]>s&&far?.[1]>s&&Math.max(twin[0],far[0])-main.halfAt(s)*2<2.2)for(const o of [-.15,.15])strip(main,s,s+2,t=>-(t<s+1?twin:far)[0]/2+o-.06,t=>-(t<s+1?twin:far)[0]/2+o+.06);continue}
   const mid=t=>{const h=-main.halfAt(t),[x,y]=main.at(t,h),q=opp.project(x,y);return [h,-opp.halfAt(q.s)-q.off]}
   const [h,gap]=mid(s),[h2,gap2]=mid(s+2);if(Math.abs(gap)>2.2||Math.abs(gap2)>2.2||![.5,-.5].every(o=>paved(...main.at(s+1,h-Math.abs(gap)/2+o))))continue
   const m=between(s,h-Math.abs(gap)/2),m2=between(s+2,h2-Math.abs(gap2)/2);if((m===null)!==(m2===null))continue
@@ -144,7 +146,7 @@ function markings(scene){
  let run=[]
  for(let s=8;s<main.length-8;s+=2.4){
   const edge=t=>{const h=-main.halfAt(t),[x,y]=main.at(t,h),q=opp.project(x,y);return [h,h-(opp.halfAt(q.s)+q.off)*-1]},[h,e]=edge(s),g=h-e
-  if(g<1.3||g>7||signals.some(l=>s>l.s-3&&s<l.end+11)||![.2,.5,.8].every(k=>paved(...main.at(s,h-g*k)))){if(run.length>7)for(const q of run)q();run=[];continue}
+  if(g<1.3||g>7||doubled?.(s)||signals.some(l=>s>l.s-3&&s<l.end+11)||![.2,.5,.8].every(k=>paved(...main.at(s,h-g*k)))){if(run.length>7)for(const q of run)q();run=[];continue}
   const P=(t,o)=>{const [x,y]=main.at(t,o);return [x,Y,y]}
   // No hatching over rails: a double line between the two tracks instead.
   const on=tracks(s).filter(o=>o>e-1&&o<h+1)
@@ -485,7 +487,7 @@ function bridges(scene){
    b.quad(fore(-2.6,a.top),fore(2.6,a.top),a.point(2.6,a.top),a.point(-2.6,a.top),'beton',[0,0,1,1],0x77726a)
   }
  }
- viaducts(b);if(town==='42')limestone(b);b.finish(scene,{cast:['beton']})
+ viaducts(b);if(town==='42')limestone(b);if(town==='44')overpass(b);b.finish(scene,{cast:['beton']})
 }
 // Streets that go over ours (city.viaducts, line 2 at Ülemiste): half the width, then points of the middle with the height of
 // the road above the sea and whether the way on from there is open below. The rest stands on walls down to the ground.
@@ -518,6 +520,39 @@ function viaducts(b){
   }
   b.rise=0
  }
+}
+// Varraku sild carries line 44 over Laagna tee. Below it the ground of the map stops short of the deck (tools/korgus5.py leaves a strip out),
+// so here are the sides of the bridge, dark underneath with the ends in stone, the rail, and the strip of ground up to them. Metres along
+// 44v and to its right; the width is from the aerial photo.
+function overpass(b){
+ const path=outward?main:opp,A=7218,B=7289,N=24,base=height(...path.at(7254,0));b.rise=base+1
+ const at=(s,off,up)=>{const [x,y]=path.at(s,off);return [x,up-base,y]},quad=(k,p,q,r,t,ink)=>b.quad(...(k>0?[p,q,r,t]:[q,p,t,r]),'beton',[0,0,1,1],ink)
+ for(const [edge,far,k] of [[5.8,17,1],[-9.6,-21,-1]]){
+  const P=Array.from({length:N+1},(_,i)=>{const s=A+(B-A)*i/N,ground=height(...path.at(s,far)),top=height(...path.at(s,edge-k*1.8))+.1;return {s,top,ground:Math.min(ground,top-.1),road:paved(...path.at(s,far+k*1.5))}})
+  P.forEach((p,i)=>{
+   fixed(...path.at(p.s,edge-k*.3))
+   b.beam(at(p.s,edge-k*.15,p.top+.3),at(p.s,edge-k*.15,p.top+1.1),.035,'metal',0x6a7074,4);if(i===N)return
+   const q=P[i+1],e=edge-k*.3,low=Math.min(p.top-1.15,q.top-1.15),deep=low-Math.max(p.ground,q.ground)
+   // The ground goes on under the bridge as level as it reaches it, with its own photo.
+   const [x,y]=path.at(p.s,(edge+far)/2),name=(p.road&&q.road?'asphalt':'grass')+'#'+Math.floor(x/city.cell)+','+Math.floor(y/city.cell),strip=[at(p.s,far,p.ground),at(q.s,far,q.ground),at(q.s,edge-k*.6,q.ground),at(p.s,edge-k*.6,p.ground)]
+   b.quad(...(k>0?strip:[strip[1],strip[0],strip[3],strip[2]]),name in mats?name:'farland',[0,0,.5,2])
+   // The deck's own face, the kerb under the rail, and what is seen below.
+   const foot=v=>deep>0?v.top-1.15:v.ground
+   quad(k,at(p.s,edge,foot(p)),at(q.s,edge,foot(q)),at(q.s,edge,q.top+.35),at(p.s,edge,p.top+.35),0xa09d95)
+   quad(k,at(p.s,edge,p.top+.35),at(q.s,edge,q.top+.35),at(q.s,e,q.top+.35),at(p.s,e,p.top+.35),0xb4b1a8)
+   quad(-k,at(p.s,e,p.top-.1),at(q.s,e,q.top-.1),at(q.s,e,q.top+.35),at(p.s,e,p.top+.35),0xb4b1a8)
+   b.beam(at(p.s,edge-k*.15,p.top+1.1),at(q.s,edge-k*.15,q.top+1.1),.045,'metal',0x6a7074,5)
+   if(deep>0)quad(k,at(p.s,edge-k*.6,p.ground),at(q.s,edge-k*.6,q.ground),at(q.s,edge-k*.6,q.top-1.15),at(p.s,edge-k*.6,p.top-1.15),deep>3.2?0x24272a:0x918e86)
+  })
+  // The bank at either end, from that ground up to the lie of the land.
+  for(const [p,side] of [[P[0],-1],[P[N],1]])for(let j=0;j<8;j++){
+   const o=edge+(far-edge)*j/8,u=edge+(far-edge)*(j+1)/8,[x,y]=path.at(p.s,o),name='grass#'+Math.floor(x/city.cell)+','+Math.floor(y/city.cell),up=v=>Math.max(p.ground,height(...path.at(p.s,v))+.12),w=[at(p.s,o,p.ground-.1),at(p.s,u,p.ground-.1),at(p.s,u,up(u)),at(p.s,o,up(o))]
+   b.quad(...(side*k<0?[w[1],w[0],w[3],w[2]]:w),name in mats?name:'farland',[0,0,.3,.7])
+  }
+  // Posts stand beside the carriageways, never on them.
+  for(let i=1;i<N;i++)if(!P[i].road&&(P[i-1].road||P[i+1].road)&&P[i].top-P[i].ground>4)b.beam(at(P[i].s,edge-k*.5,P[i].ground),at(P[i].s,edge-k*.5,P[i].top-1.1),.4,'beton',0x9a978f,10)
+ }
+ b.rise=0
 }
 // Laagna tee (line 42) lies in a cutting. Its sides are mostly grass; where the aerial photo shows a sheer edge there is a wall of
 // limestone, in layers, on the right of the road: opposite Kumu and below two car parks. [way out?, from, to].

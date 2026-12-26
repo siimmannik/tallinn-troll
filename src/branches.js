@@ -105,8 +105,8 @@ export function outing(bus,rnd){
 }
 // Never across our street more than once, nor along it for long.
 for(let i=branches.length;i--;){const b=branches[i];if(b.meets.some(m=>m.to-m.from>(b.kind==='over'?34:30))||b.meets.length>2||b.way.length<40)branches.splice(i,1)}
-// Line 36 has one stretch of Õismäe tee on both paths, and line 24 the 300 m at the Estonia end. Side streets count once, on ours: somebody coming out onto the other path would not look for us.
-if(town==='36'||town==='24')for(let i=branches.length;i--;){const b=branches[i];if(b.path!==opp||town==='24'&&b.kind!=='on')continue;const q=main.project(...opp.at(b.s));if(Math.abs(q.off)<2.2&&Math.cos(main.heading(q.s)-opp.heading(b.s))>.9)branches.splice(i,1)}
+// Line 36 has one stretch of Õismäe tee on both paths, line 44 Neemiku tänav to the ring at Paekalda and back, and line 24 the 300 m at the Estonia end. Side streets count once, on ours: somebody coming out onto the other path would not look for us.
+if(town==='36'||town==='24'||town==='44')for(let i=branches.length;i--;){const b=branches[i];if(b.path!==opp||town==='24'&&b.kind!=='on')continue;const q=main.project(...opp.at(b.s));if(Math.abs(q.off)<2.2&&Math.cos(main.heading(q.s)-opp.heading(b.s))>.9)branches.splice(i,1)}
 // Where line 73 comes in to its last stop the first metres of the way out cross our lane: nobody turns into them from the side.
 // Line 40 comes to its last stop in the lane where the way back begins.
 if(run==='73t'||run==='40v')for(let i=branches.length;i--;){const b=branches[i];if(b.kind==='on'&&b.path===opp&&b.s<(run==='40v'?190:170))branches.splice(i,1)}

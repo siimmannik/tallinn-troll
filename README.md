@@ -206,6 +206,13 @@ Bussiliin 42 (Priisle – Estonia – Väike-Õismäe, sõidud 42v ja 42t) on te
 ja peatuste teadaanded numbrist 310. Laagna tee sõidab paekivisse raiutud süvendis: selle kohal on failis `public/korgus42.bin` täpsem 4 m ruudustik (muidu ainult
 Toompeal), ja üle süvendi viivad sillad on failis `tools/kaart.py` (`viaducts`), kohad kaardilt ja laiused ortofotolt.
 
+Bussiliin 44 (Viru keskus – Reidi tee – Vana-Kuuli – P. Pinna, sõidud 44v ja 44t) on tehtud samamoodi (`python tools/korgus5.py 44`), uued majade pildilehed algavad
+numbrist a2791 ja peatuste teadaanded numbrist 385. Marsruut on selline nagu sõiduplaanis, mis kehtib alates 1. augustist 2026. 44v algab Viru keskuse all samal teljel mis 34v, aga
+platvormilt 2 (`src/viru.js`); 44t lõpeb Hobujaamas nagu 34t. P. Pinna peatusi on 44t alguses kaks järjest: üks Paul Pinna tänava saare ääres, teine Punasel tänaval.
+Mõlemad suunad sõidavad mööda Neemiku tänavat Paekalda ringini ja tagasi: need 750 m on kummagi suuna teel samad ja autod lähevad seal ühelt teljelt teisele
+(`weave` ja `crowded` failis `src/cars.js`). Varraku sild läheb üle Laagna tee: maapinna jätab silla kõrval lahti
+`tools/korgus5.py`, silla küljed ja maariba selle all joonistab `overpass` failis `src/street.js`.
+
 Pooleli liini saab panna nimekirja `unfinished` (`src/masinad.js`): siis tuleb ta menüüsse ainult nii, et `POOLELI=1 node build.js`.
 
 Saavutused: nimekiri ja reegel on failis `src/saavutused.js` (puhas funktsioon `judge`, sõit ja senine seis sisse, uus seis ja uued saavutused välja), loendamine sõidu

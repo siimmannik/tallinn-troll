@@ -96,7 +96,7 @@ check('the road is worn, and a pothole is felt only when a wheel meets it',()=>{
  for(const [p,list] of [[main,flaws],[opp,oppFlaws]])for(const f of list)if(f.off!=null)assert(Math.abs(f.off)<p.halfAt(f.s)+.6,f.kind+' off the road at '+f.s)
  const holes=flaws.filter(f=>f.kind==='hole');assert(holes.length>4)
  const drive=(f,miss)=>{const g=new Shift();g.traffic.cars=[];g.bus.place(f.s-30);g.bus.v=12;let low=0,hit=0;while(g.bus.s<f.s+14){g.bus.aim=f.off+(f.off>main.lane(f.s,0)?-1.02:1.02)-guide(g.bus.s)+miss;g.step(dt,{...idle,gas:.2});low=Math.min(low,g.ride.y);hit+=g.events.splice(0).filter(e=>e.type==='pothole').length}return [hit,low]}
- const felt=holes.map(f=>drive(f,0)),wide=run[0]==='6'||run==='73t'||run.startsWith('34')||run==='10v'?holes.filter(f=>main.halfAt(f.s)>2.5):holes,missed=wide.map(f=>drive(f,-.65));console.log('    sinks '+felt.map(f=>(f[1]*-100).toFixed(1)+' cm').join(', '))
+ const felt=holes.map(f=>drive(f,0)),wide=run[0]==='6'||run==='73t'||run.startsWith('34')||run.startsWith('44')||run==='10v'?holes.filter(f=>main.halfAt(f.s)>2.5):holes,missed=wide.map(f=>drive(f,-.65));console.log('    sinks '+felt.map(f=>(f[1]*-100).toFixed(1)+' cm').join(', '))
  assert(felt.filter(f=>f[0]).length>=holes.length-(run==='73v'||run==='34t'?2:1));assert(missed.filter(f=>f[0]).length<wide.length/2);for(const f of felt)assert(f[1]>-.09)
 })
 check('uphill is slower, downhill runs on by itself, and a standing trolley stays put',()=>{
@@ -110,7 +110,7 @@ check('uphill is slower, downhill runs on by itself, and a standing trolley stay
 })
 check('the aid holds the lane',()=>{
  const alone=b=>({traffic:{cars:[],trams:{list:[]},boxes:()=>[]},weather:{pace:1,grip:7.8},limit:main.limitAt(b.s),doors:'closed',time:0,bus:b})
- const b=new Trolley(run==='40t'?90:78);let worst=0 // line 40 begins there (shift.js): before it is the bend at Supelranna
+ const b=new Trolley(run==='40t'?90:run==='44t'?30:78);let worst=0 // lines 40 and 44 begin there (shift.js): by those places are the bends at Supelranna and P. Pinna
  while(b.s<main.length-60){const c=autopilot(alone(b));b.step(dt,{...c,turn:0});worst=Math.max(worst,Math.abs(b.off-guide(b.s)));assert(!b.curb,'curb at '+b.s.toFixed(0)+' off '+(b.off-guide(b.s)).toFixed(2))}
  assert(worst<1.9,'off by '+worst.toFixed(2))
 })
@@ -276,7 +276,7 @@ check('a red light and a collision are noticed',()=>{
   const all=JSON.parse(readFileSync('public/soiduplaan.json','utf8'))
   // Tram 5 runs seldom: whole trips in the city's data of December 2026; the few that end at Vineeri are left out.
   const seldom={T5v:{T:40,L:31,P:31},T5t:{T:43,L:33,P:33}}
-  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);if(numberOf(k)==='11'&&day!=='T'){assert.equal(l.length,0,k+day);continue}if(k in seldom)assert.equal(l.length,seldom[k][day],k+day);else assert(l.length>(['2','63'].includes(numberOf(k))?40:45),k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<(['40','42'].includes(numberOf(k))?61:['5','16','36'].includes(numberOf(k))?60:45))}}
+  for(const k in lines)for(const day of ['T','L','P']){const l=departures(day,k);if(numberOf(k)==='11'&&day!=='T'){assert.equal(l.length,0,k+day);continue}if(k in seldom)assert.equal(l.length,seldom[k][day],k+day);else assert(l.length>(numberOf(k)==='44'?35:['2','63'].includes(numberOf(k))?40:45),k+day);for(const d of l){assert.equal(d.stops.length,map.stops[k].length,k);for(let i=1;i<d.stops.length;i++)assert(d.stops[i]>=d.stops[i-1],k+' '+hhmm(d.at));assert(d.stops.at(-1)>15&&d.stops.at(-1)<(['40','42'].includes(numberOf(k))?61:['5','16','36'].includes(numberOf(k))?60:45))}}
   assert.equal(dayKind(new Date(2026,11,17)),'T');assert.equal(dayKind(new Date(2026,11,19)),'L');assert.equal(dayKind(new Date(2026,11,24)),'P')
   assert.equal(next(departures('T'),0).at,departures('T')[0].at);assert.equal(next(departures('T'),1e4).at,departures('T')[0].at)
   const w=new Date(2026,11,17),s=new Date(2026,5,21);assert.equal(lightAt(720,w),'paev');assert.equal(lightAt(1200,w),'oo');assert.equal(lightAt(1260,s),'paev')
@@ -341,7 +341,7 @@ if(!old)check('off the line the timetable waits, and the ride goes on once back'
  const {machines,pickMachine,choices,store,numberOf,wayOf}=await import('./src/masinad.js')
  check('each kind of line has its own vehicles and its own memory of the last one',()=>{
   const g=saved=>({localStorage:{getItem:k=>saved[k]??null}})
-  assert.equal(pickMachine('81v',g({})),'12');assert.equal(pickMachine('24t',g({})),'s18');assert.equal(pickMachine('11v',g({})),'s12');assert.equal(pickMachine('73v',g({})),'s12');assert.equal(pickMachine('40v',g({})),'s18');assert.equal(pickMachine('34v',g({})),'s12');assert.equal(pickMachine('10v',g({})),'s12');assert.equal(pickMachine('42v',g({})),'s18');assert.equal(pickMachine('11t',g({'buss-masin':'i280'})),'i280')
+  assert.equal(pickMachine('81v',g({})),'12');assert.equal(pickMachine('24t',g({})),'s18');assert.equal(pickMachine('11v',g({})),'s12');assert.equal(pickMachine('73v',g({})),'s12');assert.equal(pickMachine('40v',g({})),'s18');assert.equal(pickMachine('34v',g({})),'s12');assert.equal(pickMachine('10v',g({})),'s12');assert.equal(pickMachine('42v',g({})),'s18');assert.equal(pickMachine('44v',g({})),'s12');assert.equal(pickMachine('11t',g({'buss-masin':'i280'})),'i280')
   const both={'troll-masin':'14','buss-masin':'s12'};assert.equal(pickMachine('72t',g(both)),'14');assert.equal(pickMachine('24v',g(both)),'s12')
   assert.equal(pickMachine('24v',g({'troll-masin':'99'})),'s18');assert.equal(pickMachine('85v',g({'troll-masin':'s18'})),'12')
   assert.equal(pickMachine('81v',{location:{hostname:'tallinn.cofoundergame.com',search:'?masin=s18'},...g({})}),'12')

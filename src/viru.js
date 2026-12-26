@@ -1,4 +1,4 @@
-// The bus terminal under Viru keskus, where line 34 sets out: a low hall with columns, lamps in the ceiling and a glazed
+// The bus terminal under Viru keskus, where lines 34 and 44 set out: a low hall with columns, lamps in the ceiling and a glazed
 // waiting room. The photographed model knows the building only from above, as a block that stands on the ground, so
 // whatever of it hangs lower than the ceiling is cut away here.
 import {main,opp,outward,town} from './road.js'
@@ -18,7 +18,7 @@ const gap=[[2052.1,317],[2087,317],[2085,412.4],[2071.4,429.3],[2057.3,429.4],[2
 // into places on the map; the open part lies between `wall` and the building.
 const linnahall=town==='T2',flight=(a,n)=>[1917.5+a*.9978-n*.067,1296+n*.9978+a*.067],WIDE=28,wall=25.4,END=51.6
 const hall=linnahall?[flight(-WIDE,wall),flight(WIDE,wall),flight(WIDE,END),flight(-WIDE,END)]:viru
-const lane=outward?main:opp,here=town==='34'||linnahall,within=(l,x,y)=>{let on=false;for(let i=0,j=l.length-1;i<l.length;j=i++)if(l[i][1]>y!==l[j][1]>y&&x<(l[j][0]-l[i][0])*(y-l[i][1])/(l[j][1]-l[i][1])+l[i][0])on=!on;return on}
+const lane=outward?main:opp,here=town==='34'||town==='44'||linnahall,within=(l,x,y)=>{let on=false;for(let i=0,j=l.length-1;i<l.length;j=i++)if(l[i][1]>y!==l[j][1]>y&&x<(l[j][0]-l[i][0])*(y-l[i][1])/(l[j][1]-l[i][1])+l[i][0])on=!on;return on}
 // The stop at the airport lies under a canopy of concrete, which the photographed models lack: its outline from the aerial photo.
 const airport=town==='T2'||town==='T4',canopy=[[4467,-1638.5],[4526,-1642.1],[4523.6,-1657.7],[4485.3,-1657.1],[4481.3,-1660],[4472.8,-1665.2],[4471.1,-1664.4],[4471.1,-1645.6]]
 const mid=linnahall?flight(0,39):[2067,376],wide=hall.map(([x,y])=>{const d=Math.hypot(x-mid[0],y-mid[1]),k=1+.9/d;return [mid[0]+(x-mid[0])*k,mid[1]+(y-mid[1])*k]})
