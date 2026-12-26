@@ -69,7 +69,7 @@ export const machines={
   aisle:[[5.4,.10],[11.0,.30],[6.9,.0],[3.3,.0],[13.0,.0],[8.3,.02],[15.3,.30],[14.2,.0],[4.3,.0],[12.0,-.05]]},
  // CAF Urbos AXL (tools/tramm_glb.py). `joints`: where its three parts begin and end; each part follows
  // the rails by itself. `launch` and `brakes` as in the earlier game about tram 3, m/s².
- caf:{kind:'tramm',power:'rail',motor:'tram',name:'caf',model:'troll/urbos.glb?v=1',poles:null,sign:'#ffa21f',joints:[0,11.3,21.3,30.7],
+ caf:{kind:'tramm',power:'rail',motor:'tram',name:'caf',model:'troll/urbos.glb?v=2',poles:null,sign:'#ffa21f',joints:[0,11.3,21.3,30.7],
   size:{length:30.7,width:2.4,height:3.45,base:7.2,front:2.05,rear:21.45},axles:[2.05,9.25],wheel:.30,deck:.4,doorway:[6.49,9.64,16.38,23.07,26.2],
   mount:16.2,poleTime:0,launch:1.07,brakes:1.24,bite:1,punch:14,
   cab:{eye:[1.75,0,1.93],aim:[-6,0,.10],pilot:[1.6,0,0],hands:0,saloon:[.6,2.5,1.62],mirror:[.2,2.2,200]},
