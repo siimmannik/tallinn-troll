@@ -297,7 +297,7 @@ function sidestreets(scene){
  for(const l of byways){
   if(!l.name||l.back&&l.back.id<l.id||l.length<9)continue
   const mid=l.at(l.length/2);if(![0,.5,1].some(k=>{const p=l.at(l.length*k);return city.centre&&p[0]>city.centre[0]&&p[1]>city.centre[1]})||!apart(mid,9))continue
-  const col=0xffffff,dash=(s,e,o,w=.06)=>{const P=(s,o)=>{const [x,y]=l.at(s,o);return [x,Y,y]};b.quad(P(s,o-w),P(s,o+w),P(e,o+w),P(e,o-w),'paint',[0,0,.3,(e-s)/4],col)}
+  const col=0xffffff,dash=(s,e,o,w=.06)=>{const P=(s,o)=>{const [x,y]=l.at(s,o);return [x,Y,y]};if([s,(s+e)/2,e].some(s=>railway(...l.at(s,o),.8)))return;b.quad(P(s,o-w),P(s,o+w),P(e,o+w),P(e,o-w),'paint',[0,0,.3,(e-s)/4],col)}
   const n=Math.max(l.lanes,l.one?1:2),w=l.wide/n;if(l.wide>6.1)for(let k=1;k<n;k++){const middle=!l.one&&k*2===n;for(let s=8;s<l.length-9;s+=middle&&l.lanes>2?3:9)dash(s,Math.min(l.length-8,s+3),l.wide/2-w*k)}
   for(let s=14;s<l.length-5;s+=31){
    const side=[1,-1].find(d=>{const [x,y]=l.at(s,d*(l.wide/2+.9));return dry(x,y)&&!built(x,y)&&apart([x,y],15)&&!made.some(q=>Math.hypot(q[0]-x,q[1]-y)<17)});if(!side)continue
