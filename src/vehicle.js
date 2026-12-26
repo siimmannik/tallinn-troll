@@ -168,7 +168,7 @@ export async function vehicle(scene){
  const show=(on,n)=>{riders.forEach((p,i)=>{p.visible=on&&taken.has(i)});standing.forEach((p,i)=>{p.visible=on&&i<upright(n)})}
  // The other buses in the street are modern ones all the same.
  const modern=m=>{m.traverse(o=>{if(o.isMesh){coat(o.material);if(/Klaas/.test(o.material.name)){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true}}});return m},bare=kit.model===skoda?whole||gltf.scene.clone(true):null,others=()=>!bare?loadModel(skoda).then(g=>modern(g.scene)):Promise.resolve(bare)
- if(sign!==line||run!=='81v'||kit.model!==skoda||buss)for(const m of long?[model,rear]:[model])m.traverse(o=>{if(o.isMesh&&o.material.name==='Silt')o.material=destination(o.material,(sign.no+'   '+sign.to.toUpperCase()).trim(),kit.sign,kit.board)})
+ if(sign!==line||run!=='81v'||kit.model!==skoda||buss)for(const m of long?[model,rear]:[model])m.traverse(o=>{if(o.isMesh&&/^Silt(_nr)?$/.test(o.material.name))o.material=destination(o.material,o.material.name==='Silt'?(sign.no+(sign.no.length>1?'   ':'    ')+sign.to.toUpperCase()).trim():' '.repeat(17)+sign.no,kit.sign,kit.board)})
  // Small things in the cab throw no shadow that anybody could see.
  const tiny=/^(Pohi|Raud|Tolmune|Rooste|Klahv|Nupp|Lamp_|Ekraan|Omblus|Valgusriba|Laevalgus|Suund|Tagatuli|Pidurituli|Tagurdustuli|Esituli|Paevatuli|Silt|Aktsent|Paber|Tass|Sinine|Vosa|Rulookardin|Kuuse_niit|Vahtkate)/
  // Black on black: without the sun the rim would vanish against the dash.

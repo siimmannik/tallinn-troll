@@ -3,7 +3,7 @@
 # Teljed: X = pikkus (nina x=0, saba x=12), +Y = parem külg (uksed), Z üles teepinnast.
 import bpy,sys,os,math
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-import vork,nimeta
+import vork,nimeta,alusraam as alus
 from vork import MB,Vector,Euler,Matrix,PI
 A=sys.argv[sys.argv.index('--')+1:];OUT=os.path.abspath(A[0]);TEX=os.path.join(OUT,'tekstuurid')
 bpy.ops.wm.read_factory_settings(use_empty=True);scene=vork.scene=bpy.context.scene
@@ -28,7 +28,7 @@ kulgP=mat('Kulg_parem',(1,1,1),.3,tex='kulg_p',relief=True);kulgV=mat('Kulg_vasa
 klaas=mat('Klaas_esi',(.5,.6,.62),.04,alpha=.07);kklaas=mat('Klaas_kulg',(.05,.07,.08),.05,alpha=.38)
 plast=mat('Plast_must',(.018,.019,.021),.62);pult=mat('Pult',(.042,.045,.05),.7);hall=mat('Hall',(.17,.18,.19),.6);hele=mat('Hele',(.62,.63,.63),.65)
 puit=mat('Puit',(1,1,1),.7,tex='puit');kangas=mat('Kangas',(1,1,1),.95,tex='kangas');kollane=mat('Kollane',(.93,.56,.02),.5);teras=mat('Teras',(.66,.67,.68),.28,1)
-kumm=mat('Kumm',(.014,.014,.015),.9);velg=mat('Velg',(.45,.46,.47),.4,.8);tuli=mat('Esituli',(1,.96,.88),.2,0,5);paev=mat('Paevatuli',(.9,.96,1),.2,0,7)
+kumm=mat('Kumm',(.014,.014,.015),.9);velg=mat('Velg_hall',(.33,.34,.35),.45,.6);tuli=mat('Esituli',(1,.96,.88),.2,0,5);paev=mat('Paevatuli',(.9,.96,1),.2,0,7)
 puna=mat('Tagatuli',(.75,.01,.012),.25,0,.8);pidur=mat('Pidurituli',(.75,.01,.012),.25,0,.8);suundV=mat('Suund_vasak',(1,.36,.01),.3,0,.2);suundP=mat('Suund_parem',(1,.36,.01),.3,0,.2)
 silt=mat('Silt',(1,1,1),.4,0,1.6,tex='silt',temit=True);ekr=mat('Ekraan_spido',(.02,.02,.03),.3);ekr2=mat('Ekraan_info',(.02,.02,.03),.3);valgus=mat('Laevalgus',(1,.97,.9),.3,0,1.6)
 roheline=mat('Nupp_roheline',(.05,.7,.2),.4,0,.8);punane=mat('Nupp_punane',(.8,.04,.03),.4,0,.5);merevaik=mat('Nupp_kollane',(1,.5,.03),.4,0,.7);valgen=mat('Nupp_valge',(.8,.82,.85),.4,0,.3)
@@ -225,12 +225,18 @@ for y0,dy in((-.28,-.62),(.30,-.62)):
     w.tube((.10,y0,1.17),(.10+.02,y0+dy*.9,1.30),.011,plast);w.tube((.055,y0+dy*.15,1.235),(.085,y0+dy*1.12,1.36),.013,plast)
 obj(w,'Kojamehed',parent=root)
 # ---- rattad
+mutter=mat('Mutter_roheline',(.04,.42,.14),.6)
 def wheel(name,x,y,dual):
-    m=MB();sg=1 if y>0 else -1;t=.56 if dual else .28
-    m.cyl(.478,t,(0,-sg*(t/2-.14),0),kumm,'Y',40)
-    m.cyl(.29,.02,(0,sg*.142,0),velg,'Y',32);m.cyl(.15,.10,(0,sg*.16,0),plast,'Y',24)
-    for i in range(10):a=2*PI*i/10;m.cyl(.018,.04,(.2*math.cos(a),sg*.16,.2*math.sin(a)),roheline if i%2 else teras,'Y',8)
-    for i in range(10):a=2*PI*(i+.5)/10;m.cyl(.032,.012,(.245*math.cos(a),sg*.15,.245*math.sin(a)),plast,'Y',10)
+    # Ümara õlaga rehv ja sügav terasvelg: ees kumer, taga nõgus; iga teine mutter rohelise näidikuga
+    m=MB();sg=1 if y>0 else -1;N=(0,sg,0);O=(0,0,0);e=.142
+    alus.treitud(m,O,N,[(.0004,-.13),(.30,-.13),(.44,-.125),(.468,-.10),(.478,-.05),(.478,.09),(.466,e-.012),(.44,e),(.33,e-.004),(.298,e-.012)],kumm,40)
+    if dual:alus.treitud(m,(0,-sg*.30,0),N,[(.30,-.12),(.44,-.12),(.478,-.08),(.478,.08),(.44,.12),(.30,.12)],kumm,28)
+    if dual:prof,bz,br,hz=[(.298,e-.012),(.292,e+.004),(.280,e-.01),(.262,.02),(.235,-.02),(.150,-.03),(.135,.03),(.125,.045),(.0004,.05)],-.028,.185,-.018
+    else:prof,bz,br,hz=[(.298,e-.012),(.292,e+.004),(.280,e-.006),(.268,.06),(.245,.075),(.215,.115),(.150,.125),(.135,.145),(.120,.165),(.0004,.172)],.120,.178,.080
+    alus.treitud(m,O,N,prof,velg,36);m.cyl(.07,.012,(0,sg*(.052 if dual else .174),0),plast,'Y',20)
+    for i in range(10):
+        a=2*PI*i/10;m.cyl(.0155,.036,(br*math.cos(a),sg*(bz+.014),br*math.sin(a)),mutter if i%2 else teras,'Y',6)
+        a+=PI/10;r=.225 if dual else .243;m.cyl(.026,.012,(r*math.cos(a),sg*(hz+.004),r*math.sin(a)),plast,'Y',10)
     return obj(m,name,(x,y,.478),parent=root)
 for i,x in enumerate(AX):
     for sg,n in((1,'P'),(-1,'V')):wheel('Ratas_%d_%s'%(i,n),x,sg*(HW-.16),i==1)

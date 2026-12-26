@@ -3,7 +3,7 @@
 # Teljed nagu failis troll3d.py: X = pikkus (nina x=0), +Y = parem külg (uksed), Z üles teepinnast.
 import bpy,sys,os,math,bmesh
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-import vork,nimeta
+import vork,nimeta,alusraam as alus
 from vork import MB,Vector,Euler,Matrix,PI
 A=sys.argv[sys.argv.index('--')+1:];OUT=os.path.abspath(A[0]);TEX=os.path.join(OUT,'tekstuurid')
 bpy.ops.wm.read_factory_settings(use_empty=True);scene=vork.scene=bpy.context.scene
@@ -248,7 +248,12 @@ for a in AX:
         arch.face([(p[0],sg*.60,p[1]) for p in pr]+[(a-.58,sg*.60,.2),(a+.58,sg*.60,.2)],plast,[(0,0)]*17)
         arch.box((.012,.34,.30),(a+.60,sg*1.06,.36),kumm)
 arch.box((10.4,2.2,.05),(5.8,0,.36),plast)
-for x,l,h in((4.6,1.5,.16),(6.2,1.1,.18),(9.6,.9,.14)):arch.box((l,1.2,h),(x,0,.30),hall)
+# Põhja all: aparaadikastid, õhupudelid ja torud (olemas on, täpne koht teadmata)
+M_=alus.ained(lambda n,c,r=.5,k=0:mat(n,c,r,k))
+for x,l,h in((4.6,1.5,.16),(6.2,1.1,.18),(9.6,.9,.14)):
+    for q in(-1,1):alus.kast(arch,M_,(x,q*.62,.27),(l,.52,h),q)
+for y in(-.12,.12):alus.pudel(arch,M_,(5.5,y,.25),.095,.9)
+for y in(-.22,.24):alus.voolik(arch,[(3.3,y,.32),(5.0,y,.31),(7.4,y,.31)],.016,M_['tolm'])
 obj(arch,'Koopad',parent=root)
 # ---- uksed: kaks lehte, kaks klaasi kummaski
 uks=mat('Uks_varv',(.76,.77,.75),.36);uks2=mat('Uks_varv_sinine',(.042,.352,.672),.36);HU=2.12

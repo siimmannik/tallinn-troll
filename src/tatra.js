@@ -70,7 +70,7 @@ export async function tatraVehicle(scene){
  const show=(on,n)=>{riders.forEach((p,i)=>{p.visible=on&&taken.has(i)});standing.forEach((p,i)=>{p.visible=on&&i<upright(n)})}
  const tip=new T.Euler(),yaw=new T.Quaternion(),axis=new T.Vector3(0,1,0),sway=(p,turn,ahead,right)=>p.quaternion.setFromEuler(tip.set(-right,0,ahead)).multiply(yaw.setFromAxisAngle(axis,turn))
  const down=new Set(),fallen=t=>t<0||t>5.6?0:t<.6?(t/.6)**2:t<3.6?1:1-T.MathUtils.smoothstep(t,3.6,5.6);let lastFall=null,throwX=0,throwY=0,lean=0,dip=0
- return {others:()=>loadModel('troll/troll.glb?v=22').then(g=>{g.scene.traverse(o=>{if(o.isMesh){coat(o.material);if(/Klaas/.test(o.material.name)){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true}}});return g.scene}),
+ return {others:()=>loadModel('troll/troll.glb?v=23').then(g=>{g.scene.traverse(o=>{if(o.isMesh){coat(o.material);if(/Klaas/.test(o.material.name)){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true}}});return g.scene}),
   board:boardAll,body,tail,model:inner[0],world,show,saloon,buttons,mirrors,monitor:null,mat,pilot,
   update(g,dt,mode,input,people){
    indoors.value=mode===0||mode===3?1:0;night.within.value=mode===0?1:0

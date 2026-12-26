@@ -11,7 +11,7 @@ import {jobOn} from './tellimused.js'
 //  and `rear` the overhangs; hitch.base runs from the joint to the axle that trails.
 //  launch, brakes in m/s², punch in W/kg. bite: the part of the weight on the driven axle.
 const newer={kind:'troll',power:'wire-battery',motor:'inverter',needles:null,highFloor:false,shake:0,
- model:'troll/troll.glb?v=22',size:{length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3},axles:[2.75,8.70],wheel:.478,deck:.36,doorway:[1.5,5.43,10.35],
+ model:'troll/troll.glb?v=23',size:{length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3},axles:[2.75,8.70],wheel:.478,deck:.36,doorway:[1.5,5.43,10.35],
  mount:7.4,boom:[6.05,3.52],poleTime:5.5,launch:2.35,brakes:4.2,bite:.62,punch:165e3/15e3,
  // Where the driver's eyes are and what they look at; the figure at the wheel; the mirrors' cameras.
  cab:{eye:[1.74,-.61,1.86],aim:[-6,-.54,-.04],pilot:[1.47,.25,.62],hands:.222,saloon:[.75,2.22,1.28],mirror:[.28,2.6,220]},
@@ -23,7 +23,7 @@ const newer={kind:'troll',power:'wire-battery',motor:'inverter',needles:null,hig
  // The lit room for the night: floor, ceiling, back wall, front, partition behind the driver, colour.
  room:['.25','2.74','-8.45','3.1','-6.5','1.05,.99,.88']}
 const older={...newer,power:'wire',motor:'thyristor',needles:'14',highFloor:true,shake:.5,
- model:'troll/troll14.glb?v=1',size:{length:11.34,width:2.5,height:3.4,base:5.42,front:2.64,rear:3.28},axles:[2.64,8.06],wheel:.49,deck:.86,doorway:[1.30,5.17,9.35],
+ model:'troll/troll14.glb?v=2',size:{length:11.34,width:2.5,height:3.4,base:5.42,front:2.64,rear:3.28},axles:[2.64,8.06],wheel:.49,deck:.86,doorway:[1.30,5.17,9.35],
  mount:5.75,boom:[6.22,3.26],poleTime:16,launch:2.25,brakes:3.9,bite:.62,punch:118e3/12.5e3,
  cab:{eye:[1.62,-.61,2.17],aim:[-6,-.54,.30],pilot:[1.52,.50,.60],hands:.245,saloon:[.62,2.44,1.62],mirror:[.05,2.04,196]},
  inside:[8.5,2.40,1.95],
@@ -31,9 +31,9 @@ const older={...newer,power:'wire',motor:'thyristor',needles:'14',highFloor:true
  glass:{half:1.13,low:1.50,high:2.46,foot:1.50,hub:.065,arms:[[-.12,.90],[1.02,.90]],deep:(y,z)=>.035+.125*(z-1.36)+.10*(Math.abs(y)/1.2)**9},
  room:['.38','2.84','-7.84','3.05','-6.08','.86,.75,.58']}
 const oldest={...older,motor:'rheostat',needles:'9',shake:1,
- model:'troll/troll9.glb?v=5',size:{length:10.97,width:2.5,height:3.4,base:5.38,front:2.27,rear:3.32},axles:[2.27,7.65],wheel:.525,deck:.81,doorway:[1.03,4.97,9.12],mount:4.98,boom:[6.4,3.05],
+ sign:'#181816',board:'#e6e4d6',model:'troll/troll9.glb?v=6',size:{length:10.97,width:2.5,height:3.4,base:5.38,front:2.27,rear:3.32},axles:[2.27,7.65],wheel:.525,deck:.81,doorway:[1.03,4.97,9.12],mount:4.98,boom:[6.4,3.05],
  glass:{half:1.02,low:1.78,high:2.53,foot:1.78,hub:.03,arms:[[-.50,.60],[.50,.60]],deep:(y,z)=>.022+.16*Math.abs(y)**2.6+.27*(z-1.8)},
- cab:{...older.cab,eye:[1.22,-.52,2.36],aim:[-6,-.46,.62],pilot:[1.13,.80,.52],hands:.28}}
+ cab:{...older.cab,mirror:[.64,2.21,196],eye:[1.22,-.52,2.36],aim:[-6,-.46,.62],pilot:[1.13,.80,.52],hands:.28}}
 const trails=(doorway,shift,from)=>[...doorway,...doorway.map(d=>d+shift)].filter((_,i)=>from.includes(i))
 // Solaris Urbino on natural gas (tools/solaris.py). `outside`: its right mirror is in sight of
 // the driver without a turn of the head. `sign`: the colour of the letters above the windscreen.
