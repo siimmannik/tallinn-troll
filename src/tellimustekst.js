@@ -73,7 +73,11 @@ const all={
  rebased:{
   et:['Rebaste esimene päev','On septembri esimene nädal ja uued tudengid ehk rebased sõidavad ülikooli avaaktusele. Võta nad peale Tondilt ja Kosmosest. Osa neist sai öösel vähe magada, seega ära raputa.','Aitäh! Nüüd oleme ametlikult tudengid!'],
   en:['The freshers’ first day','It is the first week of September and the new students are on their way to the opening ceremony at the university. Pick them up at Tondi and Kosmos. Some of them had little sleep last night, so please do not shake them.','Thank you! Now we are officially students!'],
-  lines:[['Tondi','Rebased, siia! Kõik ühte trammi!','Freshers, over here! All into one tram!'],['Hobujaama','Tallinna Ülikool loodi 2005. aastal mitme kõrgkooli liitmisel.','Tallinn University was formed in 2005 out of several schools.']]}
+  lines:[['Tondi','Rebased, siia! Kõik ühte trammi!','Freshers, over here! All into one tram!'],['Hobujaama','Tallinna Ülikool loodi 2005. aastal mitme kõrgkooli liitmisel.','Tallinn University was formed in 2005 out of several schools.']]},
+ oobuss:{
+  et:['Öine asendusbuss','Kopli rööpaid parandatakse öösel ja tramm ei sõida. Vana Ikarus veab viimased inimesed koju. Sajab vihma ja kõik on väsinud: peatu äärekivi lähedal, et keegi lompi ei astuks.','Aitäh! Head ööd, ja sina mine ka magama!'],
+  en:['The night replacement bus','The tram rails to Kopli are being mended at night and no trams run. An old Ikarus takes the last people home. It is raining and everybody is tired: stop close to the kerb so that nobody steps into a puddle.','Thank you! Good night, and you go to bed too!'],
+  lines:[['Vabaduse väljak','Kopli rahvas, siia! Tramm täna enam ei tule.','Kopli people, over here! There will be no more trams tonight.'],['Lennusadam','Vanasti sõitis Kopli liinil lausa aurutramm, 1915. aastast.','Once there was even a steam tram on the Kopli line, from 1915.']]}
 }
 const words={
  et:{jobs:'Tellimusveod',job:'Tellimus',intro:'Vii grupp kohale. Iga tellimuse eest saab kuni kolm tärni.',take:'Võta vastu',others:'Teised tellimused',plain:'Tagasi liinisõidule',there:'Vii kogu grupp kohale',intime:'Jõua kohale kella # ajaks',
