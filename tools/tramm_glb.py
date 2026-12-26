@@ -36,7 +36,7 @@ A=read(src);MAT={m['name']:m for m in A[0]['materials']}
 def image(m,k='baseColorTexture'):
     t=A[0]['textures'][m['pbrMetallicRoughness'][k]['index']];v=A[0]['bufferViews'][A[0]['images'][t['source']]['bufferView']];return Image.open(io.BytesIO(A[1][v.get('byteOffset',0):v.get('byteOffset',0)+v['byteLength']])).convert('RGB')
 LIVE={'Ekr_kabiin','Ekr_kaamera','Ekr_plaan','Ekr_spido','Ekr_lagi','Sihtsilt','Sihtsilt_nr'};OWN={'Tagatuli','Suunatuli','Esituli','Valgusriba_v4','Porand_v4','Iste_kangas_v4'}
-CAB=['Pult5_parem','Pult5_nupud','Pult5_riba','Pult5_hoob','Pult5_leht','Pult5_raadio'];SIGNS=['Liinikaart','Validaator_esi','Stopp_silt','Kleebis_info','Kleebis_ratastool','Kleebis_keeld','Kleebis_vanker','Pikto_riba','Nr503','Nr503_punane','Vedaja_kohataide','Nimi_kohataide','Tootjasilt','Plakat']
+CAB=['Pult5_parem','Pult5_nupud','Pult5_riba','Pult5_hoob','Pult5_leht','Pult5_raadio'];SIGNS=['Liinikaart','Validaator_esi','Stopp_silt','Kleebis_info','Kleebis_ratastool','Kleebis_keeld','Kleebis_vanker','Pikto_riba','Nr503','Nr503_punane','Tootjasilt','Plakat']
 OUTER={'Kere_valge_v4','Kere_punane_v4','Kere_tumehall'};DARK={'Must_laige'};METAL={'Teras_harjatud','Kroom','Pult5_kroom','Pult5_peegel','Ratas_teras'};GLASS={'Klaas_toonitud_v4','Klaas_esi_v4','Klaas'}
 def group(n):
     if n in LIVE or n in OWN:return n
@@ -76,7 +76,9 @@ def walk(i,up):
     if 'mesh' in n:
         key=leaf.group(0) if leaf else sec.group(0)
         for p in M[0]['meshes'][n['mesh']]['primitives']:
-            m=re.sub(r'\.\d+$','',M[0]['materials'][p['material']]['name']);at=p['attributes'];P=acc(M,at['POSITION'])+(0 if leaf else t);N=acc(M,at['NORMAL']);U=acc(M,at['TEXCOORD_0']) if 'TEXCOORD_0' in at else None;I=acc(M,p['indices']).ravel().astype(np.int64)
+            m=re.sub(r'\.\d+$','',M[0]['materials'][p['material']]['name'])
+            if m.endswith('_kohataide'):continue # "Nimi" ja "tramm" olid ajutised sildid, puhas paneel on õigem
+            at=p['attributes'];P=acc(M,at['POSITION'])+(0 if leaf else t);N=acc(M,at['NORMAL']);U=acc(M,at['TEXCOORD_0']) if 'TEXCOORD_0' in at else None;I=acc(M,p['indices']).ravel().astype(np.int64)
             parts.setdefault(key,{}).setdefault(group(m),[]).append((m,P,N,U,I))
         if leaf:leaves[key]=t
     for c in n.get('children',[]):walk(c,t)

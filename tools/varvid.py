@@ -1,7 +1,10 @@
 # Trolli külgede, tagaosa ja salongi tekstuurid: python tools/varvid.py
-import os,random
+import os,random,math
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
-OUT=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'troll3d','tekstuurid')
+# PIKK=<kaust>: sama leht pika trolli numbri ja numbrimärgiga (tools/margid.py võrdleb neid). Numbrimärgid on välja mõeldud:
+# päris Tallinna sõidukitel on sari TAK, number 000 siin ei kuulu ühelegi neist.
+LONG=os.environ.get('PIKK');NR,PL=('6498','000 TJP') if LONG else ('6351','000 TJT')
+OUT=LONG or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'troll3d','tekstuurid')
 F=lambda n,b=True:ImageFont.truetype('C:/Windows/Fonts/'+('arialbd.ttf' if b else 'arial.ttf'),n)
 WHITE=(238,240,242);BLUE=(20,128,206);DARK=(14,17,20)
 # Külg: 12 m x 3,4 m, 340 px meetri kohta; vasak serv on nina.
@@ -22,7 +25,7 @@ def side(name,mirror):
         px=X(x)-(l if mirror else 0);d.text((px,Z(z)),s,font=f,fill=c)
     text('Tallinna Transport',5.35,2.86,F(62,False),DARK)
     text('tlt',6.35 if not mirror else 6.3,.92,F(190),DARK)
-    text('6351',3.62,.97,F(62,False),DARK)
+    text(NR,3.62,.97,F(62,False),DARK)
     doors=[(1.0,2.02),(4.78,6.08),(9.72,10.98)] if mirror else []
     free=lambda a,b:not any(a<d1 and b>d0 for d0,d1 in doors) and not any(a<x+.62 and b>x-.62 for x in(2.75,8.70))
     # alumised luugid lukkude ja hingedega, nende vahel püstised vahed
@@ -121,10 +124,17 @@ def plan():
     im.save(os.path.join(OUT,'soiduplaan.png'))
 plan()
 
+def plate():
+    # Eesti numbrimärk: 520 x 115 mm, sinine riba tärnide ja riigi tähisega
+    im=Image.new('RGB',(520,115),(242,243,244));p=ImageDraw.Draw(im);p.rectangle([0,0,50,114],fill=(20,62,158))
+    for i in range(12):a=math.pi*i/6;x,y=25+15*math.sin(a),34-15*math.cos(a);p.ellipse([x-2,y-2,x+2,y+2],fill=(250,212,40))
+    p.text((25,88),'EST',font=F(22),fill=(250,250,250),anchor='mm');p.text((286,59),PL,font=F(94),fill=(16,16,18),anchor='mm');p.rounded_rectangle([1,1,518,113],7,outline=(22,22,24),width=4)
+    im.save(os.path.join(OUT,'numbrimark.png'))
+plate()
 def radio():
     im=Image.new('RGB',(528,168),(6,14,20));p=ImageDraw.Draw(im);c=(120,215,255)
     p.text((18,12),'KANAL 3',font=F(40),fill=c);p.text((510,12),'●',font=F(34),fill=(80,230,130),anchor='ra')
-    p.text((18,66),'Juhtimiskeskus',font=F(52),fill=(236,246,250));p.text((18,128),'LIIN 81   VAGUN 6351',font=F(28,False),fill=(130,160,175))
+    p.text((18,66),'Juhtimiskeskus',font=F(52),fill=(236,246,250));p.text((18,128),'LIIN 81   TROLL '+NR,font=F(28,False),fill=(130,160,175))
     for i in range(6):p.rectangle([410+i*16,150-i*7,420+i*16,152],fill=c if i<5 else (40,60,70))
     im.save(os.path.join(OUT,'raadio.png'))
 radio()
@@ -132,7 +142,7 @@ def phone():
     im=Image.new('RGB',(264,552),(16,36,64));p=ImageDraw.Draw(im)
     for y in range(552):p.line([(0,y),(264,y)],fill=(16+y//14,44+y//9,84+y//6))
     p.text((132,120),'12:04',font=F(78,False),fill='white',anchor='mm');p.text((132,178),'kolmapäev, 16. dets',font=F(22,False),fill=(220,230,240),anchor='mm')
-    for i,(a,b) in enumerate((('Ema','Osta piima'),('Garaaž','Troll 6351 pessu kl 18'))):p.rounded_rectangle([14,240+i*92,250,318+i*92],14,fill=(236,241,246));p.text((28,252+i*92),a,font=F(22),fill=(20,30,40));p.text((28,282+i*92),b,font=F(19,False),fill=(60,70,80))
+    for i,(a,b) in enumerate((('Ema','Osta piima'),('Garaaž','Troll '+NR+' pessu kl 18'))):p.rounded_rectangle([14,240+i*92,250,318+i*92],14,fill=(236,241,246));p.text((28,252+i*92),a,font=F(22),fill=(20,30,40));p.text((28,282+i*92),b,font=F(19,False),fill=(60,70,80))
     im.save(os.path.join(OUT,'telefon.png'))
 phone()
 

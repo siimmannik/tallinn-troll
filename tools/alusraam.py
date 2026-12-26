@@ -97,3 +97,30 @@ def kast(d,M,c,s,uks=1,m=None):
     # Aparaadikast: kere, kaas servaga ja lukud; uks = pool, kus kaas on
     x,y,z=c;l,w,h=s;d.box(s,c,m or M['pohi']);d.box((l-.05,.012,h-.05),(x,y+uks*(w/2+.006),z),M['raud'])
     for q in(-1,1):d.box((.03,.02,.05),(x+q*l*.3,y+uks*(w/2+.014),z-h/2+.06),M['tolm']);d.box((.05,w,.02),(x+q*l*.42,y,z+h/2+.01),M['raud'])
+def madal(d,M,XA,XB,AX,R,RR,HW,tr,inner):
+    # Madala põrandaga trolli põhi: põhjaplaat 28 cm kõrgusel, pikitalad, ribid ja luugid; sillad käivad põranda alt läbi.
+    # tr = esiratta kaugus keskjoonest, inner = tagumise sisemise ratta sisekülg. Osade täpne koht ei ole teada.
+    po,ra,to=M['pohi'],M['raud'],M['tolm'];c=(XA+XB)/2;d.box((XB-XA,1.16,.03),(c,0,.292),po)
+    for q in(-1,1):
+        e=[XA]+[v for a in AX for v in(a-RR,a+RR)]+[XB]
+        for u,v in zip(e[::2],e[1::2]):
+            d.box((v-u,HW-.60,.03),((u+v)/2,q*(HW+.56)/2,.292),po);d.box((v-u,.05,.05),((u+v)/2,q*(HW-.07),.262),ra)
+            for x in(u+.012,v-.012):d.box((.02,HW-.60,.12),(x,q*(HW+.56)/2,.345),po)
+        d.box((XB-XA,.07,.035),(c,q*.47,.262),ra)
+        for a in AX:d.box((.012,.36,.26),(a+RR+.03,q*(HW-.21),.27),M['kumm']);d.box((.03,.38,.03),(a+RR+.02,q*(HW-.21),.385),ra)
+    x=XA+.30
+    while x<XB-.1:
+        if all(abs(x-a)>.30 for a in AX):d.box((.05,2*HW-.14,.03),(x,0,.264),ra)
+        m=x+.35
+        if m<XB-.4 and all(abs(m-a)>.50 for a in AX):
+            d.box((.52,.74,.012),(m,0,.273),to)
+            for i in(-.22,.22):
+                for j in(-.33,.33):d.cyl(.011,.012,(m+i,j,.265),ra,seg=6)
+        x+=.70
+    for y in(.55,.59):voolik(d,[(XA+.2,y,.268),(XB-.3,y,.268)],.013,to,5)
+    x=AX[0];tala(d,[(x,-tr+.12,R-.02),(x,-tr+.27,.26),(x,-.52,.205),(x,.52,.205),(x,tr-.27,.26),(x,tr-.12,R-.02)],.115,.085,ra);tala(d,[(x+.21,-tr+.24,.30),(x+.21,-.50,.235),(x+.21,.50,.235),(x+.21,tr-.24,.30)],.035,.035,to)
+    for q in(-1,1):trummel(d,M,x,q*(tr-.17),R);lopats(d,M,x-.06,q*.72,.30,.60,.105);amort(d,M,(x-.25,q*.74,.28),(x-.31,q*.70,.62),.026);tala(d,[(x,q*.40,.215),(x-.95,q*.34,.255)],.06,.045,to)
+    x=AX[1];tala(d,[(x,-inner+.02,.215),(x,-.40,.195),(x,.40,.195),(x,inner-.02,.215)],.22,.12,ra)
+    treitud(d,(x,-.28,.232),(1,0,0),[(.001,-.22),(.05,-.21),(.095,-.15),(.108,-.02),(.10,.10),(.06,.18),(.06,.24),(.001,.24)],ra,16)
+    for q in(-1,1):d.box((.25,.075,.40),(x,q*(inner-.075),.345),ra);trummel(d,M,x,q*(inner-.01),R,.19,.10);tala(d,[(x,q*.42,.205),(x-1.0,q*.38,.255)],.07,.05,to)
+    kardaan(d,M,(x+.25,-.28,.232),(x+.98,-.28,.232),.036);kast(d,M,(x+1.42,-.28,.215),(.86,.62,.11),-1)

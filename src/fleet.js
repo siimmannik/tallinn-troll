@@ -129,7 +129,7 @@ export function restingBuses(model,line,places){
  return out
 }
 export function cityBus(model,line){
- const g=new T.Group(),skip=/^(Varras|Kojamehed|Juhikoht|Klahv|Vajuta|Roolisammas|Pedaalid|Naidikukoda|Ekr_|Suutevoti|Soiduplaan|Lohnakuusk|Roolinupud|Koht_|Kabiini|Uks_)/,lamps={},wheels=[]
+ const g=new T.Group(),skip=/^(Margileht|Varras|Kojamehed|Juhikoht|Klahv|Vajuta|Roolisammas|Pedaalid|Naidikukoda|Ekr_|Suutevoti|Soiduplaan|Lohnakuusk|Roolinupud|Koht_|Kabiini|Uks_)/,lamps={},wheels=[]
  const src=model.clone(true),gone=[];src.traverse(o=>{if(skip.test(o.name))gone.push(o)});for(const o of gone)o.removeFromParent()
  src.traverse(o=>{
   if(/^Ratas_\d_[PV]$/.test(o.name)){wheels.push(o);o.rotation.set(0,0,0)}

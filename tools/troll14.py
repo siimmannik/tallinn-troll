@@ -183,7 +183,13 @@ def raud(f,g):
         for k in range(6):h=[q[0][k],q[0][(k+1)%6],q[1][(k+1)%6],q[1][k]];d.face(h if g>0 else h[::-1],plast,[(0,0)]*4,k<4)
 raud(nose,1);raud(tail,-1)
 d.box((.03,.34,.10),(-.045,0,.45),must);d.ball(.035,(-.055,0,.455),hall,(1,1,1),12,8)
-d.box((.02,.52,.112),(skin(0,.665)-.008,0,.665),valge)
+# Numbrimärki Tallinna 14Tr-il ees ei ole (trollide üle peab arvet omanik); selle asemel on vasakul pardanumber
+def alfa(n,tex):
+    m=bpy.data.materials.new(n);m.use_nodes=True;nt=m.node_tree;b=nt.nodes['Principled BSDF'];t=nt.nodes.new('ShaderNodeTexImage');t.image=bpy.data.images.load(os.path.join(TEX,tex+'.png'),check_existing=True)
+    nt.links.new(t.outputs[0],b.inputs['Base Color']);nt.links.new(t.outputs[1],b.inputs['Alpha']);b.inputs['Roughness'].default_value=.4;m.surface_render_method='BLENDED';return m
+nr=MB();nm=alfa('Number','number14');Q=[.98-.40*k/6 for k in range(7)]
+for k in range(6):nr.quad([(skin(Q[k],1.03)-.005,Q[k],1.03),(skin(Q[k+1],1.03)-.005,Q[k+1],1.03),(skin(Q[k+1],1.19)-.005,Q[k+1],1.19),(skin(Q[k],1.19)-.005,Q[k],1.19)],nm,((k/6,0),((k+1)/6,0),((k+1)/6,1),(k/6,1)))
+obj(nr,'Number_ees',parent=root)
 # liinisilt klaasi kohal
 d.box((.06,1.30,.135),(skin(0,2.535)-.004,0,2.538),tihend)
 s=MB();xk=skin(0,2.535)-.0375
@@ -210,7 +216,6 @@ for sg in(-1,1):
     y=sg*.46;d.cyl(.085,.07,(L+.045,y,1.42),hall,'X',20);d.cyl(.065,.09,(L+.05,y,1.42),plast,'X',20);d.tube((L+.06,y,1.48),(L-.30,sg*.30,3.02),.006,plast,6)
 for y in(-1.04,-.80):d.tube((L+.035,y,1.55),(L-.12,y,2.80),.013,hall,8)
 for k in range(5):z=1.62+k*.27;x=L+.035-.155*(z-1.55)/1.25;d.tube((x,-1.04,z),(x,-.80,z),.010,hall,8)
-d.box((.02,.52,.112),(skin(0,.72,tail)+.008,0,.72),valge)
 for sg in(1,-1):
     for x in((3.7,6.3,10.35) if sg>0 else (3.3,6.2,9.9)):d.box((.085,.018,.04),(x,sg*(HW+.004),1.02),suundP if sg>0 else suundV)
     d.box((.03,.03,.09),(1.90,sg*(HW+.012),1.20),suundP if sg>0 else suundV)
@@ -245,15 +250,32 @@ for a in AX:
     for sg in(1,-1):
         pr=[(a+.58*math.cos(PI*i/14),.44+.58*math.sin(PI*i/14)) for i in range(15)]
         for p,q in zip(pr,pr[1:]):arch.face([(p[0],sg*(HW-.01),p[1]),(q[0],sg*(HW-.01),q[1]),(q[0],sg*.60,q[1]),(p[0],sg*.60,p[1])],plast,[(0,0)]*4)
-        arch.face([(p[0],sg*.60,p[1]) for p in pr]+[(a-.58,sg*.60,.2),(a+.58,sg*.60,.2)],plast,[(0,0)]*17)
+        arch.face([(p[0],sg*.60,p[1]) for p in pr],plast,[(0,0)]*15)
         arch.box((.012,.34,.30),(a+.60,sg*1.06,.36),kumm)
-arch.box((10.4,2.2,.05),(5.8,0,.36),plast)
-# Põhja all: aparaadikastid, õhupudelid ja torud (olemas on, täpne koht teadmata)
-M_=alus.ained(lambda n,c,r=.5,k=0:mat(n,c,r,k))
-for x,l,h in((4.6,1.5,.16),(6.2,1.1,.18),(9.6,.9,.14)):
-    for q in(-1,1):alus.kast(arch,M_,(x,q*.62,.27),(l,.52,h),q)
-for y in(-.12,.12):alus.pudel(arch,M_,(5.5,y,.25),.095,.9)
-for y in(-.22,.24):alus.voolik(arch,[(3.3,y,.32),(5.0,y,.31),(7.4,y,.31)],.016,M_['tolm'])
+# ---- põhja all nagu 9Tr-il: must põhi, raam, jäik LIAZ esisild ja vedav Rába sild (nii on andmetes), üks veomootor kardaaniga.
+# Õhkvedrud ning kastide, pudelite ja torude koht on tavapärane, mitte teada.
+M_=alus.ained(lambda n,c,r=.5,k=0:kumm if n=='Kumm' else mat(n,c,r,k));po=M_['pohi'];XA,XB=.62,10.92;KOOP=[(a-.585,a+.585) for a in AX]
+arch.box((XB-XA,1.18,.03),((XA+XB)/2,0,.795),po)
+for q in(-1,1):
+    e=[XA]+[c for p in sorted(KOOP+([(a-.03,b+.03) for a,b in DOORS] if q>0 else [])) for c in p]+[XB]
+    for u,v in zip(e[::2],e[1::2]):
+        if v-u<.05:continue
+        arch.box((v-u,.65,.03),((u+v)/2,q*.905,.60),po);arch.box((v-u,.02,.22),((u+v)/2,q*.585,.70),po)
+        for x in(u+.012,v-.012):arch.box((.02,.62,.24),(x,q*.905,.49),po)
+for a,b in DOORS:arch.box((b-a+.04,.60,.012),((a+b)/2,.94,.362),po);arch.box((b-a+.06,.02,.45),((a+b)/2,.625,.585),po) # astme tagasein: alt ei paista salongi
+alus.raam(arch,M_,XA,XB,.50,.71,1.02,[(a-.75,a+.75) for a in AX]+[(5.0,6.2)],.56)
+for f,xi,s_,off in((nose,XA+.02,1,.035),(tail,XB-.02,-1,-.035)):
+    Y=[-1.17+2.34*k/12 for k in range(13)];X=[skin(y,.45,f)+off for y in Y]
+    for (y0,x0),(y1,x1) in zip(zip(Y,X),zip(Y[1:],X[1:])):arch.face([(x0,y0,.40),(x1,y1,.40),(xi,y1,.40),(xi,y0,.40)],po,[(0,0)]*4);arch.face([(x0,y0,.40),(x1,y1,.40),(x1,y1,.60),(x0,y0,.60)],po,[(0,0)]*4)
+    arch.box((.02,2.34,.42),(xi,0,.60),po)
+alus.esisild(arch,M_,AX[0],.49,HW-.155,True);alus.veosild(arch,M_,AX[1],.49,HW-.155,0,True,.69)
+alus.veomootor(arch,M_,5.02,6.08,0,.525,.205);alus.kardaan(arch,M_,(6.15,0,.525),(AX[1]-.31,0,.49))
+for x,l in((3.90,1.10),(5.20,1.15),(6.55,1.05)):alus.kast(arch,M_,(x,-.88,.435),(l,.50,.29),-1)
+alus.kast(arch,M_,(9.35,-.88,.45),(1.0,.50,.26),-1);alus.kast(arch,M_,(3.85,.88,.45),(.95,.46,.26),1);alus.kast(arch,M_,(6.50,.90,.45),(.95,.44,.26),1)
+arch.box((.26,.24,.22),(9.30,.12,.60),M_['raud']);arch.cyl(.10,.34,(9.62,.12,.60),M_['raud'],'X',14)
+for y in(-.13,.13):alus.pudel(arch,M_,(4.05,y,.56),.105,.80)
+for y in(-.36,.36):alus.voolik(arch,[(3.35,y,.76),(5.0,y,.74),(7.3,y,.74)],.014,M_['tolm'],5)
+alus.konks(arch,M_,XB+.18,.45,1)
 obj(arch,'Koopad',parent=root)
 # ---- uksed: kaks lehte, kaks klaasi kummaski
 uks=mat('Uks_varv',(.76,.77,.75),.36);uks2=mat('Uks_varv_sinine',(.042,.352,.672),.36);HU=2.12

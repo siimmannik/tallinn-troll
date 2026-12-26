@@ -93,7 +93,7 @@ export async function tramVehicle(scene){
  const tip=new T.Euler(),yaw=new T.Quaternion(),axis=new T.Vector3(0,1,0),sway=(p,turn,ahead,right)=>p.quaternion.setFromEuler(tip.set(-right,0,ahead)).multiply(yaw.setFromAxisAngle(axis,turn))
  const down=new Set();let lastFall=null,throwX=0,throwY=0,lean=0,dip=0,drawn=-1,stop=-1,turn=0
  const fallen=t=>t<0||t>5.6?0:t<.6?(t/.6)**2:t<3.6?1:1-T.MathUtils.smoothstep(t,3.6,5.6)
- return {others:()=>loadModel('troll/troll.glb?v=23').then(g=>{g.scene.traverse(o=>{if(o.isMesh){coat(o.material);if(/Klaas/.test(o.material.name)){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true}}});return g.scene}),
+ return {others:()=>loadModel('troll/troll.glb?v=24').then(g=>{g.scene.traverse(o=>{if(o.isMesh){coat(o.material);if(/Klaas/.test(o.material.name)){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true}}});return g.scene}),
   board:boardAll,body,tail,last,model:inner[0],world,show,saloon:null,buttons:[],mirrors:[],monitor,mat,pilot,
   update(g,dt,mode,input,people){
    const inside=mode===0||mode===3;indoors.value=inside?1:0;night.within.value=mode===0?1:0;for(const m of glass)m.opacity=inside?Math.min(m.userData.full,m.name==='Klaas'?.08:.06):m.userData.full*(1-.5*night.dark.value) /* the lit saloon shows through */

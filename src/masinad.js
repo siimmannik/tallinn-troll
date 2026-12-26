@@ -11,7 +11,7 @@ import {jobOn} from './tellimused.js'
 //  and `rear` the overhangs; hitch.base runs from the joint to the axle that trails.
 //  launch, brakes in m/s², punch in W/kg. bite: the part of the weight on the driven axle.
 const newer={kind:'troll',power:'wire-battery',motor:'inverter',needles:null,highFloor:false,shake:0,
- model:'troll/troll.glb?v=23',size:{length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3},axles:[2.75,8.70],wheel:.478,deck:.36,doorway:[1.5,5.43,10.35],
+ model:'troll/troll.glb?v=24',size:{length:12,width:2.55,height:3.5,base:5.95,front:2.75,rear:3.3},axles:[2.75,8.70],wheel:.478,deck:.36,doorway:[1.5,5.43,10.35],
  mount:7.4,boom:[6.05,3.52],poleTime:5.5,launch:2.35,brakes:4.2,bite:.62,punch:165e3/15e3,
  // Where the driver's eyes are and what they look at; the figure at the wheel; the mirrors' cameras.
  cab:{eye:[1.74,-.61,1.86],aim:[-6,-.54,-.04],pilot:[1.47,.25,.62],hands:.222,saloon:[.75,2.22,1.28],mirror:[.28,2.6,220]},
@@ -24,7 +24,7 @@ const newer={kind:'troll',power:'wire-battery',motor:'inverter',needles:null,hig
  // The lit room for the night: floor, ceiling, back wall, front, partition behind the driver, colour.
  room:['.25','2.74','-8.45','3.1','-6.5','1.05,.99,.88']}
 const older={...newer,power:'wire',motor:'thyristor',needles:'14',highFloor:true,shake:.5,
- model:'troll/troll14.glb?v=2',size:{length:11.34,width:2.5,height:3.4,base:5.42,front:2.64,rear:3.28},axles:[2.64,8.06],wheel:.49,deck:.86,doorway:[1.30,5.17,9.35],
+ model:'troll/troll14.glb?v=3',size:{length:11.34,width:2.5,height:3.4,base:5.42,front:2.64,rear:3.28},axles:[2.64,8.06],wheel:.49,deck:.86,doorway:[1.30,5.17,9.35],
  mount:5.75,boom:[6.22,3.26],poleTime:16,launch:2.25,brakes:3.9,bite:.62,punch:118e3/12.5e3,
  cab:{eye:[1.62,-.61,2.17],aim:[-6,-.54,.30],pilot:[1.52,.50,.60],hands:.245,saloon:[.62,2.44,1.62],mirror:[.05,2.04,196]},
  inside:[8.5,2.40,1.95],
@@ -40,13 +40,13 @@ const trails=(doorway,shift,from)=>[...doorway,...doorway.map(d=>d+shift)].filte
 // the driver without a turn of the head. `sign`: the colour of the letters above the windscreen.
 // 239 kW in 17 or 12-odd tonnes and the people is some 13–14 W/kg at the engine; a quarter of it
 // stays in the gearbox and the fans. The weights are estimates.
-const gasBus={...newer,kind:'buss',power:'gas',motor:'gas',kneels:true,model:'troll/solaris.glb?v=1',outside:true,sign:'#f4f6f2',
+const gasBus={...newer,kind:'buss',power:'gas',motor:'gas',kneels:true,model:'troll/solaris.glb?v=2',outside:true,sign:'#f4f6f2',
  size:{length:12,width:2.55,height:3.5,base:5.90,front:2.70,rear:3.40},axles:[2.70,8.60],doorway:[1.22,5.475,10.31],
  glass:{half:1.16,low:1.05,high:2.42,foot:1.06,hub:.065,pan:[.79,.53],arms:[[-.56,1,-1],[.56,1]],deep:(y,z)=>.021+.189*(Math.abs(y)/1.2)**4.8+.043*(z-1.05)},
  poleTime:0,launch:1.55,brakes:3.9,punch:10.6,bite:.55}
 // Ikarus of the eighties (tools/ikarus.py): 141 kW diesel, five gears by hand (kast.js). `mass`:
 // tonnes with an ordinary load of people. The 280 is 12.5 t empty, the 260 about 9 t.
-const ikarus={...older,kind:'buss',power:'diesel',motor:'diesel',mass:10.8,needles:'ikarus',shake:.5,model:'troll/ikarus.glb?v=2',outside:true,sign:'#181816',board:'#e6e4d6',drop:['Ainult_280','Saba_280'],
+const ikarus={...older,kind:'buss',power:'diesel',motor:'diesel',mass:10.8,needles:'ikarus',shake:.5,model:'troll/ikarus.glb?v=3',outside:true,sign:'#181816',board:'#e6e4d6',drop:['Ainult_280','Saba_280'],
  size:{length:11,width:2.5,height:3.16,base:5.40,front:2.46,rear:3.14},axles:[2.46,7.86],wheel:.492,deck:.94,doorway:[1.12,5.41,9.88],poleTime:0,launch:1.4,brakes:3.9,bite:.62,
  cab:{eye:[1.62,-.61,2.20],aim:[-6,-.54,.42],pilot:[1.52,.60,.60],hands:.245,saloon:[.60,2.62,1.75],mirror:[.42,2.35,206]},inside:[8.9,2.42,1.95],
  aisle:[[5.4,.10],[4.3,.0],[6.9,.0],[3.3,.0],[8.3,.02],[9.9,.30],[10.4,-.1],[7.6,.0]],
@@ -70,7 +70,7 @@ export const machines={
   aisle:[[5.4,.10],[11.0,.30],[6.9,.0],[3.3,.0],[13.0,.0],[8.3,.02],[15.3,.30],[14.2,.0],[4.3,.0],[12.0,-.05]]},
  // CAF Urbos AXL (tools/tramm_glb.py). `joints`: where its three parts begin and end; each part follows
  // the rails by itself. `launch` and `brakes` as in the earlier game about tram 3, m/s².
- caf:{kind:'tramm',power:'rail',motor:'tram',name:'caf',model:'troll/urbos.glb?v=1',poles:null,sign:'#ffa21f',joints:[0,11.3,21.3,30.7],
+ caf:{kind:'tramm',power:'rail',motor:'tram',name:'caf',model:'troll/urbos.glb?v=2',poles:null,sign:'#ffa21f',joints:[0,11.3,21.3,30.7],
   size:{length:30.7,width:2.4,height:3.45,base:7.2,front:2.05,rear:21.45},axles:[2.05,9.25],wheel:.30,deck:.4,doorway:[6.49,9.64,16.38,23.07,26.2],
   mount:16.2,poleTime:0,launch:1.07,brakes:1.24,bite:1,punch:14,
   cab:{eye:[1.75,0,1.93],aim:[-6,0,.10],pilot:[1.6,0,0],hands:0,saloon:[.6,2.5,1.62],mirror:[.2,2.2,200]},
