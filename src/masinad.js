@@ -1,4 +1,5 @@
-// Every vehicle that can be driven, one record each. No imports, for boot.js and build.js read it too.
+// Every vehicle that can be driven, one record each. It needs next to nothing itself, for boot.js and build.js read it too.
+import {jobOn} from './tellimused.js'
 //  kind     'troll', 'buss' or 'tramm': which lines it runs on, and what people call it
 //  power    'wire-battery', 'wire' (no battery, poles worked by hand), 'gas', 'diesel', 'rail' (a tram; its body bends at `joints`)
 //  motor    how it sounds: 'inverter', 'thyristor', 'rheostat', 'gas' or 'diesel'
@@ -106,9 +107,12 @@ export const store=run=>stored[kindOf(run)]
 // never loses the choice of the other. Tests may put any vehicle on any line (MASIN=s18), and
 // on one's own computer so may the address (?masin=s18).
 export function pickMachine(run,g=globalThis){
+ const job=jobOn(run,g)
  const free=g.process?.env?.MASIN||(g.location?.hostname==='localhost'?new URLSearchParams(g.location.search).get('masin'):null)
  // A tram stays on its rails, and nothing else can drive on them.
  if(free&&Object.hasOwn(machines,free)&&(machines[free].kind==='tramm')===(kindOf(run)==='tramm'))return free
+ // A charter ride comes with its own vehicle.
+ if(job)return job.machine
  let k;try{k=g.localStorage?.getItem(store(run))}catch{}
  return choices(run).includes(k)?k:own[numberOf(run)]||usual[kindOf(run)]
 }

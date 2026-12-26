@@ -2,6 +2,7 @@
 // in east/north metres. Offsets are to the right of the direction of travel.
 import {towns} from './linnad.js'
 import {machines,pickMachine,numberOf,wayOf} from './masinad.js'
+import {taken,jobOn,planned} from './tellimused.js'
 import {hill,street as hillway,clear,apart} from './plats.js'
 import {cutting,together,makeRoom,leaveRoom,tramLights,beside as lateral,along} from './roobas.js'
 const all=Object.values(towns).map(t=>t.map),join=k=>Object.assign({},...all.map(m=>m[k])),map={lane:all[0].lane,paths:join('paths'),stops:join('stops'),wire:join('wire'),scenery:join('scenery')}
@@ -13,7 +14,7 @@ for(const k in lines)if(!map.paths[k])delete lines[k]
 export const numbers=[...new Set(Object.values(lines).map(l=>l.no))]
 // The choice is made before the street is built; changing it loads the page again.
 function chosen(){
- const g=globalThis;let k=g.process?.env?.LIIN||(g.location?.hash||'').slice(1)
+ const g=globalThis;let k=g.process?.env?.TELLIMUS&&taken()?.run||g.process?.env?.LIIN||(g.location?.hash||'').slice(1)
  if(!lines[k])try{k=g.localStorage?.getItem('troll-liin')}catch{}
  return lines[k]?k:'81v'
 }
@@ -92,6 +93,8 @@ export const main=new Path(map.paths[run]),opp=new Path(map.paths[back])
 // At a tram stop `kerb` is how far from the rail people wait, `from`–`to` its platform when it has one.
 const halts=k=>map.stops[k].map(([name,s,kerb,from,to],i,all)=>({name,s:i===all.length-1&&name==='Mustamäe'?s+13:s,...(railed?{kerb,from,to}:{})}))
 export const stops=halts(run),oppStops=halts(back)
+// A charter ride on this run, or null, and what the vehicle says on its front.
+export const job=jobOn(run)&&planned(jobOn(run),stops),sign=job?{no:'★',to:'TELLITUD'}:line
 // The photographed houses are kept in sheets along one path of the city; this finds the place there.
 const ref=run===home?main:new Path(map.paths[home]),near=ref===main?null:Array.from({length:Math.ceil(main.length/20)+1},(_,i)=>ref.project(...main.at(i*20)).s)
 // On a two-way street the left edge of our half is a line, not a kerb.

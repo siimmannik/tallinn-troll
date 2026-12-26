@@ -445,3 +445,22 @@ button:disabled{opacity:.45;cursor:wait}
 #keep h1{font-size:clamp(32px,5vw,42px)}#keep p{margin:10px 0}#keepApple{background:#ffffff17;border-radius:9px;padding:10px 12px;font-size:14.5px}#keepState{font-weight:650}#keepState.good{color:var(--ok)}#keepState.bad{color:var(--warn)}
 #keepAll{width:100%;font-variant-numeric:tabular-nums}#keepAll.loading{background-image:linear-gradient(#ffffff3d,#ffffff3d);background-size:var(--done,0%) 100%;background-repeat:no-repeat}#keep>small{display:block;margin:14px 0 0}
 #keepLines{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px;margin:8px 0 16px}#keepLines button{background:#1b7fce94;border-radius:9px;min-height:50px}#keepLines button.buss{background:#b8760694}#keepLines button.tramm{background:#d2342c94}#keepLines b{display:block;font:800 21px/1 Barlow}#keepLines small{font-size:11.5px}#keepLines button:disabled{cursor:default}#keepLines button.here{opacity:1;box-shadow:inset 0 0 0 2px var(--ok)}
+
+/* Charter rides (tellimusleht.js): the list, the card on the first page, the stars. */
+#openJobs{padding:0}#openJobs b{width:auto}#title{scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}@media(min-width:700px) and (min-height:560px){#title h1{font-size:clamp(38px,6vw,52px)}#title #demo{margin:4px 0 10px}#title .route{margin:12px 0 14px}}#openJobs>span{text-align:right}#openJobs .star{display:inline-block;width:15px;height:15px;vertical-align:-1px}
+.star.on{background:var(--warn)}.stars{display:flex;gap:3px;flex:none}.stars .star{width:18px;height:18px}
+.job #lines,.job .route:not(#citymap *),.job #title .choice,.job #best,.job #openMap{display:none}
+#job>small,#jobs .more>small{display:block;color:#b5c8d3;font-size:13.5px}#job h2{font:800 30px/1.05 Barlow;margin:3px 0 6px}#job p{margin:0 0 10px;line-height:1.42}#job .way{font-weight:650}#job{margin:12px 0 16px}
+.goals{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:5px}.goals>*{display:flex;gap:9px;align-items:center;font-size:14.5px;line-height:1.25}.goals .star{width:17px;height:17px}.goals .missed{color:#93a7b3}
+#jobfoot{margin:8px 0 0}#jobfoot button{flex:1;padding:11px 10px;font-size:14px}
+#jobs{display:flex;flex-direction:column}#jobs[hidden]{display:none}#jobs h1{font-size:clamp(32px,5vw,42px)}#jobs>p{margin:6px 0 4px;color:#cfe0ea}
+#jobs ol:not(.goals){list-style:none;padding:0;margin:6px 0 14px;flex:1 1 auto;min-height:0;overflow:auto;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
+#jobs li:not(.goals *){border-bottom:1px solid #ffffff24}#jobs li>button{display:flex;width:100%;gap:12px;align-items:center;justify-content:space-between;text-align:left;min-height:56px;padding:8px 4px 8px 0}#jobs li>button small{display:block;color:#b5c8d3;font-size:13px;margin-top:2px}#jobs li>button:disabled{opacity:.5}
+#jobs .more{padding:2px 0 16px}#jobs .more p{margin:0 0 10px;line-height:1.42}#jobs .more .go{margin-top:12px}#jobs .shut{flex:none;align-self:flex-start;padding:13px 20px;border-radius:9px;background:#ffffff1f;font-weight:650;min-height:48px}
+#wish{left:var(--left);top:122px;font-size:13px;font-weight:650;padding:5px 11px;border-radius:8px;background:#0d1a22d9;color:#cfe0ea}#wish:empty,#list:not([hidden])~#wish{display:none}#wish.bad{color:var(--warn)}.job #next .line{color:#ffd25e}#aims small{display:block;color:#cfe0ea;font-size:13px;margin:-2px 0 6px}
+#record .goals{margin-top:4px}
+@media(max-height:460px){#job h2{font-size:23px}#job{margin:4px 0 8px}#job p,#jobs .more p{margin-bottom:6px;font-size:14px}#jobs h1{display:none}}
+#mini{display:none;left:var(--left);top:156px;width:190px;height:190px;border-radius:12px;background:#0d1a22d9;pointer-events:none!important}
+.loose #mini{display:block}#list:not([hidden])~#mini{display:none!important}
+@media(max-width:700px),(max-height:560px){#mini{width:112px;height:112px;top:154px}}
+@media(pointer:coarse) and (max-height:460px){#mini{left:calc(var(--left) + 236px);top:84px;width:96px;height:96px}}

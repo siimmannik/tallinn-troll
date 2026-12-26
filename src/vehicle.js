@@ -7,7 +7,7 @@ import {model as loadModel} from './assets.js'
 import {canvas,rand} from './mesh.js'
 import {size,hitch,mount,LENGTH} from './trolley.js'
 import {slice,bellows} from './joint.js'
-import {long,kit,wired,poled,buss,pair,wire,main,wireOffset,line,run,stops,railed} from './road.js'
+import {long,kit,wired,poled,buss,pair,wire,main,wireOffset,line,run,stops,railed,sign} from './road.js'
 import {destination} from './fleet.js'
 import {roughness} from './shift.js'
 import {actor,seated,settle} from './cast.js'
@@ -161,7 +161,7 @@ export async function vehicle(scene){
  const show=(on,n)=>{riders.forEach((p,i)=>{p.visible=on&&taken.has(i)});standing.forEach((p,i)=>{p.visible=on&&i<upright(n)})}
  // The other buses in the street are modern ones all the same.
  const modern=m=>{m.traverse(o=>{if(o.isMesh){coat(o.material);if(/Klaas/.test(o.material.name)){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true}}});return m},bare=kit.model===skoda?whole||gltf.scene.clone(true):null,others=()=>!bare?loadModel(skoda).then(g=>modern(g.scene)):Promise.resolve(bare)
- if(run!=='81v'||kit.model!==skoda||buss)for(const m of long?[model,rear]:[model])m.traverse(o=>{if(o.isMesh&&o.material.name==='Silt')o.material=destination(o.material,line.no+'   '+line.to.toUpperCase(),kit.sign,kit.board)})
+ if(sign!==line||run!=='81v'||kit.model!==skoda||buss)for(const m of long?[model,rear]:[model])m.traverse(o=>{if(o.isMesh&&o.material.name==='Silt')o.material=destination(o.material,(sign.no+'   '+sign.to.toUpperCase()).trim(),kit.sign,kit.board)})
  // Small things in the cab throw no shadow that anybody could see.
  const tiny=/^(Klahv|Nupp|Lamp_|Ekraan|Omblus|Valgusriba|Laevalgus|Suund|Tagatuli|Pidurituli|Tagurdustuli|Esituli|Paevatuli|Silt|Aktsent|Paber|Tass|Sinine|Vosa|Rulookardin|Kuuse_niit|Vahtkate)/
  // Black on black: without the sun the rim would vanish against the dash.
@@ -310,7 +310,7 @@ export async function vehicle(scene){
   if(o.held){c.textAlign='right';c.fillStyle='#ffb13d';c.fillText('PEATUSEPIDUR',x+bw,209)}
  }
  function station(g,i){
-  i.fillRect(0,0,640,404);i.fillStyle='#1b6fb4';i.fillRect(0,0,640,74);i.fillStyle='#fff';i.font='700 46px Arial';i.textAlign='left';i.textBaseline='middle';i.fillText(line.no+'  '+line.to,22,39);if(g.asked===g.i&&g.doors==='closed'){i.fillStyle='#e2291c';i.beginPath();i.roundRect(478,10,146,54,10);i.fill();i.fillStyle='#fff';i.font='700 38px Arial';i.textAlign='center';i.fillText('STOPP',551,39);i.textAlign='left'}
+  i.fillRect(0,0,640,404);i.fillStyle='#1b6fb4';i.fillRect(0,0,640,74);i.fillStyle='#fff';i.font='700 46px Arial';i.textAlign='left';i.textBaseline='middle';i.fillText((sign.no+'  '+sign.to).trim(),22,39);if(g.asked===g.i&&g.doors==='closed'){i.fillStyle='#e2291c';i.beginPath();i.roundRect(478,10,146,54,10);i.fill();i.fillStyle='#fff';i.font='700 38px Arial';i.textAlign='center';i.fillText('STOPP',551,39);i.textAlign='left'}
   if(g.stop){i.font='700 62px Arial';i.fillText(g.stop.name,22,150,600);i.font='40px Arial';i.fillStyle='#9fc3d8';i.fillText(Math.max(0,Math.round(g.left))+' m',22,222);i.textAlign='right';i.fillStyle='#fff';i.fillText(hhmm(g.clock/60),618,222);if(g.trip){i.fillStyle='#9fc3d8';i.font='700 40px Arial';i.fillText('väljub '+hhmm(g.leaves()),618,322)}i.textAlign='left';const d=Math.round(g.due-g.time);i.fillStyle=d<0?'#ff8a5c':'#58dd98';i.font='700 64px Arial';i.fillText((d<0?'+':'−')+Math.floor(Math.abs(d)/60)+':'+String(Math.abs(d)%60).padStart(2,'0'),22,320)}
   info.t.needsUpdate=true
  }

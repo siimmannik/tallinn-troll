@@ -3,11 +3,12 @@
 import {lines,map} from './road.js'
 import {machines} from './masinad.js'
 import {history} from './log.js'
+import {jobs} from './tellimused.js'
 import {t,language} from './text.js'
 import {list,judge,relive,clean,progress,kerb} from './saavutused.js'
 const KEY='troll-saavutused',$=id=>document.getElementById(id)
 // What there is to drive, from the game's own tables: a line or a vehicle that is added takes part by itself.
-export const city={runs:Object.keys(lines),machines:Object.keys(machines),km:Object.fromEntries(Object.keys(lines).map(k=>[k,(map.stops[k].at(-1)[1]-map.stops[k][0][1])/1000]))}
+export const city={jobs:jobs.filter(j=>lines[j.run]).map(j=>j.id),runs:Object.keys(lines),machines:Object.keys(machines),km:Object.fromEntries(Object.keys(lines).map(k=>[k,(map.stops[k].at(-1)[1]-map.stops[k][0][1])/1000]))}
 const words={et:{deed:'Saavutus',gained:['Uus saavutus','Uued saavutused'],before:'Sinu varasemad sõidud andsid juba # saavutust. Need on sõidupäevikus',before1:'Sinu varasemad sõidud andsid juba ühe saavutuse. See on sõidupäevikus',left:'Veel:'},
  en:{deed:'Achievement',gained:['New achievement','New achievements'],before:'Your earlier rides have already earned # achievements. See the ride log',before1:'Your earlier rides have already earned one achievement. See the ride log',left:'Still to go:'}}
 const own=k=>words[language()][k],texts=id=>list.find(a=>a.id===id)[language()]
@@ -15,6 +16,8 @@ const own=k=>words[language()][k],texts=id=>list.find(a=>a.id===id)[language()]
 let mem=null,fresh=false,ring=()=>{}
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&typeof v==='object'&&!Array.isArray(v))return clean(v)}catch{}return mem}
 function save(s){mem=s;try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}}
+// The stars that each charter ride has brought at best.
+export const earned=()=>{try{return load()?.jobs||{}}catch{return {}}}
 // Nothing here may ever stop the game.
 const safe=f=>(...a)=>{try{return f(...a)}catch(e){console.error(e)}}
 // The one place where an app around the game (Steam, Google Play) hears of an achievement:
@@ -43,7 +46,7 @@ function settle(ride){
 // What the ride has shown so far, next to what goes into the log anyway.
 function summary(g,ride,over){
  const n=g.noted||{},f=g.faults
- return {...ride,over,score:g.score,served:g.marks.length,of:g.last-g.first+1,km:Math.max(0,g.bus.odo)/1000,start:g.trip?g.trip.at+g.trip.stops[g.first]:undefined,
+ return {...ride,over,score:g.score,served:g.marks.length,of:g.job?g.job.halts.length:g.last-g.first+1,km:Math.max(0,g.bus.odo)/1000,start:g.trip?g.trip.at+g.trip.stops[g.first]:undefined,
   saved:n.saved||0,near:n.near||0,towed:(n['tow-done']||0)+(n['tow-charged']||0),poles:n.raising||0,aid:!!n.aid,thanked:!!g.told?.thanks,
   ontime:!f.early&&g.marks.every(m=>m.late<=30),rough:f.rough,soaked:f.soaked||0,hits:f.crash+f.wall+f.tree+f.post+f.parked+f.person}
 }

@@ -78,6 +78,10 @@ export const list=[
   et:['Maraton istudes','Sõida kokku 42,2 km.'],en:['Marathon, Sitting Down','Drive 42.2 km in all.']},
  {id:'tartu',unit:'km',count:s=>[s.km,186],
   et:['Tartusse välja','Sõida kokku 186 km, sama palju kui Tallinnast Tartusse.'],en:['All the Way to Tartu','Drive 186 km in all, as far as from Tallinn to Tartu.']},
+ {id:'charter',ride:r=>r.job!==undefined&&r.stars>0,
+  et:['Eritellimus','Vii ühe tellimusveo grupp kohale.'],en:['Made to Order','Deliver the group of one charter ride.']},
+ {id:'charter_stars',count:(s,c)=>[(c.jobs||[]).filter(k=>s.jobs[k]>=3).length,c.jobs?.length||0],
+  et:['Kolm tärni','Teeni iga tellimusveo eest kolm tärni.'],en:['Three-Star Service','Earn three stars for every charter ride.']},
  {id:'three_days',count:s=>[Math.min(3,s.days),3],
   et:['Kolm vahetust järjest','Lõpeta sõit kolmel päeval järjest.'],en:['Three Shifts Running','Finish a ride on three days in a row.']}
 ]
@@ -87,13 +91,14 @@ const number=v=>Number.isFinite(v)&&v>0?v:0,words=v=>Array.isArray(v)?[...new Se
 const table=v=>Object.fromEntries(Object.entries(v&&typeof v==='object'&&!Array.isArray(v)?v:{}).filter(([,n])=>Number.isFinite(n)))
 export function clean(v){
  const o=v&&typeof v==='object'&&!Array.isArray(v)?v:{}
- return {...o,got:table(o.got),runs:table(o.runs),full:words(o.full),kinds:words(o.kinds),machines:words(o.machines),skies:words(o.skies),people:number(o.people),saved:number(o.saved),km:number(o.km),days:number(o.days),day:number(o.day)}
+ return {...o,got:table(o.got),runs:table(o.runs),jobs:table(o.jobs),full:words(o.full),kinds:words(o.kinds),machines:words(o.machines),skies:words(o.skies),people:number(o.people),saved:number(o.saved),km:number(o.km),days:number(o.days),day:number(o.day)}
 }
 // Days are counted as the calendar on the wall does, whatever the clock change.
 const dayOf=at=>{const d=new Date(at);return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)}
 function add(s,r,c){
  const put=(k,v)=>{if(v&&!s[k].includes(v))s[k].push(v)}
  if(whole(r)){s.runs[r.run]=Math.max(s.runs[r.run]||0,number(r.score));if(all(r)&&r.score>=100)put('full',numberOf(r.run))}
+ if(typeof r.job==='string'&&number(r.stars))s.jobs[r.job]=Math.max(s.jobs[r.job]||0,r.stars)
  put('kinds',kindOf(r.run));put('machines',r.machine);if(/^(kuiv|vihm|lumi|lorts)$/.test(r.sky))put('skies',r.sky)
  s.people+=number(r.carried);s.saved+=number(r.saved);s.km=Math.round((s.km+(r.km===undefined?whole(r)?number(c.km?.[r.run]):0:number(r.km)))*1e3)/1e3
  const day=dayOf(r.at);if(day!==s.day){s.days=day===s.day+1?s.days+1:1;s.day=day}

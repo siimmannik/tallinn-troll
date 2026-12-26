@@ -4,7 +4,7 @@
 import * as T from 'three'
 import {canvas,rand} from './mesh.js'
 import {model as loadModel} from './assets.js'
-import {kit,line,stops} from './road.js'
+import {kit,line,stops,sign} from './road.js'
 import {shown} from './masinad.js'
 import {actor,seated,settle} from './cast.js'
 import {human,passengers,loadSeated} from './actors.js'
@@ -29,7 +29,7 @@ export async function tatraVehicle(scene){
  board(mat.Silt_tahvel,640,128,c=>{c.font='700 78px Arial';c.fillText(no,320,68);c.font='600 46px Arial';c.textAlign='left';c.fillText(from,16,68,255);c.textAlign='right';c.fillText(line.to,624,68,255)})
  board(mat.Soiduplaan,512,400,c=>{c.fillStyle='#184a96';c.fillRect(0,0,512,64);c.fillStyle='#fff';c.font='700 40px Arial';c.fillText('LIIN '+no,256,34);stops.slice(1,7).forEach((s,i)=>{const y=96+i*52;c.fillStyle='#1c2730';c.textAlign='left';c.font='600 31px Arial';c.fillText(s.name,20,y,350);c.textAlign='right';c.fillText('12:'+String(4+i*2).padStart(2,'0'),492,y);c.fillStyle='#b9b7ab';c.fillRect(16,y+24,480,2)})})
  secs=[0,1].map(k=>{const g=new T.Group(),m=get('Sektsioon_'+k);m.position.x=-zero[k];g.add(m);scene.add(g);return g});const [body,tail]=secs,inner=secs.map(g=>g.children[0])
- for(const m of inner)m.traverse(o=>{if(o.isMesh&&o.material.name==='Silt')o.material=destination(mat.Silt,no+'   '+line.to.toUpperCase(),kit.sign,kit.board)})
+ for(const m of inner)m.traverse(o=>{if(o.isMesh&&o.material.name==='Silt')o.material=destination(mat.Silt,sign===line?no+'   '+line.to.toUpperCase():sign.no+'   '+sign.to,kit.sign,kit.board)})
  // The bogies follow the rails whatever the bodies do over them.
  const bogies=[0,1].map(k=>{const g=new T.Group(),m=get('Vanker_'+k);m.position.set(0,0,0);g.add(m);secs[k].add(g);g.position.x=kit.pivots[k]-zero[k];return g}),wheels=[]
  for(const g of bogies){g.traverse(o=>{if(/^Ratas_/.test(o.name))wheels.push(o)});fuse(g,/^Ratas_/)}

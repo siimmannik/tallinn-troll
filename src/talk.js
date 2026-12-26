@@ -1,6 +1,12 @@
 // What passengers talk about, and when. Each entry is a short exchange of recorded
 // lines ([kind, number] as in voices.json). `at` ties it to the way towards a stop, by its name.
 import {outward,line,poled} from './road.js'
+// Seconds before the first exchange, the least between two, and up to how many more.
+export const pause={first:35,least:75,more:55}
+// Whether a passenger speaks up about what the driver did. A crash, or thanks, always gets its word; everything else is
+// let pass now and then, and never follows closely on the last complaint: the message on the screen says it anyway.
+const patient={hole:.35,launch:.5,brake:.5,bend:.5}
+export function speaksUp(kind,since,hard=false,random=Math.random){return kind==='crash'||kind==='saved'||since>=30&&(hard||random()<(patient[kind]??1))}
 const T=(...n)=>n.map(i=>['talk',i])
 const scenes=[
  {lines:T(24,25)},{lines:T(26,27)},{lines:T(28,29)},{lines:T(30)},{lines:T(31,32)},{lines:T(33,34)},{lines:T(35,36)},{lines:T(37,38)},{lines:T(39)},{lines:T(40)},{lines:T(41)},{lines:T(42)},{lines:T(43,44)},{lines:T(45,46)},{lines:T(49)},{lines:T(50,51)},

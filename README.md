@@ -237,3 +237,8 @@ Liinilt kõrvale: akuga trolliga saab ristmikul ära keerata ja hiljem tagasi tu
 (`python tools/tanavad.py`), tänava leidmine failis `src/byways.js`, lahkumine ja naasmine failis `src/trolley.js` (`wander`, `roam`),
 sõiduplaani ootamine failis `src/shift.js` (`stray`, `rejoin`). Kesklinna ala piir on failis `tools/kesk.py`, andmed `andmed/osm_kesk*.json`.
 Majad ja puud, mille vastu troll peatub: `src/solid.js`.
+
+Tellimusveod: nimekiri, kellaajad ja soovid on failis `src/tellimused.js`, tekstid failis `src/tellimustekst.js`, leht failis `src/tellimusleht.js`. Tellimus on lõik mõnest olemasolevast
+sõidust, millel teenindatakse ainult grupi peatusi; valitud tellimus on brauseri selle külastuse mälus (`troll-tellimus`). Uue tellimuse kellaajad sea nii, et testi juht jõuab 1–2 minutit varem.
+Bussiga (ja akuga trolliga) valib juht tee ise: kell käib ka kõrvaltänaval, mööda sõidetud peatus ootab 10 minutit (`loose` ja `patience` failis `src/shift.js`), väike kaart on failis `src/minikaart.js`.
+Kontroll: `node tests_tellimused.js` sõidab kõik läbi, `node tests_tellimused.js laev` ainult ühe.

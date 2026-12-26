@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {main,opp,stops,map,lines,signals,wire,wireAt,guide,wireOffset,aspect,wired as old,buss,machine,kit,ground,run,railed} from './src/road.js'
 import {Trolley,size,within,hitch} from './src/trolley.js'
 import {Shift,autopilot,waiting,parts} from './src/shift.js'
-import {pick} from './src/talk.js'
+import {pick,speaksUp,pause} from './src/talk.js'
 import {heard} from './src/calls.js'
 import {crossings} from './src/walkers.js'
 import {along as shared,branches,tracks} from './src/branches.js'
@@ -202,6 +202,7 @@ check('a runner is picked up by waiting and left behind by haste',()=>{
 check('every spoken line has its recording',()=>{
  const V=JSON.parse(readFileSync('src/voices.json','utf8')),has=k=>assert(existsSync('public/haaled/et-'+k+'.mp3'),k)
  for(const k in V)for(const [i] of V[k])has(k+'-'+i);for(const k in lines)if(!unfinished.includes(numberOf(k)))map.stops[k].forEach(([n],i,all)=>{const h=heard(n,i===all.length-1);has(h[0]+'-'+h[1]);if(i)has('next-'+h[1])})
+ assert(speaksUp('crash',0));assert(speaksUp('saved',0));assert(!speaksUp('red',29));assert(speaksUp('red',30));assert(speaksUp('brake',30,true,()=>.99));assert(!speaksUp('brake',30,false,()=>.6));assert(pause.least>=60)
  const used=new Set();for(let i=0;i<18;i++)for(const kind of ['kuiv','vihm','lumi','lorts'])for(const [k,n] of pick({i,stop:stops[i],kind,aboard:30,left:200,bus:{live:true,v:5,s:100}},used)||[])assert(V[k].some(v=>v[0]===n),k+n)
  for(const k of ['launch','brake','bend','hole','late','saved','smooth'])assert(V[k].length>=9,k)
 })

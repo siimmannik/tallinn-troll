@@ -2,6 +2,7 @@
 // rules and the final mark.
 import {wired,poled,buss,kit,axles,main,opp,stops,signals,outward,aspect,wireAt,endsEarly,clamp,guide,town,narrow,railed,run,beyond} from './road.js'
 import {conditions} from './conditions.js'
+import {served} from './tellimused.js'
 import {caught,step as police,held,drop} from './police.js'
 import {blows,unevenness,splash,hazard} from './surface.js'
 import {Trolley} from './trolley.js'
@@ -31,7 +32,8 @@ export const waiting=i=>5+i%3
 const DOORS=kit.doorway.length
 class Flow{
  // `far` is how many metres the people waiting have to walk along to the doors.
- constructor(base,out,into,slow,far=0){Object.assign(this,{t:0,base,out,into,beat:.85*slow,walk:1.6+Math.max(0,far-2)/2.3});this.turn=.2+Math.ceil(out/DOORS)*this.beat+(out?.5:0);this.end=this.turn+Math.ceil(into/DOORS)*this.beat+(into?this.walk+.1:.6)}
+ // `pause` is how long everybody stays out before the first gets in again.
+ constructor(base,out,into,slow,far=0,pause=0){Object.assign(this,{t:0,base,out,into,beat:.85*slow,walk:1.6+Math.max(0,far-2)/2.3});this.turn=.2+Math.ceil(out/DOORS)*this.beat+(out?.5:0)+pause;this.end=this.turn+Math.ceil(into/DOORS)*this.beat+(into?this.walk+.1:.6)}
  outAt(j){return .2+Math.floor(j/DOORS)*this.beat+j%DOORS*.1}
  inAt(k){return this.turn+Math.floor(k/DOORS)*this.beat+k%DOORS*.1}
  get aboard(){let n=this.base;for(let j=0;j<this.out;j++)if(this.t>=this.outAt(j))n--;for(let k=0;k<this.into;k++)if(this.t>=this.inAt(k)+this.walk)n++;return n}
@@ -45,11 +47,17 @@ const daily={'2v':27,'2t':25,'5v':46,'5t':52,'10v':39,'10t':40,'16v':44,'16t':44
 const onStreet=b=>b.shade||b
 // Rail joints and points: a light knock as each axle goes over.
 const seams=(from,to)=>Math.floor(from/24)!==Math.floor(to/24)?{hit:.16,kind:'joint'}:{}
+// How many seconds late a group still waits, or still wants to go there.
+export const patience=600
 export class Shift{
- constructor({assist=true,seed=7,weather='kuiv',part='koik',trip=null}={}){
-  const [from,to]=parts[part];this.last=to
+ constructor({assist=true,seed=7,weather='kuiv',part='koik',trip=null,job=null}={}){
+  // `job` is a charter ride (tellimused.js): it serves its own few stops and drives past the others.
+  // Unless rails or the wire hold it, the way there is for the driver to choose: the clock runs on beside the line too,
+  // and a stop that was driven past waits for whoever comes round again, up to a point.
+  this.job=job;this.loose=!!job&&!railed&&!wired;if(job)trip=job.trip
+  const [from,to]=job?[job.halts[0],job.halts.at(-1)]:parts[part];this.last=to
   // A real departure: the run begins a minute before it is due to leave its first stop.
-  this.trip=trip;this.brisk=trip?brisk(trip):0;this.from=from;this.clock0=trip?(trip.at+trip.stops[from]-1)*60:12*3600
+  this.trip=trip;this.brisk=trip&&!job?brisk(trip):0;this.from=from;this.clock0=trip?(trip.at+trip.stops[from]-1)*60:12*3600
   this.kind=weather;this.weather=conditions[weather];this.wiper=0
   // At Supelranna (40t) 78 m is still in the bend: the ride begins after it.
   const at=Math.max(town==='40'&&!outward?90:78,stops[from].s-78);this.bus=new (railed?Tram:Trolley)(at);this.bus.charge=from||!outward?46:27;this.bus.heat=this.weather.heat;this.bus.assist=assist;this.bus.grip=this.weather.grip
@@ -61,7 +69,7 @@ export class Shift{
   this.walkers=new Walkers(this.random);this.traffic.walkers=this.walkers
   // Hardly anyone rides in snow, few in rain, and few late in the evening.
   const late=(this.clock0/3600%24+24)%24;this.riders=this.traffic.riders=new Riders(seed,this.weather,this.weather.snow>.5?1:this.weather.wet>.5?3:late>21.5||late<6?3:7)
-  this.load=Array.from({length:from?15:4},()=>this.goal(from-1));this.carried=this.load.length;this.flow=null;this.runner=null;this.asked=-1;this.grumble=-9
+  this.load=Array.from({length:job?0:from?15:4},()=>this.goal(from-1));this.carried=this.load.length;this.flow=null;this.runner=null;this.asked=-1;this.grumble=-9
   this.plan(from)
  }
  plan(i){
@@ -71,6 +79,8 @@ export class Shift{
   let t=0;for(let s=this.bus.s;s<st.s;s+=10)t+=10/Math.min(main.limitAt(s)/3.6*.80,main.ease[Math.round(s)]);t+=signals.filter(l=>l.s>this.bus.s&&l.s<st.s).length*11;t+=crossings.filter(c=>c.s>this.bus.s&&c.s<st.s).length*4.5
   this.due=this.time+(t+(i===this.first?14:22))/this.weather.pace
  }
+ // The stop that is served after stop `i`.
+ after(i){return this.job?this.job.halts.find(h=>h>i)??this.last+1:i+1}
  goal(i){return Math.min(this.last,i+1+Math.floor(this.random()*9))}
  get aboard(){return this.flow?this.flow.aboard:this.load.length}
  say(type,data={}){this.events.push({type,...data})}
@@ -84,13 +94,13 @@ export class Shift{
  get atStop(){return !!this.stop&&!this.away&&this.left<zone.before&&this.left>-zone.after&&this.bus.v<.05&&this.bus.gap<reachable}
  // Time of day in seconds, and when the trolley is to leave a stop, in minutes of the day.
  get clock(){return this.clock0+this.time}
- leaves(i=this.i){return this.trip&&i<=this.last?this.trip.at+this.trip.stops[i]:null}
+ leaves(i=this.i){return this.trip&&i<=this.last&&(!this.job||this.job.halts.includes(i))?this.trip.at+this.trip.stops[i]:null}
  // Seconds behind the timetable that count: bad weather is an excuse.
  // The real timetable of line 5 is tighter than its lights and limits allow here, so more of the delay is forgiven the longer it lasts.
  // So is line 16's, towards Tallinn-Väike on Sunday evenings above all.
- get behind(){return this.time-this.due-(this.trip?30+this.time*(1/this.weather.pace-1+slack+this.brisk):0)-(this.excuse||0)}
- // Seconds too early to leave the stop the trolley stands at.
- get ahead(){return this.trip&&this.i<this.last?this.due-this.time:0}
+ get behind(){if(this.job)return this.time-this.due-30-(this.excuse||0);return this.time-this.due-(this.trip?30+this.time*(1/this.weather.pace-1+slack+this.brisk):0)-(this.excuse||0)}
+ // Seconds too early to leave the stop the trolley stands at. A group that is on board may go at once.
+ get ahead(){return this.trip&&!this.job&&this.i<this.last?this.due-this.time:0}
  get light(){return signals.find(l=>l.s>this.bus.s-.5)}
  toggleDoors(){
   if(this.phase==='over'||this.phase==='crash')return
@@ -108,17 +118,17 @@ export class Shift{
   if(!this.atStop)return this.openElsewhere()
   this.doors='opening';this.say('open');if(this.bus.way<0)this.bus.toggleWay()
   const gap=Math.max(this.bus.gap,this.bus.tailGap),late=this.behind
-  const mark={name:this.stop.name,gap,off:this.left,late,points:0}
+  const mark={name:this.stop.name,gap,nose:this.bus.gap,off:this.left,late,points:0}
   if(gap>.6)mark.points+=Math.min(4,Math.round((gap-.6)*3)+1)
   if(this.left>9||this.left<-6)mark.points+=1
   if(late>30)mark.points+=2
   this.score=Math.max(0,this.score-mark.points);this.marks.push(mark);this.say('mark',mark)
   // Who gets off here, who gets on, and now and then somebody who is still running.
-  const before=this.load.length,ends=this.i===this.last,into=ends?0:waiting(this.i)
-  this.load=ends?[]:this.load.filter(d=>d>this.i);const out=before-this.load.length
-  for(let k=0;k<into;k++)this.load.push(this.goal(this.i));this.carried+=into
-  this.flow=new Flow(before,out,into,gap>.6?1.35:1,Math.abs(this.left)+(railed?Math.max(0,this.stop.kerb-2):0));this.board=this.flow.end
-  this.runner=!ends&&this.random()<.4?{state:'coming',at:this.flow.end+1.5+this.random()*3.5}:null
+  const before=this.load.length,ends=this.i===this.last,h=this.job&&served(this.job,this.i),photo=h?.look?before:0,into=ends?0:h?photo||h.on||0:waiting(this.i)
+  this.load=ends?[]:h?this.load.slice(photo||h.off||0):this.load.filter(d=>d>this.i);const out=before-this.load.length
+  for(let k=0;k<into;k++)this.load.push(h?this.last:this.goal(this.i));if(!photo)this.carried+=into
+  this.flow=new Flow(before,out,into,(gap>.6?1.35:1)*(this.job?.slow||1),Math.abs(this.left)+(railed?Math.max(0,this.stop.kerb-2):0),photo?h.look:0);this.photo=!!photo;this.board=this.flow.end
+  this.runner=!ends&&(!h||h.on)&&this.random()<.4?{state:'coming',at:this.flow.end+1.5+this.random()*3.5}:null
   if(late>60&&this.i-this.grumble>2){this.grumble=this.i;this.mood=Math.max(0,this.mood-6);this.say('late')}
   this.say('flow',{stop:this.i,out,into})
  }
@@ -132,7 +142,7 @@ export class Shift{
  // stop just ahead may hop off if the pavement is beside them.
  openElsewhere(){
   const near=this.stop&&this.left<90&&this.left>-60&&this.bus.gap<reachable,before=this.load.length
-  if(near)this.load=this.load.filter(d=>d>this.i)
+  if(near&&!this.job)this.load=this.load.filter(d=>d>this.i)
   const out=before-this.load.length;this.elsewhere=true;this.runner=null
   this.flow=new Flow(before,out,0,1);this.board=this.flow.end;this.doors='opening';this.say('open');if(this.bus.way<0)this.bus.toggleWay()
   this.say('flow',{stop:-1,out,into:0});this.say(this.stop&&this.left<zone.before&&this.left>-zone.after?'fargap':'elsewhere')
@@ -145,14 +155,16 @@ export class Shift{
  }
  // Off the line the timetable waits. One-way streets and the end of the mapped ones are pointed out.
  stray(dt){
-  this.due+=dt;const a=this.astray??={i:this.i,lost:0,wrong:0,told:null},q=this.bus.free,moving=this.bus.v>1.2&&this.bus.way>0
+  if(!this.job)this.due+=dt
+  const a=this.astray??={i:this.i,lost:0,wrong:0,told:null},q=this.bus.free,moving=this.bus.v>1.2&&this.bus.way>0
   a.lost=q.lost?a.lost+dt:0;if(a.lost>1&&!(this.time<a.quiet)){a.quiet=this.time+14;this.say('edge')}
   a.wrong=q.wrong&&moving&&Math.abs(q.off)<q.lane.wide/2?a.wrong+dt:0;if(a.wrong>1.6&&a.told!==q.lane.name){a.told=q.lane.name;this.lose('oneway',3)}
   if(!q.wrong&&a.wrong===0&&moving&&q.lane&&q.lane.name!==a.told)a.told=null
  }
  // Back on the line: the plan goes on from the next stop that still lies ahead.
  rejoin(){
-  const was=this.i;while(this.i<this.last&&this.left<-4)this.i++
+  if(this.job){this.astray=null;this.say('back',{skipped:0});return}
+  const was=this.i;while(this.i<this.last&&this.left<-4)this.i=this.after(this.i)
   const n=this.i-was;if(n){this.mood=Math.max(0,this.mood-4*n);if(this.trip){const late=Math.max(0,this.behind);this.plan(this.i);this.excuse=(this.excuse||0)+Math.max(0,this.behind-late)}else this.plan(this.i);this.asked=-1}
   else if(!this.trip)this.due=Math.max(this.due,this.time+Math.max(0,this.left)/7)
   this.astray=null;this.say('back',{skipped:n})
@@ -161,6 +173,7 @@ export class Shift{
  callHelp(){if(this.phase==='drive'&&!this.tow)callTow(this)}
  // Everybody gets off, wherever the trolley stands.
  empty(){
+  if(this.job)this.failed=true
   const n=this.load.length;this.load=[];this.runner=null;this.elsewhere=true;if(this.doors==='open')this.door=1
   this.flow=new Flow(n,n,0,1);this.board=this.flow.end;if(this.doors!=='open'){this.doors='opening';this.say('open')}
   this.say('flow',{stop:-1,out:n,into:0})
@@ -255,20 +268,23 @@ export class Shift{
    if(this.board>0){this.board-=dt*pace;if(this.board<=0&&!this.elsewhere)this.say(this.runner?.state==='coming'?'runner':'ready')}
    if(this.runner?.state==='coming'&&this.flow.t>=this.runner.at){this.runner.state='in';this.load.push(this.goal(this.i));this.carried++;this.flow.base++;this.board=.9;this.mood=Math.min(100,this.mood+6);this.say('saved')}
   }
-  if(this.stop&&this.left<230&&this.asked!==this.i&&this.load.some(d=>d<=this.i)){this.asked=this.i;this.say('request')}
+  if(this.stop&&this.left<230&&this.asked!==this.i&&!this.job&&this.load.some(d=>d<=this.i)){this.asked=this.i;this.say('request')}
   if(this.doors==='closing'){
    this.door=Math.max(0,this.door-dt/1.6)
    if(!this.door){
     this.doors='closed';this.flow=null
     if(this.elsewhere)this.elsewhere=false
     else{
-     this.i++
+     this.i=this.after(this.i)
      if(!this.stop){this.phase='over';this.say('over');return}
      this.plan(this.i);this.say('depart',{to:this.i})
     }
    }
   }
-  if(this.stop&&this.left<-32&&!this.tow&&!this.away){this.lose('missed',6);this.i++;if(!this.stop){this.phase='over';this.say('over');return}this.plan(this.i)}
+  if(this.loose){
+   if(this.stop&&this.left<-32&&!this.away&&this.by!==this.i){this.by=this.i;this.say('passed')}else if(this.left>0)this.by=-1
+   if(this.stop&&this.doors==='closed'&&this.time-this.due>patience){this.failed=true;this.phase='over';this.say('over');return}
+  }else if(this.stop&&this.left<-32&&!this.tow&&!this.away){this.lose('missed',6);if(this.job)this.failed=true;this.i=this.after(this.i);if(!this.stop||this.failed){this.phase='over';this.say('over');return}this.plan(this.i)}
   // Rules of the road.
   this.walkers.step(dt,railed?{bus:b.shade,traffic:this.traffic}:this);if(railed){const u=b.shade,was=this.along??u.s;if(Math.abs(u.off)<beyond&&this.walkers.passed(was,u.s,u.off))this.lose('yield',5);this.along=u.s}else if(!this.away&&this.walkers.passed(before,b.s,b.off))this.lose('yield',5)
   // The same goes for the open doors of a tram without a platform; the time that one keeps us waiting is not held against anybody.
@@ -340,7 +356,7 @@ export function autopilot(g){
  const pending=g.stop&&g.atStop
  if(pending&&Math.abs(g.left)<1.5){
   // The poles come down at the last stop before the wire ends.
-  const next=stops[g.i+1],over=wireAt(b.poleAt),gone=over&&endsEarly(over)&&(!next||next.s>over[1]-30)
+  const next=stops[g.after(g.i)],over=wireAt(b.poleAt),gone=over&&endsEarly(over)&&(!next||next.s>over[1]-30)
   if(b.v<.05&&b.underWire&&(b.poles==='down'&&!gone||b.poles==='up'&&gone)){g.togglePoles();return {...out,brake:1}}
   if(b.poles==='raising'||b.poles==='lowering')return {...out,brake:1}
   g.toggleDoors();return {...out,brake:1}

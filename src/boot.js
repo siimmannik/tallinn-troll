@@ -2,12 +2,13 @@
 // fetches that line's program and at the same time the models it will need. The menu is
 // already on the page by then; whoever presses a button early is taken at their word.
 import {machines,pickMachine,numberOf} from './masinad.js'
+import {jobOn} from './tellimused.js'
 /* global TOWNS, NEEDS, START */
 {
  const read=k=>{try{return localStorage.getItem(k)}catch{}},kept=document.documentElement.dataset.vorguta?.split(' '),here=k=>!kept||kept.includes(numberOf(k)==='85'?'81':numberOf(k)),ok=k=>!!START[k]&&here(k),hash=location.hash.slice(1),run=ok(hash)?hash:ok(read('troll-liin'))?read('troll-liin'):ok('81v')?'81v':Object.keys(START).find(ok)||'81v'
  // Without a connection only the lines that were kept: the program reads its line from the same places (road.js).
  if(kept)try{localStorage.setItem('troll-liin',run);if(hash&&hash!==run)history.replaceState(null,'',location.pathname+location.search)}catch{}
- const no=numberOf(run),town=no==='81'||no==='85'?'':no,files=['game'+town+'.js',...NEEDS.all,'linn'+town+'.json',machines[pickMachine(run)].model.split('?')[0]+'.json'],whole=(read('troll-osa')||'koik')==='koik'
+ const no=numberOf(run),town=no==='81'||no==='85'?'':no,files=['game'+town+'.js',...NEEDS.all,'linn'+town+'.json',machines[pickMachine(run)].model.split('?')[0]+'.json'],whole=(read('troll-osa')||'koik')==='koik'&&!jobOn(run)
  // The houses and the ground beside the first stop.
  if(whole)files.splice(1,0,...Object.keys(START[run]))
  const size=f=>TOWNS[f]||START[run][f]||1e5,load=window.LOAD={early:{},asked:new Set(),total:files.reduce((a,f)=>a+size(f),0)*1.25,got:0,want:null,ready:false,

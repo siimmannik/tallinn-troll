@@ -13,8 +13,10 @@
  <div id="next"><b class="line">81</b><div><small data-t="next"></small><strong id="stop"></strong></div><div class="far"><span id="far"></span><span><b id="leaves"></b> <i id="due"></i></span></div><span id="limit"></span></div>
  <div id="tools" role="toolbar"><button data-tool="pause" data-title="paused">❚❚</button><button data-tool="view" class="touch" data-t="camera"></button><button data-tool="more" class="touch" data-title="more">•••</button><button data-tool="list" data-title="stopList">☰</button><button data-tool="mute" data-title="sound">♪</button><button data-tool="leave" class="leave"><span data-t="leave"></span> ✕</button></div>
  <div id="hint" role="status"></div>
- <div id="list" hidden><b></b><ol></ol></div>
+ <div id="list" hidden><b></b><div id="aims"></div><ol></ol></div>
  <div id="score"><strong id="points">100</strong> <span data-t="points"></span><small><span id="aboard"></span> <span data-t="people"></span><span class="wide"> · <span data-t="mood"></span></span></small><div class="meter"><i id="mood"></i></div></div>
+ <div id="wish"></div>
+ <canvas id="mini" aria-hidden="true"></canvas>
  <div id="message" role="status"></div>
  <div id="dock"><small data-t="gap"></small><div class="bar"><i></i></div><span id="gap"></span></div>
  <div id="wire"><small data-t="wireLabel"></small><div class="bar"><i></i></div></div>
@@ -32,12 +34,15 @@
 <section id="title" class="panel">
  <div class="head"><h1 data-t="title"></h1><button id="openMap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20"/></svg><span data-t="mapOpen"></span></button></div>
  <div id="lines" role="group"></div>
+ <div id="job" hidden></div>
  <p class="route"><span id="route"></span><button id="turn" data-title="turn">⇄</button></p>
  <p id="rest" hidden></p>
  <button id="resume" class="go" hidden><b data-t="goOn"></b><small></small></button>
  <button id="start" class="go" data-t="start"></button>
  <button id="demo" data-t="demo"></button>
  <div class="choice"><label for="machine" data-t="size"></label><select id="machine"><option value="12" data-t="short"></option><option value="18" data-t="longer"></option><option value="14" data-t="retro"></option><option value="9" data-t="retro9"></option><option value="99" data-t="retro99"></option></select></div>
+ <div id="jobfoot" class="row" hidden><button id="others"></button><button id="plain"></button></div>
+ <button id="openJobs" class="choice"><b></b><span><i class="star on"></i> <span></span></span><i aria-hidden="true">›</i></button>
  <button id="openSetup" class="choice"><b data-t="setup"></b><span><span id="nowSky" data-t="kuiv"></span> · <span id="nowHour" data-t="byClock"></span> · <span id="nowPart" data-t="koik"></span><span id="nowTrip"></span></span><i aria-hidden="true">›</i></button>
  <p id="best"></p>
  <div class="foot"><button id="openDiary" data-t="diary"></button><button id="openKeep" data-t="keepOpen" hidden></button><button id="lang"></button><a href="credits.txt" target="_blank" data-t="credits"></a><span data-t="trial"></span></div>
@@ -55,6 +60,7 @@
 </section>
 <section id="end" class="panel" hidden><h1 id="endTitle"></h1><p id="endText"></p><p id="record"></p><p id="gained"></p><ol id="marks"></ol><div class="row"><button id="again" class="go"></button><button id="back" data-t="back" hidden></button><button id="quit" data-t="quit" hidden></button></div></section>
 <section id="diary" class="panel" hidden><h1 data-t="diary"></h1><div class="tabs" role="group"><button data-page="rides"></button><button data-page="deeds"></button></div><ol></ol><ol id="deeds" hidden></ol><button class="go" data-t="close"></button></section>
+<section id="jobs" class="panel" hidden><h1></h1><p></p><ol></ol><button class="shut" data-t="close"></button></section>
 <section id="keep" class="panel" hidden><h1 data-t="keepTitle"></h1><p data-t="keepText"></p><p id="keepApple" data-t="keepApple" hidden></p><p id="keepState" role="status"></p><button id="keepAll" class="go"></button><small class="soft" data-t="keepLinesText"></small><div id="keepLines" role="group"></div><div class="row"><button class="shut" data-t="close"></button><button id="keepDrop" data-t="keepDrop" hidden></button></div></section>
 <section id="citymap" hidden>
  <canvas></canvas>

@@ -43,6 +43,8 @@ const cases={
  tow_truck:[[{towed:1}],[{towed:0}]],thanks:[[{thanked:true}],[{thanked:false}]],
  runners:[Array(5).fill({saved:2}),Array(3).fill({saved:3})],thousand:[Array(10).fill({carried:100}),Array(9).fill({carried:111})],
  marathon:[Array(6).fill({km:7.04}),Array(6).fill({km:7.03})],tartu:[Array(10).fill({km:18.6}),Array(10).fill({km:18.59})],
+ charter:[[{part:'tellimus',job:'laev',stars:1}],[{part:'tellimus',job:'laev',stars:0}],[{}]],
+ charter_stars:[city.jobs.map(job=>({part:'tellimus',job,stars:3})),city.jobs.slice(1).map(job=>({part:'tellimus',job,stars:3})),city.jobs.map((job,i)=>({part:'tellimus',job,stars:i?3:2}))],
  three_days:[[0,1,2].map(d=>({at:noon+d*day})),[0,1,3].map(d=>({at:noon+d*day})),[0,0,1].map((d,i)=>({at:noon+d*day+i}))]
 }
 check('every one can be earned, and not at its edge',()=>{
