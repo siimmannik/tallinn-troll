@@ -355,7 +355,9 @@ export function autopilot(g){
  for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+2.5&&c.s-b.s<90&&(main.value(main.swing,b.s+5)>.35&&c.s-c.length<b.s+3||Math.min(Math.abs(main.drive(c.s,c.k+c.drift)-b.off),Math.abs(main.drive(c.s+6,c.k+c.drift)-guide(c.s+6)-b.off+guide(b.s)))<2.45))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // A car just ahead in a lane that is about to end comes over in front of a bus: cars reckon with the same 28 m.
  // On line 36 three lanes become two and ours is the right one: a car from the third goes into the second, not in front of us.
- for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+3&&c.s-b.s<24&&!(town==='16'&&c.turn)&&c.k>main.open(c.s+28)-1&&main.open(c.s+28)>0&&!(town==='36'&&Math.abs(main.drive(c.s+28,main.open(c.s+28)-1)-guide(c.s+28))>2.6))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
+ // One that has stopped before a bend with its tail still beside us waits there until we are past (cars.js): it does not come over, and we would wait for each other.
+ const lets=c=>c.v<.2&&c.s-c.length<=b.s+1&&main.early?.some(([from,,n,line])=>line&&c.k>=n&&c.s>from-15&&c.s<line+.5)
+ for(const c of g.traffic.cars)if(!c.away&&c.path===main&&c.s>b.s+3&&c.s-b.s<24&&!(town==='16'&&c.turn)&&!lets(c)&&c.k>main.open(c.s+28)-1&&main.open(c.s+28)>0&&!(town==='36'&&Math.abs(main.drive(c.s+28,main.open(c.s+28)-1)-guide(c.s+28))>2.6))room=Math.min(room,Math.max(0,c.s-c.length-b.s-3))
  // Riders: behind them, or round them where the next lane is really free.
  const rider=overtake(g);if(rider)room=Math.min(room,Math.max(0,rider.s-3.6-b.s))
  // Where 70 is allowed a car can stop too near for the gentle brake (line 2: Järvevana tee, Tartu mnt past the airport).
