@@ -213,6 +213,11 @@ Mõlemad suunad sõidavad mööda Neemiku tänavat Paekalda ringini ja tagasi: n
 (`weave` ja `crowded` failis `src/cars.js`). Varraku sild läheb üle Laagna tee: maapinna jätab silla kõrval lahti
 `tools/korgus5.py`, silla küljed ja maariba selle all joonistab `overpass` failis `src/street.js`.
 
+Uue liini lõpus vaata üle ka puuduvad majad: `tools/majad.py` jätab välja maja, millest tee läbi või mille alt tee läbi läheb. Viru keskuse terminali
+(34 ja 44) teeb korda `python tools/viru.py <kaust andmed/korgus> <liin>`, muud kohad `python tools/naaber.py <liin> <teine liin> <x0> <y0> <x1> <y1>`:
+liinil 42 Viru keskus koos ülekäiguga Gonsiori tänava kohal (alt avab selle `src/viru.js`), liinil 40 Pronksi nurgamaja ja liinil 72 tornihoone Koplis.
+Neid kohti kontrollib `tests.js`.
+
 Pooleli liini saab panna nimekirja `unfinished` (`src/masinad.js`): siis tuleb ta menüüsse ainult nii, et `POOLELI=1 node build.js`.
 
 Saavutused: nimekiri ja reegel on failis `src/saavutused.js` (puhas funktsioon `judge`, sõit ja senine seis sisse, uus seis ja uued saavutused välja), loendamine sõidu

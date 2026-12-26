@@ -10,7 +10,7 @@ import {unfinished,numberOf} from './src/masinad.js'
 import {announce,fitting,listen} from './src/intercom.js'
 import {readFileSync,existsSync,readdirSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {setRelief} from './src/relief.js'
+import {setRelief,height} from './src/relief.js'
 setRelief(gunzipSync(readFileSync('public/'+ground)))
 await import('./tests_jatk.js')
 // A tram has rules of its own.
@@ -30,6 +30,19 @@ const O=(()=>{
 const LEVEL={'63t':3500,'40t':6700,'40v':8300,'10t':10200,'44t':1906}[run]||O+1000
 const dt=1/60,idle={gas:0,brake:0,turn:0}
 const check=(name,fn)=>{fn();console.log('ok  '+name)}
+// The tool that picks the houses of a line leaves out what a street runs through or below; tools/viru.py and tools/naaber.py put these back.
+const HOUSE={'34v':[2053,2086,301,412,'Viru keskus over the terminal'],'44v':[2053,2086,301,412,'Viru keskus over the terminal'],'42v':[2059,2092,262,299,'the gallery over Gonsiori'],'40t':[2560,2640,440,500,'the corner of Pronksi'],'72v':[-3095,-3005,3140,3235,'the house with the tower at Kopli']}[run]
+if(HOUSE)check('this stands: '+HOUSE[4],()=>{
+ const [x1,x2,y1,y2]=HOUSE;let above=0;for(const [i,runs] of JSON.parse(readFileSync('public/majad/liin'+run.slice(0,2)+'.json')).sheets){
+  const b=gunzipSync(readFileSync('public/majad/a'+i+'.bin')),v=new DataView(b.buffer,b.byteOffset),n=v.getInt32(0,true),x0=v.getInt32(4,true)/1e3,y0=v.getInt32(8,true)/1e3,q=v.getInt32(12,true)/1e3
+  const column=o=>{let k=0;return Array.from({length:n},(_,i)=>k=k+(b[o+i]|b[o+n+i]<<8)&65535)},[x,y,z]=[0,1,2].map(k=>column(16+k*n*2)),mid=(l,t)=>(l[t*3]+l[t*3+1]+l[t*3+2])*q/3
+  const count=t=>{const e=x0+mid(x,t),f=y0+mid(y,t);if(e>x1&&e<x2&&f>y1&&f<y2&&mid(z,t)>9)above++}
+  if(runs)for(let k=0,at=0;k<runs.length;k+=2){at+=runs[k];for(let t=at;t<at+runs[k+1];t++)count(t);at+=runs[k+1]}else for(let t=0;t<n/3;t++)count(t)
+ }
+ console.log('    '+above+' triangles');assert(above>5)
+ // The floor of the terminal lies below the street.
+ if(run==='34v'||run==='44v')assert(height(...main.at(175,0))-height(...main.at(20,0))>1)
+})
 // What only a vehicle with poles can do is left out for a bus; its own checks are at the end.
 const poles=buss?name=>console.log('--  '+name+': not for a bus'):check
 // Trams in our own street (line 36, tanavatramm.js).

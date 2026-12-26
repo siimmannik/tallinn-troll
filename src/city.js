@@ -51,8 +51,8 @@ async function shapes(s,seen){
  spans=stay(spans,i=>[1,0].map(k=>k?x0+(c[0][i*3]+c[0][i*3+1]+c[0][i*3+2])*q/3:y0+(c[1][i*3]+c[1][i*3+1]+c[1][i*3+2])*q/3))
  const own=spans.reduce((a,[f,e])=>a+e-f,0)*3,pos=new Float32Array(own*3),uv=new Uint16Array(own*2),rise=new Float32Array(own);let o=0
  for(const [f,e] of spans)for(let i=f*3;i<e*3;i++,o++){pos[o*3]=x0+c[0][i]*q;pos[o*3+1]=c[2][i]*q-1;pos[o*3+2]=-(y0+c[1][i]*q);uv[o*2]=c[3][i];uv[o*2+1]=c[4][i];rise[o]=1+ground[i/3|0]/20}
- // Lines 34 and 44 drive out from under Viru keskus.
- const cut=(town==='34'||town==='44')&&x0>1000&&x0<2110&&y0>-500&&y0<450?hollow(pos,uv,rise):null,g=new T.BufferGeometry(),{width,height}=(await seen).image;if(!rush)await frame();s.plan=lay(cut?cut[1]:uv,width,height);g.setAttribute('position',new T.BufferAttribute(cut?cut[0]:pos,3));g.setAttribute('uv',new T.BufferAttribute(cut?cut[1]:uv,2,true));g.setAttribute('rise',new T.BufferAttribute(cut?cut[2]:rise,1));g.computeVertexNormals();return g
+ // Lines 34 and 44 drive out from under Viru keskus, line 42 below its gallery.
+ const cut=(town==='34'||town==='44'||town==='42')&&x0>1000&&x0<2110&&y0>-500&&y0<450?hollow(pos,uv,rise):null,g=new T.BufferGeometry(),{width,height}=(await seen).image;if(!rush)await frame();s.plan=lay(cut?cut[1]:uv,width,height);g.setAttribute('position',new T.BufferAttribute(cut?cut[0]:pos,3));g.setAttribute('uv',new T.BufferAttribute(cut?cut[1]:uv,2,true));g.setAttribute('rise',new T.BufferAttribute(cut?cut[2]:rise,1));g.computeVertexNormals();return g
 }
 const load=new T.TextureLoader()
 // The photographs were taken from the air and are soft from close by. Their edges are

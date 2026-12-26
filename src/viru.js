@@ -12,19 +12,25 @@ import {flight,WIDE,wall,END} from './linnahall.js'
 // The floor lies 1.4 m below Narva maantee (tools/viru.py): the ceiling has to clear a bus halfway up the way out.
 export const HIGH=5.2
 // The hall seen from above. Sides 5 to 8 are the way out to Narva maantee, along the round front of the building.
-const viru=[[2053,318],[2086,318],[2084,412],[2071,428.6],[2057.2,429.4],[2057.2,430.3],[2052.8,429.7],[2049.9,428.2],[2047.1,426],[2045.2,423.8],[2044.4,421],[2045,416],[2053,408]],out=i=>i>4&&i<9
+// The back wall stands where the building ends towards Gonsiori tänav (BACK).
+const BACK=301,viru=[[2053,BACK],[2086,BACK],[2084,412],[2071,428.6],[2057.2,429.4],[2057.2,430.3],[2052.8,429.7],[2049.9,428.2],[2047.1,426],[2045.2,423.8],[2044.4,421],[2045,416],[2053,408]],out=i=>i>4&&i<9
 // What is cut out of the building: the hall, and its front as far as the wall of the tower, which stays whole.
-const gap=[[2052.1,317],[2087,317],[2085,412.4],[2071.4,429.3],[2057.3,429.4],[2057.3,430.7],[2052.6,430.1],[2049.5,428.6],[2046.6,426.3],[2045,424.2],[2045.7,423.4],[2045,421],[2045.3,415.6],[2052.1,407.4]]
+const gap=[[2052.1,BACK-1],[2087,BACK-1],[2085,412.4],[2071.4,429.3],[2057.3,429.4],[2057.3,430.7],[2052.6,430.1],[2049.5,428.6],[2046.6,426.3],[2045,424.2],[2045.7,423.4],[2045,421],[2045.3,415.6],[2052.1,407.4]]
 // Tram 2 goes below the stairs of Linnahall: a passage 56 m long, drawn in linnahall.js.
 const linnahall=town==='T2'
 const hall=linnahall?[flight(-WIDE,wall),flight(WIDE,wall),flight(WIDE,END),flight(-WIDE,END)]:viru
 const lane=outward?main:opp,here=town==='34'||town==='44'||linnahall,within=(l,x,y)=>{let on=false;for(let i=0,j=l.length-1;i<l.length;j=i++)if(l[i][1]>y!==l[j][1]>y&&x<(l[j][0]-l[i][0])*(y-l[i][1])/(l[j][1]-l[i][1])+l[i][0])on=!on;return on}
+// Line 42 passes below the gallery between Viru keskus and Kaubamaja over Gonsiori tänav, the only line that does. The model of the
+// town stands its walls on the street: what hangs lower than CLEAR over the roadway is cut away. The height is a guess.
+const CLEAR=5.1,gallery=town==='42'?[[2061.4,262.8],[2091.6,264.6],[2089,299.1],[2059,296.7]]:null,under42=[[2057.5,265.3],[2093,265.3],[2093,295.2],[2057.5,295.2]]
 // The stop at the airport lies under a canopy of concrete, which the photographed models lack: its outline from the aerial photo.
 const airport=town==='T2'||town==='T4',canopy=[[4467,-1638.5],[4526,-1642.1],[4523.6,-1657.7],[4485.3,-1657.1],[4481.3,-1660],[4472.8,-1665.2],[4471.1,-1664.4],[4471.1,-1645.6]]
 const mid=linnahall?flight(0,39):[2067,376],wide=hall.map(([x,y])=>{const d=Math.hypot(x-mid[0],y-mid[1]),k=1+.9/d;return [mid[0]+(x-mid[0])*k,mid[1]+(y-mid[1])*k]})
 // How far a place is from the deck, for the outside camera (headroom in street.js).
-export const deck=(x,y)=>{if(!linnahall)return 99;const a=(x-1917.5)*.9978+(y-1296)*.067,n=(y-1296)*.9978-(x-1917.5)*.067;return Math.hypot(Math.max(0,Math.abs(a)-WIDE),Math.max(0,wall-n,n-END))}
-const halls=[...(here?[wide]:[]),...(airport?[canopy]:[])]
+export const deck=(x,y)=>{if(gallery)return Math.hypot(Math.max(2059-x,0,x-2091.6),Math.max(262-y,0,y-299));if(!linnahall)return 99;const a=(x-1917.5)*.9978+(y-1296)*.067,n=(y-1296)*.9978-(x-1917.5)*.067;return Math.hypot(Math.max(0,Math.abs(a)-WIDE),Math.max(0,wall-n,n-END))}
+const halls=[...(here?[wide]:[]),...(airport?[canopy]:[]),...(gallery?[gallery]:[])]
+// While the bus is in the terminal, the outside camera does not go back through its wall.
+export const indoors=(bus,at)=>{if((town==='34'||town==='44')&&within(viru,bus.x,bus.y))at.z=Math.min(at.z,-BACK-.8)}
 export const roofed=(x,y)=>halls.some(l=>within(l,x,y))
 // The same for a vertex shader: no rain or snow falls at `p` in the hall.
 const inside=l=>'{bool on=false;'+l.map(([x,y],i)=>{const [u,v]=l.at(i-1),g=n=>n.toFixed(2);return `if((${g(y)}>-p.z)!=(${g(v)}>-p.z)&&p.x<${g((u-x)/(v-y||1e-6))}*(-p.z-(${g(y)}))+${g(x)})on=!on;`}).join('')+'if(on)fade=0.;}'
@@ -35,21 +41,22 @@ const boxed=l=>{const [[a,c],[d,e]]=[0,1].map(k=>l.map(p=>p[k])).map(l=>[Math.mi
 export const underRoof=code=>halls.length&&code?'float open=1.;'+halls.map(boxed).join('')+code.replace(/\b(snow|slush|wet)\b/g,'($1*open)'):code
 // Cuts the hall out of a sheet of houses: triangles that reach into it are split small, and what lies in it is left out.
 export function hollow(pos,uv,rise){
- const top=height(...mid)+HIGH+1.05;let any=false
+ const hole=gallery?under42:gap,top=gallery?height(2075,280)+CLEAR:height(...mid)+HIGH+1.05,[w,e,a,z]=gallery?[2056,2094,264,296]:[2044,2088,BACK-2,431];let any=false
  const at=(i,k)=>[pos[i*3],pos[i*3+1],pos[i*3+2],uv[i*2],uv[i*2+1]][k],P=[],U=[],R=[]
  const half=(a,b)=>a.map((v,i)=>(v+b[i])/2),put=(t,r)=>{for(const v of t){P.push(v[0],v[1],v[2]);U.push(v[3],v[4]);R.push(r)}}
  const split=(t,r,n)=>{
   const x0=Math.min(...t.map(v=>v[0])),x1=Math.max(...t.map(v=>v[0])),y0=Math.min(...t.map(v=>-v[2])),y1=Math.max(...t.map(v=>-v[2])),low=Math.min(...t.map(v=>v[1]))+r-1
-  if(x1<2044||x0>2088||y1<316||y0>431||low>top)return put(t,r)
+  if(x1<w||x0>e||y1<a||y0>z||low>top)return put(t,r)
   const l=[0,1,2].map(i=>Math.hypot(...[0,1,2].map(k=>t[i][k]-t[(i+1)%3][k]))),i=l.indexOf(Math.max(...l))
-  if(l[i]<.7||n>14){const c=[0,1,2].map(k=>(t[0][k]+t[1][k]+t[2][k])/3);if(!(within(gap,c[0],-c[2])&&c[1]+r-1<top))put(t,r);return}
+  if(l[i]<.7||n>14){const c=[0,1,2].map(k=>(t[0][k]+t[1][k]+t[2][k])/3);if(!(within(hole,c[0],-c[2])&&c[1]+r-1<top))put(t,r);return}
   const m=half(t[i],t[(i+1)%3]);split([t[i],m,t[(i+2)%3]],r,n+1);split([m,t[(i+1)%3],t[(i+2)%3]],r,n+1)
  }
- for(let i=0;i<rise.length;i+=3){const c=[0,1,2].map(k=>[0,1,2,3,4].map(q=>at(i+k,q)));if(c.some(v=>v[0]>2030&&v[0]<2110&&-v[2]>300&&-v[2]<445))any=true;split(c,rise[i],0)}
+ for(let i=0;i<rise.length;i+=3){const c=[0,1,2].map(k=>[0,1,2,3,4].map(q=>at(i+k,q)));if(c.some(v=>v[0]>2030&&v[0]<2110&&-v[2]>255&&-v[2]<445))any=true;split(c,rise[i],0)}
  return any?[new Float32Array(P),new Uint16Array(U),new Float32Array(R)]:null
 }
 export function terminal(scene){
  if(airport)shelter(scene)
+ if(gallery)passage(scene)
  if(!here||linnahall)return
  // No snow lies under a roof.
  const m=mats.hall,was=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{was.call(m,s,r);s.fragmentShader=s.fragmentShader.replaceAll('top*snow','0.*snow')};m.customProgramCacheKey=()=>'hall'
@@ -58,24 +65,35 @@ export function terminal(scene){
  // All sides but the way out; the one towards the waiting room is glass above a low plinth.
  for(let i=0;i<n;i++){
   const p=hall[i],q=hall[(i+1)%n];if(!linnahall&&out(i)){wall(p,q,HIGH-.5,HIGH+.3,'hall',0x8d9194);const u=v=>[v[0]+(i===5&&v===p?0:-.35),v[1]+.42];wall(u(p),u(q),HIGH-.5,HIGH+1.75,'hall',0x3d4850);continue}
-  if(i===1){wall(p,q,0,.7,'hall',0x4a5053);wall(p,q,.7,3.3,'valgusklaas',0x8fa3a8);wall(p,q,3.3,HIGH,'hall',0x6c7275);for(let y=320;y<412;y+=3)b.beam([p[0]+(q[0]-p[0])*(y-318)/94-.05,.6,y],[p[0]+(q[0]-p[0])*(y-318)/94-.05,3.4,y],.05,'hall',0x2f3436,4)}
+  if(i===1){wall(p,q,0,.7,'hall',0x4a5053);wall(p,q,.7,3.3,'valgusklaas',0x8fa3a8);wall(p,q,3.3,HIGH,'hall',0x6c7275);for(let y=BACK+2;y<412;y+=3)b.beam([p[0]+(q[0]-p[0])*(y-BACK)/(412-BACK)-.05,.6,y],[p[0]+(q[0]-p[0])*(y-BACK)/(412-BACK)-.05,3.4,y],.05,'hall',0x2f3436,4)}
   else{wall(p,q,0,1.1,'hall',0x5a6063);wall(p,q,1.1,HIGH,'hall',i===0?0x33383a:0xa7aaa8)}
   const l=Math.hypot(q[0]-p[0],q[1]-p[1]);for(let d=0;d<l;d+=1.5)fixed(p[0]+(q[0]-p[0])*d/l,p[1]+(q[1]-p[1])*d/l)
  }
  // The floor on both sides of the lane, and the ceiling with its beams and rows of lamps.
  const side=(d,from,to)=>{const l=[];for(let s=from;s<=to;s+=3)l.push(...lane.at(s,d*(lane.halfAt(s)+.32)));return l}
  // The floor climbs with the lane towards the way out, so it lies on the ground, unlike the walls.
- const g=new Batch();g.flat([[...side(1,26,139),2057.4,429.3,2071,428.4,2084,412,2086,318]],F,'hall',3,0x9d9f9c);g.flat([[...side(-1,26,136),2046.4,424.6,2045,416,2053,408,2053,318]],F,'hall',3,0x85888a);g.finish(scene,{reach:420})
+ const g=new Batch();g.flat([[...side(1,9,139),2057.4,429.3,2071,428.4,2084,412,2086,BACK]],F,'hall',3,0x9d9f9c);g.flat([[...side(-1,9,136),2046.4,424.6,2045,416,2053,408,2053,BACK]],F,'hall',3,0x85888a);g.finish(scene,{reach:420})
  b.flat([hall.flat()],HIGH,'hall',4,0x7d8284)
- for(let y=323;y<424;y+=8.4){const e=y<410?2053.2:2047,w=y<412?2084.4:2074;b.box((f,r)=>[f,y+r],e,w,HIGH-.42,HIGH,-.22,.22,'hall',0x6d7274)}
- for(const x of [2057.5,2064,2069.2,2078.6,2082])for(let y=327;y<(x>2077?408:420);y+=8.4)b.box((f,r)=>[x+r,y+f],-1.5,1.5,HIGH-.14,HIGH-.06,-.11,.11,'hallituli',0xfff6e2)
- for(let y=330;y<425;y+=26)hanging.push([y<415?2070:2064,HIGH-.1,-y,0])
+ for(let y=306.2;y<424;y+=8.4){const e=y<410?2053.2:2047,w=y<412?2084.4:2074;b.box((f,r)=>[f,y+r],e,w,HIGH-.42,HIGH,-.22,.22,'hall',0x6d7274)}
+ for(const x of [2057.5,2064,2069.2,2078.6,2082])for(let y=310.2;y<(x>2077?408:420);y+=8.4)b.box((f,r)=>[x+r,y+f],-1.5,1.5,HIGH-.14,HIGH-.06,-.11,.11,'hallituli',0xfff6e2)
+ for(let y=304;y<425;y+=26)hanging.push([y<415?2070:2064,HIGH-.1,-y,0])
  // Columns stand along both edges of the platforms, with a yellow band at the height of a bumper.
- for(let s=34;s<119;s+=8.4)for(const d of [1,-1]){const [x,y]=lane.at(s,d*(lane.halfAt(s)+(d>0?2.9:1.5)));if(!within(hall,x,y))continue;b.post(x,y,[[0,.3],[HIGH,.3]],'hall',0xc7c8c4,14);b.post(x,y,[[.5,.315],[1.1,.315]],'hall',0xd9a92c,14);fixed(x,y)}
+ for(let s=17.2;s<119;s+=8.4)for(const d of [1,-1]){const [x,y]=lane.at(s,d*(lane.halfAt(s)+(d>0?2.9:1.5)));if(!within(hall,x,y))continue;b.post(x,y,[[0,.3],[HIGH,.3]],'hall',0xc7c8c4,14);b.post(x,y,[[.5,.315],[1.1,.315]],'hall',0xd9a92c,14);fixed(x,y)}
  // Benches by the glass and the number of the platform over the kerb.
- for(let y=334;y<400;y+=11){const x=2084.6-(y-318)*.0213;b.box((f,r)=>[x+r,y+f],-1.1,1.1,F+.38,F+.44,-.9,-.45,'hall',0x8a6a4a);for(const f of [-.9,.9])b.box((g,r)=>[x+r,y+f+g],-.04,.04,F,F+.38,-.85,-.5,'hall',0x2e3336)}
+ for(let y=312;y<400;y+=11){const x=2084.6-(y-BACK)*.018;b.box((f,r)=>[x+r,y+f],-1.1,1.1,F+.38,F+.44,-.9,-.45,'hall',0x8a6a4a);for(const f of [-.9,.9])b.box((g,r)=>[x+r,y+f+g],-.04,.04,F,F+.38,-.85,-.5,'hall',0x2e3336)}
  b.finish(scene,{reach:420})
  return base
+}
+// The underside of the gallery over Gonsiori tänav: panels, beams, lamps, a dark edge on both faces and a pier at each corner.
+function passage(scene){
+ const b=new Batch(true),base=height(2075,280),[A,B,C,D]=gallery,at=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];b.rise=1+base
+ b.flat([gallery.flat()],CLEAR-.06,'hall',4,0x8d9294)
+ for(const [p,q,o] of [[A,D,-.12],[B,C,.12]])for(let i=0;i<6;i++){const u=at(p,q,i/6),v=at(p,q,(i+1)/6);b.quad([u[0]+o,CLEAR-.4,u[1]],[v[0]+o,CLEAR-.4,v[1]],[v[0]+o,CLEAR+.75,v[1]],[u[0]+o,CLEAR+.75,u[1]],'hall',[0,0,1,1],0x3d4850);b.quad([u[0]-o,CLEAR-.4,u[1]],[v[0]-o,CLEAR-.4,v[1]],[v[0]-o,CLEAR,v[1]],[u[0]-o,CLEAR,u[1]],'hall',[0,0,1,1],0x3d4850)}
+ for(let i=1;i<5;i++){const u=at(A,B,i/5),v=at(D,C,i/5);b.beam([u[0],CLEAR-.2,u[1]],[v[0],CLEAR-.2,v[1]],.2,'hall',0x6d7274,4)}
+ for(const t of [.1,.3,.5,.7,.9])for(const k of [.18,.42,.66,.88]){const [x,y]=at(at(A,B,t),at(D,C,t),k);b.box((f,r)=>[x+f,y+r],-.8,.8,CLEAR-.14,CLEAR-.07,-.11,.11,'hallituli',0xfff6e2)}
+ for(const k of [.3,.7]){const [x,y]=at(at(A,B,.5),at(D,C,.5),k);hanging.push([x,CLEAR-.1,-y,0])}
+ for(const [[x,y],o] of [[at(A,D,.07),.1],[at(B,C,.035),-.1],[at(C,B,.09),-.1],[at(D,A,.045),.1]]){b.box((f,r)=>[x+o+f,y+r],-.45,.45,-.6,CLEAR,-.6,.6,'hall',0x8a8f90);fixed(x,y)}
+ b.finish(scene,{reach:420})
 }
 // The canopy at the airport: a slab on round columns, the lane beside the rails, and an island with benches between it and the
 // road of the buses. Measured off a photograph by the gauge of the rails; the spacing of the columns is a guess.
