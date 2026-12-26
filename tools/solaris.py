@@ -292,6 +292,8 @@ arch.box((10.9,1.12,.05),(6.1,0,.30),plast)
 for sg in(-1,1):
     for a,b in((.65,AX[0]-RR),(AX[0]+RR,AX[1]-RR),(AX[1]+RR,11.6)):arch.box((b-a-.05,.60,.05),((a+b)/2,sg*.85,.30),plast);arch.box((1.9,1.9,.24),(10.9,0,.36),plast)
 obj(arch,'Koopad',parent=root)
+# 18 m bussi numbri, märgi ja tüübi tükid (margid.py): nähtamatult väike leht, mille pildi mäng maha võtab
+m=MB();m.quad([(6,0,.31),(6.001,0,.31),(6.001,.001,.31),(6,.001,.31)],mat('Margileht',(1,1,1),.5,tex='margid'),((0,0),(1,0),(1,1),(0,1)));obj(m,'Margileht',parent=root)
 # ---- uksed: klaaspaarisuksed kollase kaldus käsipuuga
 for n,(a,b) in enumerate(DOORS):
     for side_,x0,dr in(('a',a,1),('b',b,-1)):

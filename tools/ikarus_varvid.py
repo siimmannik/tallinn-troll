@@ -159,7 +159,7 @@ def silt():
 silt()
 def plan():
     im=Image.new('RGB',(420,360),(241,238,226));p=ImageDraw.Draw(im);p.rectangle([0,0,420,52],fill=(20,128,206));p.text((14,7),'5  SÕIDUPLAAN',font=F(32),fill=(255,255,255))
-    for i,n in enumerate(('Estonia','Vabaduse väljak','Tõnismäe','Koidu','Tehnika')):
+    for i,n in enumerate(('Estonia','Vabaduse väljak','Tõnismägi','Koidu','Tehnika')):
         y=70+i*55;p.text((16,y),n,font=F(27),fill=(24,38,48));p.text((260,y+2),'12:%02d'%(4+i*2),font=F(25,'arial'),fill=(24,38,48));p.line([(12,y+42),(408,y+42)],fill=(190,188,178),width=2)
     im.save(os.path.join(OUT,'soiduplaan.png'))
 plan()

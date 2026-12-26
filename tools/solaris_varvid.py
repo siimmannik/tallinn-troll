@@ -3,9 +3,10 @@
 import os,random,math
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 from pind import Pind
-YLD=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'troll3d','tekstuurid');OUT=os.path.join(YLD,'solaris');os.makedirs(OUT,exist_ok=True)
+YLD=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'troll3d','tekstuurid');# PIKK=<kaust>: sama pilt 18 m bussi numbri, numbrimärgi ja tüübiga (tools/margid.py); number ja märk on välja mõeldud
+LONG=os.environ.get('PIKK');OUT=LONG or os.path.join(YLD,'solaris');os.makedirs(OUT,exist_ok=True)
 F=lambda n,b='arialbd':ImageFont.truetype('C:/Windows/Fonts/'+b+'.ttf',n)
-WHITE=(236,238,239);MINT=(46,190,172);DARK=(12,14,17);INK=(52,56,60);NR='3324'
+WHITE=(236,238,239);MINT=(46,190,172);DARK=(12,14,17);INK=(52,56,60);NR,PL,TYP=('3918','000 TJB','Urbino 18 CNG') if LONG else ('3324','324 TAK','Urbino 12 CNG')
 def logo(d,x,y,h,m=1):
     # „tlt" jämedate joontega: kaks t-tähte, l nende vahel, täpp üleval paremal ja nurk all vasakul. x,y = kirja vasak alumine nurk
     w=h*.17;cw=h*.34
@@ -70,7 +71,7 @@ def side(name,right):
     # Solarise ovaal ukse kohal ja „Urbino 12 CNG"
     x,z=(.98,2.50);d.ellipse(p.q(x-.10,z-.045,x+.10,z+.045),outline=(180,186,190),width=4);d.line([(X(x)-22,Z(z)+4),(X(x)-6,Z(z)-6),(X(x)+6,Z(z)+6),(X(x)+22,Z(z)-4)],fill=(200,204,208),width=5)
     if right:
-        text('Urbino 12 CNG',2.46,1.245,F(30,'arialbi'),(214,218,222),'lm')
+        text(TYP,2.46,1.245,F(30,'arialbi'),(214,218,222),'lm')
         r=.052*K
         for k,n in enumerate(('-ratas','-suits','-jook')):sticker(d,X(4.735),Z(1.70-.125*k),r,n,DARK);sticker(d,X(9.625) if k<3 else 0,Z(1.70-.125*k),r*.8,n,DARK)
         sticker(d,X(4.735),Z(1.325),r,'vanker',DARK);sticker(d,X(6.185),Z(1.325),r*.95,'tool',DARK);sticker(d,X(1.90),Z(1.55),r*.85,'inimene',DARK);sticker(d,X(1.90),Z(1.42),r*.85,'-suits',DARK)
@@ -119,7 +120,7 @@ def front():
     p.seam([(1.275-1.16,2.445),(1.275+1.16,2.445)],.008,2,.5);d.rectangle([X(1.02),Z(2.765),X(-1.02),Z(2.49)],fill=(5,6,7))
     # kleebised: read üleval, kasutamata nurgas (z 2.86–3.0)
     for k,n in enumerate(('tool','inimene','vanker')):sticker(d,X(1.10-.13*k),Z(2.93),22,n,DARK)
-    b=[X(.65),Z(2.985),X(.13),Z(2.875)];d.rectangle(b,fill=(240,242,244),outline=(20,20,22),width=2);d.rectangle([b[0],b[1],b[0]+24,b[3]],fill=(24,60,160));d.text(((b[0]+b[2])/2+12,(b[1]+b[3])/2),'324 TAK',font=F(43,'arialbd'),fill=(18,18,20),anchor='mm')
+    b=[X(.65),Z(2.985),X(.13),Z(2.875)];d.rectangle(b,fill=(240,242,244),outline=(20,20,22),width=2);d.rectangle([b[0],b[1],b[0]+24,b[3]],fill=(24,60,160));d.text(((b[0]+b[2])/2+12,(b[1]+b[3])/2),PL,font=F(43,'arialbd'),fill=(18,18,20),anchor='mm')
     p.save(os.path.join(OUT,'sesi'),(1020,1200),.12,.35)
 front()
 def rear():
@@ -141,7 +142,7 @@ def rear():
         else:
             for q in range(n):t=2*math.pi*q/n;a,b_=x0+math.cos(t)*r*.8,z0+math.sin(t)*r*.8;d.ellipse([a-r*.5,b_-r*.5,a+r*.5,b_+r*.5],fill=c)
             d.ellipse([x0-r*.4,z0-r*.4,x0+r*.4,z0+r*.4],fill=(248,214,84) if c!=(238,196,44) else (240,240,240))
-    d.text((X(1.10),Z(1.575)),'Urbino 12 CNG',font=F(30,'arialbi'),fill=(220,224,228),anchor='rm')
+    d.text((X(1.10),Z(1.575)),TYP,font=F(30,'arialbi'),fill=(220,224,228),anchor='rm')
     d.rectangle([X(-.24),Z(2.50),X(.24),Z(2.26)],fill=(30,32,35));p.seam([(1.275-1.17,2.17),(1.275+1.17,2.17)],.004,1.5,.6);p.seam([(1.275-1.17,2.58),(1.275+1.17,2.58)],.008,3,.45)
     # väljalasketoru süvend
     s=[(-.86,2.65),(-.72,2.82),(-.40,2.82),(-.26,2.65)];poly(s,(150,154,156));poly(s,-8,p.dh)
@@ -178,7 +179,7 @@ def juht():
 juht()
 def plan():
     im=Image.new('RGB',(420,360),(241,238,226));p=ImageDraw.Draw(im);p.rectangle([0,0,420,52],fill=(20,128,206));p.text((14,7),'24  SÕIDUPLAAN',font=F(32),fill=(255,255,255))
-    for i,n in enumerate(('Estonia','Vabaduse väljak','Tõnismäe','Koidu','Tehnika')):
+    for i,n in enumerate(('Estonia','Vabaduse väljak','Tõnismägi','Koidu','Tehnika')):
         y=70+i*55;p.text((16,y),n,font=F(27),fill=(24,38,48));p.text((260,y+2),'12:%02d'%(4+i*2),font=F(25,'arial'),fill=(24,38,48));p.line([(12,y+42),(408,y+42)],fill=(190,188,178),width=2)
     im.save(os.path.join(OUT,'soiduplaan.png'))
 plan()

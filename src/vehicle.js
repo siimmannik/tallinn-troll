@@ -7,7 +7,7 @@ import {model as loadModel} from './assets.js'
 import {canvas,rand} from './mesh.js'
 import {size,hitch,mount,LENGTH} from './trolley.js'
 import {slice,bellows} from './joint.js'
-import {long,kit,wired,poled,buss,pair,wire,main,wireOffset,line,run,stops,railed,sign} from './road.js'
+import {long,kit,machine,wired,poled,buss,pair,wire,main,wireOffset,line,run,stops,railed,sign} from './road.js'
 import {destination} from './fleet.js'
 import {roughness} from './shift.js'
 import {actor,seated,settle} from './cast.js'
@@ -17,6 +17,7 @@ import {hhmm} from './timetable.js'
 import {fuse,join} from './merge.js'
 import {coat,indoors} from './paint.js'
 import {machines} from './masinad.js'
+import {marks} from './margid.js'
 import {tramVehicle} from './trammimudel.js'
 import {tatraVehicle} from './tatra.js'
 // The pictures of the small cameras are drawn just like the one on the screen, tones and all,
@@ -78,6 +79,9 @@ export async function vehicle(scene){
  if(buss)for(const n of ['Varras_V','Varras_P','Vajuta_sarv'])get(n)?.removeFromParent()
  const body=new T.Group();body.add(model);scene.add(body)
  model.traverse(o=>{if(o.isMesh){o.receiveShadow=true;const g=/Klaas/.test(o.material.name);o.castShadow=!g;mat[o.material.name]=coat(o.material);if(g){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true;o.renderOrder=2}}})
+ // The long ones are made of the short body, yet have a number, a plate and a type of their own: pieces of one small picture laid over the body's.
+ const extra=get('Margileht');if(extra){extra.removeFromParent();const from=mat.Margileht.map.image;for(const m of new Set(Object.values(mat)))for(const t of new Set([m.map,m.emissiveMap])){const places=marks[machine]?.[t?.name];if(!places||t.userData.own)continue
+  const i=t.image,own=canvas(i.width,i.height,c=>{c.drawImage(i,0,0);for(const [x,y,w,h,X,Y,W,H] of places)c.drawImage(from,x*from.width,y*from.height,w*from.width,h*from.height,X*i.width,Y*i.height,W*i.width,H*i.height)});t.image=own.image;t.userData.own=true;t.needsUpdate=true}}
  // The articulated one: the rear half of the same body follows as a trailer.
  const whole=long?gltf.scene.clone(true):null,tail=long?new T.Group():null,own=long&&hitch.own?get(hitch.own):null,rear=own?new T.Group():long?gltf.scene.clone(true):null,folds=long&&!pair?bellows():null
  // In the train the second one is a whole trolley on a bar.
