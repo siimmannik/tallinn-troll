@@ -1,16 +1,18 @@
 // What stands along line 34 and is not on any photographed sheet, or has to be seen from further away than
-// a sheet is: Tallinn TV tower, the song festival arch, the ruin of the Pirita convent and Russalka.
+// a sheet is: Tallinn TV tower, the song festival arch and the ruin of the Pirita convent. Russalka is in reidi.js.
 // Their shapes were measured from the city's open building model; heights are metres above the sea.
 import * as T from 'three'
-import {town} from './road.js'
+import {town,main,across} from './road.js'
 import {Batch,mats} from './mesh.js'
 import {height} from './relief.js'
 import {weathered} from './weather.js'
 const here=town==='34'
+// The arch is seen from every line that goes by the sea there, not only from line 34.
+const song=here||[main,across].some(w=>{for(let i=0;i<w.length;i+=60){const [x,y]=w.at(i);if(Math.hypot(x-4900,y-1300)<900)return true}return false})
 const line=(x,y,a)=>{const c=Math.cos(a),s=Math.sin(a);return (f,r)=>[x+c*f+s*r,y+s*f-c*r]}
 // Mapped houses that these stand in for: a point inside each.
 const drawn=[[9501.4,4256.9],[4902,1298],[4970.3,1334.4],[6588,3745]]
-export const stands=(p,n,inside)=>here&&drawn.some(q=>inside(p,n,...q))
+export const stands=(p,n,inside)=>(here||song)&&drawn.some((q,i)=>(here||i===1||i===2)&&inside(p,n,...q))
 // Far things: the haze takes them slowly, and what lies beyond the picture's far end is drawn at that end.
 const make=(name,p,thin)=>{const m=mats[name]=Object.assign(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,...p}),{name});m.customProgramCacheKey=()=>'kauge'+thin;m.onBeforeCompile=s=>{
  s.vertexShader=s.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n gl_Position.z=min(gl_Position.z,gl_Position.w*.99999);')
@@ -46,7 +48,10 @@ function arch(scene){
  for(let j=0;j<8;j++)for(let i=0;i<9;i++){const at=(k,t)=>[rear[k][0]*t+(front[k][0]+3)*(1-t),low+t*11,rear[k][1]*t+(front[k][1]-2)*(1-t)];quad(at(i,j/8),at(i+1,j/8),at(i+1,(j+1)/8),at(i,(j+1)/8),j%2?0xb9b6ad:0xc6c3ba)}
  for(const [x,y,h] of [[4895.8,1263.4,23.6],[4925.2,1332.4,23.4]])b.beam([x,low-1,y],[x,h,y],1.5,'kaar',0xe2e1db,6)
  // The tower of the festival fire and the wall that leads to it.
- const at=line(4970.3,1334.4,1.15);b.box(at,-3,3,low-1,48.6,-1.5,1.5,'kaar',0xdedcd4);b.box(at,-3.02,3.02,low+4,46,-.35,.35,'kaar',0x8d9396);b.box(at,-3.6,3.6,48.6,49.2,-2.1,2.1,'kaar',0xcfccc3);b.post(4970.3,1334.4,[[49.2,.9],[50.2,1.9],[50.5,1.9],[50.3,.2]],'kaar',0x7d6a4a,12)
+ const at=line(4970.3,1334.4,1.15),lime=0xa9a294;b.box(at,-3,3,low-1,46.2,-1.5,1.5,'kaar',lime);for(let z=low+1.6;z<46;z+=1.6)b.box(at,-3.015,3.015,z,z+.05,-1.515,1.515,'kaar',0x8d877a)
+ for(let z=low+5,i=0;z<44;z+=3.6,i++){b.box(at,3,3.9,z,z+.18,-1.1,1.1,'kaar',0xd6d3c9);b.box(at,3.8,3.9,z+.18,z+1.15,-1.1,1.1,'kaar',0xc9c6bb);b.box(at,2.98,3.03,z+.2,z+2.2,-.5,.5,'kaar',0x3a4248);b.box(at,-.5,.5,z+.6,z+1.7,-1.53,1.53,'kaar',0x3a4248)}
+ b.box(at,-3.9,3.9,46.2,46.7,-2.3,2.3,'kaar',0xdad7cd);for(const r of [-2.25,2.25])for(const h of [47.15,47.65])b.box(at,-3.85,3.85,h,h+.05,r-.03,r+.03,'kaar',0x5d6466);for(const f of [-3.85,3.85])for(const h of [47.15,47.65])b.box(at,f-.03,f+.03,h,h+.05,-2.25,2.25,'kaar',0x5d6466)
+ for(let f=-3.85;f<3.9;f+=1.28)for(const r of [-2.25,2.25])b.box(at,f-.03,f+.03,46.7,47.7,r-.03,r+.03,'kaar',0x5d6466);b.post(4970.3,1334.4,[[46.7,.5],[48.9,.35],[49.2,1.2],[50.2,1.9],[50.5,1.9],[50.2,.2]],'kaar',0x6a5f4e,14)
  quad([4927,low-1,1333],[4967.5,low-1,1334.6],[4967.5,low+4.5,1334.6],[4927,low+7,1333],0xe6e4dd)
  b.finish(scene,{cast:['kaar'],reach:1500})
 }
@@ -79,23 +84,8 @@ function ruin(scene){
  for(const [x0,y0,x1,y1,h] of [[6569,3750,6572,3800,1.5],[6568,3800,6612,3801.4,1.8],[6596,3750,6597.4,3800,1.6],[6599,3752,6612,3753.2,1.2],[6610,3755,6611.2,3798,1.4],[6568,3792,6600,3793.2,1.3]])b.box((f,r)=>[f,r],x0,x1,base,height((x0+x1)/2,(y0+y1)/2)+h,y0,y1,'paekivi',0xa9a08d)
  b.finish(scene,{cast:['paekivi'],reach:1100})
 }
-// Russalka, 1902: a granite ship's bow on its round terrace and above it a bronze angel with a raised cross.
-function russalka(scene){
- const b=new Batch(true),x=4199.2,y=1156.3,at=line(x,y,1.95),B=0x3f4a42,P=(f,z,r=0)=>{const [e,n]=at(f,r);return [e,z,n]};b.rise=1+height(x,y)
- b.post(x,y,[[-.4,14.6],[.45,14.6],[.45,.1]],'kaar',0xa8a196,40);b.post(x,y,[[.45,5.2],[1.3,5],[1.35,.1]],'kaar',0x8c8780,14)
- // Rough blocks, then the bow.
- for(const [f,r,w,h] of [[-2.4,-1.6,1.5,2.3],[-2.6,1.5,1.4,2],[0,-2.4,1.5,1.9],[.4,2.3,1.6,2.2],[2.6,1.2,1.3,1.7],[2.4,-1.5,1.4,2]])b.post(...at(f,r),[[1.2,w],[1.2+h*.6,w*.85],[1.2+h,w*.5],[1.25+h,.05]],'kaar',0x77736d,7)
- b.box(at,-2.2,1.8,1.3,6.2,-1.35,1.35,'kaar',0x8a857d);for(const s of [-1.35,1.35])b.quad(P(1.8,1.3,s),P(4.6,4.6,0),P(5,6.7,0),P(1.8,6.2,s),'kaar',[0,0,1,1],0x837e76);b.quad(P(1.8,6.2,-1.35),P(5,6.7,0),P(1.8,6.2,1.35),P(1.8,6.2,1.35),'kaar',[0,0,1,1],0x9b968d)
- b.post(...at(0,0),[[6.2,1.25],[6.8,1.2],[7,.9],[9.4,.8],[9.7,1.05],[10.1,1]],'kaar',0x8f8a82,12)
- b.post(...at(0,0),[[10.1,.62],[10.9,.5],[11.6,.36],[12.3,.42],[12.75,.2]],'kaar',B,10);b.post(...at(0,0),[[12.7,.1],[12.85,.2],[13.05,.22],[13.25,.12],[13.3,.01]],'kaar',B,8)
- for(const s of [-1,1]){b.quad(P(-.2,12.5,s*.15),P(-.7,13.2,s*1.05),P(-1,11.4,s*1.25),P(-.35,11.1,s*.25),'kaar',[0,0,1,1],B);b.quad(P(-.2,12.5,s*.15),P(-.5,13.5,s*.7),P(-.7,13.2,s*1.05),P(-.35,11.6,s*.3),'kaar',[0,0,1,1],B)}
- b.beam(P(.1,12.4,.35),P(.75,13.7,.3),.09,'kaar',B,5);b.beam(P(.75,13.2,.3),P(.8,15.3,.3),.06,'kaar',0x6d6a45,5);b.beam(P(.78,14.7,-.25),P(.78,14.7,.85),.06,'kaar',0x6d6a45,5)
- // Granite posts with chains between them stand round the terrace.
- for(let i=0;i<36;i++){const a=i*.17453,e=x+Math.cos(a)*14.2,n=y+Math.sin(a)*14.2;if(i%2)b.post(e,n,[[.4,.2],[1.3,.16],[1.4,.02]],'kaar',0x6f6b66,6)}
- b.finish(scene,{cast:['kaar'],reach:700})
-}
 export function pirita(scene){
- if(!here)return
+ if(!song)return
  make('kaugtorn',{},60);make('kaugklaas',{},60).userData.glow=.55;make('kaugtuli',{},60).userData.glow=2.2;make('kaar',{},400);make('kaarklaas',{},400).userData.glow=.12;make('paekivi',{},800)
- tower(scene);arch(scene);ruin(scene);russalka(scene)
+ arch(scene);if(here){tower(scene);ruin(scene)}
 }
