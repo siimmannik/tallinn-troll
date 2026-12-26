@@ -12,9 +12,9 @@ to=Transformer.from_crs(4326,3301,always_xy=True);load=lambda *p:json.load(open(
 NO=sys.argv[1] if len(sys.argv)>1 else '5';STEP,UNIT,fine=16,50,4
 # Ala peab klappima vana ruudustikuga (-4800, -5200, samm 16). EARLIER: varasemad ruudustikud ja nende liinid, viimane on kõige tähtsam.
 SAME={'T3':'5','T1':'T2','T5':'T2','T6':'T2'}.get(NO) # Trammiliin sõidab seal, kus liini 5 (T1, T5 ja T6: trammiliini 2) ruudustik juba on: tehakse ainult majade kõrgused.
-X0,Y0,X1,Y1={'5':(-1504,-8912,10496,4560),'2':(-1504,-4912,7488,3088),'16':(-6400,-4000,4000,2000),'36':(-6400,-6400,3200,1600),'63':(1008,-1504,11504,4000),'73':(-3808,-3008,3008,4512),'40':(-3808,-1504,11504,4000),'34':(1008,-304,13808,6000),'T4':(-1504,-4912,7488,3088),'T2':(-3808,-4000,7488,4512),'10':(-6400,-9840,-400,-608),'42':(-6400,-4000,11504,4000)}[SAME or NO]
+X0,Y0,X1,Y1={'5':(-1504,-8912,10496,4560),'2':(-1504,-4912,7488,3088),'16':(-6400,-4000,4000,2000),'36':(-6400,-6400,3200,1600),'63':(1008,-1504,11504,4000),'73':(-3808,-3008,3008,4512),'40':(-3808,-1504,11504,4000),'34':(1008,-304,13808,6000),'T4':(-1504,-4912,7488,3088),'T2':(-3808,-4000,7488,4512),'10':(-6400,-9840,-400,-608),'42':(-6400,-4000,11504,4000),'44':(1008,-1504,8512,4000)}[SAME or NO]
 OLD=('','84','83','72','24')
-EARLIER={'T2':(('korgus73.bin',('73',)),('korgus40.bin',('40',)),('korgus2.bin',('2',)),('korgus5.bin',('5','T3')),('korgus.bin',(*OLD,'11')),('korgusT4.bin',('T4',))),'T4':(('korgus2.bin',('2',)),('korgus5.bin',(*OLD,'5','T3'))),'5':(('korgus.bin',OLD),),'2':(('korgus5.bin',(*OLD,'5')),),'36':(('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',OLD)),'63':(('korgus2.bin',('2',)),('korgus5.bin',(*OLD,'5'))),'73':(('korgus36.bin',('36',)),('korgus2.bin',('2',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11'))),'40':(('korgus73.bin',('73',)),('korgus63.bin',('63',)),('korgus2.bin',('2',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11'))),'34':(('korgus73.bin',('73',)),('korgus63.bin',('63',)),('korgus2.bin',('2',)),('korgus5.bin',(*OLD,'5'))),'10':(('korgus36.bin',('36',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11'))),'42':(('korgus63.bin',('63',)),('korgus40.bin',('40',)),('korgus73.bin',('73',)),('korgus36.bin',('36',)),('korgus2.bin',('2',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11')))}.get(NO,(('korgus5.bin',('5',)),('korgus.bin',OLD)))
+EARLIER={'44':(('korgus42.bin',('42',)),('korgus34.bin',('34',)),('korgus63.bin',('63',)),('korgus40.bin',('40',)),('korgus73.bin',('73',)),('korgus2.bin',('2',)),('korgus5.bin',('5','T3')),('korgus.bin',(*OLD,'11'))),'T2':(('korgus73.bin',('73',)),('korgus40.bin',('40',)),('korgus2.bin',('2',)),('korgus5.bin',('5','T3')),('korgus.bin',(*OLD,'11')),('korgusT4.bin',('T4',))),'T4':(('korgus2.bin',('2',)),('korgus5.bin',(*OLD,'5','T3'))),'5':(('korgus.bin',OLD),),'2':(('korgus5.bin',(*OLD,'5')),),'36':(('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',OLD)),'63':(('korgus2.bin',('2',)),('korgus5.bin',(*OLD,'5'))),'73':(('korgus36.bin',('36',)),('korgus2.bin',('2',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11'))),'40':(('korgus73.bin',('73',)),('korgus63.bin',('63',)),('korgus2.bin',('2',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11'))),'34':(('korgus73.bin',('73',)),('korgus63.bin',('63',)),('korgus2.bin',('2',)),('korgus5.bin',(*OLD,'5'))),'10':(('korgus36.bin',('36',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11'))),'42':(('korgus63.bin',('63',)),('korgus40.bin',('40',)),('korgus73.bin',('73',)),('korgus36.bin',('36',)),('korgus2.bin',('2',)),('korgus16.bin',('16',)),('korgus5.bin',('5',)),('korgus.bin',(*OLD,'11')))}.get(NO,(('korgus5.bin',('5',)),('korgus.bin',OLD)))
 sheets=[]
 for f in sorted(os.listdir(os.path.join(ROOT,'andmed','korgus'))):
     if len(f)!=9:continue
@@ -74,8 +74,11 @@ for file,towns in EARLIER:
     ci,cj=(px-ox)//STEP,(py-oy)//STEP;inside=(ci>=0)&(ci<ow)&(cj>=0)&(cj<oh);old=np.where(inside,q[cj.clip(0,oh-1),ci.clip(0,ow-1)],0)
     lines=np.concatenate([np.stack([p['x'],p['y']],1)[::5] for f in towns for p in load('public','kaart%s.json'%f)['paths'].values()]);o=cKDTree(lines).query(np.stack([px.ravel(),py.ravel()],1),workers=8)[0].reshape(px.shape)
     # Vana ruudustiku servas läheb üle uuele sujuvalt.
-    rim=np.minimum(np.minimum(px-ox,ox+(ow-1)*STEP-px),np.minimum(py-oy,oy+(oh-1)*STEP-py));keep=np.clip((320-o)/120,0,1)*np.clip((rim-32)/160,0,1);hill=(px>kl.AX0-64)&(px<kl.AX1+64)&(py>kl.AY0-64)&(py<kl.AY1+64);keep=np.maximum(keep,hill*1.);keep[~inside]=0;new=new*(1-keep)+old*keep;sure.append((file,old,inside&(o<200)&(rim>192)))
-if NO=='34':
+    rim=np.minimum(np.minimum(px-ox,ox+(ow-1)*STEP-px),np.minimum(py-oy,oy+(oh-1)*STEP-py));keep=np.clip((320-o)/120,0,1)*np.clip((rim-32)/160,0,1);hill=(px>kl.AX0-64)&(px<kl.AX1+64)&(py>kl.AY0-64)&(py<kl.AY1+64);keep=np.maximum(keep,hill*1.);keep[~inside]=0
+    # Varraku sild: liinil 42 on seal ainult süvend, liin 44 sõidab üle selle.
+    if NO=='44':keep*=np.clip((np.hypot(px-7428,py-828)-85)/45,0,1)
+    new=new*(1-keep)+old*keep;sure.append((file,old,inside&(o<200)&(rim>192)))
+if NO in('34','44'):
     # Viru keskuse all on terminali põrand (src/viru.js) tasane; mudelis langeb maapind seal maja kõrval. Ainult selle liini ruudustikus.
     from shapely.geometry import Polygon,Point
     hall=Polygon([(2071,285),(2086,318),(2084,412),(2071,429),(2052,428),(2045,416),(2053,318)])
@@ -124,13 +127,36 @@ if NO=='42':
     real=gaussian_filter(dtm(GX,GY),.6);real=real*(1-w)+road_.reshape(GX.shape)*w;rough=map_coordinates(out/float(UNIT),[(GY-Y0)/STEP,(GX-X0)/STEP],order=3,mode='nearest',prefilter=False)
     e=np.clip(np.minimum(np.minimum(GX-3560,8900-GX),np.minimum(GY-fy[0],fy[-1]-GY))/60,0,1)*np.clip((150-far)/50,0,1);e=e*e*(3-2*e);more[:,keep]+=np.where(np.isfinite(real),real-rough,0)*e
     q=np.round(more*100).astype('<i2');print('täpne ruudustik',q.shape,'suurim parandus m',more[:,keep].min().round(2),more[:,keep].max().round(2));e=q.copy();e[:,1:]-=q[:,:-1];g=e.copy();g[1:]-=e[:-1];tail=struct.pack('<hhHH',fx[0],fy[0],len(fx),len(fy))+g.astype('<i2').view('u1').reshape(-1,2).T.tobytes()+struct.pack('<H',100)
+if NO=='44':
+    # Varraku sild läheb üle Laagna tee süvendi: 16 m ruudustik teeks sellest laia küüru. Siin on ka 4 m sammuga maapind: tee on sirge ühest kaldast teise
+    # ja maa langeb alles ühe ruudu võrra silla servast eemal, et serv püsiks sirge. Silla küljed ja maariba nende all joonistab src/street.js (overpass).
+    ax,ay,hill=finer(tail);BX=(7284,7580);BY=(732,936);fx=np.arange(ax,BX[1]+1,4);fy=np.arange(ay,max(ay+4*(hill.shape[0]-1),BY[1])+1,4);more=np.zeros((len(fy),len(fx)));more[:hill.shape[0],:hill.shape[1]]=hill
+    GX,GY=np.meshgrid(fx[fx>=BX[0]],fy[fy>=BY[0]]);pts=np.stack([GX.ravel(),GY.ravel()],1);d,i=T.query(pts,k=3,workers=8);f=1/(d**2+1);road_=((level[i]*f).sum(1)/f.sum(1)).reshape(GX.shape);d=d[:,0].reshape(GX.shape)
+    on=np.array([(7411,866),(7444.5,789)],float);u=(on[1]-on[0])/np.hypot(*(on[1]-on[0]));t=((pts-on[0])@u).reshape(GX.shape);long=np.hypot(*(on[1]-on[0]));deck=np.clip(np.minimum(t,long-t)/4+1,0,1)
+    w=np.clip((10.4+3.1*deck-d)/(3-2*deck),0,1);real=gaussian_filter(dtm(GX,GY),.6);real=real*(1-w)+road_*w;rough=map_coordinates(out/float(UNIT),[(GY-Y0)/STEP,(GX-X0)/STEP],order=3,mode='nearest',prefilter=False)
+    e=np.clip(np.minimum(np.minimum(GX-BX[0],BX[1]-GX),np.minimum(GY-BY[0],BY[1]-GY))/40,0,1);e=e*e*(3-2*e);more[np.ix_(fy>=BY[0],fx>=BX[0])]+=np.where(np.isfinite(real),real-rough,0)*e
+    q=np.round(more*100).astype('<i2');print('täpne ruudustik',q.shape);g=q.copy();g[:,1:]-=q[:,:-1];gg=g.copy();gg[1:]-=g[:-1];tail=struct.pack('<hhHH',fx[0],fy[0],len(fx),len(fy))+gg.astype('<i2').view('u1').reshape(-1,2).T.tobytes()+struct.pack('<H',100)
+    # Sillal on ainult selle oma sõidutee ja kõnniteed (15,4 m laiuselt, ortofotolt), Laagna tee asfalt lõpeb silla kõrval. Kohad on 44v teljel nagu failis src/street.js.
+    from shapely.geometry import Polygon;from shapely.ops import unary_union
+    C=load('public','linn44.json');p=K['44v'];A=np.stack([p['x'],p['y']],1);g=np.gradient(A,axis=0);g/=np.hypot(*g.T)[:,None];off=lambda s,o:np.stack([A[s,0]+g[s,1]*o,A[s,1]-g[s,0]*o],1);band=lambda a,b:Polygon(np.concatenate([off(slice(7218,7290),a),off(slice(7218,7290),b)[::-1]])).buffer(0)
+    hole=unary_union([band(5.8,17),band(-21,-9.6)]);side=unary_union([band(1.9,5.8),band(-9.6,-5.7)]);both=hole.union(side)
+    shape=lambda q:Polygon(np.array(q[0]).reshape(-1,2),[np.array(h).reshape(-1,2) for h in q[1:]]).buffer(0);pack=lambda v:[[[round(float(c),2) for xy_ in list(r.coords)[:-1] for c in xy_] for r in (q.exterior,*q.interiors)] for q in getattr(v,'geoms',[v]) if q.geom_type=='Polygon' and q.area>.4]
+    def trim(l,cutter,add=None):
+        out_=[]
+        for q in l:v=shape(q);out_+=pack(v.difference(cutter)) if v.intersects(cutter) else [q]
+        return out_+(pack(add) if add is not None and not add.is_empty else [])
+    from shapely.geometry import box
+    for c in C['cells']:
+        b_=box(c['i']*400,c['j']*400,c['i']*400+400,c['j']*400+400)
+        if b_.intersects(both):c['asphalt']=trim(c['asphalt'],both);c['grass']=trim(c['grass'],both);c['walk']=trim(c['walk'],both,side.intersection(b_))
+    C['kerbs']=trim(C['kerbs'],both);json.dump(C,open(os.path.join(PUB,'linn44.json'),'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
 d=out.copy();d[:,1:]-=out[:,:-1];dd=d.copy();dd[1:]-=d[:-1];raw=struct.pack('<4sHHhhHH',b'KORG',out.shape[1],out.shape[0],X0,Y0,STEP,UNIT)+dd.astype('<i2').view('u1').reshape(-1,2).T.tobytes()+tail
 f=os.path.join(PUB,'korgus%s.bin'%NO);was=open(f,'rb').read() if os.path.exists(f) else b''
 if not was or gzip.decompress(was)!=raw:was=gzip.compress(raw,9,mtime=0);open(f,'wb').write(was)
 print('ruudustik',out.shape,'kõige kõrgem',out.max()/UNIT,'baite',len(was),'(korgus.bin',os.path.getsize(os.path.join(PUB,'korgus.bin')),')')
 for k,p in K.items():
     h=map_coordinates(out/float(UNIT),[(np.array(p['y'])-Y0)/STEP,(np.array(p['x'])-X0)/STEP],order=3,mode='nearest',prefilter=False)
-    if NO=='42':ax,ay,more=finer(tail);h=h+map_coordinates(more,[(np.array(p['y'])-ay)/4,(np.array(p['x'])-ax)/4],order=1,cval=0)
+    if NO in('42','44'):ax,ay,more=finer(tail);h=h+map_coordinates(more,[(np.array(p['y'])-ay)/4,(np.array(p['x'])-ax)/4],order=1,cval=0)
     s=np.gradient(gaussian_filter(h,2));print(k,'kõrgus %.1f–%.1f'%(h.min(),h.max()),'järsim %.1f%%'%(100*np.abs(s).max()),'kohas',int(np.abs(s).argmax()))
 # Majade kõrgused liini pakis samal pinnal, mille mäng ruudustikust teeb (Toompea nõlval koos sealse täpsema vahega).
 if os.path.exists(os.path.join(ROOT,'andmed','linnad','majad'+NO,'majad.json')):

@@ -22,7 +22,7 @@ if NO=='36':
     if 'trammid' in sys.argv[2:]:
         f=os.path.join(ROOT,'public','liiklus36.json');d=json.load(open(f,encoding='utf8'));d.update(MORE);json.dump(d,open(f,'w'),separators=(',',':'));print(os.path.getsize(f)//1024,'KB');sys.exit()
 BASE=('osm_kesk.json','osm85b.json','osm85a.json','osm2.json','osm.json') if NO=='81' else ('osm%sb.json'%NO,'osm%sa.json'%NO)
-EXACT=NO in('5','2','36','63','11','73','T3','40','34','T4','10','42','T2','T1','T5','T6');W={}
+EXACT=NO in('5','2','36','63','11','73','T3','40','34','T4','10','42','T2','T1','T5','T6','44');W={}
 for f in BASE:
     for e in json.load(open(os.path.join(ROOT,'andmed',f),encoding='utf8'))['elements']:
         if e['type']=='way' and e.get('geometry') and e.get('tags'):W[e['id']]=e

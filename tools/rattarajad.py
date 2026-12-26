@@ -13,7 +13,7 @@ from shapely.geometry import LineString,Polygon,Point,box
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOWNS=[n for n in sys.argv[2:]] or ['81','84','83','72','24','5','2','16','36','63','11','73','T3','40','34','T4','10','42','T2','T1','T5','T6']
+TOWNS=[n for n in sys.argv[2:]] or ['81','84','83','72','24','5','2','16','36','63','11','73','T3','40','34','T4','10','42','T2','T1','T5','T6','44']
 read=lambda n:json.load(open(os.path.join(ROOT,'public',n),encoding='utf8'))
 def write(n,d):json.dump(d,open(os.path.join(ROOT,'public',n),'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
 last=lambda no:'' if no=='81' else no

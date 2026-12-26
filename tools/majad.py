@@ -85,7 +85,7 @@ else:
     for f in feats:f['hull']=MultiPoint(f['p'][:,:2]).convex_hull
 # Maapinna kõrgus naabrite järgi, et korstnad ja katuseosad jääksid õigele kõrgusele.
 C=np.array([f['c'] for f in feats]);L=np.array([f['lo'] for f in feats])
-if NO in('5','2','16','36','63','11','73','T3','40','34','T4','10','42','T2','T1','T5','T6'):
+if NO in('5','2','16','36','63','11','73','T3','40','34','T4','10','42','T2','T1','T5','T6','44'):
     from scipy.ndimage import map_coordinates
     to=Transformer.from_crs(4326,3301,always_xy=True);sheets=[]
     for f in sorted(glob.glob(os.path.join(ROOT,'andmed','korgus','?????.tif'))):
@@ -110,14 +110,14 @@ if ALA:
 for f in feats:
     near=np.hypot(*(C-f['c']).T)<55;base=np.percentile(L[near],20)
     # Liinidel 5, 2 ja 16 (kallakud Sossimäel, Nõmme, Lasnamäe ja Mustamäe serval) ütleb maapinna kõrgusmudel ise, muidu jääks 43 maja õhku rippuma.
-    if NO in('5','2','16','36','63','11','73','T3','40','34','T4','10','42','T2','T1','T5','T6'):base=min(f['lo'],dtm(np.concatenate([g['p'] for g in f['own']])[:,:2]))
+    if NO in('5','2','16','36','63','11','73','T3','40','34','T4','10','42','T2','T1','T5','T6','44'):base=min(f['lo'],dtm(np.concatenate([g['p'] for g in f['own']])[:,:2]))
     f['base']=f['lo'] if ALA or f['lo']-base<2.6 else base # kõrvaltänaval ja nõlval on iga maja oma kõrgusel
     if ALA:f['base']+=max([d for x,y,d in SUNK.get(NO,()) if f['hull'].contains(Point(x,y))],default=0)
     f['near']=f['hull'].distance(both)
     if ALA and not any(q.intersection(f['hull']).area>.3*min(q.area,f['hull'].area) for q in want):continue
     # Viru keskuse alt sõidab liin 34 läbi (src/viru.js); teletorn, laulukaar ja klooster on failis src/pirita.js.
     if NO=='34' and any(f['hull'].distance(Point(p))<r for p,r in(((9501.4,4256.9),9),((4902,1298),9),((4970.3,1334.4),4),((6588,3735),20))):continue
-    if f['hull'].intersection(road).area>max(4,.12*f['hull'].area) and f['hi']-f['base']<40 and not(NO=='34' and f['hull'].distance(Point(2072,385))<15):continue
+    if f['hull'].intersection(road).area>max(4,.12*f['hull'].area) and f['hi']-f['base']<40 and not(NO in('34','44') and f['hull'].distance(Point(2072,385))<15):continue
     if f['hull'].area<6:
         if not WHOLE:thin.append(f)
         continue
@@ -256,7 +256,7 @@ for b in sorted(bins):
 buf=bytearray();meta=[];first=len(OLD['counts']) if MORE else 0;X0,Y0=(-4200.,-4200.) if NO=='81' else tuple(min(c['t'][...,i].min() for c in charts)-5 for i in(0,1));Q=.11 if NO=='81' else max(.11,math.ceil(max(c['t'][...,i].max()-o for c in charts for i,o in((0,X0),(1,Y0)))/65500*1000)/1000)
 if MORE:(X0,Y0),Q=OLD['origin'][:2],OLD['step'];refs=[]
 for i,pg in enumerate(sheets,first):
-    h=min(S,2**math.ceil(math.log2(max(64,pg['y']))));pg['im'].crop((0,0,S,h)).save(os.path.join(OUT,'a%d.webp'%i),quality=(62 if NO in('73','T3','40','34','T4','10','42','T2','T1','T5','T6') else 70) if pg['charts'][0]['s']<AWAY else 56,method=6)
+    h=min(S,2**math.ceil(math.log2(max(64,pg['y']))));pg['im'].crop((0,0,S,h)).save(os.path.join(OUT,'a%d.webp'%i),quality=(62 if NO in('73','T3','40','34','T4','10','42','T2','T1','T5','T6','44') else 70) if pg['charts'][0]['s']<AWAY else 56,method=6)
     P=[];U=[]
     for c in pg['charts']:
         x,y,w,hh=c['at'];k=(np.clip(c['u'],c['lo'],c['hi'])-c['lo'])/(c['hi']-c['lo']);q=np.stack([(x+.5+k[...,0]*(w-1))/S,(y+.5+k[...,1]*(hh-1))/h],-1)

@@ -196,7 +196,7 @@ def merge(towns,where):
     bpp=size/np.maximum(np.bincount(own[live],pa[live],N),1);o=np.lexsort((-dens*live,C));f=o[np.r_[True,C[o][1:]!=C[o][:-1]]];cost=np.zeros(n);cost[C[f]]=(pa*bpp[own]*live)[f]
     ok=live&(dens>=GOOD*best[C]);home=np.full(n,-1)
     old=ok&(own<first)
-    if towns in(['40'],['42']): # pikk liin riivab paljusid lehti: kui vanast lehest läheks vaja alla LEAN osa, pakitakse need tükid uuesti ja lehte ei laadita
+    if towns in(['40'],['42'],['44']): # pikk liin riivab paljusid lehti: kui vanast lehest läheks vaja alla LEAN osa, pakitakse need tükid uuesti ja lehte ei laadita
         k=np.nonzero(old&(aud[C]>0))[0];old&=(np.bincount(own[k],pa[k],N)>=LEAN*np.bincount(own[live],pa[live],N))[own]
     k=np.nonzero(old)[0];home[C[k]]=k # mis hoidlas juba on
     if towns in(['T4'],['T2'],['T1'],['T5'],['T6'],['T3']):
@@ -213,7 +213,7 @@ def merge(towns,where):
     need=(aud>0)&(home<0);cl=[np.unique(C[(own==i)&ok]) if i>=first else np.zeros(0,int) for i in range(N)];cl=[c[need[c]] for c in cl];keep=choose(cl,cost,size,aud,n)
     print('kolmnurki',int(live.sum()),'erinevaid',int((aud>0).sum()),'hoidlas olemas',int(((aud>0)&(home>=0)).sum()),'terveid lehti',len(keep),'MB',round(sum(size[i] for i in keep)/1e6,1))
     # Trammiliinide majad käisid hoidlas kaks korda: teisel korral, kui puudunud majad olid alla laaditud, tulid lehed a2500 ja edasi.
-    free=max(2500,max(have)+1) if max(have,default=0)>=2400 and towns[0][0]=='T' else 2400 if 'T6' in towns else 2300 if 'T5' in towns else 2200 if 'T1' in towns else 2100 if 'T2' in towns else 1900 if '42' in towns else max(max(have,default=-1)+1,2050 if 'T4' in towns else 2000 if 'T3' in towns else 1600 if '40' in towns else 1700 if '34' in towns else 1800 if '10' in towns else 1500 if '73' in towns else 1400 if '11' in towns else 1100 if '36' in towns else 1300 if '63' in towns else 900 if '16' in towns else 0);fate=np.full(len(P),-1);slot=np.full(len(P),-1);wrote=[]
+    free=max(have)+1 if '44' in towns else max(2500,max(have)+1) if max(have,default=0)>=2400 and towns[0][0]=='T' else 2400 if 'T6' in towns else 2300 if 'T5' in towns else 2200 if 'T1' in towns else 2100 if 'T2' in towns else 1900 if '42' in towns else max(max(have,default=-1)+1,2050 if 'T4' in towns else 2000 if 'T3' in towns else 1600 if '40' in towns else 1700 if '34' in towns else 1800 if '10' in towns else 1500 if '73' in towns else 1400 if '11' in towns else 1100 if '36' in towns else 1300 if '63' in towns else 900 if '16' in towns else 0);fate=np.full(len(P),-1);slot=np.full(len(P),-1);wrote=[]
     for i in range(first):j=np.nonzero(own==i)[0];fate[j]=sheets[i]['id'];slot[j]=np.arange(len(j))
     for i in sorted(keep):
         s=sheets[i];j=np.nonzero((own==i)&ok)[0];j=j[np.isin(C[j],keep[i])];_,u=np.unique(C[j],return_index=True);j=j[np.sort(u)];home[C[j]]=j;at=j-np.nonzero(own==i)[0][0]
@@ -230,7 +230,7 @@ def merge(towns,where):
     again=0;tiles=rooms(charts) if charts else []
     for l in tiles:
         for p in pack(l):
-            G=next(h for h in HIGH if h>=p['y']);f=os.path.join(STORE,'a%d.webp'%free);p['im'].crop((0,0,2048,G)).save(f,quality=62 if sys.argv[1:] in(['73'],['T3'],['40'],['34'],['T4'],['10'],['42'],['T2'],['T1'],['T5'],['T6']) else 70,method=6);again+=os.path.getsize(f);t=np.concatenate([c['t'] for c in p['charts']])
+            G=next(h for h in HIGH if h>=p['y']);f=os.path.join(STORE,'a%d.webp'%free);p['im'].crop((0,0,2048,G)).save(f,quality=62 if sys.argv[1:] in(['73'],['T3'],['40'],['34'],['T4'],['10'],['42'],['T2'],['T1'],['T5'],['T6'],['44']) else 70,method=6);again+=os.path.getsize(f);t=np.concatenate([c['t'] for c in p['charts']])
             uv=np.concatenate([(UV[c['t']]-[c['x0'],c['y0']]+[c['x'],c['y']])/[2048,G] for c in p['charts']]);o=np.append(np.floor(P[t][:,:,:2].reshape(-1,2).min(0))-1,-1.);q=.11;V=np.concatenate([np.round((P[t]-o)/q),np.round(np.clip(uv,0,1)*65535)],2).astype(int);assert V.min()>=0 and V.max()<65536
             sheet_write(f[:-5]+'.bin',V,o,q,H[t]);home[C[t]]=t;fate[t]=free;slot[t]=np.arange(len(t));wrote.append(free);free=after(free)
     print('uued lehed',len(wrote),'neist uuesti pakitud',len(wrote)-len(keep),'MB',round(again/1e6,1),'hoidla MB',round(sum(os.path.getsize(os.path.join(STORE,f)) for f in os.listdir(STORE))/1e6,1))

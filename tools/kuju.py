@@ -5,11 +5,11 @@ import numpy as np
 from shapely.geometry import LineString,Point
 sys.stdout.reconfigure(encoding='utf8');ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 z=zipfile.ZipFile(sys.argv[1]);rd=lambda n:csv.DictReader(io.TextIOWrapper(z.open(n),'utf-8-sig'));xy=lambda a,b:((float(a)-24.72)*56750,(float(b)-59.433)*111400)
-norm=lambda n:re.sub(r'[\s.]','',n).lower();want=sys.argv[2:] or ['24'];bad=0
+norm=lambda n:re.sub(r'[\s.]','',re.sub('^(Viru keskus) [25]$',r'\1',n)).lower();want=sys.argv[2:] or ['24'];bad=0
 route={r['route_id']:r['route_short_name'] for r in rd('routes.txt') if r['route_id'].startswith('tallinna-lin_') and r['route_short_name'] in want}
 trips=[t for t in rd('trips.txt') if t['route_id'] in route];most=collections.defaultdict(collections.Counter)
 # Liinil 5 on 5v Metsakooli tee, liinil 2 on 2v Mõigu liinil 73 on 73v Kopli liinide ja liinil 40 on 40v Pelguranna ja liinil 34 on 34v Muuga ja liinil 10 on 10v Vana-Pääsküla suund ehk avaandmetes 0.
-OUT={'5':'0','2':'0','73':'0','40':'0','34':'0','10':'0'}
+OUT={'5':'0','2':'0','73':'0','40':'0','34':'0','10':'0','44':'0'}
 for t in trips:most[route[t['route_id']]+('v' if t['direction_id']==OUT.get(route[t['route_id']],'1') else 't')][t['shape_id']]+=1
 shape={k:c.most_common(1)[0][0] for k,c in most.items()};one={k:next(t['trip_id'] for t in trips if t['shape_id']==s) for k,s in shape.items()}
 pts=collections.defaultdict(list)
