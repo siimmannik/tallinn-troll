@@ -61,6 +61,10 @@ export function screenOf(mesh){
 }
 // The other buses in the street wear the new Škoda's body.
 const skoda=machines[12].model
+// The darkness under a vehicle: even below the floor, gone 65 cm outside of it.
+let gloom
+const murk=()=>gloom??=new T.MeshBasicMaterial({map:canvas(256,96,c=>{const d=c.createImageData(256,96);for(let y=0;y<96;y++)for(let x=0;x<256;x++){
+ const u=T.MathUtils.smoothstep(Math.min(x,255-x)/255,0,.09),v=T.MathUtils.smoothstep(Math.min(y,95-y)/95,.04,.36);d.data.set([9,10,14,205*u*v],(y*256+x)*4)}c.putImageData(d,0,0)}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8})
 // Height of the saloon floor; doorways, back from the nose.
 export const deck=kit.deck
 const stand=deck+.012
@@ -140,6 +144,9 @@ export async function vehicle(scene){
  const pickSeat=(from,phone)=>{const l=from.filter(i=>!!riders[i].userData.phone===phone),m=l.length?l:from;return m[Math.floor(r()*m.length)]},few=()=>[...taken].filter(i=>riders[i].userData.phone).length<taken.size*.55+.5
  // When the seats are full, people stand in the aisle.
  const standing=kit.aisle.map(([at,y],i)=>{const shift=long&&at>hitch.at?hitch.shift:0,x=at-shift;const p=human(i*4+1,(i*.31+.12)%1);p.position.set(x,stand,-y);p.traverse(o=>{o.castShadow=false});p.userData.face=i*2.3+.4;p.rotation.order='YXZ';p.visible=false;p.userData.shift=shift;(shift?rear:model).add(p);return p})
+ // Beneath the floor it is dark in any light. The patch lies on the road and does not sway with the body.
+ const shades=[];for(const [a,b] of long?[[0,hitch.at],[hitch.from-hitch.shift,size.length]]:[[0,size.length]]){
+  const g=new T.Group(),m=new T.Mesh(new T.PlaneGeometry(1,1,8,2),murk());m.name='Vari';m.rotation.x=-Math.PI/2;m.scale.set(b-a+1.3,size.width+1.3,1);m.renderOrder=7;m.position.set((a+b)/2-size.base-size.front,.02,0);g.add(m);scene.add(g);shades.push(g)}
  const v=new T.Vector3(),q=new T.Vector3()
  function world(back,right,up,out=new T.Vector3()){if(long&&back>hitch.at)return out.set(-(size.base+size.front)+back-hitch.shift,up,-right).applyMatrix4(tail.matrixWorld);return out.set(-(size.base+size.front)+back,up,-right).applyMatrix4(body.matrixWorld)}
  model.position.x=-(size.base+size.front)
@@ -163,7 +170,7 @@ export async function vehicle(scene){
  const modern=m=>{m.traverse(o=>{if(o.isMesh){coat(o.material);if(/Klaas/.test(o.material.name)){o.material.depthWrite=false;o.material.side=T.DoubleSide;o.material.forceSinglePass=true}}});return m},bare=kit.model===skoda?whole||gltf.scene.clone(true):null,others=()=>!bare?loadModel(skoda).then(g=>modern(g.scene)):Promise.resolve(bare)
  if(sign!==line||run!=='81v'||kit.model!==skoda||buss)for(const m of long?[model,rear]:[model])m.traverse(o=>{if(o.isMesh&&o.material.name==='Silt')o.material=destination(o.material,(sign.no+'   '+sign.to.toUpperCase()).trim(),kit.sign,kit.board)})
  // Small things in the cab throw no shadow that anybody could see.
- const tiny=/^(Klahv|Nupp|Lamp_|Ekraan|Omblus|Valgusriba|Laevalgus|Suund|Tagatuli|Pidurituli|Tagurdustuli|Esituli|Paevatuli|Silt|Aktsent|Paber|Tass|Sinine|Vosa|Rulookardin|Kuuse_niit|Vahtkate)/
+ const tiny=/^(Pohi|Raud|Tolmune|Rooste|Klahv|Nupp|Lamp_|Ekraan|Omblus|Valgusriba|Laevalgus|Suund|Tagatuli|Pidurituli|Tagurdustuli|Esituli|Paevatuli|Silt|Aktsent|Paber|Tass|Sinine|Vosa|Rulookardin|Kuuse_niit|Vahtkate)/
  // Black on black: without the sun the rim would vanish against the dash.
  if(kit.needles==='ikarus')model.getObjectByName('Rool')?.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.multiplyScalar(4.2);coat(o.material)}})
  for(const m of long?[model,rear]:[model]){m.traverse(o=>{if(o.isMesh&&tiny.test(o.material.name))o.castShadow=false});fuse(m,/^(Uks_|Ratas_|Varras_|Rool$|Vajuta_|Ekr_|Lohnakuusk|Koht_|Kojamehed|Osuti_)/,b=>b.max.x<3.4?'cab':b.min.x>2.4?'back':'all')}
@@ -222,10 +229,12 @@ export async function vehicle(scene){
    // Up on the pavement with whichever wheels are there.
    const seat=dt||!stood?footing((x,z)=>b.point(x+size.base+size.front,-z),stood?dt:1):footing.last;footing.last=seat;stood=true
    body.position.y+=seat.y;body.rotateZ(seat.pitch);body.rotateX(seat.roll)
+   {const p=shades[0];p.position.set(b.x,seat.y,-b.y);p.rotation.set(0,b.h+Math.PI,0);p.rotateZ(seat.pitch);p.rotateX(seat.roll)}
    body.updateMatrixWorld(true)
    if(long){
     const [x,y]=b.point(hitch.at+hitch.base);tail.position.set(x,bump*.8-sag*.2,-y);tail.rotation.set(0,b.h2+Math.PI,0);tail.rotateX(lean*.9-kneel*.027);if(open>0)tail.rotateX(-.018*open)
     const s2=trail((u,z)=>b.point(hitch.at+hitch.base+u,-z),dt||1),joint=seat.y+seat.pitch*(hitch.at-size.base-size.front);tail.position.y+=s2.y;tail.rotateZ((s2.y-joint)/hitch.base);tail.rotateX(s2.roll)
+    {const p=shades[1];p.position.set(x,s2.y,-y);p.rotation.set(0,b.h2+Math.PI,0);p.rotateX(s2.roll)}
     folds?.bend(-b.bend);tail.updateMatrixWorld(true)
     for(const w of behind)if(w){if(hitch.steer){w.rotation.order='YXZ';w.rotation.y=-b.rudder}w.rotation.z=b.odo/R;w.position.y=(w.userData.y??=w.position.y)-bump*.8+sag*.2+w.position.z*(lean*.9-kneel*.027)}
    }

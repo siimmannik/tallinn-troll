@@ -45,7 +45,7 @@ const gasBus={...newer,kind:'buss',power:'gas',motor:'gas',kneels:true,model:'tr
  poleTime:0,launch:1.55,brakes:3.9,punch:10.6,bite:.55}
 // Ikarus of the eighties (tools/ikarus.py): 141 kW diesel, five gears by hand (kast.js). `mass`:
 // tonnes with an ordinary load of people. The 280 is 12.5 t empty, the 260 about 9 t.
-const ikarus={...older,kind:'buss',power:'diesel',motor:'diesel',mass:10.8,needles:'ikarus',shake:.5,model:'troll/ikarus.glb?v=1',outside:true,sign:'#181816',board:'#e6e4d6',drop:['Ainult_280','Saba_280'],
+const ikarus={...older,kind:'buss',power:'diesel',motor:'diesel',mass:10.8,needles:'ikarus',shake:.5,model:'troll/ikarus.glb?v=2',outside:true,sign:'#181816',board:'#e6e4d6',drop:['Ainult_280','Saba_280'],
  size:{length:11,width:2.5,height:3.16,base:5.40,front:2.46,rear:3.14},axles:[2.46,7.86],wheel:.492,deck:.94,doorway:[1.12,5.41,9.88],poleTime:0,launch:1.4,brakes:3.9,bite:.62,
  cab:{eye:[1.62,-.61,2.20],aim:[-6,-.54,.42],pilot:[1.52,.60,.60],hands:.245,saloon:[.60,2.62,1.75],mirror:[.42,2.35,206]},inside:[8.9,2.42,1.95],
  aisle:[[5.4,.10],[4.3,.0],[6.9,.0],[3.3,.0],[8.3,.02],[9.9,.30],[10.4,-.1],[7.6,.0]],

@@ -33,7 +33,10 @@ def build(obj,mat,M,root,A260,A280,S280,G):
         if kabiin:i.box((xb-2.0,1.20,.02),((2.0+xb)/2,-.59,FL-.01),porand,uv=.7)
         cut=[a0]+[c for d in doors for c in d]+[xb]
         for u,v in zip(cut[::2],cut[1::2]):
-            if v-u>.03:i.box((v-u,.62,.02),((u+v)/2,.915,FL-.01),porand,uv=.7)
+            # rattakoopa kohal põrandat ei ole: seda näeks koopast
+            l=[u]+[e for a in axles if u<a<v for e in(a-.34,a+.34)]+[v]
+            for p,q in zip(l[::2],l[1::2]):
+                if q-p>.03:i.box((q-p,.62,.02),((p+q)/2,.915,FL-.01),porand,uv=.7)
         for x,w,l in luugid:
             i.box((l,w,.004),(x,-.02,FL+.002),porand,uv=.5)
             for e in(-1,1):i.box((.022,w+.02,.007),(x+e*l/2,-.02,FL+.003),alu);i.box((l,.022,.007),(x,-.02+e*w/2,FL+.003),alu)
@@ -58,14 +61,17 @@ def build(obj,mat,M,root,A260,A280,S280,G):
             ds=doors if sg>0 else [];st=2.0 if kabiin and sg<0 else a0;c=[st]+[e for d in ds for e in d]+[xb]
             for u,v in zip(c[::2],c[1::2]):
                 if v-u<.05:continue
-                i.box((v-u,.018,W0-FL-.05),((u+v)/2,sg*(HW-.040),(W0+FL)/2-.02),sein);i.box((v-u,.035,.028),((u+v)/2,sg*(HW-.052),W0-.032),alu);i.box((v-u,.03,.07),((u+v)/2,sg*(HW-.050),FL+.035),plast)
+                i.box((v-u,.018,W0-1.105),((u+v)/2,sg*(HW-.040),(W0+1.105)/2-.045),sein);i.box((v-u,.035,.028),((u+v)/2,sg*(HW-.052),W0-.032),alu)
+                l=[u]+[e for a in axles if u<a<v for e in(a-.34,a+.34)]+[v]
+                for p,q in zip(l[::2],l[1::2]):
+                    if q-p>.02:i.box((q-p,.018,.16),((p+q)/2,sg*(HW-.040),1.02),sein);i.box((q-p,.03,.07),((p+q)/2,sg*(HW-.050),FL+.035),plast)
                 ws=[(max(u,q[0]),q[1]) for q in win if q[1]>u+.05 and q[0]<v-.05];l=[u]+[e for q in ws for e in q]+[v]
                 for p,q in zip(l[::2],l[1::2]):
                     if q-p>.02:i.box((q-p,.014,W1-W0),((p+q)/2,sg*(wall(2.3)-.034),(W0+W1)/2),koll)
                 i.box((v-u,.02,.10),((u+v)/2,sg*(wall(2.85)-.034),W1+.03),koll)
         # rattakoopad: madalad hallid kastid istmete all
         for a in axles:
-            for sg in(-1,1):i.box((1.22,.60,.17),(a,sg*.92,FL+.085),beez);i.box((1.24,.018,.175),(a,sg*.612,FL+.0875),alu);i.box((1.16,.52,.004),(a,sg*.92,FL+.172),porand,uv=.7)
+            for sg in(-1,1):i.box((1.22,.60,.06),(a,sg*.92,FL+.14),beez);[i.box((.02,.60,.13),(a+e*.60,sg*.92,FL+.065),beez) for e in(-1,1)];i.box((1.24,.018,.175),(a,sg*.612,FL+.0875),alu);i.box((1.16,.52,.004),(a,sg*.92,FL+.172),porand,uv=.7)
         # astmed, uksemehhanismi must kast, käsipuud ukse kõrval
         for n,(a,b) in enumerate(doors):
             w=b-a;c=(a+b)/2
