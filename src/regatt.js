@@ -1,7 +1,7 @@
 // Pirita: the bridge with its orange railing, the yachting centre of the 1980 regatta with its harbour, the hotel behind
 // it and the pines on both sides of the road. Plans and heights are from OpenStreetMap and the laser points, piers and
 // boats from the aerial photo, looks from photographs. Names on the houses are left out.
-import {Shore,near,facing,side,pairs,shade,part,grown,felled} from './rannik.js'
+import {Shore,near,facing,side,pairs,shade,part,grown,wild,felled} from './rannik.js'
 import {height} from './relief.js'
 import {city} from './road.js'
 import {lite} from './lite.js'
@@ -54,7 +54,7 @@ export function harbour(scene){
  // The woods here are pine: those the map has change kind, and beside the road they stand closer.
  const woods=[[[6236,3978],[6300,3915],[6352,3884],[6372,3872],[6404,3846],[6436,3872],[6428,3895],[6400,3905],[6396,3978]],[[6225,3470],[6232,3524],[6285,3578],[6318,3594],[6335,3560],[6352,3530],[6352,3470]]]
  if(city.liigid)city.liigid=[...city.liigid].map((k,i)=>{const [x,y]=city.trees[i];return woods.some(q=>inside(q,x,y))?'p':k}).join('')
- {let s=17;const r=()=>(s=s*16807%2147483647)/2147483647;for(const q of woods)for(let x=6225;x<6440;x+=lite?16:12)for(let y=3470;y<3980;y+=lite?16:12){const u=x+r()*8,v=y+r()*8;if(inside(q,u,v)&&!close(u,v))grown(u,v,'p')}}
+ {let s=17;const r=()=>(s=s*16807%2147483647)/2147483647;for(const q of woods)for(let x=6225;x<6440;x+=lite?16:12)for(let y=3470;y<3980;y+=lite?16:12){const u=x+r()*8,v=y+r()*8;if(inside(q,u,v)&&!close(u,v)&&wild(u,v))grown(u,v,'p')}}
  const b=new Shore(0,91)
  railing(b,[6306,3627],[6384,3712],-1);railing(b,[6345,3628],[6392,3679],1)
  const wall=[[0,2.6,0,0,0x9a927f],[2.6,3.9,-.25,1],[3.9,6.3,.15,0,PALE],[6.3,7.7,-.25,1],[7.7,11,.15,0,PALE]]

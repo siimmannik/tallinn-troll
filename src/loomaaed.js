@@ -1,14 +1,14 @@
 // Tallinn Zoo from Paldiski maantee: the northern entrance and the thick row of firs that hides the paddocks from the road.
 // The gate under its big shingled roof is on the city's photographed sheets. Where things stand is from the aerial photo;
 // the metal letters are from a photograph, their exact place on the lawn is judged from it.
-import {Shore,near,facing,side,shade,grown} from './rannik.js'
+import {Shore,near,facing,side,shade,grown,wild} from './rannik.js'
 import {lite} from './lite.js'
 // The edge of the wood along the footway, from the west to the gate.
 const edge=[[-3912,-962],[-3850,-934],[-3795,-911],[-3750,-896],[-3700,-877],[-3650,-856],[-3600,-834],[-3560,-816],[-3524,-801],[-3500,-801]]
 const plant=()=>{
  let seed=41,s=0;const r=()=>(seed=seed*16807%2147483647)/2147483647
  for(let i=0;i+1<edge.length;i++){const [a,b]=[edge[i],edge[i+1]],l=Math.hypot(b[0]-a[0],b[1]-a[1]),x=(b[0]-a[0])/l,y=(b[1]-a[1])/l
-  for(;s<l;s+=lite?7:5){const west=a[0]+x*s<-3655,put=(d,k)=>{const u=s+(r()-.5)*3;grown(a[0]+x*u+y*d,a[1]+y*u-x*d,k)};put(2+r()*2,'k');put(8+r()*3,'k');if(!lite||west)put(15+r()*4,west?'lk'[r()*2|0]:'k');if(west&&r()<.6)put(24+r()*8,'l')}
+  for(;s<l;s+=lite?7:5){const west=a[0]+x*s<-3655,put=(d,k)=>{const u=s+(r()-.5)*3;const at=[a[0]+x*u+y*d,a[1]+y*u-x*d];if(wild(...at))grown(...at,k)};put(2+r()*2,'k');put(8+r()*3,'k');if(!lite||west)put(15+r()*4,west?'lk'[r()*2|0]:'k');if(west&&r()<.6)put(24+r()*8,'l')}
   s-=l
  }
  // The dark firs beside the gate and inside it.

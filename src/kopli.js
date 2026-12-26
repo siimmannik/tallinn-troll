@@ -1,10 +1,10 @@
 // The end of line 73 at Kopli liinid: the wooded park south of the road, thickets by the old railway that crosses it,
 // benches and people. The houses are on the city's photographed sheets. Places are from the aerial photo.
-import {Shore,near,facing,grown} from './rannik.js'
+import {Shore,near,facing,grown,wild} from './rannik.js'
 import {main,across as opp} from './road.js'
 import {height} from './relief.js'
 import {lite} from './lite.js'
-const rail=[[-2720,3196],[-2617,3147],[-2545,3111],[-2489,3082],[-2470,3063],[-2423,3041],[-2367,3008],[-2329,2980],[-2262,2944]],paths=[[[-2486,3046],[-2461,3010],[-2438,2975],[-2434,2940]],[[-2434,2950],[-2380,2942],[-2300,2920]]]
+const rail=[[-2720,3196],[-2617,3147],[-2560,3115],[-2537.5,3103],[-2520,3092.5],[-2506,3085],[-2492.5,3076],[-2477.5,3069],[-2468,3063],[-2450,3053],[-2435,3044],[-2419,3034],[-2401,3025.6],[-2381,3013],[-2329,2980],[-2262,2944]],paths=[[[-2486,3046],[-2461,3010],[-2438,2975],[-2434,2940]],[[-2434,2950],[-2380,2942],[-2300,2920]]]
 // Outline of a wood, how far apart its trees stand, and their kinds.
 const woods=[
  [[[-2474,3036],[-2430,3022],[-2376,2990],[-2334,2966],[-2268,2932],[-2232,2905],[-2232,2866],[-2480,2866]],11.5,'lllb'],
@@ -16,10 +16,10 @@ const off=(l,x,y)=>Math.min(...l.slice(1).map(([c,d],i)=>{const [a,b]=l[i],k=Mat
 export function kopli(scene){
  if(!near(-2420,3060,200))return
  let s=29;const r=()=>(s=s*16807%2147483647)/2147483647
- for(const [q,gap,kinds] of woods){const step=lite?gap*1.35:gap,X=q.map(p=>p[0]),Y=q.map(p=>p[1]);for(let x=Math.min(...X);x<Math.max(...X);x+=step)for(let y=Math.min(...Y);y<Math.max(...Y);y+=step){const u=x+r()*step*.7,v=y+r()*step*.7,k=kinds[r()*kinds.length|0];if(inside(q,u,v)&&off(rail,u,v)>4.5&&paths.every(p=>off(p,u,v)>3)&&[main,opp].every(p=>Math.abs(p.project(u,v).off)>9))grown(u,v,k)}}
+ for(const [q,gap,kinds] of woods){const step=lite?gap*1.35:gap,X=q.map(p=>p[0]),Y=q.map(p=>p[1]);for(let x=Math.min(...X);x<Math.max(...X);x+=step)for(let y=Math.min(...Y);y<Math.max(...Y);y+=step){const u=x+r()*step*.7,v=y+r()*step*.7,k=kinds[r()*kinds.length|0];if(inside(q,u,v)&&off(rail,u,v)>4.5&&paths.every(p=>off(p,u,v)>3)&&[main,opp].every(p=>Math.abs(p.project(u,v).off)>9)&&wild(u,v))grown(u,v,k)}}
  // The railway to the harbour: rusty rails and sleepers half sunk in the gravel; it stops at the edges of the street.
  const g=new Shore(0,97);g.rise=0
- for(let i=0;i+1<rail.length;i++){const [a,b]=rail[i],[c,d]=rail[i+1],l=Math.hypot(c-a,d-b),at=facing(a,b,Math.atan2(d-b,c-a)),clear=f=>{const [x,y]=at(f);return [main,opp].every(p=>Math.abs(p.project(x,y).off)>8.5)},P=(f,h,q)=>{const [x,y]=at(f,q);return [x,h,y]},step=4
+ for(let i=0;i+1<rail.length;i++){const [a,b]=rail[i],[c,d]=rail[i+1],l=Math.hypot(c-a,d-b),at=facing(a,b,Math.atan2(d-b,c-a)),clear=f=>{const [x,y]=at(f);return wild(x,y,1)},P=(f,h,q)=>{const [x,y]=at(f,q);return [x,h,y]},step=4
   for(let f=0;f<l;f+=step){const e=Math.min(l,f+step);if(!clear(f)||!clear(e))continue
    g.face([P(f,.13,1.75),P(e,.13,1.75),P(e,.13,-1.75),P(f,.13,-1.75)],0,(f/step|0)%3?0x8f897c:0x858271);for(let t=f+.3;t<e;t+=lite?1.33:.8)g.face([P(t,.17,1.3),P(t+.26,.17,1.3),P(t+.26,.17,-1.3),P(t,.17,-1.3)],0,0x5d5348)
    for(const q of [.78,-.78]){g.face([P(f,.29,q+.04),P(e,.29,q+.04),P(e,.29,q-.04),P(f,.29,q-.04)],0,0x9b8574);g.face([P(f,.13,q+.05),P(e,.13,q+.05),P(e,.29,q+.05),P(f,.29,q+.05)],0,0x6b4635);g.face([P(e,.13,q-.05),P(f,.13,q-.05),P(f,.29,q-.05),P(e,.29,q-.05)],0,0x6b4635)}}}

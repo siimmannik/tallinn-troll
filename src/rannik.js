@@ -15,6 +15,10 @@ export const pairs=l=>{const o=[];for(let i=0;i<l.length;i+=2)o.push([l[i],l[i+1
 export function side(p,q){const l=Math.hypot(q[0]-p[0],q[1]-p[1]),x=(q[0]-p[0])/l,y=(q[1]-p[1])/l;return Object.assign((u,z,d=0)=>[p[0]+x*u+y*d,z,p[1]+y*u-x*d],{l,p,q})}
 // Trees that the map does not have, for trees.js to plant with the others, and those it has where the aerial photo shows none.
 export const grown=(x,y,k)=>{if(city.trees.some(([u,v])=>Math.hypot(u-x,v-y)<3.5))return;city.trees.push([x,y]);if(city.liigid)city.liigid+=k}
+// Whether nobody walks, drives or lives at a place, nor two paces from it: a wood is planted only there.
+const ringed=(p,x,y)=>{let on=false;for(let i=0,n=p.length&~1,j=n-2;i<n;j=i,i+=2)if(p[i+1]>y!==p[j+1]>y&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])on=!on;return on},by=(p,x,y)=>Math.abs(p[0]-x)<150&&Math.abs(p[1]-y)<150&&ringed(p,x,y)
+const used=(x,y)=>city.cells.some(c=>c.i===Math.floor(x/city.cell)&&c.j===Math.floor(y/city.cell)&&[...c.walk,...c.asphalt].some(rings=>rings.reduce((on,p)=>on!==ringed(p,x,y),false)))||city.houses.some(h=>by(h.p,x,y))||city.distant.some(p=>by(p,x,y))
+export const wild=(x,y,r=1.8)=>![[0,0],[r,0],[-r,0],[0,r],[0,-r]].some(([a,b])=>used(x+a,y+b))
 export const felled=bare=>{const keep=city.trees.map(([x,y])=>!bare(x,y));if(keep.every(Boolean))return;if(city.omad!==undefined)city.omad=keep.slice(0,city.omad).filter(Boolean).length;if(city.liigid)city.liigid=[...city.liigid].filter((_,i)=>keep[i]).join('');city.trees=city.trees.filter((_,i)=>keep[i])}
 // ---- The picture: 4 × 4 tiles.
 const N=256,PAD=8,I=N-2*PAD,tiles={}
