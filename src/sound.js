@@ -21,7 +21,7 @@ export class Sound{
   const cap=ac.createDynamicsCompressor();cap.threshold.value=-9;cap.knee.value=6;cap.ratio.value=14;cap.attack.value=.002;cap.release.value=.16;this.out.connect(cap);cap.connect(ac.destination);this.cap=cap
   const b=this.noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0)
   for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
-  fetch('sfx/rain-wipers.mp3').then(r=>r.arrayBuffer()).then(r=>ac.decodeAudioData(r)).then(b=>{const o=ac.createBufferSource(),g=ac.createGain();o.buffer=b;o.loop=true;g.gain.value=0;o.connect(g);g.connect(this.out);o.start();this.wipers=g}).catch(()=>{})
+  fetch('sfx/rain-wipers.mp3').then(r=>r.arrayBuffer()).then(r=>ac.decodeAudioData(r)).then(b=>{const o=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();o.buffer=b;o.loop=true;f.frequency.value=1500;g.gain.value=0;o.connect(f);f.connect(g);g.connect(this.out);o.start();this.wipers=g}).catch(()=>{})
   this.rain=this.voice('noise',5200);this.hiss=this.voice('noise',3000);this.crunch=this.voice('noise',430)
   for(const n of short)fetch('sfx/'+n+'.mp3').then(r=>r.arrayBuffer()).then(r=>ac.decodeAudioData(r)).then(x=>{this.clips[n]=x}).catch(()=>{})
   this.inside=ac.createBiquadFilter();this.inside.type='lowpass';this.inside.frequency.value=6000;this.inside.connect(this.out)
@@ -155,9 +155,10 @@ export class Sound{
    // The rheostat is cut out notch by notch: a contactor bangs shut under the floor at each.
    if(nine){const notch=input.gas>.05&&b.live?Math.min(9,Math.floor(v/1.6)+1):0;if(notch!==this.notch){if(this.notch!=null&&on){this.tone('noise',2100,.07,outside?.16:.4,0,.002);this.tone('square',64,.10,outside?.08:.2,0,.002)}this.notch=notch}}
   }else for(const i of this.inverter){set(i.o.frequency,2000+i.k*v*42.5);set(i.g.gain,(Math.abs(i.k)<.3?.0055:.0035)*Math.min(1,v/.8)*(.25+.75*load))}
-  set(this.tyres.g.gain,.05*Math.min(1.2,k)*(1+g.weather.wet));set(this.tyres.f.frequency,300+k*500)
+  set(this.tyres.g.gain,.05*Math.min(1.2,k)*(1+.4*g.weather.wet));set(this.tyres.f.frequency,300+k*500)
   if(on)this.passing(g,t,outside)
-  const w=g.weather,falls=g.kind==='vihm'?1:g.kind==='lorts'?.55:0;set(this.rain.g.gain,falls*.05);set(this.hiss.g.gain,w.wet*(1-.9*w.snow)*Math.min(1,k)*.12)
+  // Rain and wet tyres stay under the engine: through the glass they are a dull rustle, not a hiss.
+  const w=g.weather,falls=g.kind==='vihm'?1:g.kind==='lorts'?.55:0;set(this.rain.g.gain,falls*(outside?.018:.012));set(this.rain.f.frequency,outside?4200:1800);set(this.hiss.g.gain,w.wet*(1-.9*w.snow)*Math.min(1,k)*(outside?.030:.014));set(this.hiss.f.frequency,outside?2400:1100)
   // Snow creaks under slow wheels in uneven grains; at speed it only muffles the street.
   this.crunch.g.gain.setTargetAtTime(w.snow*Math.min(1,b.v/1.5)*(.016+.05*Math.max(0,1-b.v/6))*(.3+.7*Math.abs(Math.sin(g.bus.odo*5.1)*Math.sin(g.bus.odo*8.7))),t,.02)
   if((b.way<0||g.tow?.stage==='come')&&on&&t-(this.beeped||0)>1){this.beeped=t;this.tone('square',1180,.42,.045,0,.01)}
@@ -167,7 +168,7 @@ export class Sound{
    this.siren??=this.voice('sawtooth',700);this.siren.f.frequency.value=outside?2600:1500
    const far=Math.hypot(...[0,1].map(i=>g.traffic.pose(cop).at[i]-[b.x,b.y][i]));this.siren.o.frequency.setTargetAtTime(640+460*Math.abs((t/1.6%2)-1),t,.03);set(this.siren.g.gain,cop.siren&&!cop.away?(outside?.075:.045)*Math.min(1,22/Math.max(12,far)):0)
   }
-  if(this.wipers)set(this.wipers.gain,g.wiper?.12+.12*g.wiper:0)
-  set(this.scrape.g.gain,b.live?.018*Math.min(1,k*1.5):0)
+  if(this.wipers)set(this.wipers.gain,g.wiper?.09+.05*g.wiper:0)
+  set(this.scrape.g.gain,b.live?.007*Math.min(1,k*1.5):0)
  }
 }

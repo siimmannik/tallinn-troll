@@ -61,8 +61,8 @@ export class BusEngine{
   this.howl.forEach((h,i)=>{set(h.o.frequency,hz*h.k,.03);set(h.f.frequency,4000);set(h.g.gain,[.24*ring,.02,.005][i]*r*still*(outside?.5:where===3?1:.55),.09)})
   // Air: the stop brake goes on, the brakes let go, and the dryer blows off now and then.
   if(on&&this.was){
-   this.brakes(v,held,[.4,3200,1700,.09],[.22,4200,2600,.05])
-   if(t>(this.purge??=t+150)){this.purge=t+230+t%67;this.air(.5,2600,1300,.07*near)}
+   this.brakes(v,held,[.35,2600,1500,.055],[.2,3000,2000,.03])
+   if(t>(this.purge??=t+150)){this.purge=t+230+t%67;this.air(.4,2200,1200,.045*near)}
   }
   this.was={held}
  }
@@ -89,8 +89,8 @@ export class BusEngine{
   if(own){const o=this.ac.createBufferSource(),g=this.ac.createGain();o.buffer=own;g.gain.value=1.05*(this.near||1);o.connect(g);g.connect(this.to);o.start();return true}
   if(e==='open'){this.air(.35,4600,2600,.22,.05);this.air(1.1,1500,900,.05,.2);this.note('sine',96,54,.14,.30,1.45);this.air(.18,2600,1800,.10,1.5);return true}
   if(e==='close'){for(let i=0;i<4;i++)this.note('triangle',1180,1180,.13,.085,i*.24);this.air(.3,3800,2400,.16,.35);this.air(1,1000,1500,.05,.5);this.note('sine',110,52,.17,.38,1.5);this.air(.25,3000,1700,.12,1.55);return true}
-  if(e==='kneel'){this.air(1.25,5200,1700,.15,.1);return true}
-  if(e==='rise'){this.air(1.6,700,1500,.09,.1);this.air(1.5,2400,3300,.035,.15);return true}
+  if(e==='kneel'){this.air(.9,3200,1300,.05,.1);return true}
+  if(e==='rise'){this.air(1.1,700,1300,.045,.1);return true}
  }
 }
 // The Ikarus: a big slow diesel without a turbo. Each firing is a hard knock that rings in the
@@ -124,14 +124,14 @@ export class DieselEngine extends BusEngine{
    const w=this.was
    // The clutch bites and the lever goes home; the hand brake, the brakes that let go, the compressor.
    if(box.lever!==w.lever&&(box.shift||g)){this.note('sine',150,70,.07,.16);this.air(.05,2600,1500,.02)}
-   this.brakes(v,held,[.55,3600,1500,.13],[.35,4600,2200,.08])
-   if(w.pump&&!box.pump)this.air(.7,3000,1100,.10*near)
+   this.brakes(v,held,[.5,3000,1400,.08],[.3,3600,1900,.05])
+   if(w.pump&&!box.pump)this.air(.6,2400,1100,.055*near)
   }
   this.was={held,lever:box.lever,pump:box.pump}
  }
  play(e){
   // Panels that fold: they hiss, rattle on the way and clap at the end. A buzzer warns first.
-  if(e==='open'){this.air(.45,5200,2400,.24,.05);for(const d of [.3,.5,.74])this.note('triangle',210,120,.05,.10,d);this.note('sine',120,58,.13,.34,1.2);this.air(.22,2400,1500,.13,1.22);return true}
-  if(e==='close'){for(const d of [0,.02])this.note('square',148+d*150,146+d*150,.85,.030,d);this.air(.4,4300,2200,.19,.45);for(const d of [.8,1.05])this.note('triangle',190,110,.05,.10,d);this.note('sine',130,52,.16,.42,1.5);this.air(.3,3000,1500,.15,1.55);return true}
+  if(e==='open'){this.air(.45,4200,2200,.16,.05);for(const d of [.3,.5,.74])this.note('triangle',210,120,.05,.10,d);this.note('sine',120,58,.13,.34,1.2);this.air(.22,2400,1500,.13,1.22);return true}
+  if(e==='close'){for(const d of [0,.02])this.note('square',148+d*150,146+d*150,.85,.030,d);this.air(.4,3800,2100,.13,.45);for(const d of [.8,1.05])this.note('triangle',190,110,.05,.10,d);this.note('sine',130,52,.16,.42,1.5);this.air(.3,3000,1500,.15,1.55);return true}
  }
 }
