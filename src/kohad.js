@@ -5,9 +5,10 @@ import {settled} from './street.js'
 import {height} from './relief.js'
 import {lite} from './lite.js'
 import {airport} from './lennujaam.js'
+import {park} from './kadriorg.js'
 // A place: `at` and `far` from there, `gone` rings within which the photographed houses give way, `bare` more rings without
 // mapped trees, `*build()` that ends in a list of groups, `stir(time,x,y)` for what moves.
-const all=[airport]
+const all=[airport,park]
 const inside=(p,x,y)=>{let on=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if(p[i][1]>y!==p[j][1]>y&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])on=!on;return on}
 const near=p=>[main,opp].some(w=>{for(let i=0;i<w.length;i+=40){const [x,y]=w.at(i);if(Math.hypot(x-p.at[0],y-p.at[1])<p.far)return true}return false})
 const ringed=l=>l.map(q=>({q,x0:Math.min(...q.map(v=>v[0])),x1:Math.max(...q.map(v=>v[0])),y0:Math.min(...q.map(v=>v[1])),y1:Math.max(...q.map(v=>v[1]))}))
@@ -31,7 +32,7 @@ export function stay(spans,mid){
 let busy=null
 export function visit(scene,x,y,ready){
  if(busy)return
- const m=mine.find(m=>!m.state&&Math.hypot(x-m.p.at[0],y-m.p.at[1])<m.p.far);if(!m)return
+ const m=mine.find(m=>!m.state&&Math.hypot(x-m.p.at[0],y-m.p.at[1])<m.p.far+250);if(!m)return
  busy=m;m.state=1;const work=m.p.build();let made
  const step=()=>new Promise(r=>{let once=()=>{once=()=>{};r()};globalThis.requestAnimationFrame?.(()=>once());setTimeout(()=>once(),120)})
  ;(async()=>{

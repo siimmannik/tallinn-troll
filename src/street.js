@@ -22,6 +22,7 @@ import {list as photographed,boards,crossingSigns} from './city.js'
 import {taken} from './skyline.js'
 import {gone} from './toompea.js'
 import {claims,concrete,landmarks,plastered} from './landmarks.js'
+import {cleared} from './kohad.js'
 import {ordinary} from './tavamajad.js'
 import {pave,carve,ours} from './lossiplats.js'
 import {lamplight} from './plats.js'
@@ -226,7 +227,7 @@ function pitched(b,P,H,ink){
 function houses(scene){
  const b=new Batch(false,500)
  // Buildings the city has photographed are drawn in city.js; these fill the gaps.
- const draw=(p,H,l,k,near)=>{const n=p.length/2;if(claims(p,n,k==='construction'))return;b.rise=floor(p,n);ordinary(b,p,H,l,k,near,plastered(p,n),suburb(p,n)&&pitched)}
+ const draw=(p,H,l,k,near)=>{const n=p.length/2;if(claims(p,n,k==='construction')||cleared(...[0,1].map(j=>p.reduce((a,v,i)=>i%2===j?a+v/n:a,0))))return;b.rise=floor(p,n);ordinary(b,p,H,l,k,near,plastered(p,n),suburb(p,n)&&pitched)}
  for(const i of photographed.far){if(taken.far.has(i)||gone.far.has(i))continue;const h=city.distant[i],H=h[h.length-1];draw(h.slice(0,-1),H,Math.max(1,Math.round((H-1)/3)),'yes',false)}
  photographed.fill.forEach(i=>{if(taken.fill.has(i)||gone.fill.has(i)||town==='5'&&afloat.has(i))return;const h=city.houses[i];draw(h.p,h.h,Math.max(1,h.l),h.k,true)})
  mats.roof.side=mats.plain.side=T.DoubleSide
