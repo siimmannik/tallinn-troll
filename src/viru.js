@@ -8,9 +8,12 @@ import {crossingFace} from './city.js'
 import {height} from './relief.js'
 import {hanging} from './night.js'
 import {post as fixed} from './solid.js'
-export const HIGH=4.7
-// The hall seen from above; its last side is the way out to Narva maantee.
-const viru=[[2053,318],[2086,318],[2084,412],[2071,428.6],[2058.8,429.4],[2051.8,428.4],[2046,424],[2045,416],[2053,408]]
+// The floor lies 1.4 m below Narva maantee (tools/viru.py): the ceiling has to clear a bus halfway up the way out.
+export const HIGH=5.2
+// The hall seen from above. Sides 5 to 8 are the way out to Narva maantee, along the round front of the building.
+const viru=[[2053,318],[2086,318],[2084,412],[2071,428.6],[2057.2,429.4],[2057.2,430.3],[2052.8,429.7],[2049.9,428.2],[2047.1,426],[2045.2,423.8],[2044.4,421],[2045,416],[2053,408]],out=i=>i>4&&i<9
+// What is cut out of the building: the hall, and its front as far as the wall of the tower, which stays whole.
+const gap=[[2052.1,317],[2087,317],[2085,412.4],[2071.4,429.3],[2057.3,429.4],[2057.3,430.7],[2052.6,430.1],[2049.5,428.6],[2046.6,426.3],[2045,424.2],[2045.7,423.4],[2045,421],[2045.3,415.6],[2052.1,407.4]]
 // Tram 2 goes below the stairs of Linnahall: a passage 56 m long. `flight` turns metres east and north of the foot of the stairs
 // into places on the map; the open part lies between `wall` and the building.
 const linnahall=town==='T2',flight=(a,n)=>[1917.5+a*.9978-n*.067,1296+n*.9978+a*.067],WIDE=28,wall=25.4,END=51.6
@@ -39,7 +42,7 @@ export function hollow(pos,uv,rise){
   const x0=Math.min(...t.map(v=>v[0])),x1=Math.max(...t.map(v=>v[0])),y0=Math.min(...t.map(v=>-v[2])),y1=Math.max(...t.map(v=>-v[2])),low=Math.min(...t.map(v=>v[1]))+r-1
   if(x1<2044||x0>2088||y1<316||y0>431||low>top)return put(t,r)
   const l=[0,1,2].map(i=>Math.hypot(...[0,1,2].map(k=>t[i][k]-t[(i+1)%3][k]))),i=l.indexOf(Math.max(...l))
-  if(l[i]<.7||n>14){const c=[0,1,2].map(k=>(t[0][k]+t[1][k]+t[2][k])/3);if(!(roofed(c[0],-c[2])&&c[1]+r-1<top))put(t,r);return}
+  if(l[i]<.7||n>14){const c=[0,1,2].map(k=>(t[0][k]+t[1][k]+t[2][k])/3);if(!(within(gap,c[0],-c[2])&&c[1]+r-1<top))put(t,r);return}
   const m=half(t[i],t[(i+1)%3]);split([t[i],m,t[(i+2)%3]],r,n+1);split([m,t[(i+1)%3],t[(i+2)%3]],r,n+1)
  }
  for(let i=0;i<rise.length;i+=3){const c=[0,1,2].map(k=>[0,1,2,3,4].map(q=>at(i+k,q)));if(c.some(v=>v[0]>2030&&v[0]<2110&&-v[2]>300&&-v[2]<445))any=true;split(c,rise[i],0)}
@@ -55,14 +58,15 @@ export function terminal(scene){
  const wall=(p,q,z0,z1,mat,ink)=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1]),k=Math.max(1,Math.round(l/6));for(let i=0;i<k;i++){const m=t=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],a=m(i/k),c=m((i+1)/k);b.quad([a[0],z0,a[1]],[c[0],z0,c[1]],[c[0],z1,c[1]],[a[0],z1,a[1]],mat,[0,0,1,1],ink)}}
  // All sides but the way out; the one towards the waiting room is glass above a low plinth.
  for(let i=0;i<n;i++){
-  const p=hall[i],q=hall[(i+1)%n];if(i===4||i===5){wall(p,q,HIGH-.5,HIGH+.3,'hall',0x8d9194);continue}
+  const p=hall[i],q=hall[(i+1)%n];if(!linnahall&&out(i)){wall(p,q,HIGH-.5,HIGH+.3,'hall',0x8d9194);const u=v=>[v[0]+(i===5&&v===p?0:-.35),v[1]+.42];wall(u(p),u(q),HIGH-.5,HIGH+1.75,'hall',0x3d4850);continue}
   if(i===1){wall(p,q,0,.7,'hall',0x4a5053);wall(p,q,.7,3.3,'valgusklaas',0x8fa3a8);wall(p,q,3.3,HIGH,'hall',0x6c7275);for(let y=320;y<412;y+=3)b.beam([p[0]+(q[0]-p[0])*(y-318)/94-.05,.6,y],[p[0]+(q[0]-p[0])*(y-318)/94-.05,3.4,y],.05,'hall',0x2f3436,4)}
   else{wall(p,q,0,1.1,'hall',0x5a6063);wall(p,q,1.1,HIGH,'hall',i===0?0x33383a:0xa7aaa8)}
   const l=Math.hypot(q[0]-p[0],q[1]-p[1]);for(let d=0;d<l;d+=1.5)fixed(p[0]+(q[0]-p[0])*d/l,p[1]+(q[1]-p[1])*d/l)
  }
  // The floor on both sides of the lane, and the ceiling with its beams and rows of lamps.
  const side=(d,from,to)=>{const l=[];for(let s=from;s<=to;s+=3)l.push(...lane.at(s,d*(lane.halfAt(s)+.32)));return l}
- b.flat([[...side(1,26,133),2071,428.4,2084,412,2086,318]],F,'hall',3,0x9d9f9c);b.flat([[...side(-1,26,124),2046,424,2045,416,2053,408,2053,318]],F,'hall',3,0x85888a)
+ // The floor climbs with the lane towards the way out, so it lies on the ground, unlike the walls.
+ const g=new Batch();g.flat([[...side(1,26,139),2057.4,429.3,2071,428.4,2084,412,2086,318]],F,'hall',3,0x9d9f9c);g.flat([[...side(-1,26,136),2046.4,424.6,2045,416,2053,408,2053,318]],F,'hall',3,0x85888a);g.finish(scene,{reach:420})
  b.flat([hall.flat()],HIGH,'hall',4,0x7d8284)
  for(let y=323;y<424;y+=8.4){const e=y<410?2053.2:2047,w=y<412?2084.4:2074;b.box((f,r)=>[f,y+r],e,w,HIGH-.42,HIGH,-.22,.22,'hall',0x6d7274)}
  for(const x of [2057.5,2064,2069.2,2078.6,2082])for(let y=327;y<(x>2077?408:420);y+=8.4)b.box((f,r)=>[x+r,y+f],-1.5,1.5,HIGH-.14,HIGH-.06,-.11,.11,'hallituli',0xfff6e2)
