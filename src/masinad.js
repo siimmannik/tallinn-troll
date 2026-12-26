@@ -31,9 +31,9 @@ const older={...newer,power:'wire',motor:'thyristor',needles:'14',highFloor:true
  glass:{half:1.13,low:1.50,high:2.46,foot:1.50,hub:.065,arms:[[-.12,.90],[1.02,.90]],deep:(y,z)=>.035+.125*(z-1.36)+.10*(Math.abs(y)/1.2)**9},
  room:['.38','2.84','-7.84','3.05','-6.08','.86,.75,.58']}
 const oldest={...older,motor:'rheostat',needles:'9',shake:1,
- model:'troll/troll9.glb?v=5',size:{length:10.97,width:2.5,height:3.4,base:5.38,front:2.27,rear:3.32},axles:[2.27,7.65],wheel:.525,deck:.81,doorway:[1.03,4.97,9.12],mount:4.98,boom:[6.4,3.05],
+ sign:'#181816',board:'#e6e4d6',model:'troll/troll9.glb?v=6',size:{length:10.97,width:2.5,height:3.4,base:5.38,front:2.27,rear:3.32},axles:[2.27,7.65],wheel:.525,deck:.81,doorway:[1.03,4.97,9.12],mount:4.98,boom:[6.4,3.05],
  glass:{half:1.02,low:1.78,high:2.53,foot:1.78,hub:.03,arms:[[-.50,.60],[.50,.60]],deep:(y,z)=>.022+.16*Math.abs(y)**2.6+.27*(z-1.8)},
- cab:{...older.cab,eye:[1.22,-.52,2.36],aim:[-6,-.46,.62],pilot:[1.13,.80,.52],hands:.28}}
+ cab:{...older.cab,mirror:[.64,2.21,196],eye:[1.22,-.52,2.36],aim:[-6,-.46,.62],pilot:[1.13,.80,.52],hands:.28}}
 const trails=(doorway,shift,from)=>[...doorway,...doorway.map(d=>d+shift)].filter((_,i)=>from.includes(i))
 // Solaris Urbino on natural gas (tools/solaris.py). `outside`: its right mirror is in sight of
 // the driver without a turn of the head. `sign`: the colour of the letters above the windscreen.
