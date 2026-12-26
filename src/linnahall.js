@@ -2,13 +2,13 @@
 // of limestone, the paved deck that leads over the tracks and Rumbi street, its lamps and beds, and the arches over the hall.
 // The city's photographed model has the great body of the building, but it begins only north of the tracks and its tops are bare.
 // Places are from the aerial photo, heights from the city's building model; what is painted on the walls is made up.
-import {city,town} from './road.js'
+import {town} from './road.js'
 import {Batch} from './mesh.js'
 import {height} from './relief.js'
 import {hanging} from './night.js'
 import {post as fixed} from './solid.js'
 import {lite} from './lite.js'
-import {Shore,near,side,shade,part} from './rannik.js'
+import {Shore,near,side,shade,part,grown} from './rannik.js'
 // Metres to the right of the middle and away from the foot of the steps, looking north along the building.
 export const flight=(a,n)=>[1917.5+a*.9978-n*.067,1296+n*.9978+a*.067]
 // Half the width; the open passage under the deck lies between `wall` and `END`.
@@ -76,5 +76,3 @@ export function linnahall(scene){
  for(const [i,[x,y,q]] of [[1938,1268,1.6],[1939.2,1268.4,1.5],[1893,1250,-1.2],[1930,1284,.4],[1896,1279,2]].entries())g.person(x,y,.16,q,i+1)
  b.done(scene,900);g.done(scene,500)
 }
-// More trees for trees.js to plant with the others.
-const grown=(x,y,k)=>{if(city.trees.some(([u,v])=>Math.hypot(u-x,v-y)<3.5))return;city.trees.push([x,y]);if(city.liigid)city.liigid+=k}

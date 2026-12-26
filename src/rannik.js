@@ -4,7 +4,8 @@ import * as T from 'three'
 import {Batch,mats,canvas,rand} from './mesh.js'
 import {height} from './relief.js'
 import {weathered} from './weather.js'
-import {street as main,across as opp} from './road.js'
+import {hanging} from './night.js'
+import {street as main,across as opp,city} from './road.js'
 export const near=(x,y,far)=>[main,opp].some(p=>{for(let i=0;i<p.length;i+=40){const [u,v]=p.at(i);if(Math.hypot(u-x,v-y)<far)return true}return false})
 // A place on the map as seen from (x, y) looking along `a`: metres ahead and to the right.
 export const facing=(x,y,a)=>{const c=Math.cos(a),s=Math.sin(a);return (f,r=0)=>[x+c*f+s*r,y+s*f-c*r]}
@@ -12,6 +13,9 @@ export const shade=(c,k)=>[16,8,0].reduce((s,q)=>s|Math.max(0,Math.min(255,(c>>q
 export const pairs=l=>{const o=[];for(let i=0;i<l.length;i+=2)o.push([l[i],l[i+1]]);return o}
 // A wall seen from outside, `p` on the left: place along it, height, distance out of it.
 export function side(p,q){const l=Math.hypot(q[0]-p[0],q[1]-p[1]),x=(q[0]-p[0])/l,y=(q[1]-p[1])/l;return Object.assign((u,z,d=0)=>[p[0]+x*u+y*d,z,p[1]+y*u-x*d],{l,p,q})}
+// Trees that the map does not have, for trees.js to plant with the others, and those it has where the aerial photo shows none.
+export const grown=(x,y,k)=>{if(city.trees.some(([u,v])=>Math.hypot(u-x,v-y)<3.5))return;city.trees.push([x,y]);if(city.liigid)city.liigid+=k}
+export const felled=bare=>{const keep=city.trees.map(([x,y])=>!bare(x,y));if(keep.every(Boolean))return;if(city.omad!==undefined)city.omad=keep.slice(0,city.omad).filter(Boolean).length;if(city.liigid)city.liigid=[...city.liigid].filter((_,i)=>keep[i]).join('');city.trees=city.trees.filter((_,i)=>keep[i])}
 // ---- The picture: 4 × 4 tiles.
 const N=256,PAD=8,I=N-2*PAD,tiles={}
 const speck=(c,r,n,a=.06)=>{for(let i=0;i<n;i++){c.fillStyle='rgba('+(r()<.5?'255,255,255,':'0,0,0,')+a*(.4+r())+')';c.fillRect(r()*I,r()*I,1+r()*7,1+r()*2)}}
@@ -103,6 +107,27 @@ export class Shore extends Batch{
  }
  // A motor boat: hull and a glazed cabin.
  launch(at,L,z,ink,roof=0xeeeeea){const d=L*.13+.1;this.hull(at,L,L*.34,z,d,ink,{bow:.45,stern:.1,sheer:.25,foot:.1,footInk:0x2f3a44,n:8,deck:0xd8d4c8,back:.9});this.crate(at,-L*.15,L*.16,z+d-.1,z+d+.35,-L*.12,L*.12,0xf2f2ee);this.crate(at,-L*.12,L*.13,z+d+.35,z+d+1,-L*.11,L*.11,0xd8dddd,'klaas',2,1);this.crate(at,-L*.16,L*.15,z+d+1,z+d+1.1,-L*.13,L*.13,roof)}
+ // A floating pier of planks from one place to another, `z` above the water, and what is moored to it: [metres along, side, length, kind].
+ jetty(A,B,wide,z,berths=[]){
+  const l=Math.hypot(B[0]-A[0],B[1]-A[1]),a=Math.atan2(B[1]-A[1],B[0]-A[0]),at=facing(...A,a),P=(f,h,r)=>{const [e,n]=at(f,r);return [e,h,n]},w=wide/2
+  this.sheet(P(0,z,w),P(l,z,w),P(l,z,-w),P(0,z,-w),'laud',0xe2dccf,4,4);for(const r of [w,-w])this.face([P(0,z-.75,r),P(l,z-.75,r),P(l,z,r),P(0,z,r)],0,0x8b8a84);for(const [f,g] of [[0,0],[l,l]])this.face([P(f,z-.75,-w),P(g,z-.75,w),P(g,z,w),P(f,z,-w)],0,0x8b8a84)
+  berths.forEach(([f,s,L,k='y'],i)=>{
+   const [x,y]=at(f,s*(w+.6+L/2)),turn=a-s*Math.PI/2+(i%3===1?Math.PI:0),q=facing(x,y,turn),hull=[0xf1f1ec,0xf4f3ef,0x22364f,0xeeece4,0xf2f2f0,0x7a2f2c,0xf0f0ea][(i*3+L|0)%7],cover=[0x2b4a6e,0x36566f,0x8d8d88,0x23303c,0x6e2a2a,0x2f5a4c][(i*5+L|0)%6]
+   if(k==='y')this.yacht(q,L,z-.65,hull,cover);else if(k==='m')this.launch(q,L,z-.65,hull);this.beam(P(f+L*.19,z-.1,s*w),P(f+L*.19,z-.1,s*(w+L*.72)),.1,0xb9bcbb,3)})
+ }
+ // A grey ship of the navy or the border guard: hull with a raised bow, a stepped house, a lattice of a mast.
+ cutter(at,L,z,ink=0x9aa3a8,{foot=.5,footInk=0x4b3a36}={}){
+  const B=L*.19,d=L*.05+.7,P=(f,h,r=0)=>{const [e,m]=at(f,r);return [e,h,m]},t=z+d;this.hull(at,L,B,z,d,ink,{bow:.42,stern:.06,sheer:.62,rake:.08,foot,footInk,n:10,deck:shade(ink,.72),back:.86,fine:1.2})
+  this.crate(at,-L*.2,L*.17,t-.2,t+2.3,-B*.3,B*.3,shade(ink,1.12),'ilu',5,2.5);this.crate(at,-L*.02,L*.13,t+2.3,t+4.5,-B*.27,B*.27,shade(ink,1.14));this.crate(at,L*.03,L*.133,t+3.2,t+4.15,-B*.275,B*.275,0xd7dcdd,'klaas',3,1);this.crate(at,-L*.03,L*.14,t+4.5,t+4.65,-B*.3,B*.3,shade(ink,.95))
+  this.crate(at,-L*.17,-L*.08,t+2.3,t+4.2,-B*.14,B*.14,shade(ink,.85));const m=L*.02,h=t+4.6+L*.17;for(const r of [-.5,.5])this.beam(P(m-.5,t+4.6,r),P(m,h,0),.09,shade(ink,.8),3);this.beam(P(m+.6,t+4.6),P(m,h+1.5),.09,shade(ink,.8),3);for(const [k,w] of [[.45,1.7],[.7,1.3],[.95,.9]])this.beam(P(m,t+4.6+(h-t-4.6)*k,-w),P(m,t+4.6+(h-t-4.6)*k,w),.07,shade(ink,.8),3)
+  this.post(...at(L*.28),[[t+.2,.9],[t+1.6,.9],[t+1.9,.5]],shade(ink,.9),8);this.beam(P(L*.28,t+1.4),P(L*.36,t+1.9),.12,shade(ink,.7),4)
+  for(const s of [1,-1])for(let i=0;i<8;i++){const f=-L*.44+i*L*.1,w=B*.42;this.beam(P(f,t,s*w),P(f,t+1,s*w),.035,0xd5d8d6,3);if(i<7)this.beam(P(f,t+1,s*w),P(f+L*.1,t+1,s*w),.03,0xd5d8d6,3)}
+ }
+ // Trestles for a ship that stands on land.
+ trestles(at,L,z,h){for(const f of [-.28,-.05,.2])for(const r of [-1,1])this.crate(at,L*f-.2,L*f+.2,z,z+h,r*L*.05-.2,r*L*.05+.2,0x5e4a38)}
+ lantern(x,y,z,h=9,ink=0x9aa0a2){hanging.push([x,h-.05,-y,1]);this.post(x,y,[[z,.13],[z+h,.07]],ink,6);this.crate(facing(x,y,x*.7),-.5,.5,z+h,z+h+.1,-.14,.14,0x3b4043)}
+ // The flag of Estonia on a staff.
+ flag(at,f,z,h,w=2.4){const P=(g,k,r=0)=>{const [e,n]=at(g,r);return [e,k,n]};this.beam(P(f,z),P(f-h*.18,z+h),.05,0xe4e2da,4);const t=w*.21;[0x2f6fc0,0x15171a,0xf4f4f1].forEach((c,i)=>{const y=z+h*.97-i*t,o=f-h*.18+i*t*.18;this.face([P(o,y-t),P(o-w,y-t-.25,.35),P(o-w,y-.25,.35),P(o,y)],0,c)})}
  // Somebody far off, drawn once and for all: standing, or sitting on something `z` high.
  person(x,y,z,a,k=0,sits=false){
   const at=facing(x,y,a),leg=[0x2e3440,0x4a4a48,0x3b4a63,0x5b5248][k%4],coat=[0x7c2f2f,0x2f4f6b,0xc7b48a,0x3c5a44,0x23272c,0xb9bcc0,0x8a5a78][k%7],h=.96+(k*7%5)*.02,s=sits?-.42:0
