@@ -22,6 +22,7 @@ import {list as photographed,boards,crossingSigns} from './city.js'
 import {taken} from './skyline.js'
 import {gone} from './toompea.js'
 import {claims,concrete,landmarks,plastered} from './landmarks.js'
+import {cleared} from './kohad.js'
 import {ordinary} from './tavamajad.js'
 import {pave,carve,ours} from './lossiplats.js'
 import {lamplight} from './plats.js'
@@ -142,6 +143,9 @@ function markings(scene){
  // The middle between two tracks that a line at `o` would touch, or null where there are none.
  const between=(s,o)=>{const l=tracks(s);for(let i=0;i+1<l.length;i++)if(l[i+1]-l[i]<4.4&&o>l[i]-1.1&&o<l[i+1]+1.1)return (l[i]+l[i+1])/2;return null}
  // A painted island where the directions drift apart without a kerb between them.
+ // Where columns of posters stand in it, it is a real one: paved, with a kerb around, open only for the crossings.
+ const posts=city.boards.filter(q=>q[0]==='column').map(([,x,y])=>({x,y,s:main.project(x,y).s})),S=city.cell
+ const raised=(s,h,e)=>posts.some(q=>Math.abs(q.s-s)<11&&(o=>o<h&&o>e)(main.project(q.x,q.y).off))&&!main.crossings.some(c=>c>s-2&&c<s+4.4)
  let run=[];const isles=[]
  for(let s=8;s<main.length-8;s+=2.4){
   const edge=t=>{const h=-main.halfAt(t),[x,y]=main.at(t,h),q=opp.project(x,y);return [h,h-(opp.halfAt(q.s)+q.off)*-1]},[h,e]=edge(s),g=h-e
@@ -150,6 +154,13 @@ function markings(scene){
   // No hatching over rails: a double line between the two tracks instead.
   const on=tracks(s).filter(o=>o>e-1&&o<h+1)
   if(on.length){const m=between(s,(h+e)/2)??between(s,h)??between(s,e),m2=between(s+2.4,(h+e)/2)??between(s+2.4,h)??between(s+2.4,e);run.push(()=>{if(m!==null&&m2!==null&&Math.abs(m-m2)<.5)for(const o of [-.15,.15])strip(main,s,s+2.4,t=>m+(m2-m)*(t-s)/2.4+o-.06,t=>m+(m2-m)*(t-s)/2.4+o+.06)});continue}
+  if(raised(s,h,e)){
+   const [h2,e2]=edge(s+2.4),open=t=>{const [u,v]=edge(t);return !raised(t,u,v)||u-v<1.3||u-v>7},a=[s,h-.25],c=[s+2.4,h2-.25],d=[s+2.4,e2+.25],f=[s,e+.25],up=([t,o],y)=>{const [x,n]=main.at(t,o);return [x,y,n]}
+   run.push(()=>{
+    const [x,y]=main.at(s+1.2,(h+e)/2);b.flat([[a,c,d,f].flatMap(q=>main.at(...q))],kerbH,'walk#'+Math.floor(x/S)+','+Math.floor(y/S),3.4)
+    const side=(q,w)=>{b.quad(up(q,0),up(w,0),up(w,kerbH+.01),up(q,kerbH+.01),'kerb',[0,0,2.3,1],0xc9c7c0)},rim=(q,w,k)=>b.quad(up(q,kerbH+.01),up(w,kerbH+.01),up([w[0],w[1]+k],kerbH+.01),up([q[0],q[1]+k],kerbH+.01),'kerb',[0,0,2.3,1])
+    side(a,c);side(d,f);rim(a,c,-.16);rim(d,f,.16);if(open(s-2.4))side(f,a);if(open(s+2.4))side(c,d)
+   });continue}
   run.push(()=>{
   b.quad(P(s,h-.06),P(s,h+.06),P(s+2.4,h+.06),P(s+2.4,h-.06),'paint');b.quad(P(s,e-.06),P(s,e+.06),P(s+2.4,e+.06),P(s+2.4,e-.06),'paint')
   b.quad(P(s+g*.6,e),P(s,h),P(s+.4,h),P(s+.4+g*.6,e),'paint')
@@ -235,7 +246,7 @@ function pitched(b,P,H,ink){
 function houses(scene){
  const b=new Batch(false,500)
  // Buildings the city has photographed are drawn in city.js; these fill the gaps.
- const draw=(p,H,l,k,near)=>{const n=p.length/2;if(claims(p,n,k==='construction'))return;b.rise=floor(p,n);ordinary(b,p,H,l,k,near,plastered(p,n),suburb(p,n)&&pitched)}
+ const draw=(p,H,l,k,near)=>{const n=p.length/2;if(claims(p,n,k==='construction')||cleared(...[0,1].map(j=>p.reduce((a,v,i)=>i%2===j?a+v/n:a,0))))return;b.rise=floor(p,n);ordinary(b,p,H,l,k,near,plastered(p,n),suburb(p,n)&&pitched)}
  for(const i of photographed.far){if(taken.far.has(i)||gone.far.has(i))continue;const h=city.distant[i],H=h[h.length-1];draw(h.slice(0,-1),H,Math.max(1,Math.round((H-1)/3)),'yes',false)}
  photographed.fill.forEach(i=>{if(taken.fill.has(i)||gone.fill.has(i)||town==='5'&&afloat.has(i))return;const h=city.houses[i];draw(h.p,h.h,Math.max(1,h.l),h.k,true)})
  mats.roof.side=mats.plain.side=T.DoubleSide

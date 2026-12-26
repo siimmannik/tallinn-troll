@@ -10,6 +10,7 @@ export const flat=()=>part('krohv',.4,.5,.4,.5)
 export const frame=(x,y,a)=>{const c=Math.cos(a),s=Math.sin(a);return (f,r)=>[x+c*f+s*r,y+s*f-c*r]}
 // A batch for one place. `base` is the height above the sea that its walls are reckoned from; with `loose` true things
 // follow the ground instead, each corner by itself.
+// Snow lies on what faces up: a floor's corners go anticlockwise, seen from above.
 export class Site extends House{
  constructor(x,y,base,seed=1){skin();super([[x,y]],seed);this.base=base??height(x,y);this.level()}
  level(){this.rise=1+this.base;return this}
@@ -21,7 +22,7 @@ export class Site extends House{
  // A box on a street frame (forward from f0 to f1, right from r0 to r1).
  cube(at,f0,f1,r0,r1,z0,z1,ink,t){
   const P=(f,r,z)=>{const [x,y]=at(f,r);return [x,z,y]},uv=t?part(t,.05,.95,.05,.95):flat(),q=(...l)=>this.quad(...l,'eri',uv,ink)
-  q(P(f0,r1,z0),P(f0,r0,z0),P(f0,r0,z1),P(f0,r1,z1));q(P(f1,r0,z0),P(f1,r1,z0),P(f1,r1,z1),P(f1,r0,z1));q(P(f0,r0,z0),P(f1,r0,z0),P(f1,r0,z1),P(f0,r0,z1));q(P(f1,r1,z0),P(f0,r1,z0),P(f0,r1,z1),P(f1,r1,z1));q(P(f0,r0,z1),P(f1,r0,z1),P(f1,r1,z1),P(f0,r1,z1))
+  q(P(f0,r1,z0),P(f0,r0,z0),P(f0,r0,z1),P(f0,r1,z1));q(P(f1,r0,z0),P(f1,r1,z0),P(f1,r1,z1),P(f1,r0,z1));q(P(f0,r0,z0),P(f1,r0,z0),P(f1,r0,z1),P(f0,r0,z1));q(P(f1,r1,z0),P(f0,r1,z0),P(f0,r1,z1),P(f1,r1,z1));q(P(f0,r1,z1),P(f1,r1,z1),P(f1,r0,z1),P(f0,r0,z1))
  }
  // A round body through rings [height, radius]; `n` sides.
  turned(x,y,rings,ink,n=10,t='krohv'){
@@ -53,6 +54,20 @@ export function flag(b,x,y,h,ink,a=.6,w=2.2,t=1.4){
  const n=5,P=(i,k)=>{const u=i/n,l=u*w*.94;return [x+Math.cos(a)*l+Math.sin(a)*Math.sin(u*5)*.16,h-.12-k*t-u*u*.42,y+Math.sin(a)*l-Math.cos(a)*Math.sin(u*5)*.16]},m=ink.length
  for(let i=0;i<n;i++)for(let k=0;k<m;k++)b.quad(P(i,(k+1)/m),P(i+1,(k+1)/m),P(i+1,k/m),P(i,k/m),'eri',flat(),ink[k])
 }
+// A balustrade along a wall's own line: posts, turned balusters and a rail. `o` how far out it stands.
+export function balusters(b,f,a,c,z,{h=.95,o=0,ink=0xf4f1ea,every=3.4,urns=false}={}){
+ b.block(f,a,c,z,z+.14,o+.14,ink,'krohv',o-.14);b.block(f,a,c,z+h-.15,z+h,o+.17,ink,'krohv',o-.17)
+ const n=Math.max(1,Math.round((c-a)/every)),w=(c-a)/n
+ for(let i=0;i<=n;i++){const u=a+i*w;b.block(f,u-.2,u+.2,z,z+h+.05,o+.2,ink,'krohv',o-.2);if(urns&&i%2===0){const [x,,y]=f(u,0,o);b.turned(x,y,[[z+h+.05,.12],[z+h+.25,.1],[z+h+.45,.26],[z+h+.75,.3],[z+h+.8,.36],[z+h+.82,0]],ink,6)}}
+ for(let i=0;i<n;i++){const m=Math.round((w-.4)/(lite?.6:.36));for(let k=0;k<m;k++){const u=a+i*w+.2+(k+.5)*(w-.4)/m;for(const [z0,z1,r0,r1] of [[z+.14,z+h*.4,.05,.09],[z+h*.4,z+h-.15,.09,.045]])for(const [d,e] of [[1,1],[-1,1]])b.quad(f(u-r0*d,z0,o-r0*e),f(u+r0*d,z0,o+r0*e),f(u+r1*d,z1,o+r1*e),f(u-r1*d,z1,o-r1*e),'eri',flat(),ink)}}
+}
+// Corners in the order that walls() wants: clockwise.
+export const clock=q=>q.reduce((s,[x,y],i)=>{const [u,v]=q[(i+1)%q.length];return s+x*v-u*y},0)>0?[...q].reverse():q
+// The same plan with every side moved out by `d` metres.
+export const grow=(p,d)=>{const q=clock(p);return q.map((b,i)=>{const a=q.at(i-1),c=q[(i+1)%q.length],n=(p,q)=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;return [(p[1]-q[1])/l,(q[0]-p[0])/l]},u=n(a,b),v=n(b,c),k=d/Math.max(.35,1+u[0]*v[0]+u[1]*v[1]);return [b[0]+(u[0]+v[0])*k,b[1]+(u[1]+v[1])*k]})}
+// A garden lamp with a globe, and a white bench that looks along `a`.
+export function globe(b,x,y,h=3.6,ink=0x1d2322){b.turned(x,y,[[0,.14],[.5,.12],[.55,.06],[h,.045],[h+.04,.1],[h+.1,.12]],ink,6);b.post(x,y,[[h+.1,.1],[h+.22,.21],[h+.38,.24],[h+.52,.17],[h+.6,.01]],stuff('kuppel',{},.9).name,0xf6eccf,8)}
+export function bench(b,x,y,a,ink=0xf1efe9,z=0){const at=frame(x,y,a),q=(...l)=>b.cube(at,...l,ink);q(-.2,.22,-.95,.95,z+.42,z+.47);q(-.3,-.25,-.95,.95,z+.52,z+.92);for(const r of [-.8,.8])q(-.28,.2,r-.04,r+.04,z,z+.62)}
 export const EST=[0x1f6fc4,0x15171a,0xf2f2ee]
 // Letters and plates of one place on one picture. `list`: {t text, font, ink, back (none: letters stand free), w, h in points};
 // returns for each its place in the picture.
