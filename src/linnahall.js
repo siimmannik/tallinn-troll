@@ -3,10 +3,8 @@
 // The city's photographed model has the great body of the building, but it begins only north of the tracks and its tops are bare.
 // Places are from the aerial photo, heights from the city's building model; what is painted on the walls is made up.
 import {city,town} from './road.js'
-import {Batch} from './mesh.js'
 import {height} from './relief.js'
-import {hanging} from './night.js'
-import {post as fixed} from './solid.js'
+import {passage} from './linnaalune.js'
 import {lite} from './lite.js'
 import {Shore,near,side,shade,part} from './rannik.js'
 // Metres to the right of the middle and away from the foot of the steps, looking north along the building.
@@ -47,10 +45,9 @@ export function linnahall(scene){
  for(const [a0,a1,n0,n1] of [[-26.9,26.9,TOP,wall],[-26.9,26.9,wall,END],[-26.9,26.9,END,151.5]])plan(a0,n0,a1,n1,DECK,'plaat',GREY,6);for(const a of [-24.9,-16.5,-7.5,6.5,15.5,23.9])plan(a,TOP+.5,a+1.1,151,DECK+.02,'betoon',0xc9c4b7,6)
  for(const s of [-1,1]){const a=s*WIDE,i=s*26.9;b.crate((x,r)=>flight(x,r),Math.min(a,i),Math.max(a,i),DECK-.2,DECK+.95,wall,151.5,PALE,'paas',6,3)
   const f=s<0?wallOf(a-.04,END,a-.04,wall):wallOf(a+.04,wall,a+.04,END);b.wall(f,0,f.l,LOW,DECK+.02,'betoon',0xc3bdb0)}
- // The passage below it: the wall to the south, the ceiling with its lamps, two rows of round pillars.
- {const f=wallOf(WIDE,wall,-WIDE,wall);b.wall(f,0,f.l,2,LOW,'spray2',0xb5afa3);plan(-WIDE,wall,WIDE,END,LOW,'betoon',0x77736a,7)}
- for(let a=-24.5;a<WIDE;a+=7){for(const n of [33.8,44.4]){const at=flight(a,n);b.post(...at,[[1.5,.36],[LOW,.36]],0x9b968b,lite?8:12);if(town==='T2')fixed(...at)}}
- if(town==='T2'){const l=new Batch(true),base=height(...flight(0,39));l.rise=1;for(let a=-24.5;a<WIDE;a+=7)for(const n of [29,39.5])l.quad(P(a+.9,n+.12,LOW-.05),P(a+.9,n-.12,LOW-.05),P(a-.9,n-.12,LOW-.05),P(a-.9,n+.12,LOW-.05),'hallituli',[0,0,1,1],0xfff6e2);l.finish(scene,{reach:420});for(const a of [-18,0,18]){const [x,y]=flight(a,36);hanging.push([x,LOW-.1-base,-y,0])}}
+ // The passage below it. Only tram 2 goes through; from other lines one sees it from afar: a wall, the ceiling and the pillars.
+ if(town==='T2')passage(scene,flight,{WIDE,wall,END,LOW})
+ else{const f=wallOf(WIDE,wall,-WIDE,wall);b.wall(f,0,f.l,2,LOW,'spray2',0xb5afa3);plan(-WIDE,wall,WIDE,END,LOW,'betoon',0x77736a,7);for(let a=-21;a<WIDE;a+=7)for(const n of [35.2,43.9])b.post(...flight(a,n),[[1.5,.36],[LOW,.36]],0x9b968b,8)}
  // Beds of worn concrete in a row down the middle, with turquoise lamp posts on both sides of them.
  for(let i=0;i<10;i++){const n=29.5+i*12.06,at=(x,r)=>flight(x-.5,n+r);b.crate(at,-3.7,3.7,DECK,DECK+.5,-2.9,2.9,i?0xb9b4a7:0xe3e0d8,'betoon');b.sheet(P(-3.9,n-2.6,DECK+.52),P(2.9,n-2.6,DECK+.52),P(2.9,n+2.6,DECK+.52),P(-3.9,n+2.6,DECK+.52),'puhas',i?0x7d7443:0x4f6a34,3)
   for(let k=0;k<4;k++)b.crate(at,-3.3+k*1.75,-2+k*1.75,DECK,DECK+.55,3.7,4.3,0x8f8a7e)

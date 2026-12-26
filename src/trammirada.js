@@ -5,6 +5,7 @@ import {mats,canvas,rand} from './mesh.js'
 import {main,opp,paved,walked,lawn,city,railed} from './road.js'
 import {sunk,vault,underground,shade} from './tunnel.js'
 import {BED,SIDE,setDeck,deck} from './tekk.js'
+import {deck as lid} from './viru.js'
 import data from './rada.json' with {type:'json'}
 const cells=data.kinds.map(l=>{const s=new Set();let v=0;for(const d of l)s.add(v+=d);return s})
 const RAIL=.5335,HALF=1.25,STEP=3
@@ -22,6 +23,8 @@ const kind=(x,y)=>{
  if(paved(x,y))return 'paved'
  if(railed&&sunk(x,y))return 'gravel'
  if(halt(x,y))return 'slab'
+ // Below the deck of Linnahall nothing grows, and the aerial photo does not see there.
+ if(railed&&lid(x,y)<2)return 'stone'
  if(railed&&along(worn,x,y))return 'worn'
  if(railed&&along(turn,x,y))return 'dark'
  const k=(Math.floor(x/4)+4096)*8192+Math.floor(y/4)+4096
