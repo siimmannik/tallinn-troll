@@ -85,3 +85,7 @@ def labels():
     for i,s in enumerate(('UKSED','SARVED','KOJAMEES','SIGNAAL','TAGASI','MIKROFON','TULED','KÜTE')):p.rectangle([i*128+3,30,i*128+125,98],outline=(190,190,186),width=3);p.text((i*128+64,64),s,font=F(22),fill=(228,228,222),anchor='mm')
     im.save(os.path.join(OUT,'sildid14.png'))
 labels()
+def nose_number():
+    # Pardanumber ninal, läbipaistval põhjal: 40 x 16 cm
+    im=Image.new('RGBA',(400,160),(44,120,190,0));ImageDraw.Draw(im).text((200,82),'281',font=F(168),fill=(44,120,190,255),anchor='mm');im.save(os.path.join(OUT,'number14.png'))
+nose_number()

@@ -179,8 +179,9 @@ for sg in(-1,1):
     # kaamerad peeglite asemel
     d.box((.34,.07,.07),(.42,sg*1.30,2.78),plast);d.box((.17,.10,.13),(.28,sg*1.36,2.75),plast)
     for x in(3.6,6.5,10.9):d.box((.09,.02,.04),(x,sg*(HW+.004),.62),suundP if sg>0 else suundV)
-d.box((.02,.52,.115),(.03,0,.47),valge)
-d.box((.02,.52,.115),(12.0,0,.56),valge)
+d.box((.02,.54,.125),(.03,0,.47),plast);d.box((.02,.54,.125),(12.0,0,.56),plast)
+mark=mat('Numbrimark',(1,1,1),.45,tex='numbrimark');TIPP=((0,0),(1,0),(1,1),(0,1))
+for x,s,z in((.0185,-1,.47),(12.0115,1,.56)):d.quad([(x,s*a,z+b) for a,b in((-.26,-.0575),(.26,-.0575),(.26,.0575),(-.26,.0575))],mark,TIPP)
 for sg in(-1,1):d.cyl(.055,.05,(11.958,sg*.86,.62),plast,'X',20);d.cyl(.044,.058,(11.966,sg*.86,.62),mat('Tagurdustuli',(.9,.92,.95),.3,0,.1) if sg<0 else bpy.data.materials['Tagurdustuli'],'X',20)
 # seadmed katusel
 d.box((2.1,1.75,.22),(2.35,0,3.34),valge);d.box((2.5,1.8,.26),(4.95,0,3.36),valge);d.box((1.2,1.7,.2),(10.3,0,3.33),valge)
@@ -245,8 +246,8 @@ for a in AX:
     for sg in(1,-1):
         pr=[(a+.6*math.cos(PI*i/14),.45+.6*math.sin(PI*i/14)) for i in range(15)]
         for p,q in zip(pr,pr[1:]):arch.face([(p[0],sg*(HW-.01),p[1]),(q[0],sg*(HW-.01),q[1]),(q[0],sg*.57,q[1]),(p[0],sg*.57,p[1])],plast,[(0,0)]*4)
-        arch.face([(p[0],sg*.57,p[1]) for p in pr]+[(a-.6,sg*.57,.2),(a+.6,sg*.57,.2)],plast,[(0,0)]*17)
-arch.box((11.0,2.3,.05),(6.1,0,.30),plast)
+        arch.face([(p[0],sg*.57,p[1]) for p in pr]+[(a-.6,sg*.57,.28),(a+.6,sg*.57,.28)],plast,[(0,0)]*17)
+alus.madal(arch,alus.ained(lambda n,c,r=.5,k=0:kumm if n=='Kumm' else mat(n,c,r,k)),.62,11.58,AX,.478,.60,HW-.03,HW-.16,.695)
 obj(arch,'Koopad',parent=root)
 # ---- uksed: kaks lehte, hing välisservas
 for n,(a,b) in enumerate(DOORS):
@@ -264,6 +265,8 @@ for n,y in(('V',-.3),('P',.3)):
     m.tube((0,0,0),(1.2,0,0),.045,hall,12);m.tube((1.1,0,0),(L,0,0),.028,hall,12);m.box((.2,.05,.10),(L+.02,0,.03),plast);m.box((.16,.035,.05),(L+.02,0,.095),teras)
     for z in(.07,):m.tube((.1,.09,z),(.95,.05,z*.4),.015,teras);m.tube((.1,-.09,z),(.95,-.05,z*.4),.015,teras)
     obj(m,'Varras_'+n,(7.4,y,3.52),parent=root)
+# Pika trolli numbri ja märgi tükid (margid.py): nähtamatult väike leht, mille pildi mäng maha võtab
+m=MB();m.quad([(6,0,.31),(6.001,0,.31),(6.001,.001,.31),(6,.001,.31)],mat('Margileht',(1,1,1),.5,tex='margid'),TIPP);obj(m,'Margileht',parent=root)
 # ---- salong
 i=MB()
 i.box((9.75,2.46,.02),(6.2,0,FL),puit,uv=1.6);i.box((1.2,1.18,.02),(1.35,.62,FL),puit,uv=1.6)
@@ -278,7 +281,7 @@ for sg in(-1,1):
         for q in(-1,1):i.box((.025,.70,.72),(a+q*.668,sg*.895,.71),puit,uv=1.2)
 i.box((.05,2.4,1.1),(11.3,0,.9),puit,uv=1.2)
 i.box((.04,2.4,1.1),(11.33,0,1.95),must)
-for a,b in DOORS:i.box((b-a,.10,.024),((a+b)/2,HW-.08,FL+.004),kollane)
+for a,b in DOORS:i.box((b-a,.10,.024),((a+b)/2,HW-.08,FL+.004),kollane);i.box((b-a,.014,.058),((a+b)/2,HW-.022,FL-.037),plast) # lävi katab põranda serva
 obj(i,'Salong',bevel=.004,parent=root)
 def seat(x,y,z,face=1):
     # face 1: vaatab sõidusuunas (-X)
