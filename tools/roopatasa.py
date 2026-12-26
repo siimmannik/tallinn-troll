@@ -26,7 +26,7 @@ for no in('T2','T4'):
     S=np.concatenate([np.stack([K[no+k]['x'],K[no+k]['y'],K[no+k]['half']],1) for k in 'ab']);G,l=cKDTree(S[:,:2]).query(pts);keep=soft((G-S[l,2]-2.5)/5)
     for a,o in zip(c[::2],c[1::2]):
         if o-a<30:continue
-        a,o=max(0,a-30),min(len(C)-1,o+30);D,j=cKDTree(C[a:o]).query(pts,distance_upper_bound=EDGE);k=np.nonzero(np.isfinite(D))[0];s=j[k];v=(1-soft((D[k]-FLAT)/(EDGE-FLAT)))*soft(s/30)*soft((o-a-1-s)/30)*np.maximum(keep[k],D[k]<5)
+        a,o=max(0,a-30),min(len(C)-1,o+30);D,j=cKDTree(C[a:o]).query(pts,distance_upper_bound=EDGE);k=np.nonzero(np.isfinite(D))[0];s=j[k];v=(1-soft((D[k]-FLAT)/(EDGE-FLAT)))*soft(s/30)*soft((o-a-1-s)/30)*np.maximum(keep[k],1-soft((D[k]-5.5)/4))
         new.ravel()[k]=new.ravel()[k]*(1-v)+H[a:o][s]*v;print(no,'%s %d–%d m, viltu kuni %.0f%%'%(no+'v',a,o,100*fall[a:o].max()))
     # Kaldtee ots: kõrgus piki rööpaid siledaks.
     z1=at(*C.T);j0=int(np.hypot(*(C-[4510,-1276]).T).argmin())
@@ -37,3 +37,14 @@ for no in('T2','T4'):
     g=fine+np.round((new-z)*by).astype(int)
     if np.array_equal(g,fine):print(no,'juba tehtud');continue
     raw=b[:e+8]+push(g)+b[e+8+2*m:];open(f,'wb').write(gzip.compress(raw,9,mtime=0));print(no,'muudetud ruute',int((g!=fine).sum()),'suurim',np.abs(g-fine).max()/by,'m, baite',os.path.getsize(f))
+# Tondi peatus: Maa- ja Ruumiameti 5 m kõrgusmudelis on mõlema rööpapaari koht tasane (viltu alla 2%), kuid mängu 16 m ruudustik
+# tõmbab kõrval oleva kalda rööbaste alla ja need olid 7–9% viltu. Siin lisandub faili lõppu teine 4 m ruudustik.
+AX,AY,MW,MH,FROM,TO=740,-2552,33,48,85,228
+for no,t in(('5','T3'),('T4','T4')):
+    f=os.path.join(PUB,'korgus%s.bin'%no);b=gzip.decompress(open(f,'rb').read());_,w,h,x0,y0,step,unit=struct.unpack('<4sHHhhHH',b[:16]);n=w*h;q=pull(b[16:],n,w)/float(unit);e=16+2*n;m=int(np.prod(struct.unpack('<HH',b[e+4:e+8])))
+    if len(b)>e+10+2*m:print(no,'Tondi juba tehtud');continue
+    gx,gy=np.meshgrid(AX+4*np.arange(MW),AY+4*np.arange(MH));z=map_coordinates(q,[(gy-y0)/step,(gx-x0)/step],order=3,mode='nearest',prefilter=False)
+    p=json.load(open(os.path.join(PUB,'kaart%s.json'%t),encoding='utf8'))['paths'][t+'v'];A=np.stack([p['x'],p['y']],1);u=np.gradient(A,axis=0);u/=np.hypot(*u.T)[:,None];C=(A+np.stack([u[:,1],-u[:,0]],1)*2.6)[FROM:TO]
+    H=gaussian_filter1d(map_coordinates(z,[(A[:,1]-AY)/4,(A[:,0]-AX)/4],order=1,mode='nearest'),4)[FROM:TO];D,j=cKDTree(C).query(np.stack([gx.ravel(),gy.ravel()],1))
+    v=(1-soft((D-9)/9))*soft(j/25)*soft((TO-FROM-1-j)/25);g=np.round((H[j]-z.ravel())*v*100).astype(int).reshape(MH,MW)
+    raw=b+struct.pack('<hhHH',AX,AY,MW,MH)+push(g)+struct.pack('<H',100);open(f,'wb').write(gzip.compress(raw,9,mtime=0));print(no,'Tondi: ruute',int((g!=0).sum()),'muutus',g.min()/100,'…',g.max()/100,'m')
