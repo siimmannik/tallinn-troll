@@ -26,6 +26,7 @@ import {ordinary} from './tavamajad.js'
 import {pave,carve,ours} from './lossiplats.js'
 import {lamplight} from './plats.js'
 import {roofed,deck} from './viru.js'
+import {tracked as railway} from './tekk.js'
 const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return (f,r)=>[x+Math.cos(h)*f+Math.sin(h)*r,y+Math.sin(h)*f-Math.cos(h)*r]}
 // Lines that see the open sea.
 const sea=town==='5'||town==='73'||town==='40'||town==='34'||town==='42'
@@ -123,6 +124,14 @@ function markings(scene){
    if((sign-=2)>0||s>z-16||opens&&s<a+10||path.crossings.some(c=>c>s-3&&c<s+6))continue
    sign=74;const k=Math.min(.5,w/2-.13),o=path.halfAt(s)+w/2+.03,P=(t,d)=>{const [x,y]=path.at(s+t,o+d);return [x,Y,y]};b.quad(P(0,-k),P(0,k),P(2*k,k),P(2*k,-k),'bike')
   }
+ }
+ // The arrows of the lanes, 5 m long, where the map knows them: ahead 1, right 2, left 4, back 8. None over rails.
+ for(const path of [main,opp])for(const [s,k,way] of ways(path).nool){
+  const P=(f,r)=>{const [x,y]=path.at(s+f,path.lane(s+f,k)+r);return [x,Y,y]},put=(m,...q)=>b.quad(...(m<0?q.reverse():q).map(([f,r])=>P(f,r*m)),'paint')
+  if([-5,-2.5,0].some(f=>{const [x,,y]=P(f,0);return railway(x,y,1.7)}))continue
+  if(way===8){put(1,[-5,.2],[-5,.36],[-1,.36],[-1,.2]);put(1,[-1.2,-.36],[-1.2,.2],[-1,.2],[-1,-.36]);put(1,[-1.9,-.36],[-1.9,-.2],[-1.2,-.2],[-1.2,-.36]);put(1,[-3.2,-.28],[-3.2,-.28],[-1.9,.08],[-1.9,-.64]);continue}
+  const on=way&1,low=on?1:0;put(1,[-5,-.08],[-5,.08],[on?-1.3:-3,.08],[on?-1.3:-3,-.08]);if(on)put(1,[-1.3,-.38],[-1.3,.38],[0,0],[0,0])
+  for(const [bit,m] of [[2,1],[4,-1]])if(way&bit){put(m,[-3-low,-.08],[-3-low,.08],[-2-low,.32],[-1.55-low,.32]);put(m,[-2.55-low,.32],[-1.75-low,.88],[-1.75-low,.88],[-.95-low,.32])}
  }
  // Where the trams run in the street, its lines keep off their rails: how far to the right of the line, at `s`, each track lies.
  const steel=[];for(const [kind,l] of (railed?laid(city.rails):city.rails))if(kind==='tram')for(let i=0;i+3<l.length;i+=2)steel.push([l[i],l[i+1],l[i+2],l[i+3]])
