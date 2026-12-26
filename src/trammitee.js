@@ -12,17 +12,41 @@ const frame=(path,s,off=0)=>{const h=path.heading(s),[x,y]=path.at(s,off);return
 const pair=[[main,opp],[opp,main]],step=4
 // How far a spot is from the nearer of the two tracks.
 const off=(x,y,path=null)=>Math.min(...[main,opp].filter(p=>p!==path).map(p=>{const q=p.project(x,y);return q.s<1||q.s>p.length-1?99:Math.abs(q.off)}))
+// The map gives a bend as a few points 5–15 m apart, and rails drawn straight between them had corners. Here a
+// curve goes through the points; a long straight stays straight up to a few metres before the bend.
+function curve(l){
+ const p=[];for(let i=0;i<l.length;i+=2)if(!p.length||Math.hypot(l[i]-p.at(-1)[0],l[i+1]-p.at(-1)[1])>.3)p.push([l[i],l[i+1]]);if(p.length<3)return l
+ const far=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),dir=(a,b)=>{const d=far(a,b);return [(b[0]-a[0])/d,(b[1]-a[1])/d]},q=[p[0]]
+ for(let i=1;i<p.length;i++){
+  const a=p[i-1],b=p[i],d=far(a,b),u=dir(a,b),n=i>1?Math.max(6,far(p[i-2],a)*1.3):0,m=i+1<p.length?Math.max(6,far(b,p[i+1])*1.3):0
+  if(n+m<d*.8){if(n)q.push([a[0]+u[0]*n,a[1]+u[1]*n]);if(m)q.push([b[0]-u[0]*m,b[1]-u[1]*m])}
+  q.push(b)
+ }
+ const N=q.length,L=q.slice(1).map((b,i)=>far(q[i],b)),D=q.slice(1).map((b,i)=>dir(q[i],b)),t=q.map((_,i)=>{const a=D[Math.max(0,i-1)],b=D[Math.min(N-2,i)],u=L[Math.max(0,i-1)],v=L[Math.min(N-2,i)];return [(a[0]*v+b[0]*u)/(u+v),(a[1]*v+b[1]*u)/(u+v)]})
+ const out=[...q[0]];for(let i=0;i<N-1;i++){
+  const a=q[i],b=q[i+1],d=L[i],bent=Math.max(...[t[i],t[i+1]].map(k=>Math.abs(k[0]*D[i][1]-k[1]*D[i][0]))),n=bent<.012?1:Math.ceil(d/1.5)
+  for(let j=1;j<=n;j++){const k=j/n,e=k*k*(3-2*k),f=k*(1-k)*(1-k)*d,g=-k*k*(1-k)*d;out.push(...[0,1].map(c=>a[c]+(b[c]-a[c])*e+t[i][c]*f+t[i+1][c]*g))}
+ }
+ return out
+}
+const curves=new WeakMap()
+export const curved=rails=>{let r=curves.get(rails);if(!r)curves.set(rails,r=rails.map(([k,l,...m])=>k==='tram'?[k,curve(l),...m]:[k,l,...m]));return r}
 // The map's rails, without those that lie where the trams of this line go: these are drawn from their
 // own way, so that the wheels stand on the steel.
 export function laid(rails){
  const out=rails.filter(r=>r[0]!=='tram')
- for(const [kind,l] of rails){
+ for(const [kind,l] of curved(rails)){
   if(kind!=='tram')continue
   let part=[]
-  const end=()=>{if(part.length>3)out.push(['tram',part]);part=[]}
+  const end=()=>{if(part.length>3)out.push(['tram',part]);part=[]},same=[],gap=[],size=[]
   for(let i=0;i+3<l.length;i+=2){
-   const mx=(l[i]+l[i+2])/2,my=(l[i+1]+l[i+3])/2,h=Math.atan2(l[i+3]-l[i+1],l[i+2]-l[i])
-   if([main,opp].some(p=>{const q=p.project(mx,my);return Math.abs(q.off)<.95&&Math.abs(Math.cos(p.heading(q.s)-h))>.985})){end();continue}
+   const mx=(l[i]+l[i+2])/2,my=(l[i+1]+l[i+3])/2,h=Math.atan2(l[i+3]-l[i+1],l[i+2]-l[i]),off=Math.min(...[main,opp].map(p=>{const q=p.project(mx,my);return Math.abs(q.off)<.95&&Math.abs(Math.cos(p.heading(q.s)-h))>.985?Math.abs(q.off):9}))
+   same.push(off<9);gap.push(off);size.push(Math.hypot(l[i+2]-l[i],l[i+3]-l[i+1]))
+  }
+  // A track that branches off goes on until it meets ours: its rails used to end in the open almost a metre beside them.
+  const ours=[...same];for(let i=0;i<ours.length;i++)for(const d of [1,-1])if(!ours[i]&&ours[i+d]){let j=i+d,way=0;while(ours[j]&&gap[j]>.3&&way<20){way+=size[j];j+=d}if(ours[j]&&gap[j]<=.3)for(let k=i+d;k!==j;k+=d)same[k]=false}
+  for(let i=0;i+3<l.length;i+=2){
+   if(same[i/2]){end();continue}
    if(!part.length)part.push(l[i],l[i+1]);part.push(l[i+2],l[i+3])
   }
   end()

@@ -4,7 +4,7 @@ import * as T from 'three'
 import {street as main,across as opp,stops,oppStops,oppWired,outward,line,streetSignals as signals,acrossSignals as oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,tracked,city,uphill,town,railed,ways,clamp} from './road.js'
 import {tunnel,vault} from './tunnel.js'
 import {lay} from './trammirada.js'
-import {tramway,laid,halts,own,beside,roomy} from './trammitee.js'
+import {tramway,laid,curved,halts,own,beside,roomy} from './trammitee.js'
 import {shown as number} from './masinad.js'
 import {flaws,oppFlaws,slabs} from './surface.js'
 import {Batch,mats,rand,canvas} from './mesh.js'
@@ -92,7 +92,7 @@ function ground(scene){
   cap(.11,.32,0x9a988f);cap(.06,high,0x7a838a)
  }
  // Tram rails set in the street, in paving or in grass.
- const top=new Batch(),all=[...railed?laid(city.rails):city.rails,...spans().filter(s=>s.street).map(s=>['tram',[...s.A,...s.B]])].filter(r=>r[0]==='tram')
+ const top=new Batch(),all=[...railed?laid(city.rails):curved(city.rails),...spans().filter(s=>s.street).map(s=>['tram',[...s.A,...s.B]])].filter(r=>r[0]==='tram')
  lay(b,top,all.map(([,line,rank])=>({line,rank})))
  if(sea)waves(mats.water)
  mats.kerb.side=T.DoubleSide
@@ -134,7 +134,7 @@ function markings(scene){
   for(const [bit,m] of [[2,1],[4,-1]])if(way&bit){put(m,[-3-low,-.08],[-3-low,.08],[-2-low,.32],[-1.55-low,.32]);put(m,[-2.55-low,.32],[-1.75-low,.88],[-1.75-low,.88],[-.95-low,.32])}
  }
  // Where the trams run in the street, its lines keep off their rails: how far to the right of the line, at `s`, each track lies.
- const steel=[];for(const [kind,l] of (railed?laid(city.rails):city.rails))if(kind==='tram')for(let i=0;i+3<l.length;i+=2)steel.push([l[i],l[i+1],l[i+2],l[i+3]])
+ const steel=[];for(const [kind,l] of (railed?laid(city.rails):curved(city.rails)))if(kind==='tram')for(let i=0;i+3<l.length;i+=2)steel.push([l[i],l[i+1],l[i+2],l[i+3]])
  const near=new Map();for(const g of steel)for(let i=Math.floor(Math.min(g[0],g[2])/60);i<=Math.floor(Math.max(g[0],g[2])/60);i++)for(let j=Math.floor(Math.min(g[1],g[3])/60);j<=Math.floor(Math.max(g[1],g[3])/60);j++){const k=i+','+j;(near.get(k)||near.set(k,[]).get(k)).push(g)}
  const tracks=s=>{const [x,y]=main.at(s),h=main.heading(s),c=Math.cos(h),n=Math.sin(h),out=[]
   for(const [ax,ay,bx,by] of near.get(Math.floor(x/60)+','+Math.floor(y/60))||[]){const f=(ax-x)*c+(ay-y)*n,g=(bx-x)*c+(by-y)*n;if(f*g>0||Math.abs(g-f)<.3)continue;const t=f/(f-g),o=(ax+(bx-ax)*t-x)*n-(ay+(by-ay)*t-y)*c;if(o>-14&&o<3&&!out.some(p=>Math.abs(p-o)<.8))out.push(o)}
