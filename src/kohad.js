@@ -32,6 +32,7 @@ export function plant(){
  if(!mine.length)return
  const {trees,liigid,omad}=city,T=[];let k='',own=0
  trees.forEach((p,i)=>{if(within(bare,...p))return;T.push(p);k+=liigid?.[i]||'l';if(i<omad)own++})
+ const ads=mine.flatMap(m=>m.p.ads||[]);if(ads.length)city.boards=city.boards.filter(b=>!ads.some(a=>Math.hypot(a[0]-b[1],a[1]-b[2])<2.5))
  Object.assign(city,{trees:T,liigid:k,omad:own});for(const {p} of mine){p.plant?.();for(const [x,y,s] of p.trees||[]){city.trees.push([x,y]);city.liigid+=s}}
 }
 // The stretches of a sheet's triangles that stay, `mid` giving the middle of one.
