@@ -5,7 +5,7 @@
 # Seejärel toompea_linn.py ja tornid_linn.py samade liinidega ning node build.js.
 # Liini enda riba (OWN meetrit teest) jääb täpselt nii, nagu ta on: juurde tuleb ainult see, mis on kaugemal või puudu.
 # Enne esimest korda pane liinide failid kausta andmed/enne (git show ad72311:public/…): sealt loetakse alati, nii et uuesti käivitada võib.
-import collections,gzip,json,math,os,pickle,struct,sys
+import collections,glob,gzip,json,math,os,pickle,struct,sys
 import numpy as np
 from shapely import affinity
 from shapely.geometry import LineString,MultiLineString,Point,Polygon,box
@@ -209,6 +209,18 @@ def pictures(no,box_):
         if any(a[2]<box_[2] and a[4]>box_[0] and a[3]<box_[3] and a[5]>box_[1] for a in at):
             P=sheet(i);k=np.nonzero(shown(runs,len(P)))[0];yield i,k,P[k]
 # ---- üks liin
+# Kohad, kus alusandmete asfalt jookseb üle kõnnitee ja autod pääseksid sisse sealt, kust päriselt ei saa: Kosmose kino esine plats
+# (Pärnu mnt poolt eraldavad seda kõnnitee, postid ja kivid; sissesõit on maja 43 kõrvalt).
+SHUT=Polygon([(1310.6,-488.6),(1309.2,-493),(1308.4,-496),(1306.6,-500),(1304.6,-505),(1302.7,-511),(1304.4,-508.6),(1307.1,-507.6),(1315.5,-519.4),(1317.1,-516.9),(1319,-512.4),(1319.3,-509.3),(1321.9,-504.8),(1324.8,-501.7),(1326,-500.4),(1317.4,-486.9),(1315.4,-484.6)])
+def shut(C):
+    old=area(C['kerbs'])
+    if old.intersection(SHUT).area<1:return False
+    C['kerbs']=rings(old.difference(SHUT))
+    for c in C['cells']:
+        b=box(c['i']*S,c['j']*S,c['i']*S+S,c['j']*S+S)
+        if not b.intersects(SHUT):continue
+        a=area(c['asphalt']).difference(SHUT);c['asphalt']=rings(a);c['walk']=rings(area(c['walk']).union(SHUT.intersection(b)).difference(a.buffer(.02)));c['grass']=rings(area(c['grass']).difference(SHUT))
+    P=C.get('parked') or [];C['parked']=[v for i in range(0,len(P),4) if not SHUT.buffer(.8).contains(Point(P[i]/10,P[i+1]/10)) for v in P[i:i+4]];return True
 def town(no,D):
     f='linn%s.json'%last(no);C=load(f);R=route(no);G=ground(no);old=area(C['kerbs']);own=R.buffer(OWN);Z=KESKLINN.intersection(G)
     if Z.area<1e4:print(no,'ei puutu südalinna');return
@@ -323,10 +335,15 @@ def town(no,D):
             for b_ in range(int(g.bounds[1]//T_),int(g.bounds[3]//T_)+1):
                 for p in rings(g.intersection(box(a*T_,b_*T_,a*T_+T_,b_*T_+T_)),1):C['kivi'].append([k,z,p])
     C['kesk']=[round(v) for p in max(parts(Z),key=lambda p:p.area).simplify(2).exterior.coords[:-1] for v in p]
-    save(C,f);save(N,'tanavad%s.json'%last(no));json.dump(L,open(os.path.join(STORE,'liin%s.json'%no),'w',newline=''),separators=(',',':'))
+    shut(C);save(C,f);save(N,'tanavad%s.json'%last(no));json.dump(L,open(os.path.join(STORE,'liin%s.json'%no),'w',newline=''),separators=(',',':'))
     print(no,'asfalti juurde m2',round(add.difference(old).area),'ruute',fresh,'maju',fresh_,'pildiga',len(standin),'lehti',len(L['sheets']),'(+%d)'%(len(L['sheets'])-len(sheets)),'kolmnurki',tris,'puid',len(mine)+len(guess),'autosid',len(more),'rööpaid',len(rl),'km %.1f -> %.1f'%(before/1e3,sum(LineString(ring(w[5])).length for w in N['ways'])/1e3),'KB',os.path.getsize(os.path.join(PUB,f))//1024,flush=True)
 if __name__=='__main__':
     if sys.argv[1:]==['kokku']:together()
+    # Ainult suletud kohad, valmis failidesse: kesklinn.py sulge
+    elif sys.argv[1:]==['sulge']:
+        for f in sorted(glob.glob(os.path.join(PUB,'linn*.json'))):
+            C=json.load(open(f,encoding='utf8'))
+            if 'cells' in C and shut(C):save(C,os.path.basename(f));print(os.path.basename(f))
     else:
         D=pickle.load(open(CACHE,'rb'))
         for no in sys.argv[1:]:town(no,D)

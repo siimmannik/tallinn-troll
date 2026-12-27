@@ -8,8 +8,8 @@ import {rand} from './mesh.js'
 import {side} from './majad.js'
 import {last,down,text} from './soprus.js'
 import {Site,flat,plates,pave} from './kohaabi.js'
-// Where the map has the lit case by the pavement, and the long board: along the edge of the car park, towards the road.
-const STAND=[1305.9,-513.6],FACE=[-.2,-.98],BOARD=[[1326.1,-483.2],[1332.3,-492.6]]
+// Where the map has the lit case by the pavement, and the long board: between the paved square by the road and the drive to the car park.
+const STAND=[1305.9,-513.6],FACE=[-.2,-.98],BOARD=[[1317.3,-488.2],[1324.6,-499.2]]
 const CONCRETE=0xb4b2ab,DARK=0x2b2c2e
 // The brim's outline from the west corner on, the front first; the glass stands back from it.
 const brim=[[1330.6,-530.2],[1343.2,-521.8],[1352.2,-536.2],[1351.4,-538],[1336,-538]],glass=[[1334.4,-530.3],[1342.6,-524.9],[1349.6,-536],[1349,-538],[1339,-538]]
@@ -67,10 +67,15 @@ export const cinema={name:'kosmos',ads:[STAND,[1323,-492.7]],at:[1340,-532],far:
   b.stand(...STAND);const [x,y]=STAND,at=side([x+FACE[1]*.7,y-FACE[0]*.7],[x-FACE[1]*.7,y+FACE[0]*.7]);fixed(x,y)
   b.block(at,.1,1.3,-.1,.5,.1,DARK,'krohv',-.1);b.block(at,0,at.l,.5,2.7,.12,DARK,'krohv',-.12);show(at,at.l/2,.57,1.3,2,.14,film)
   const back=side([x-FACE[1]*.7,y+FACE[0]*.7],[x+FACE[1]*.7,y-FACE[0]*.7]);show(back,back.l/2,.57,1.3,2,.14,film)
-  // The long board on its posts, with the low limestone wall behind it.
+  // The long board on its posts.
   b.stand((BOARD[0][0]+BOARD[1][0])/2,(BOARD[0][1]+BOARD[1][1])/2);const l=side(...BOARD)
   b.block(l,0,l.l,1.35,4.25,.14,DARK,'krohv',-.14);show(l,l.l/2,1.45,l.l-.2,2.7,.16,wide);b.quad(l(l.l,1.35,-.14),l(0,1.35,-.14),l(0,4.25,-.14),l(l.l,4.25,-.14),'eri',flat(),0x55585a)
   for(let k=0;k<5;k++){const u=.3+k*(l.l-.6)/4,[X,,Y]=l(u,0);b.block(l,u-.07,u+.07,-.4,1.4,.07,DARK,'krohv',-.07);fixed(X,Y)}
-  b.block(l,-.4,l.l+.6,-.5,.62,-.55,0xffffff,'paas',-1);b.block(l,-.45,l.l+.65,.62,.72,-.5,0xb7b2a4,'krohv',-1.05)
   for(const u of [2.5,l.l-2.5]){const [X,,Y]=l(u,0,.9);hanging.push([X,4.4,-Y,1])}b.level()
+  yield
+  // Low limestone walls by the drive and beside the square; posts and boulders keep the cars where they belong.
+  for(const [p,q] of [[[1332.6,-491.6],[1323.6,-477.4]],[[1307.3,-507.9],[1315.3,-519.1]]]){b.stand((p[0]+q[0])/2,(p[1]+q[1])/2);const f=side(p,q);b.block(f,0,f.l,-.8,.62,.2,0xffffff,'paas',-.2);b.block(f,-.05,f.l+.05,.62,.72,.25,0xb7b2a4,'krohv',-.25)}
+  const row=(line,step,put)=>{for(let i=0;i+1<line.length;i++){const [p,q]=[line[i],line[i+1]],l=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.round(l/step));for(let k=0;k<n;k++){const X=p[0]+(q[0]-p[0])*k/n,Y=p[1]+(q[1]-p[1])*k/n;b.stand(X,Y);fixed(X,Y);put(X,Y,i*7+k)}}}
+  row([[1310.2,-502.3],[1314.4,-493.9],[1316.6,-489.6]],1.7,(X,Y)=>b.turned(X,Y,[[-.2,.13],[.95,.12],[1,.05],[1,0]],0x9c9a90,6))
+  row([[1325,-501.4],[1321.9,-504.8],[1319.3,-509.3],[1317.1,-516.9]],2,(X,Y,k)=>b.turned(X,Y,[[-.1,.55+k%3*.08],[.25,.5+k%2*.12],[.48,.28],[.55,0]],[0x8d8a82,0x9b958a,0x7f7d78][k%3],7));b.level()
   return [b.finished({reach:lite?600:900})]}}
