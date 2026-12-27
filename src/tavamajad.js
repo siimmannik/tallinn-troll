@@ -53,6 +53,8 @@ export function ordinary(b,p,H,l,k,near,even,peak){
  // Far away only the height is known. What goes up to 15 m over a narrow plan is a house of few storeys under a roof.
  const span=m.t1-m.t0,long=m.s1-m.s0
  if(!near&&!even&&A>90&&A<900&&span<17&&H>7.5&&H<15.5)l=Math.max(2,Math.round((H-4.5)/3))
+ // A kiosk by a stop is one low room, whatever the map says of its height.
+ if(k==='kiosk'&&A<150){l=1;H=Math.min(H,3.3)}
  let [sorts,kind]=sort(k,l,A,r);if(even)kind='krohv'
  const col=even?0xe6e0d2:tints[kind][r()*tints[kind].length|0],bare=mul(col,tone[kind]),D=near?away(m.x,m.y):999,close=D<(lite?80:170),accent=accents[r()*accents.length|0],inkDoor=doors[r()*doors.length|0],side0=r()<.5?1:-1,q1=r(),q2=r(),roofInk=ROOFS[r()*ROOFS.length|0]
  // The height is to the ridge: of the houses whose roof is on the map, nearly all with two metres to spare over the storeys
