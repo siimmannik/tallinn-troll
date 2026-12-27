@@ -256,3 +256,17 @@ Bussiga (ja akuga trolliga) valib juht tee ise: kell käib ka kõrvaltänaval, m
 Kontroll: `node tests_tellimused.js` sõidab kõik läbi, `node tests_tellimused.js laev` ainult ühe.
 
 Öösel süttivad aknad kõigil fotodega seintel ühe mustri järgi. Maja, mille seinal on akende asemel reklaam või nimi, lisa nimekirja `fronts` failis `src/night.js`: seal paistab öösel foto ise.
+
+## Majaseinad puhtaks
+
+Lennufotodel katavad puud osa majaseintest. `tools/seinad` võtab need maha (vajab Pythoni pakette numpy, scipy, opencv ja scikit-learn):
+
+```
+python tools/seinad/koik.py <kaust1> 12 900,901        # puud maha; ilma numbriteta kõik lehed
+python tools/seinad/paike.py                           # kust päike fotodel paistis
+python tools/seinad/hele.py <kaust1> <kaust2> 12       # varjus seinad heledamaks, sund.json-i seinad uueks
+```
+
+Seejärel kopeeri `<kaust2>/a*.webp` kausta `public/majad`. Käivita seda ainult uutel lehtedel: vanad on juba korras.
+`tools/seinad/koht.py` koostab faili `sund.json` (käsitsi valitud seinad), `tools/lisaseinad.py` lisab liinile seinad, mis selle nimekirjast puuduvad,
+ja `tools/alumine.py` pani Narva maantee kontorimajale alumise korruse (tehtud, teist korda mitte käivitada).
