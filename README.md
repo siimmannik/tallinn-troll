@@ -270,3 +270,6 @@ python tools/seinad/hele.py <kaust1> <kaust2> 12       # varjus seinad heledamak
 Seejärel kopeeri `<kaust2>/a*.webp` kausta `public/majad`. Käivita seda ainult uutel lehtedel: vanad on juba korras.
 `tools/seinad/koht.py` koostab faili `sund.json` (käsitsi valitud seinad), `tools/lisaseinad.py` lisab liinile seinad, mis selle nimekirjast puuduvad,
 ja `tools/alumine.py` pani Narva maantee kontorimajale alumise korruse (tehtud, teist korda mitte käivitada).
+
+Seinad, millel puud sellest hoolimata alles jäid, on käsitsi üle vaadatud ja kirjas failis `tools/seinad/kindel.json`: `python tools/seinad/koik.py <kaust> 6 kindel` parandab ainult need.
+Mida seal seina kohta kirjutada, on kirjas failis `tee.py` (`sheet`). Pelgurannas ja selle ümbruses on see tehtud; uute seinte jaoks tee eraldi nimekiri ja lisa selle faili nimi käsu lõppu.

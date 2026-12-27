@@ -166,14 +166,14 @@ def whole(W, others, own):
 def mend(W, others, ink, seed):
     """W with its hidden parts filled: from itself, from `others` (walls of the same house), else drawn. Says how much came from where."""
     k = W.k; out = W.im.copy(); hid = W.bad & W.own; left = hid.copy(); total = max(1, left.sum()); took = dict(same=0, other=0, plain=0, drawn=0, whole=0)
-    if not left.any(): return out, took
+    if not left.any() and not getattr(W, 'anew', False): return out, took
     share = total / max(1, W.own.sum()); own = tone(W.im, W.good, k) if W.good.sum() / k ** 2 > 2.5 else None; c = np.asarray(own if own is not None else ink, np.float32); area = W.own.sum() / k ** 2
 
     def anew():
         q = None; key = 'drawn'
         if q is None: d = tone(W.im, W.good, k, (30, 85)) if own is not None else None; q = drawn(W, c if d is None else d, seed); key = 'drawn'
         W.bad = W.own.copy(); return q, {**{a: 0 for a in took}, key: 1}
-    if share > .72 or (share > .5 and own is None): return anew()
+    if getattr(W, 'anew', False) or share > .72 or (share > .5 and own is None): return anew()
     tim, tgood = W.at(K); tbad = cv2.resize(hid.astype(np.uint8), tgood.shape[::-1], interpolation=cv2.INTER_NEAREST) > 0
     src = [(tim, tgood, 0, 0.)]; full = [None]
     for o in others:
@@ -216,7 +216,7 @@ def mend(W, others, ink, seed):
     # bare twigs, with the wall showing through them, are better than a poor patch
     if W.good.any():
         leaf = lambda m: float(np.mean((W.im[m][:, 0] + W.im[m][:, 1] - 2 * W.im[m][:, 2]) / (W.im[m].sum(1) + 30)))
-        if leaf(hid) - max(0, leaf(W.good)) < .085 and (rest / share > .3 or mean > (21 if share > .12 else 18)):
+        if not getattr(W, 'sure', False) and leaf(hid) - max(0, leaf(W.good)) < .085 and (rest / share > .3 or mean > (21 if share > .12 else 18)):
             W.bad = np.zeros_like(W.bad); return W.im.copy(), {**{a: 0 for a in took}, 'kept': 1}
     # slivers between the pieces take what is beside them
     r = max(1, int(.2 * k)); core = cv2.dilate(cv2.erode(left.astype(np.uint8), np.ones((2 * r + 1,) * 2, np.uint8)), np.ones((2 * r + 5,) * 2, np.uint8)) > 0; thin = left & ~core
