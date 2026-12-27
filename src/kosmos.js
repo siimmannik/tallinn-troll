@@ -9,7 +9,7 @@ import {side} from './majad.js'
 import {last,down,text} from './soprus.js'
 import {Site,flat,plates,pave} from './kohaabi.js'
 // Where the map has the lit case by the pavement, and the long board: between the paved square by the road and the drive to the car park.
-const STAND=[1305.9,-513.6],FACE=[-.2,-.98],BOARD=[[1317.3,-488.2],[1324.6,-499.2]]
+const STAND=[1305.9,-513.6],FACE=[-.2,-.98],BOARD=[[1317.3,-488.2],[1324.6,-499.2]],PILLAR=[1313.3,-488.7]
 const CONCRETE=0xb4b2ab,DARK=0x2b2c2e
 // The brim's outline from the west corner on, the front first; the glass stands back from it.
 const brim=[[1330.6,-530.2],[1343.2,-521.8],[1352.2,-536.2],[1351.4,-538],[1336,-538]],glass=[[1334.4,-530.3],[1342.6,-524.9],[1349.6,-536],[1349,-538],[1339,-538]]
@@ -38,14 +38,22 @@ const long=(c,w,h)=>{
  text(c,'TROLL KOSMOSES',w*.225,h*.3,type(h*.34),cream,w*.41);text(c,'KAUGEMALE EI VII ÜKSKI LIIN',w*.225,h*.57,type(h*.12),'#fff',w*.41)
  text(c,'KINODES PÄRAST VIIMAST VÄLJUMIST',w*.225,h*.78,type(h*.098,700),'#f3b27e',w*.41)}
 const neon=(c,w,h)=>{c.font=type(h*.86);c.textAlign='center';c.textBaseline='middle';c.letterSpacing='12px';c.fillStyle='#ff5b45';c.fillText('KOSMOS',w/2+6,h*.54,w*.98);c.letterSpacing='0px'}
+// The board's back: dark planks that have been painted over many a night.
+const tags=(c,w,h)=>{
+ const r=rand(12);for(let x=0;x<w;x+=16){const k=48+r()*22|0;c.fillStyle=`rgb(${k+6},${k+3},${k})`;c.fillRect(x,0,15,h);c.fillStyle='#141312';c.fillRect(x+15,0,1,h)}
+ c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
+ for(const [t,x,y,n,a,fill,edge] of [['SARVED',.17,.6,.42,-.05,'#b8483d','#e9dccb'],['ÜLES',.48,.55,.5,.04,'#7d8f96','#1b1b1d'],['TROLL',.8,.6,.55,-.03,'#c4574a','#d8e3e6']]){c.save();c.translate(w*x,h*y);c.rotate(a);c.font=`italic 900 ${h*n|0}px Barlow,Arial`;c.lineWidth=h*.1;c.strokeStyle=edge;c.strokeText(t,0,0,w*.26);c.lineWidth=h*.035;c.strokeStyle='#17171a';c.strokeText(t,0,0,w*.26);c.fillStyle=fill;c.fillText(t,0,0,w*.26);c.restore()}
+ for(let i=0;i<16;i++){let x=r()*w,y=h*(.1+r()*.8);c.strokeStyle=['#d9d4c8','#9fb4c0','#d06a58','#111'][i%4];c.lineWidth=2+r()*2;c.beginPath();c.moveTo(x,y);for(let k=0;k<4;k++){x+=(r()-.3)*50;y+=(r()-.5)*46;c.quadraticCurveTo(x+(r()-.5)*50,y-24,x+16,y)}c.stroke()}}
+// The advertising column waits for its next bills.
+const bare=(c,w,h)=>{c.fillStyle='#d9dcd8';c.fillRect(0,0,w,h);const r=rand(5);for(let i=0;i<40;i++){c.fillStyle=`rgba(120,125,120,${r()*.12})`;c.fillRect(r()*w,r()*h,8+r()*40,10+r()*60)}for(let i=0;i<5;i++){let x=w*(.1+r()*.7),y=h*(.55+r()*.35);c.strokeStyle='#5b6063';c.lineWidth=1.5;c.beginPath();c.moveTo(x,y);for(let k=0;k<4;k++)c.lineTo(x+=6+r()*8,y+=(r()-.5)*22);c.stroke()}}
 // One pane of the foyer, lit from within.
 const foyer=(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#8a6a42');g.addColorStop(.5,'#5b4630');g.addColorStop(1,'#2a221b');c.fillStyle=g;c.fillRect(0,0,w,h);for(const x of [.25,.7]){const q=c.createRadialGradient(w*x,h*.12,0,w*x,h*.12,w*.3);q.addColorStop(0,'#ffe3ab');q.addColorStop(1,'rgba(255,215,150,0)');c.fillStyle=q;c.fillRect(0,0,w,h*.5)}c.fillStyle='#1d1d1f';for(const x of [0,w/2-3,w-6])c.fillRect(x,0,6,h);c.fillRect(0,0,w,7);c.fillRect(0,h*.74,w,5);c.fillRect(0,h-12,w,12)}
 // `ads`: advertisements on the map that are drawn here instead.
-export const cinema={name:'kosmos',ads:[STAND,[1323,-492.7]],at:[1340,-532],far:420,lines:2600,
+export const cinema={name:'kosmos',ads:[STAND,[1323,-492.7],PILLAR],at:[1340,-532],far:420,lines:2600,
  gone:[[[1329.4,-530.4],[1343.4,-520.4],[1353,-535.4],[1352,-537.3],[1336.4,-537.3]]],
  *build(){
-  const b=new Site(1340,-531,height(1340,-531),93),[film,p1,p2,hall,name,wide]=plates('kosmosekiri',[{w:400,h:612,draw:space},{w:260,h:400,draw:last},{w:260,h:400,draw:down},{w:260,h:300,draw:foyer},{w:500,h:100,draw:neon},{w:1640,h:396,draw:long}],{glow:.85,side:1024}),PIC='kosmosekiri'
-  const show=(f,u,z,w,h,d,uv)=>b.quad(f(u-w/2,z,d),f(u+w/2,z,d),f(u+w/2,z+h,d),f(u-w/2,z+h,d),PIC,uv,0xffffff)
+  const b=new Site(1340,-531,height(1340,-531),93),[film,p1,p2,hall,name,wide]=plates('kosmosekiri',[{w:400,h:612,draw:space},{w:260,h:400,draw:last},{w:260,h:400,draw:down},{w:260,h:300,draw:foyer},{w:500,h:100,draw:neon},{w:1640,h:396,draw:long}],{glow:.85,side:1024}),[rough,bill]=plates('kosmoselaud',[{w:1200,h:350,draw:tags},{w:200,h:400,draw:bare}],{glow:.04,side:1024}),PIC='kosmosekiri',BARE='kosmoselaud'
+  const show=(f,u,z,w,h,d,uv,on=PIC)=>b.quad(f(u-w/2,z,d),f(u+w/2,z,d),f(u+w/2,z+h,d),f(u-w/2,z+h,d),on,uv,0xffffff)
   // Seen from outside, `f` runs from left to right.
   const across=(ring,i)=>side(ring[(i+1)%ring.length],ring[i])
   for(const i of [0,1,4]){
@@ -69,12 +77,24 @@ export const cinema={name:'kosmos',ads:[STAND,[1323,-492.7]],at:[1340,-532],far:
   const back=side([x-FACE[1]*.7,y+FACE[0]*.7],[x+FACE[1]*.7,y-FACE[0]*.7]);show(back,back.l/2,.57,1.3,2,.14,film)
   // The long board on its posts.
   b.stand((BOARD[0][0]+BOARD[1][0])/2,(BOARD[0][1]+BOARD[1][1])/2);const l=side(...BOARD)
-  b.block(l,0,l.l,1.35,4.25,.14,DARK,'krohv',-.14);show(l,l.l/2,1.45,l.l-.2,2.7,.16,wide);b.quad(l(l.l,1.35,-.14),l(0,1.35,-.14),l(0,4.25,-.14),l(l.l,4.25,-.14),'eri',flat(),0x55585a)
+  b.block(l,0,l.l,1.35,4.25,.14,DARK,'krohv',-.14);show(l,l.l/2,1.45,l.l-.2,2.7,.16,wide);
+  const rear=side(BOARD[1],BOARD[0]);b.block(rear,0,rear.l,.35,4.3,.3,DARK,'krohv',.16);show(rear,rear.l/2,.4,rear.l-.06,3.85,.32,rough,BARE)
+  // A stub of limestone wall ends the row towards the street.
+  {const a=[1317.1,-487.6],c=[1315.4,-485];b.stand(...c);const f=side(c,a);b.block(f,0,f.l,-.6,.6,.35,0xffffff,'paas',-.35);b.block(f,-.05,f.l+.05,.6,.7,.4,0xb7b2a4,'krohv',-.4);fixed(...c);fixed(1316.2,-486.3)}
   for(let k=0;k<5;k++){const u=.3+k*(l.l-.6)/4,[X,,Y]=l(u,0);b.block(l,u-.07,u+.07,-.4,1.4,.07,DARK,'krohv',-.07);fixed(X,Y)}
-  for(const u of [2.5,l.l-2.5]){const [X,,Y]=l(u,0,.9);hanging.push([X,4.4,-Y,1])}b.level()
+  b.level()
   yield
   // Low limestone walls by the drive and beside the square; posts and boulders keep the cars where they belong.
   for(const [p,q] of [[[1332.6,-491.6],[1323.6,-477.4]],[[1307.3,-507.9],[1315.3,-519.1]]]){b.stand((p[0]+q[0])/2,(p[1]+q[1])/2);const f=side(p,q);b.block(f,0,f.l,-.8,.62,.2,0xffffff,'paas',-.2);b.block(f,-.05,f.l+.05,.62,.72,.25,0xb7b2a4,'krohv',-.25)}
+  // The advertising column: pale paper between dark ribs, a green foot and cap.
+  {const [X,Y]=PILLAR;b.stand(X,Y);fixed(X,Y);b.turned(X,Y,[[-.2,.86],[.32,.86],[.4,.76],[.42,.7]],0x27352f,16);b.turned(X,Y,[[3.35,.7],[3.38,.95],[3.5,.95],[3.72,.3],[3.76,.01]],0x27352f,16)
+   for(let i=0;i<12;i++){const p=k=>[X+Math.cos(k/12*6.2832)*.72,Y+Math.sin(k/12*6.2832)*.72],f=side(p(i),p(i+1));show(f,f.l/2,.4,f.l,2.96,0,bill,BARE);if(i%4===0)b.block(f,-.07,.07,.4,3.36,.05,0x27352f)}}
+  // A rail on the wall beside the square, over the drop to the ponds.
+  for(const [p,q] of [[[1307.3,-507.9],[1315.3,-519.1]]]){b.stand((p[0]+q[0])/2,(p[1]+q[1])/2);const f=side(p,q);b.block(f,0,f.l,1.6,1.66,.03,0x6f7675,'krohv',-.03);b.block(f,0,f.l,.86,.9,.02,0x6f7675,'krohv',-.02);for(let u=0;u<=f.l;u+=.17)b.block(f,u,u+.025,.72,1.6,.012,0x6f7675,'krohv',-.012)}
+  // Lamps along the drive, their long arms over it.
+  {const e=[.84,.55];for(const [X,Y] of [[1316.8,-486.9],[1321.1,-493.2],[1325.2,-500]]){b.stand(X,Y);const x=X,y=Y;fixed(x,y);b.turned(x,y,[[-.3,.09],[3.4,.085],[3.45,.06],[8,.045],[8.02,0]],0x8f979a,7);const f=side([x,y],[x+e[0]*2.6,y+e[1]*2.6]);b.quad(f(0,7.92,.035),f(f.l,8.75,.035),f(f.l,8.83,.035),f(0,8.02,.035),'eri',flat(),0x8f979a);b.quad(f(f.l,8.75,-.035),f(0,7.92,-.035),f(0,8.02,-.035),f(f.l,8.83,-.035),'eri',flat(),0x8f979a);b.quad(f(0,7.92,-.035),f(f.l,8.75,-.035),f(f.l,8.75,.035),f(0,7.92,.035),'eri',flat(),0x6f7678);b.block(f,f.l-.55,f.l+.1,8.74,8.88,.13,0x4a5052,'krohv',-.13);hanging.push([x+e[0]*2.5,8.7,-(y+e[1]*2.5),1])}}
+  // Two low steps from the pavement.
+  for(const [k,X,Y] of [[0,1308.9,-505],[1,1309.4,-505.2]]){b.stand(X,Y);const f=side([X+.8,Y+1.8],[X-.8,Y-1.8]);b.block(f,0,f.l,-.2,.1+k*.09,.25,0xa9a69c,'krohv',-.25)}
   const row=(line,step,put)=>{for(let i=0;i+1<line.length;i++){const [p,q]=[line[i],line[i+1]],l=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.round(l/step));for(let k=0;k<n;k++){const X=p[0]+(q[0]-p[0])*k/n,Y=p[1]+(q[1]-p[1])*k/n;b.stand(X,Y);fixed(X,Y);put(X,Y,i*7+k)}}}
   row([[1310.2,-502.3],[1314.4,-493.9],[1316.6,-489.6]],1.7,(X,Y)=>b.turned(X,Y,[[-.2,.13],[.95,.12],[1,.05],[1,0]],0x9c9a90,6))
   row([[1325,-501.4],[1321.9,-504.8],[1319.3,-509.3],[1317.1,-516.9]],2,(X,Y,k)=>b.turned(X,Y,[[-.1,.55+k%3*.08],[.25,.5+k%2*.12],[.48,.28],[.55,0]],[0x8d8a82,0x9b958a,0x7f7d78][k%3],7));b.level()
