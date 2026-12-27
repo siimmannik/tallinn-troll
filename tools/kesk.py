@@ -8,3 +8,9 @@ TORNID=Polygon([(1850,470),(1850,660),(2430,660),(2430,470),(2560,330),(2560,-42
 TOOMPEA=Polygon([(925,215),(985,190),(1060,160),(1255,150),(1310,195),(1500,140),(1700,190),(1700,640),(1640,960),(1420,960),(1240,830),(1215,640),(1130,640),(1020,560),(925,430)])
 # Liinist kõrvale jäävad kõrvaltänavad, mille päris majad tulevad siis, kui troll on lähedal (tools/korval.py): ala ja liin, mille kaarti kasutada.
 ALAD={'hariduse':(Polygon([(1165,-190),(1300,-175),(1420,-230),(1420,-400),(1345,-440),(1165,-420)]),'24')}
+# Ühine südalinn: siin saab iga liin ka teiste liinide tänavad, majad ja puud (tools/kesklinn.py).
+KESKLINN=Polygon([(500,427),(718,464),(936,773),(1318,1045),(1391,1300),(1809,1391),(2136,1373),(2373,1300),(2373,1064),(2300,809),(2482,736),(2555,518),(2991,645),(2991,-136),(2627,-191),(2445,-500),(2227,-736),(1864,-918),(1282,-882),(1245,-627),(1100,-373),(845,-609),(409,-736),(409,-227),(500,155)])
+# Südalinna majad, mida ükski liin seni fotoga ei näidanud (vanalinn ja kvartalite sisemus): majad_lae.py, majad.py, korgus.py ja ruudud.py nimega keskus.
+# Vanalinn all-linnas: seal on tänava ja maja vahel sillutis, mitte muru.
+VANALINN=TOOMPEA.difference(Polygon([(900,200),(985,170),(1205,170),(1235,360),(1305,540),(1305,650),(1130,650),(1010,570),(900,430)]))
+ALAD['keskus']=(KESKLINN,'24')

@@ -166,12 +166,24 @@ export function setCity(data){Object.assign(city,data,felled(clear(data.trees||[
 // Ways down from Toompea that this town's map does not go on with: closed by a barrier.
 export const shut=()=>uphill?hill.ends.filter(([a,b,c,d])=>{const x=(a+c)/2,y=(b+d)/2,l=Math.hypot(x-1080,y-250);return !within('asphalt',x+(x-1080)/l*2.5,y+(y-250)/l*2.5)}).map(([a,b,c,d])=>{const x=(a+c)/2,y=(b+d)/2,l=Math.hypot(x-1080,y-250),u=(1080-x)/l*1.6,v=(250-y)/l*1.6;return [a+u,b+v,c+u,d+v]}):[]
 export const paved=(x,y)=>within('asphalt',x,y)||uphill&&hillway(x,y),lawn=(x,y)=>within('grass',x,y),walked=(x,y)=>within('walk',x,y)
+// The centre that all lines share: a ring from tools/kesklinn.py.
+export const downtown=(x,y)=>{const p=city.kesk;if(!p)return false;let on=false;for(let i=0,n=p.length,j=n-2;i<n;j=i,i+=2)if(p[i+1]>y!==p[j+1]>y&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])on=!on;return on}
 // Whether the railway of line 10 passes this close: nothing is set up on its tracks.
 export const tracked=(x,y,d=3)=>town==='10'&&city.rails.some(([k,p])=>{if(k!=='rail')return false;for(let i=0;i+3<p.length;i+=2){const u=p[i+2]-p[i],v=p[i+3]-p[i+1],t=Math.max(0,Math.min(1,((x-p[i])*u+(y-p[i+1])*v)/(u*u+v*v||1)));if(Math.hypot(p[i]+u*t-x,p[i+1]+v*t-y)<d)return true}return false})
+// The edges of a square's outlines by strips of eight metres from south to north, so that a place is
+// held against those at its own height only.
+const strips=new WeakMap(),STRIP=8
+function edges(c,kind){
+ let s=strips.get(c[kind]);if(s)return s
+ s=[];const y0=c.j*city.cell,n=Math.ceil(city.cell/STRIP),at=y=>Math.max(0,Math.min(n-1,Math.floor((y-y0)/STRIP)));for(let k=0;k<n;k++)s.push([])
+ for(const p of c[kind])for(const r of p)for(let i=0,n=r.length,j=n-2;i<n;j=i,i+=2){const u=r[i+1],v=r[j+1];if(u!==v)for(let k=at(Math.min(u,v)),e=at(Math.max(u,v));k<=e;k++)s[k].push(r[i],u,r[j],v)}
+ strips.set(c[kind],s);return s
+}
 function within(kind,x,y){
  let inside=false
- const c=city.at?.get(Math.floor(x/city.cell)+','+Math.floor(y/city.cell));if(!c)return false
- for(const p of c[kind])for(const r of p)for(let i=0,n=r.length,j=n-2;i<n;j=i,i+=2)if(r[i+1]>y!==r[j+1]>y&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])inside=!inside
+ const S=city.cell,j=Math.floor(y/S),c=city.at?.get(Math.floor(x/S)+','+j);if(!c)return false
+ const e=edges(c,kind)[Math.min(Math.ceil(S/STRIP)-1,Math.floor((y-j*S)/STRIP))]
+ for(let i=0;i<e.length;i+=4)if(e[i+1]>y!==e[i+3]>y&&x<(e[i+2]-e[i])*(y-e[i+1])/(e[i+3]-e[i+1])+e[i])inside=!inside
  return inside
 }
 // Neighbouring signals of one crossing work together.

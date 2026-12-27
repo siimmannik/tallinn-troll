@@ -257,6 +257,25 @@ Kontroll: `node tests_tellimused.js` sõidab kõik läbi, `node tests_tellimused
 
 Öösel süttivad aknad kõigil fotodega seintel ühe mustri järgi. Maja, mille seinal on akende asemel reklaam või nimi, lisa nimekirja `fronts` failis `src/night.js`: seal paistab öösel foto ise.
 
+## Ühine südalinn
+
+Kõigil liinidel, mis südalinna sõidavad, on seal kõik tänavad, hoovid, parklad ja pildistatud majad, ka need, millest liin ise mööda ei sõida.
+Liini enda ümbrus (130 m) jääb selliseks, nagu see liini failides on; ülejäänu lisab `tools/kesklinn.py`:
+
+```
+python tools/osm_keskus.py estonia-latest.osm.pbf andmed/osm_keskus.json   # paar minutit
+python tools/kesklinn.py kokku                                             # kõik liinid kokku: andmed/kesklinn.pkl
+python tools/kesklinn.py 24 36                                             # kirjutab linn, tanavad ja majad/liin
+python tools/toompea_linn.py 24 36 && python tools/tornid_linn.py 24 36
+```
+
+Liinide failid enne seda tööriista on kaustas `andmed/enne` (sama kaustapuu nagu `public`; gitist: `git show ad72311:public/linn24.json`). Sealt neid ka loetakse,
+nii et tööriista võib uuesti käivitada. Kui teed mõne liini failid uuesti, pane need enne sinna. Majad, mida ühelgi liinil pildiga ei olnud, on alas `keskus`
+(`majad_lae.py 0 keskus`, `majad.py keskus`, `korgus.py keskus`, `ruudud.py keskus`); fail `public/majad/liinkeskus.json` peab alles jääma.
+
+Nende majade pildid laaditakse alles siis, kui sõiduk on lähedal. Seni seisab maja kohal lihtne maja (`standins` failis `src/street.js`) või vanalinnas
+Toompea pildi maja (`conceal` failis `src/toompea.js`, numbrid failis `public/toompea/kodud.bin`).
+
 ## Majaseinad puhtaks
 
 Lennufotodel katavad puud osa majaseintest. `tools/seinad` võtab need maha (vajab Pythoni pakette numpy, scipy, opencv ja scikit-learn):

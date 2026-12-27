@@ -21,7 +21,11 @@ def roads():
     A=[]
     for f in glob.glob('public/kaart*.json'):
         for q in json.load(open(f,encoding='utf8')).get('paths',{}).values():A.append(np.stack([q['x'],q['y']],1)[::4])
-    return np.concatenate(A)
+    # and the side streets that can be driven
+    for f in glob.glob('public/tanavad*.json'):
+        for w in json.load(open(f,encoding='utf8'))['ways']:
+            q=np.array(w[5],float).reshape(-1,2);d=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];t=np.arange(0,d[-1]+20,20);A.append(np.stack([np.interp(t,d,q[:,0]),np.interp(t,d,q[:,1])],1))
+    return np.unique(np.round(np.concatenate(A)),axis=0)
 ROADS=cKDTree(roads())
 # walls with a painting or a poster over them, taken for leaves
 KEEP={(285,201),(285,219)}

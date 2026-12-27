@@ -18,7 +18,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from kesk import k
 ALA,LINE=ALAD.get(NO,(None,NO));LAST='' if LINE=='81' else LINE # python tools/majad.py hariduse: ainult majad, mida ühelgi liinil veel ei ole (tools/korval.py)
 # Hiljem lisatud linnad pakitakse terve maja kaupa: kõik maja tükid (ka pildita seinad) jäävad või kaovad koos.
 WHOLE=NO not in('81','84','83','72')
-import numpy as np
+import numpy as np,shapely
 from PIL import Image
 from pyproj import Transformer
 from shapely.geometry import LineString,MultiLineString,MultiPoint,Point,Polygon
@@ -70,10 +70,13 @@ if WHOLE:
     whole={}
     for f in feats:whole.setdefault(f['id'],[]).append(f)
     houses_=[]
+    if ALA:from korval import missing,SUNK;want=missing(NO);print('pildita maju',len(want),flush=True);wt=STRtree(want)
     for own in whole.values():
         # Fotota hooned jäävad OSM-i kujule, sest seal on vähemalt aknad.
         if not any(f['tex'] for f in own):continue
-        p=np.concatenate([f['p'] for f in own]);c=(p[:,:2].min(0)+p[:,:2].max(0))/2;d=both.distance(Point(c))
+        p=np.concatenate([f['p'] for f in own]);c=(p[:,:2].min(0)+p[:,:2].max(0))/2
+        if ALA and not len(wt.query(MultiPoint(p[:,:2]).envelope)):continue
+        d=both.distance(Point(c))
         if d>400 and not KESK.contains(Point(c)):continue
         # Põhiplaan: kõigi mittepüstiste kolmnurkade ühend.
         T=p[:,:2].reshape(-1,3,2);A=np.abs(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]))/2;plan=unary_union([Polygon(t).buffer(.02) for t in T[A>.02]]) if (A>.02).any() else MultiPoint(p[:,:2]).convex_hull
@@ -104,9 +107,6 @@ def walls(own):
         T=g['p'].reshape(-1,3,3);n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);l=np.linalg.norm(n,axis=1)
         for i in np.nonzero((l>1e-3)&(np.abs(n[:,2])<.3*l))[0]:t=T[i];o.append((max((LineString([t[k,:2],t[(k+1)%3,:2]]) for k in range(3)),key=lambda q:q.length),t[:,2].min(),t[:,2].max(),g,i))
     return o
-if ALA:
-    from korval import missing,SUNK
-    want=missing(NO)
 for f in feats:
     near=np.hypot(*(C-f['c']).T)<55;base=np.percentile(L[near],20)
     # Liinidel 5, 2 ja 16 (kallakud Sossimäel, Nõmme, Lasnamäe ja Mustamäe serval) ütleb maapinna kõrgusmudel ise, muidu jääks 43 maja õhku rippuma.
@@ -114,7 +114,7 @@ for f in feats:
     f['base']=f['lo'] if ALA or f['lo']-base<2.6 else base # kõrvaltänaval ja nõlval on iga maja oma kõrgusel
     if ALA:f['base']+=max([d for x,y,d in SUNK.get(NO,()) if f['hull'].contains(Point(x,y))],default=0)
     f['near']=f['hull'].distance(both)
-    if ALA and not any(q.intersection(f['hull']).area>.3*min(q.area,f['hull'].area) for q in want):continue
+    if ALA and not any(want[j].intersection(f['hull']).area>.3*min(want[j].area,f['hull'].area) for j in wt.query(f['hull'])):continue
     # Viru keskuse alt sõidab liin 34 läbi (src/viru.js); teletorn, laulukaar ja klooster on failis src/pirita.js.
     if NO=='34' and any(f['hull'].distance(Point(p))<r for p,r in(((9501.4,4256.9),9),((4902,1298),9),((4970.3,1334.4),4),((6588,3735),20))):continue
     if f['hull'].intersection(road).area>max(4,.12*f['hull'].area) and f['hi']-f['base']<40 and not(NO in('34','44') and f['hull'].distance(Point(2072,385))<15):continue
@@ -128,7 +128,9 @@ for f in feats:
         seg=walls(f['own']);
         if (f['near']>105 or NO in('T4','T2','T1','T5','T6')) and not(NO=='73' and f['id'] in SURE) and f['hull'].area>20 and seg:
             e=max(getattr(f['hull'],'geoms',[f['hull']]),key=lambda q:q.area).simplify(.15).exterior
-            if e.intersection(unary_union([q[0] for q in seg]).buffer(.6)).length<.85*e.length:ragged+=1;continue
+            # Kui suur osa välisjoonest on seinale lähemal kui 0,6 m: punktid iga 20 cm järel.
+            pts=shapely.points([e.interpolate(t).coords[0] for t in np.arange(0,e.length,.2)]);hit=STRtree([q[0] for q in seg]).query(pts,predicate='dwithin',distance=.6)[0]
+            if len(np.unique(hit))<.85*len(pts):ragged+=1;continue
         # Pildita seinad tulevad kaasa ainult seal, kus sama koha peal ei ole pildiga seina.
         seg=[q for q in seg if q[3]['tex']];at=STRtree([q[0].buffer(.35,cap_style=2) for q in seg])
         for g in f['own']:

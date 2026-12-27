@@ -2,6 +2,7 @@
 // The ground belongs to the street from the start; what is only seen from near (kaunistus.js) comes later.
 import * as T from 'three'
 import {city,uphill} from './road.js'
+import {lite} from './lite.js'
 import {hill,street,pavement,garden} from './plats.js'
 import {Batch,mats,canvas,rand} from './mesh.js'
 import {squares} from './materials.js'
@@ -43,9 +44,10 @@ const paving={
 }
 const blank=(k)=>{const t=new T.DataTexture(new Uint8Array([k,k*.98,k*.93,255]),1,1);t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t}
 function materials(){
- for(const [name,[,,,kind]] of Object.entries(paving)){
+ // `sett+` and `cobble+`: the same stones laid over the wide map's asphalt and pavements in the Old Town.
+ for(const [name,[,,,kind]] of [...Object.entries(paving),['sett+',paving.sett],['cobble+',paving.cobble]]){
   const m=mats[name]=new T.MeshLambertMaterial({name,vertexColors:true,map:blank(name==='plaza'?168:name==='slabs'?150:name==='gravel'?160:118)});m.userData.flat=true
-  if(name==='bay')Object.assign(m,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
+  if(name==='bay'||name.endsWith('+'))Object.assign(m,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
   // The same stones everywhere, but not the same grey everywhere.
   m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=.74+.34*texture2D(cloudy,vPlace.xz*.021).r+.22*texture2D(cloudy,vPlace.zx*.13+.4).r;')}
   m.customProgramCacheKey=()=>'sillutis';weathered(m,kind)
@@ -60,7 +62,7 @@ let drawn=false
 // The pictures of the stones, one in a frame.
 export async function draw(rest=()=>new Promise(r=>setTimeout(r,30))){
  if(drawn||!uphill)return;drawn=true
- for(const [name,[,n,f]] of Object.entries(paving)){const t=canvas(n,n,f);mats[name].map.dispose();mats[name].map=t;await rest()}
+ for(const [name,[,n,f]] of Object.entries(paving)){const t=canvas(n,n,f);mats[name].map.dispose();mats[name].map=t;if(mats[name+'+'])mats[name+'+'].map=t;await rest()}
 }
 // ---- What the wide map has here gives way: its lawns and paths are left out under these streets.
 const EDGE=.25
@@ -86,6 +88,8 @@ export function pave(scene){
  squares.make(99,0,city.cell,[118,117,112])
  for(const p of hill.road.asphalt)b.flat(p,0,tar(p[0][0],p[0][1]),5,0xffffff,close)
  for(const k of ['plaza','sett','cobble'])for(const p of hill.road[k])b.flat(p,0,k,paving[k][0],0xffffff,close)
+ const far=new Batch(false,120);for(const [k,up,p] of city.kivi||[])far.flat(p,up?Y+.004:.004,k+'+',paving[k][0],0xffffff,up?()=>false:close,.05)
+ far.finish(scene,{reach:lite?190:320})
  for(const p of hill.bays)b.flat([p],.004,'bay',paving.bay[0],0xffffff,close)
  for(const p of hill.walk)b.flat(p,Y,'slabs',paving.slabs[0],0xffffff,()=>false,.03)
  for(const p of hill.garden)b.flat(p,Y-.03,'gravel',paving.gravel[0],0xffffff,()=>false,.03)

@@ -1,7 +1,7 @@
 // Everything that stands still along the section, from the OpenStreetMap extract.
 import {lite} from './lite.js'
 import * as T from 'three'
-import {street as main,across as opp,stops,oppStops,oppWired,outward,line,streetSignals as signals,acrossSignals as oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,tracked,city,uphill,town,railed,ways,clamp,doubled} from './road.js'
+import {street as main,across as opp,stops,oppStops,oppWired,outward,line,streetSignals as signals,acrossSignals as oppSignals,wire,wireOffset,sceneryWire,LANE,aspect,guide,paved,tracked,downtown,city,uphill,town,railed,ways,clamp,doubled} from './road.js'
 import {tunnel,vault} from './tunnel.js'
 import {lay} from './trammirada.js'
 import {tramway,laid,curved,halts,own,beside,roomy} from './trammitee.js'
@@ -54,7 +54,8 @@ function waves(m){
  }
 }
 function ground(scene){
- const b=new Batch(),spots=[main,opp].flatMap(p=>Array.from({length:Math.floor(p.length/12)},(_,i)=>[p.x[i*12],-p.y[i*12]])),close=(x,z)=>spots.some(q=>Math.abs(q[0]-x)<44&&Math.abs(q[1]-z)<44)
+ const b=new Batch(),spots=new Map(),box=(x,z)=>Math.floor(x/44)*1e5+Math.floor(z/44);for(const p of [main,opp])for(let i=0;i<Math.floor(p.length/12);i++){const q=[p.x[i*12],-p.y[i*12]],k=box(...q);if(!spots.has(k))spots.set(k,[]);spots.get(k).push(q)}
+ const close=(x,z)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const q of spots.get(box(x+i*44,z+j*44))||[])if(Math.abs(q[0]-x)<44&&Math.abs(q[1]-z)<44)return true;return false}
  // The wide country beyond the mapped squares, as far as heights are known and then on level
  // to the end of the world.
  const S=city.cell,mapped=new Set(city.cells.map(c=>c.i+','+c.j)),[w0,s0,e0,n0]=extent(),W=Math.floor(w0/S),E=Math.ceil(e0/S),O=Math.floor(s0/S),K=Math.ceil(n0/S),end=Math.max(9e3,...[w0,s0,e0,n0].map(v=>Math.abs(v)+3e3))
@@ -248,12 +249,38 @@ function pitched(b,P,H,ink){
  const v=q=>{const d=Math.hypot(q[0]-c[0],q[1]-c[1])||1;return [c[0]+(q[0]-c[0])*(1+.5/d),H-.12,c[1]+(q[1]-c[1])*(1+.5/d)]},R=[c[0],H+Math.sqrt(Math.abs(area(P.flat())))*.24,c[1]]
  P.forEach((q,i)=>b.quad(v(q),v(P[(i+1)%n]),R,R,'roof',[0,0,1,1],ink))
 }
+// In the shared centre (tools/kesklinn.py) many a house has its photograph on another line's sheets, which are fetched
+// only when the vehicle is near. Until all of them stand, an ordinary house stands there.
+const doubles=[];let outOf=null
+function standins(scene,draw){
+ const b=new Batch(false,250),runs=[],at=z=>z.i.length
+ for(const [key,i,sheets] of photographed.near||[]){
+  if(key==='pack'||taken[key].has(i)||gone[key].has(i))continue
+  const h=(key==='fill'?city.houses:city.distant)[i],before=new Map(Object.values(b.parts).map(z=>[z,at(z)]))
+  if(key==='fill')draw(b,h.p,h.h,Math.max(1,h.l),h.k,true);else draw(b,h.slice(0,-1),h.at(-1),Math.max(1,Math.round((h.at(-1)-1)/3)),'yes',false)
+  for(const z of Object.values(b.parts))if(at(z)>(before.get(z)||0))runs.push([z,before.get(z)||0,at(z),sheets])
+ }
+ const parts=Object.values(b.parts),group=new T.Group();b.finish(group,{cast:['maja','roof','plain']})
+ parts.forEach((z,k)=>{const mesh=group.children[k],own=runs.filter(r=>r[0]===z);doubles.push({mesh,all:mesh.geometry.index.array.slice(),own})})
+ for(const m of [...group.children])scene.add(m)
+}
+// Draws the ones whose photographs do not stand yet. `sheets`: all of the line's by number.
+export function swap(sheets){
+ if(!doubles.length)return
+ const up=l=>l.every(i=>sheets.get(i)?.mesh),now=doubles.map(d=>d.own.map(r=>up(r[3])?1:0).join('')).join();if(now===outOf)return;outOf=now
+ for(const d of doubles){
+  const key=d.own.map(r=>up(r[3])?1:0).join('');if(d.key===key)continue;d.key=key
+  const x=d.mesh.geometry.index;let e=0;for(const [,f,t,l] of d.own)if(!up(l)){x.array.set(d.all.subarray(f,t),e);e+=t-f}
+  x.needsUpdate=true;d.mesh.geometry.setDrawRange(0,e);d.mesh.visible=e>0
+ }
+}
 function houses(scene){
  const b=new Batch(false,500)
  // Buildings the city has photographed are drawn in city.js; these fill the gaps.
- const draw=(p,H,l,k,near)=>{const n=p.length/2;if(claims(p,n,k==='construction')||cleared(...[0,1].map(j=>p.reduce((a,v,i)=>i%2===j?a+v/n:a,0))))return;b.rise=floor(p,n);ordinary(b,p,H,l,k,near,plastered(p,n),suburb(p,n)&&pitched)}
- for(const i of photographed.far){if(taken.far.has(i)||gone.far.has(i))continue;const h=city.distant[i],H=h[h.length-1];draw(h.slice(0,-1),H,Math.max(1,Math.round((H-1)/3)),'yes',false)}
- photographed.fill.forEach(i=>{if(taken.fill.has(i)||gone.fill.has(i)||town==='5'&&afloat.has(i))return;const h=city.houses[i];draw(h.p,h.h,Math.max(1,h.l),h.k,true)})
+ const draw=(b,p,H,l,k,near)=>{const n=p.length/2;if(claims(p,n,k==='construction')||cleared(...[0,1].map(j=>p.reduce((a,v,i)=>i%2===j?a+v/n:a,0))))return;b.rise=floor(p,n);ordinary(b,p,H,l,k,near,plastered(p,n),suburb(p,n)&&pitched)}
+ for(const i of photographed.far){if(taken.far.has(i)||gone.far.has(i))continue;const h=city.distant[i],H=h[h.length-1];draw(b,h.slice(0,-1),H,Math.max(1,Math.round((H-1)/3)),'yes',false)}
+ photographed.fill.forEach(i=>{if(taken.fill.has(i)||gone.fill.has(i)||town==='5'&&afloat.has(i))return;const h=city.houses[i];draw(b,h.p,h.h,Math.max(1,h.l),h.k,true)})
+ standins(scene,draw)
  mats.roof.side=mats.plain.side=T.DoubleSide
  b.finish(scene,{cast:['maja','roof','plain']})
 }
@@ -313,20 +340,21 @@ function built(x,y){
 // Lamps and lines on the streets beside the line, where one can turn off: as far out as the
 // city centre is mapped whole, and no nearer than the line's own lamps reach.
 function sidestreets(scene){
- const b=new Batch(),Y=.0125,made=[],apart=([x,y],d)=>[main,opp].every(p=>{const q=p.project(x,y);return Math.hypot(q.off)>d||q.s<-4||q.s>p.length+4})
+ const b=new Batch(false,200),Y=.0125,made=[],apart=([x,y],d)=>[main,opp].every(p=>{const q=p.project(x,y);return Math.hypot(q.off)>d||q.s<-4||q.s>p.length+4})
  for(const l of byways){
   if(!l.name||l.back&&l.back.id<l.id||l.length<9)continue
-  const mid=l.at(l.length/2);if(![0,.5,1].some(k=>{const p=l.at(l.length*k);return city.centre&&p[0]>city.centre[0]&&p[1]>city.centre[1]})||!apart(mid,9))continue
+  const mid=l.at(l.length/2);if(![0,.5,1].some(k=>downtown(...l.at(l.length*k)))||!apart(mid,9))continue
   const col=0xffffff,dash=(s,e,o,w=.06)=>{const P=(s,o)=>{const [x,y]=l.at(s,o);return [x,Y,y]};if([s,(s+e)/2,e].some(s=>railway(...l.at(s,o),.8)))return;b.quad(P(s,o-w),P(s,o+w),P(e,o+w),P(e,o-w),'paint',[0,0,.3,(e-s)/4],col)}
   const n=Math.max(l.lanes,l.one?1:2),w=l.wide/n;if(l.wide>6.1)for(let k=1;k<n;k++){const middle=!l.one&&k*2===n;for(let s=8;s<l.length-9;s+=middle&&l.lanes>2?3:9)dash(s,Math.min(l.length-8,s+3),l.wide/2-w*k)}
   for(let s=14;s<l.length-5;s+=31){
    const side=[1,-1].find(d=>{const [x,y]=l.at(s,d*(l.wide/2+.9));return dry(x,y)&&!built(x,y)&&!railway(x,y,1.75)&&apart([x,y],15)&&!made.some(q=>Math.hypot(q[0]-x,q[1]-y)<17)});if(!side)continue
    const at=r=>l.at(s,side*(l.wide/2+.9-r)),[x,y]=at(0),h=at(1.5);made.push([x,y]);fixed(x,y)
-   b.post(x,y,[[0,.075],[1.1,.075],[1.16,.06],[7.2,.045]],'metal',0x8d9498);b.beam([x,7.1,y],[h[0],7.5,h[1]],.03,'metal',0x8d9498,5)
+   b.post(x,y,[[0,.075],[1.1,.075],[1.16,.06],[7.2,.045]],'metal',0x8d9498,8);b.beam([x,7.1,y],[h[0],7.5,h[1]],.03,'metal',0x8d9498,5)
    b.beam([h[0],7.5,h[1]],[...at(2.1).slice(0,1),7.5,at(2.1)[1]],.085,'plain',0xd7dadb,4);hang(at(1.8),7.45)
   }
  }
- b.finish(scene,{cast:['metal']})
+ // Behind the houses they are not seen from far.
+ b.finish(scene,{cast:['metal'],reach:lite?220:380})
 }
 // Where the shelters stand: the view from beside the bus rises over them.
 export const shelters=[]

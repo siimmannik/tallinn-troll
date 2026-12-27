@@ -14,6 +14,8 @@ import {setRelief,rises} from './relief.js'
 import {tracked as railway} from './tekk.js'
 import {skyline} from './skyline.js'
 import {reach,OFF,fits,CLOSE,SOON} from './lehed.js'
+import {swap} from './street.js'
+import {conceal} from './toompea.js'
 import {lay,weight} from './pakk.js'
 import {hollow} from './viru.js'
 import {mended} from './parandus.js'
@@ -172,7 +174,7 @@ export function stretch(scene,renderer,place,x=null,y=null){
   else if(s.small&&s.mesh&&!s.rising&&s.away<SOON&&!(s.later>performance.now())&&(s.away<=CLOSE||fits(sheets,s.full-s.bytes,lower)))sharpen(renderer,s)
   if(s.wanted&&r.close){near.push(s.ready);if(s.rising&&!s.soon){s.soon=true;rush++}}
  }
- if(x!=null)skyline(scene,renderer,px,py,byId,!rush&&!sheets.some(s=>s.rising))
+ if(x!=null){swap(byId);conceal((list.near||[]).filter(h=>h[0]==='pack'&&h[2].every(i=>byId.get(i)?.mesh)).map(h=>h[1]));skyline(scene,renderer,px,py,byId,!rush&&!sheets.some(s=>s.rising))}
  // Shop signs go up when the whole stretch of wall behind them is there, and come down with
  // the last of it.
  for(const [bin,own] of bins){

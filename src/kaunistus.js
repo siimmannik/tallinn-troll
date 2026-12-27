@@ -2,7 +2,7 @@
 // wall, lamps, benches and signs, the castle's front, the cathedral's porch and people looking about.
 // Built only when the vehicle is near, and all of it drawn by the game itself.
 import * as T from 'three'
-import {uphill,shut} from './road.js'
+import {uphill,shut,city} from './road.js'
 import {hill,lampHead,TALL} from './plats.js'
 import {draw} from './lossiplats.js'
 import fronts from '../public/lossiplats/fassaadid.json' with {type:'json'}
@@ -228,6 +228,8 @@ export function looking(g,cam){
  for(const [i,{p,x,y}] of folk.entries()){const d=Math.hypot(cam.position.x-x,cam.position.z+y);p.visible=d<140&&!within(g.bus,x,y,.5);if(p.visible)p.userData.pose(g.time+i*3,0,0,d,Math.sin(g.time*.21+i*2)*.3)}
 }
 export function approach(scene,renderer,x,y,ready){
+ // The stones are laid in the Old Town's streets too.
+ if(uphill&&city.kivi?.length&&Math.hypot(x-1350,y-600)<750)draw()
  if(!uphill||state||Math.hypot(x-1085,y-250)>430)return
  state=1;(async()=>{
   await draw();materials();const g=build();await ready(g);for(const o of [...g.children]){o.name='lossiplats';if(o.material.userData.flat)ground.push(o);if(o.castShadow)o.userData.shade=60;settled(scene,o)}

@@ -19,6 +19,8 @@ const from='toompea/',there=!!info.parts
 // Mapped houses that these buildings stand in for, and trees on the slopes.
 const lost=there&&info.drop[town||'81']||{fill:[],far:[]}
 export const gone={fill:new Set(lost.fill),far:new Set(lost.far)}
+// Which house each triangle of the backdrop belongs to (tools/kesklinn.py), so that it can give way to its full photographs.
+const parted=[];let whose=null,away=''
 export const wood=there?slopes(Array.from({length:info.trees.length/2},(_,i)=>[info.trees[i*2],info.trees[i*2+1]])):[]
 const SEEN=1000
 // Pärnu maantee runs a few metres from the Old Town's houses; from every other street the hill is over
@@ -72,7 +74,7 @@ export function hill(scene,renderer,x,y,ready){
 }
 async function build(scene,renderer,ready){
  const all=new T.Group()
- const b=gunzipSync(new Uint8Array(await bytes(from+'toompea.bin'))),[x0,y0,z0]=info.origin,q=info.step,load=new T.TextureLoader(),pics=info.parts.filter(p=>p[0]!=='kalju').map((_,i)=>PACKED?picture(load,from+'p'+(i>>1),'a'+i,false,wide):load.loadAsync(from+'a'+i+'.webp'));let at=0,sheet=0;for(const p of pics)p.catch(()=>{})
+ const b=gunzipSync(new Uint8Array(await bytes(from+'toompea.bin'))),kin=gunzipSync(new Uint8Array(await bytes(from+'kodud.bin'))),[x0,y0,z0]=info.origin,q=info.step,load=new T.TextureLoader(),pics=info.parts.filter(p=>p[0]!=='kalju').map((_,i)=>PACKED?picture(load,from+'p'+(i>>1),'a'+i,false,wide):load.loadAsync(from+'a'+i+'.webp'));let at=0,sheet=0,told=0;for(const p of pics)p.catch(()=>{})
  for(const [kind,n,l] of info.parts){
   // Five columns of differences, low bytes before high ones; then the corners of triangles.
   const v=Array.from({length:5},(_,k)=>{const o=at+k*n*2,c=new Uint16Array(n);let s=0;for(let i=0;i<n;i++)c[i]=s=s+(b[o+i]|b[o+n+i]<<8)&65535;return c});at+=n*10
@@ -89,8 +91,19 @@ async function build(scene,renderer,ready){
    const map=await send(renderer,seen);map.colorSpace=T.SRGBColorSpace;map.flipY=false
    m=new T.MeshLambertMaterial({name:'toompea',map,side:T.DoubleSide,color:new T.Color(1.52,1.46,1.38)});if(kind==='mark')lightUp(m);else{m.userData.glow=.06;weathered(flat(m,'maja'),'build')}
   }
-  if(rocky)g.setAttribute('uv',new T.BufferAttribute(new Uint8Array(n*2),2));g.computeVertexNormals();all.add(new T.Mesh(g,m))
+  if(rocky)g.setAttribute('uv',new T.BufferAttribute(new Uint8Array(n*2),2));g.computeVertexNormals();const mesh=new T.Mesh(g,m);all.add(mesh)
+  if(!rocky){parted.push({mesh,all:idx.slice(),from:told});told+=l/3}
  }
  // The whole hill comes into sight at once, with its shaders ready.
+ whose=new Uint16Array(kin.length/2);for(let i=0;i<whose.length;i++)whose[i]=kin[i]|kin[whose.length+i]<<8
  all.add(...flag());await ready(all);for(const o of [...all.children]){o.userData.reach=SEEN;o.name='toompea';settled(scene,o)}
+}
+// Leaves out of the backdrop the houses with these numbers: their own sheets stand now.
+export function conceal(up){
+ if(!whose)return
+ const key=up.join();if(key===away)return;away=key;const out=new Set(up)
+ for(const {mesh,all,from} of parted){
+  const x=mesh.geometry.index;let e=0;for(let i=0;i<all.length;i+=3)if(!out.has(whose[from+i/3])){x.array[e]=all[i];x.array[e+1]=all[i+1];x.array[e+2]=all[i+2];e+=3}
+  x.needsUpdate=true;mesh.geometry.setDrawRange(0,e)
+ }
 }

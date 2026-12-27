@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {bends,drape} from './relief.js'
 import {over} from './tekk.js'
+import {lite} from './lite.js'
 export function rand(seed){let v=(seed*49295+1994841)|0;return ()=>{v=Math.imul(v^v>>>16,0x45d9f3b)+14822|0;return (v>>>0)/4294967296}}
 // `live` is for pictures that are drawn again and again: they stay in ordinary memory, since
 // fetching them back from the graphics card each time stalls the whole frame.
@@ -10,7 +11,7 @@ export function canvas(w,h,draw,live=false){
 }
 export const mats={}
 // How far off a thing that is flat or thin can still be told, in metres from the edge of its square.
-const sight={paint:520,kerb:560,steel:480,rail:480,rohurail:480,narmas:160,seam:300,gutter:300,wheel:500,slab:420,bike:200,patchDark:300,patchPale:300,crack0:180,crack1:180,crack2:180,crack3:180,hole:200,cover:200,pane:420,wire:520}
+const sight={paint:520,kerb:lite?320:560,steel:480,rail:480,rohurail:480,narmas:160,seam:300,gutter:300,wheel:500,slab:420,bike:200,patchDark:300,patchPale:300,crack0:180,crack1:180,crack2:180,crack3:180,hole:200,cover:200,pane:420,wire:520}
 // Collects triangles by material, in east / up / north metres.
 export class Batch{
  constructor(whole=false,cell=400){this.parts={};this.rise=0;this.whole=whole;this.cell=cell}

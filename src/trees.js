@@ -1,7 +1,8 @@
 // Trees of five kinds, at their mapped places. A crown is a cloud of small sprays of
 // leaves, lit as one round body; a spruce is built in tiers and a pine in flat clumps.
 import * as T from 'three'
-import {main,city,town} from './road.js'
+import {main,city,town,downtown} from './road.js'
+import {lite} from './lite.js'
 import {wood as slopes} from './toompea.js'
 import {height} from './relief.js'
 import {ledge} from './paeserv.js'
@@ -118,6 +119,8 @@ export function grow(kind,v,full){
 }
 // From here on the trees beside the line are drawn lightly.
 const AWAY=240
+// In the centre houses hide the trees of other streets: they are kept in small squares and come near by.
+const INNER=lite?230:400
 // Where the ground is steep a whole tree stands at the height of its foot.
 const steep=([x,y])=>x>840&&x<1440&&y>0&&y<760,above=([x,y])=>ledge(x,y)!==null
 export function upright(g,mine){
@@ -131,19 +134,19 @@ export function trees(scene){
  mats.kasetoht=new T.MeshLambertMaterial({name:'kasetoht',vertexColors:true,map:canvas(128,512,(c,w,h)=>{const r=rand(8);c.fillStyle='#d9d6cc';c.fillRect(0,0,w,h);for(let i=0;i<260;i++){const k=190+r()*50|0;c.fillStyle='rgba('+k+','+k+','+(k-8)+',.5)';c.fillRect(0,r()*h,w,1+r()*3)}for(let i=0;i<90;i++){c.fillStyle='rgba(38,34,32,'+(.45+.5*r())+')';c.beginPath();c.ellipse(r()*w,r()*h,4+r()*20,1+r()*3.5,0,0,7);c.fill()}})})
  wood(mats.tyvi);wood(mats.kasetoht)
  const made={},o=new T.Object3D(),tint=new T.Color(),groups=new Map(),hash=(x,y,a,b)=>((x*a+y*b)%1+1)%1
- const all=[...city.trees,...slopes];all.forEach(([x,y],i)=>{const p=main.project(x,y),k=i<city.trees.length?city.liigid?.[i]||'l':'llm'[i%3],by=Math.abs(p.off)<75,key=[by?Math.floor(p.s/330):Math.floor(x/420)+'/'+Math.floor(y/420),by?1:0,by&&(k==='l'||k==='b')?i%2:0,k].join();if(!groups.has(key))groups.set(key,[]);groups.get(key).push([x,y,i])})
+ const all=[...city.trees,...slopes];all.forEach(([x,y],i)=>{const p=main.project(x,y),k=i<city.trees.length?city.liigid?.[i]||'l':'llm'[i%3],by=Math.abs(p.off)<75,inner=!by&&i<city.trees.length&&!steep([x,y])&&downtown(x,y),part=inner?150:420,key=[by?Math.floor(p.s/330):Math.floor(x/part)+'/'+Math.floor(y/part),by?1:inner?2:0,by&&(k==='l'||k==='b')?i%2:0,k].join();if(!groups.has(key))groups.set(key,[]);groups.get(key).push([x,y,i])})
  for(const [key,mine] of groups){
-  const [,close,v,k]=key.split(','),near=close==='1'
+  const [,close,v,k]=key.split(','),near=close==='1',inner=close==='2'
   // Beside the line each stretch is there twice: whole, and from further off as light as the
   // trees behind the houses.
   const far=near?made[k+v+0]??=grow(k,+v,false):null
-  for(const m of made[k+v+close]??=grow(k,+v,near)){
+  for(const m of made[k+v+(near?1:0)]??=grow(k,+v,near)){
    const leaves=m.material===mats[kinds[k].mat],inst=new T.InstancedMesh(!near&&mine.some(steep)||mine.some(above)?upright(m.geometry,mine):m.geometry,m.material,mine.length);inst.castShadow=near;inst.receiveShadow=!leaves
    mine.forEach(([x,y,i],j)=>{
     const s=(i<city.omad?1.08:i>=city.trees.length?1.12:.8)+(town==='10'&&k==='p'?.4:0)+hash(x,y,7.3,3.1)*.5,w=.9+hash(x,y,3.7,9.1)*.26;o.position.set(x,0,-y);o.rotation.y=i*2.4;o.scale.set(s*w,s,s*w);o.updateMatrix();inst.setMatrixAt(j,o.matrix)
     if(leaves){const g=hash(x,y,5.1,1.7);inst.setColorAt(j,tint.setRGB(.86+.32*g,.9+.18*g,.84+.2*g))}
    })
-   inst.computeBoundingSphere();inst.userData.reach=near?AWAY:900;scene.add(inst)
+   inst.computeBoundingSphere();inst.userData.reach=near?AWAY:inner?INNER:900;scene.add(inst)
    const light=far?.find(q=>q.material===m.material);if(!light)continue
    const i2=new T.InstancedMesh(mine.some(above)?upright(light.geometry,mine):light.geometry,m.material,0);i2.count=mine.length;i2.instanceMatrix=inst.instanceMatrix;i2.instanceColor=inst.instanceColor;i2.boundingSphere=inst.boundingSphere.clone();i2.receiveShadow=!leaves
    i2.userData.from=AWAY;i2.userData.reach=900;scene.add(i2)
