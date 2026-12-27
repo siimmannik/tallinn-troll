@@ -20,6 +20,8 @@ LINES=('81','2','40','5','73','42','16','36','63','24','83','11','84','34','44',
 SIZE=dict(primary=7,secondary=7,tertiary=7,residential=6.2,unclassified=6.5,living_street=5,service=4.6,primary_link=4.5,secondary_link=4.5,tertiary_link=4.5,busway=3.6)
 GREEN=dict(landuse=('grass','flowerbed','forest','village_green'),leisure=('park','garden'),natural=('scrub','wood','shrubbery','grassland'))
 HILL=json.load(open(os.path.join(PUB,'lossiplats','lossiplats.json'),encoding='utf8'))
+# Jalakäijate tänavad, kuhu mängus tohib ometi sõita: Vabaduse väljaku serv, Harju ja Vana-Posti, mis viivad kino Sõprus juurde (src/soprus.js).
+OPEN={278094559,1593774742,60100466,830713101,4853860};BASIN=Point(1461.15,239.4).buffer(4.2)
 last=lambda no:'' if no=='81' else no
 # Liinide failid enne seda tööriista (andmed/enne, sama kaustapuu nagu public): nii võib seda uuesti käivitada.
 OLD=os.path.join(ROOT,'andmed','enne')
@@ -79,9 +81,12 @@ def together():
         for h,*p in C.get('fences') or []:fences.append((h,LineString(ring(p)).intersection(WIDE)))
         rails+=[(k,LineString(ring(p)).intersection(WIDE)) for k,p in C['rails'] if len(p)>3];boards+=[b for b in C['boards'] if W.contains(Point(b[1],b[2]))]
         print(no,'asfalt',round(a.area),'maju',len(homes),'puid',len(trees),flush=True)
-    base=unary_union(fine+rough);solid=unary_union([h['q'] for h in homes.values()]);wet=unary_union(water)
+    base=unary_union(fine+rough);solid=unary_union([h['q'] for h in homes.values()]);wet=unary_union(water).difference(BASIN)
     # Tänavad, mida ükski liin ei tea: OpenStreetMapi järgi. Toompea omad on eraldi (lossiplats).
     E=[e for e in json.load(open(os.path.join(ROOT,'andmed','osm_keskus.json'),encoding='utf8'))['elements'] if e['type']=='way'];hill=unary_union([poly(p) for g in HILL['road'].values() for p in g]);known=base.buffer(.3);new=[];paths=[];green=[];names=collections.Counter()
+    for e in E:
+        if e['id'] in OPEN:e['tags']['highway']='living_street'
+    lead=unary_union([LineString([xy(p) for p in e['geometry']]).buffer(2.5,quad_segs=5) for e in E if e['id'] in OPEN])
     for e in E:
         t=e['tags'];h=t.get('highway')
         # Parklad hoovides ja majade vahel on asfaldist, mitte murust.
@@ -141,7 +146,7 @@ def together():
             o+=[(k,p) for p in getattr(g,'geoms',[g]) if p.geom_type=='LineString' and p.length>4]
             if not g.is_empty:have=g.buffer(d) if have is None else have.union(g.buffer(d))
         return o
-    packed(homes);D=dict(kivi=kivi,road=road,foot=foot,water=wet,tone=tone,homes=homes,trees=trees,cars=cars,cycle=once(cycle,.8),fences=once(fences,.8),rails=once([r for r in rails if r[0]=='tram'],.5),boards=boards,net=network(E,road));pickle.dump(D,open(CACHE,'wb'));print({k:len(v) for k,v in D.items() if hasattr(v,'__len__')})
+    packed(homes);D=dict(lead=lead.intersection(road),kivi=kivi,road=road,foot=foot,water=wet,tone=tone,homes=homes,trees=trees,cars=cars,cycle=once(cycle,.8),fences=once(fences,.8),rails=once([r for r in rails if r[0]=='tram'],.5),boards=boards,net=network(E,road));pickle.dump(D,open(CACHE,'wb'));print({k:len(v) for k,v in D.items() if hasattr(v,'__len__')})
 # Toompea ja vanalinna ühine pakk (toompea.py) joonistab oma majad ise: neile teist pilti juurde ei panda.
 def packed(homes):
     I=load('toompea','toompea.json');b=np.frombuffer(gzip.decompress(open(os.path.join(PUB,'toompea','toompea.bin'),'rb').read()),'u1');at=0;tri=[]
@@ -210,6 +215,7 @@ def town(no,D):
     out=Z.difference(own);solid=unary_union([Polygon(ring(h['p'])).buffer(0) for h in C['houses'] if len(h['p'])>5])
     # Oma ribasse ainult terved tänavad, mis seal veel puuduvad, mitte lähemal kui 25 m liinist.
     gaps=D['road'].intersection(Z.intersection(own).difference(R.buffer(25))).difference(old.buffer(.6)).buffer(-1.5).buffer(1.6);gaps=unary_union([p for p in parts(gaps) if p.area>60]);gaps=gaps.difference(solid.buffer(.3)) if not gaps.is_empty else gaps
+    gaps=gaps.union(D['lead'].intersection(Z.intersection(own)).difference(old).difference(solid.buffer(.3)))
     add=D['road'].intersection(out).union(gaps);road=old.union(add);touch=add.difference(old).buffer(3)
     # Õmbluskohas silutakse vaid uue osa ümbert.
     road=old.union(road.buffer(.6,join_style=2).buffer(-.6,join_style=2).intersection(touch)).buffer(0);wet=D['water'].intersection(out).difference(road);foot=D['foot'].intersection(out.union(gaps.buffer(3))).difference(road.buffer(.02))

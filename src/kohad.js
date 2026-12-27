@@ -12,11 +12,12 @@ import {forecourt} from './teletorn.js'
 import {station} from './baltijaam.js'
 import {corner} from './tornimae.js'
 import {store} from './stockmann.js'
-// A place: `at` and `far` from there, `gone` rings within which the photographed houses give way, `bare` more rings without
+import {cinema} from './soprus.js'
+// A place: `at` and `far` from there (`lines`: how near a line has to pass, when that is not the same), `gone` rings within which the photographed houses give way, `bare` more rings without
 // mapped trees, `roof` rings under which nothing tall stands, `*build()` that ends in a list of groups, `stir(time,x,y)` for what moves.
-const all=[airport,park,museum,shore,songs,forecourt,station,corner,store]
+const all=[airport,park,museum,shore,songs,forecourt,station,corner,store,cinema]
 const inside=(p,x,y)=>{let on=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if(p[i][1]>y!==p[j][1]>y&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])on=!on;return on}
-const near=p=>[main,opp].some(w=>{for(let i=0;i<w.length;i+=40){const [x,y]=w.at(i);if(Math.hypot(x-p.at[0],y-p.at[1])<p.far)return true}return false})
+const near=p=>[main,opp].some(w=>{for(let i=0;i<w.length;i+=40){const [x,y]=w.at(i);if(Math.hypot(x-p.at[0],y-p.at[1])<(p.lines||p.far))return true}return false})
 const ringed=l=>l.map(q=>({q,x0:Math.min(...q.map(v=>v[0])),x1:Math.max(...q.map(v=>v[0])),y0:Math.min(...q.map(v=>v[1])),y1:Math.max(...q.map(v=>v[1]))}))
 const mine=all.filter(near).map(p=>({p,state:0}))
 const gone=ringed(mine.flatMap(m=>m.p.gone||[])),bare=ringed(mine.flatMap(m=>[...m.p.gone||[],...m.p.bare||[]]))
@@ -47,11 +48,12 @@ export function visit(scene,x,y,ready){
  ;(async()=>{
   for(let first=true;;first=false){const from=performance.now();while(performance.now()-from<(first?8:4)){const n=work.next();if(n.done){made=n.value;break}}if(made)break;await step()}
   for(const g of made){
-   await ready(g);if(g.userData.moving){scene.add(g);continue}
+   await ready(g)
+   // What is out of the picture is told from the ground up; houses have their one height with them.
+   if(g.userData.base!==undefined)for(const o of g.isMesh?[g]:g.children){const c=o.geometry.boundingSphere.center;c.y+=g.userData.base-height(c.x,-c.z)}
+   if(g.userData.moving){scene.add(g);continue}
    for(const o of g.isMesh?[g]:[...g.children]){
     o.name||=m.p.name
-    // What is out of the picture is told from the ground up; houses have their one height with them.
-    if(g.userData.base!==undefined){const c=o.geometry.boundingSphere.center;c.y+=g.userData.base-height(c.x,-c.z)}
     if(lite&&o.castShadow)o.userData.shade=60
     settled(scene,o)
    }

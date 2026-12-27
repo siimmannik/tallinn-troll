@@ -80,7 +80,7 @@ export function plates(name,list,{glow=.7,side=512}={}){
 // A plain material for one thing that the common picture lacks.
 export function stuff(name,p={},glow=0){if(mats[name])return mats[name];const m=mats[name]=Object.assign(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,...p}),{name});m.customProgramCacheKey=()=>'koht'+(p.alphaTest?'-auk':'')+(p.map?'-pilt':'');weathered(m,'build');m.userData.windows=false;m.userData.glow=glow;return m}
 // Plain paving where the city's map has grass although people walk there: `ring` its outline, just above the ground.
-export function pave(b,ring,ink=0xa9a8a6){
+export function pave(b,ring,ink=0xa9a8a6,up=.152){
  const map=mats.sileplats?null:canvas(256,256,c=>{const r=rand(77);c.fillStyle='#d6d3cd';c.fillRect(0,0,256,256);for(let i=0;i<26;i++){const x=r()*256,y=r()*256,R=20+r()*46;for(const [u,v] of [[0,0],[256,0],[-256,0],[0,256],[0,-256]]){const g=c.createRadialGradient(x+u,y+v,0,x+u,y+v,R);g.addColorStop(0,i%2?'rgba(120,110,98,.10)':'rgba(255,250,240,.12)');g.addColorStop(1,'rgba(128,118,105,0)');c.fillStyle=g;c.fillRect(0,0,256,256)}}for(let i=0;i<5200;i++){c.fillStyle=r()<.5?'rgba(60,52,44,.10)':'rgba(255,255,255,.11)';c.fillRect(r()*256,r()*256,1+r()*2,1+r()*2)}})
- b.loose();b.flat([ring],.152,stuff('sileplats',{map}).name,5,ink,()=>false,.05);b.level()
+ b.loose();b.flat([ring],up,stuff('sileplats',{map}).name,5,ink,()=>false,.05);b.level()
 }

@@ -91,7 +91,7 @@ function* garden(g,b,base,deck){
  b.rise=lift
 }
 // Water thrown up: a few crossed sheets of white that thin out upwards.
-const spray=()=>stuff('juga',{transparent:true,depthWrite:false,opacity:.75,map:canvas(64,128,c=>{const r=rand(8);for(let i=0;i<520;i++){const y=r()*128,w=(1-Math.abs(y/64-1)*.0)*(6+(128-y)*.0+y*.16);c.fillStyle='rgba(246,250,252,'+(.10+r()*.35)+')';c.fillRect(32+(r()-.5)*w*2,y,1+r()*2,2+r()*7)}})},.05).name
+export const spray=()=>stuff('juga',{transparent:true,depthWrite:false,opacity:.75,map:canvas(64,128,c=>{const r=rand(8);for(let i=0;i<520;i++){const y=r()*128,w=(1-Math.abs(y/64-1)*.0)*(6+(128-y)*.0+y*.16);c.fillStyle='rgba(246,250,252,'+(.10+r()*.35)+')';c.fillRect(32+(r()-.5)*w*2,y,1+r()*2,2+r()*7)}})},.05).name
 let water=null
 function jet(g,x,y,z,h,w,fan=0){
  const m=spray();water??=new Site(x,y,0);const n=fan||3

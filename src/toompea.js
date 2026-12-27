@@ -15,12 +15,13 @@ import {canvas,rand} from './mesh.js'
 import {night} from './night.js'
 import {slopes,laid} from './plats.js'
 import {approach} from './kaunistus.js'
+import {cleared} from './kohad.js'
 const from='toompea/',there=!!info.parts
 // Mapped houses that these buildings stand in for, and trees on the slopes.
 const lost=there&&info.drop[town||'81']||{fill:[],far:[]}
 export const gone={fill:new Set(lost.fill),far:new Set(lost.far)}
 // Which house each triangle of the backdrop belongs to (tools/kesklinn.py), so that it can give way to its full photographs.
-const parted=[];let whose=null,away=''
+const parted=[],GONE=65535;let whose=null,away=null
 export const wood=there?slopes(Array.from({length:info.trees.length/2},(_,i)=>[info.trees[i*2],info.trees[i*2+1]])):[]
 const SEEN=1000
 // Pärnu maantee runs a few metres from the Old Town's houses; from every other street the hill is over
@@ -96,12 +97,14 @@ async function build(scene,renderer,ready){
  }
  // The whole hill comes into sight at once, with its shaders ready.
  whose=new Uint16Array(kin.length/2);for(let i=0;i<whose.length;i++)whose[i]=kin[i]|kin[whose.length+i]<<8
- all.add(...flag());await ready(all);for(const o of [...all.children]){o.userData.reach=SEEN;o.name='toompea';settled(scene,o)}
+ // A house that is drawn by hand (kohad.js) is never shown here.
+ for(const {mesh,all:l,from} of parted){const p=mesh.geometry.attributes.position.array;for(let i=0;i<l.length;i+=3){const m=k=>(p[l[i]*3+k]+p[l[i+1]*3+k]+p[l[i+2]*3+k])/3;if(cleared(m(0),-m(2)))whose[from+i/3]=GONE}}
+ conceal([]);all.add(...flag());await ready(all);for(const o of [...all.children]){o.userData.reach=SEEN;o.name='toompea';settled(scene,o)}
 }
 // Leaves out of the backdrop the houses with these numbers: their own sheets stand now.
 export function conceal(up){
  if(!whose)return
- const key=up.join();if(key===away)return;away=key;const out=new Set(up)
+ const key=up.join();if(key===away)return;away=key;const out=new Set([...up,GONE])
  for(const {mesh,all,from} of parted){
   const x=mesh.geometry.index;let e=0;for(let i=0;i<all.length;i+=3)if(!out.has(whose[from+i/3])){x.array[e]=all[i];x.array[e+1]=all[i+1];x.array[e+2]=all[i+2];e+=3}
   x.needsUpdate=true;mesh.geometry.setDrawRange(0,e)
