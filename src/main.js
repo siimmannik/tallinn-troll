@@ -1,3 +1,4 @@
+import {sources} from './allikad.js'
 import * as T from 'three'
 import {lite,stay} from './lite.js'
 import {helm} from './helm.js'
@@ -304,7 +305,7 @@ function diary(){
  ol.replaceChildren(...(rides.length?rides.map(r=>{const li=document.createElement('li'),no=document.createElement('b'),a=document.createElement('div'),s=document.createElement('small'),p=document.createElement('strong');no.textContent=shown(numberOf(r.run));no.className=kindOf(r.run);a.textContent=r.job?charter.named(r.job):runs[r.run]?first(r.run)+' → '+runs[r.run].to:'';s.textContent=new Date(r.at).toLocaleDateString(language()==='et'?'et-EE':'en-GB',{day:'numeric',month:'short'})+' · '+t(r.sky)+(r.when&&r.when!=='paev'?', '+t(r.when).toLowerCase():'')+' · '+(r.job?charter.words('job'):t(r.part))+' · '+clock(r.time)+' · '+r.carried+' '+t('people');a.append(s);p.textContent=Math.round(r.score);li.append(no,a,p);return li}):[Object.assign(document.createElement('li'),{textContent:t('noRides')})]))
  prizes.shelf();$('title').hidden=true;$('diary').hidden=false
 }
-keeping();$('openDiary').onclick=diary;$('diary').querySelector('.go').onclick=()=>{$('diary').hidden=true;$('title').hidden=false}
+keeping();sources();$('openDiary').onclick=diary;$('diary').querySelector('.go').onclick=()=>{$('diary').hidden=true;$('title').hidden=false}
 showBest()
 $('turn').onclick=()=>take(line.no+(outward?'t':'v'))
 // The map of the city: any line can be chosen there and driven at once.
@@ -456,7 +457,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();so
 for(const n of ['pointerdown','pointerup','touchend','keydown'])addEventListener(n,()=>sound.wake(),{capture:true,passive:true})
 const wheel=helm($('steer'),()=>{auto=false})
 // What the back button of a phone shuts: the map, the settings, the log, the end of a ride; a ride is paused.
-const afresh=stay([$('steer'),$('pedals'),renderer.domElement],()=>atlas.open?atlas.close:['setup','diary','keep','jobs'].filter(k=>!$(k).hidden).map(k=>()=>$(k).querySelector(k==='keep'||k==='jobs'?'.shut':'.go').click())[0]||(state==='done'?home:state!=='run'||game.phase==='crash'?null:!$('mic').hidden?()=>talk(false):!$('list').hidden?tool.list:()=>pause()))
+const afresh=stay([$('steer'),$('pedals'),renderer.domElement],()=>atlas.open?atlas.close:['setup','diary','keep','sources','jobs'].filter(k=>!$(k).hidden).map(k=>()=>$(k).querySelector(k==='keep'||k==='jobs'?'.shut':'.go').click())[0]||(state==='done'?home:state!=='run'||game.phase==='crash'?null:!$('mic').hidden?()=>talk(false):!$('list').hidden?tool.list:()=>pause()))
 function controls(dt){
  wheel.step(dt,auto?game.bus.steer*280:0)
  if(auto||state==='menu'){Object.assign(input,{emergency:false},autopilot(game));return}

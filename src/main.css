@@ -445,6 +445,11 @@ button:disabled{opacity:.45;cursor:wait}
 #valik button{min-height:44px;padding:8px 14px;border-radius:9px;background:#ffffff17;text-align:left;font-variant-numeric:tabular-nums;flex:none}
 #valik button[aria-pressed=true]{background:#e9f1f5;color:#0d1a22;font-weight:700}
 @media(max-width:760px){#abi{display:none}}
+/* Who made what the game is built of. */
+#sources{display:flex;flex-direction:column}#sources h1{font-size:clamp(30px,5vw,42px)}
+#sources div{flex:1 1 auto;min-height:0;overflow:auto;touch-action:pan-y;margin:10px 0 16px;padding-right:8px;font-size:15px;line-height:1.5;color:#d3e0e7;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
+#sources h2{font:800 21px/1.1 Barlow;color:#fff;margin:16px 0 3px}#sources p{margin:0 0 6px}#sources a{color:inherit;text-underline-offset:2px;text-decoration-color:#ffffff70}#sources a:hover{color:#fff}
+#sources .go{flex:none;align-self:flex-start}
 /* Keeping the game for playing without a connection. */
 #keep h1{font-size:clamp(32px,5vw,42px)}#keep p{margin:10px 0}#keepApple{background:#ffffff17;border-radius:9px;padding:10px 12px;font-size:14.5px}#keepState{font-weight:650}#keepState.good{color:var(--ok)}#keepState.bad{color:var(--warn)}
 #keepAll{width:100%;font-variant-numeric:tabular-nums}#keepAll.loading{background-image:linear-gradient(#ffffff3d,#ffffff3d);background-size:var(--done,0%) 100%;background-repeat:no-repeat}#keep>small{display:block;margin:14px 0 0}
