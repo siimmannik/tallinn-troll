@@ -23,10 +23,40 @@ function shape(model,name){
  // The same turn as a car in traffic gets: length along the way it faces, middle at its place.
  g.translate(-len/2,0,0);g.rotateY(Math.PI/2);return g
 }
+// The same three from further off, a couple of hundred triangles each: cuts across the body from the nose back, each
+// [how far back, height of the bonnet or the window sill, half the width, height of the roof, half its width].
+const cuts=[
+ [[0,.60,.76,.60,.76],[.18,.84,.90,.84,.90],[1.18,.95,.92,.95,.90],[1.92,.95,.92,1.42,.68],[3.6,.98,.92,1.43,.68],[4.12,1,.92,1.33,.68],[4.55,.98,.90,.98,.86],[4.69,.55,.82,.55,.82]],
+ [[0,.62,.72,.62,.72],[.16,.86,.86,.86,.86],[1,.99,.88,.99,.86],[1.7,.97,.88,1.42,.66],[3,1,.88,1.44,.66],[3.55,1.02,.88,1.33,.66],[3.9,1.02,.84,1.02,.78],[4.02,.55,.78,.55,.78]],
+ [[0,.62,.88,.62,.88],[.2,1.05,1,1.05,1],[1.08,1.26,1.02,1.32,.98],[1.95,1.28,1.02,2.42,.86],[2.55,1.28,1.02,2.6,.86],[5.8,1.28,1.02,2.6,.86],[5.9,1.2,.99,2.5,.84]]]
+const axles=[[.93,3.6,.32],[.8,3.35,.31],[1.02,4.63,.35]]
+function rough(kind){
+ const P=[],C=[],tri=(m,...p)=>{for(const q of p){P.push(...q);C.push(...look[m])}},quad=(m,a,b,c,d)=>{tri(m,a,b,c);tri(m,a,c,d)},K=cuts[kind],van=kind===2,low=.26
+ for(let i=0;i+1<K.length;i++){
+  const [x,b,w,r,v]=K[i],[X,B,W,R,V]=K[i+1],cab=Math.max(r-b,R-B)>.2,slope=Math.abs(R-r)>.12
+  for(const s of [-1,1]){
+   quad('Varv',[x,low,s*w],[x,b,s*w],[X,B,s*W],[X,low,s*W]);if(cab)quad(van&&i>2?'Varv':'Aken',[x,b,s*w],[x,r,s*v],[X,R,s*V],[X,B,s*W])
+  }
+  quad(cab&&slope&&!(van&&i>2)?'Aken':'Varv',[x,r,-v],[x,r,v],[X,R,V],[X,R,-V]);quad('Pohi',[x,low,-w],[x,low,w],[X,low,W],[X,low,-W])
+ }
+ const [x,b,w]=K[0],[X,B,W,R,V]=K.at(-1),e=.02;quad('Varv',[x,low,-w],[x,b,-w],[x,b,w],[x,low,w]);quad('Varv',[X,low,-W],[X,B,-W],[X,B,W],[X,low,W]);if(van)quad('Varv',[X,B,-W],[X,R,-V],[X,R,V],[X,B,W])
+ quad('Plast',[x-e,low,-w*.8],[x-e,b*.72,-w*.8],[x-e,b*.72,w*.8],[x-e,low,w*.8])
+ const [n,h,u]=K[1],[t,k,o]=K.at(-2)
+ for(const s of [-1,1]){
+  quad('Laternad',[.05,b+.02,s*w*.98],[n-.02,h-.03,s*u*.98],[n-.02,h-.03,s*u*.55],[.05,b+.02,s*w*.55])
+  if(van)quad('Tagatuled',[X+e,1,s*W],[X+e,1.5,s*W],[X+e,1.5,s*(W-.16)],[X+e,1,s*(W-.16)]);else{const at=(f,g)=>[t+(X-t)*f+e,k+(B-k)*f,s*g];quad('Tagatuled',at(.1,o),at(.45,o),at(.45,o*.62),at(.1,o*.62))}
+  for(const a of [0,1]){const c=axles[kind][a],q=axles[kind][2],z=s*((van?1.02:.92-kind*.04)+.015),y=i=>[c+Math.cos(i*Math.PI/4)*q,q+Math.sin(i*Math.PI/4)*q,z],r=i=>[c+Math.cos(i*Math.PI/4)*q*.6,q+Math.sin(i*Math.PI/4)*q*.6,z+s*.012];for(let i=0;i<8;i++){tri('Rehv',[c,q,z],y(i),y(i+1));if(i%2===0)tri('Velg2',r(i),r(i+2),[c,q,z+s*.012])}}
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3))
+ // Every face looks away from the middle of the car, whichever way round it was put together.
+ const q=g.attributes.position,a=new T.Vector3(),c=new T.Vector3(),d=new T.Vector3(),mid=new T.Vector3(X/2,van?1.1:.75,0)
+ for(let i=0;i<q.count;i+=3){a.fromBufferAttribute(q,i);c.fromBufferAttribute(q,i+1);d.fromBufferAttribute(q,i+2);const m=a.clone().add(c).add(d).divideScalar(3).sub(mid);if(c.clone().sub(a).cross(d.clone().sub(a)).dot(m)<0){q.setXYZ(i+1,d.x,d.y,d.z);q.setXYZ(i+2,c.x,c.y,c.z)}}
+ g.computeVertexNormals();g.translate(-X/2,0,0);g.rotateY(Math.PI/2);return g
+}
 let shapes,coarse,skin
 function ready(model){
  if(shapes)return
- shapes=names.map(n=>shape(model,n));coarse=names.map(n=>shape(model,n.replace('P_','K_')));skin=new T.MeshStandardMaterial({name:'pargitud',vertexColors:true,roughness:.38,metalness:.1,side:T.DoubleSide})
+ shapes=names.map(n=>shape(model,n));coarse=names.map((n,i)=>rough(i));skin=new T.MeshStandardMaterial({name:'pargitud',vertexColors:true,roughness:.38,metalness:.1,side:T.DoubleSide})
  skin.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <color_vertex>','vColor=vec3(1.);\n#ifdef USE_INSTANCING_COLOR\n vColor=color.g>.99?instanceColor.rgb:color;\n#else\n vColor=color;\n#endif')};skin.customProgramCacheKey=()=>'pargitud'
 }
 // The same light model for a car in traffic once it is too far away for the difference to
