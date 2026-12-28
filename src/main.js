@@ -47,7 +47,7 @@ import {looking} from './kaunistus.js'
 import {visit,stir,plant} from './kohad.js'
 import {stand} from './trammitee.js'
 import {under} from './tekk.js'
-import {indoors} from './viru.js'
+import {indoors,descending} from './viru.js'
 import {sunk} from './tunnel.js'
 import {departures,serviceDay,next as following,now,hhmm,lightAt,kinds as dayNames} from './timetable.js'
 import voices from './voices.json' with {type:'json'}
@@ -210,6 +210,7 @@ async function load(){
   scene.add(m);cars.push(m)
  }
  if(city.resting)later.push(async bare=>{for(const m of restingBuses(bare,line,city.resting)){await ready2(m);settled(scene,m)}})
+ const down=descending();if(down)later.push(async bare=>{for(const m of restingBuses(bare,down.line,[down.at])){await ready2(m);settled(scene,m)}})
  stops.forEach((st,i)=>{
   // A group that is to be picked up fills the stop: whoever is too many for one row stands behind it.
   for(let k=0;k<(job?.stops[job.halts.indexOf(i)]?.on?14:waiting(i));k++){

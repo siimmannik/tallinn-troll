@@ -293,6 +293,12 @@ export function post(path,line,side){
  for(const out of [.62,1.3,2.2,3.4,...(side>0?[5,6.5,8,10,12]:[])])for(const d of [1.6,.4,-1,-2.5,-4,-6,-8,3,4.5,-10,-13,-16,...(side>0?[8,12,16,20,25]:[])]){const s=line+d,o=side*((side>0?path.edge(s):path.halfAt(s))+out);if(dry(...path.at(s,o)))return [s,o]}
  return side>0?post(path,line,-1)||[line+1.6,path.edge(line)+.62]:null
 }
+// Every signal with the place of its mast: on the pavement nearest to the stop line; where there is none on the left, one is enough.
+export function masts(){
+ const all=[]
+ for(const [path,list,tram] of [[main,signals],[opp,oppSignals],...own.map(p=>[...p,true])])for(const l of list)for(const side of tram?[1]:l.rail?[]:[1,-1]){const spot=tram?beside(path,l.s):post(path,l.s,side);if(spot)all.push({path,l,tram,s:spot[0],o:spot[1]})}
+ return all
+}
 export const oppWire=s=>opp.halfAt(s)-.55-1.275-.5
 const hang=([x,y],h)=>hanging.push([x,h,-y,hanging.length])
 function overhead(scene){
@@ -469,10 +475,8 @@ function lights(scene){
  const tone=keys.map(k=>[mean(dim[k].map),mean(on[k].map)]),lit=(a,k)=>a===k||a==='redamber'&&k!=='green',P=plain(),bulbs=basic({vertexColors:true}),shown={}
  const paint=(g,a)=>{const c=g.attributes.color,n=c.count/3;keys.forEach((k,j)=>{const t=tone[j][lit(a,k)?1:0],q=lit(a,k)?1:1-.78*night.dark.value;for(let i=0;i<n;i++)c.setXYZ(j*n+i,t.r*q,t.g*q,t.b*q)});c.needsUpdate=true;return g}
  const three=a=>shown[a]??=paint(mergeGeometries(lampY.map(y=>tinted(new T.CircleGeometry(.108,12).rotateY(-Math.PI/2).translate(face,y,0),0xffffff))),a)
- for(const [path,list,tram] of [[main,signals],[opp,oppSignals],...own.map(p=>[...p,true])])for(const l of list)for(const side of tram?[1]:l.rail?[]:[1,-1]){
-  // On the pavement nearest to the stop line; where there is none on the left, one is enough.
-  const spot=tram?beside(path,l.s):post(path,l.s,side);if(!spot)continue
-  const [s,o]=spot,at=frame(path,s,o),[x,y]=at(0,0)
+ for(const {path,l,tram,s,o} of masts()){
+  const at=frame(path,s,o),[x,y]=at(0,0)
   const turn=path.heading(l.s),ball=new T.Sphere(new T.Vector3(x,2,-y),3),add=(g,m,f,up)=>{const q=new T.Mesh(g,m),[u,v]=at(f,0);q.position.set(u,up,-v);q.userData.ball=ball;q.userData.reach=APART;scene.add(q);return q}
   for(const [g,m] of [[H,mats.plain],[M,mats.metal]]){const q=add(g,m,0,0);q.rotation.y=turn;q.castShadow=q.receiveShadow=true}
   const set=keys.map((k,i)=>{const m=add(lens,dim[k],face,lampY[i]);m.rotation.y=turn-Math.PI/2;return [k,m]}),shine=add(veil,halo.red,face-.16,lampY[0]);shine.rotation.y=turn-Math.PI/2;shine.userData.reach=300

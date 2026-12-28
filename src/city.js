@@ -10,6 +10,7 @@ import {lite} from './lite.js'
 import {weathered} from './weather.js'
 import {Fronts} from './fronts.js'
 import {standing,join,gather} from './merge.js'
+import {masts} from './street.js'
 import {setRelief,rises} from './relief.js'
 import {tracked as railway} from './tekk.js'
 import {skyline} from './skyline.js'
@@ -17,7 +18,7 @@ import {reach,OFF,fits,CLOSE,SOON} from './lehed.js'
 import {swap} from './street.js'
 import {conceal} from './toompea.js'
 import {lay,weight} from './pakk.js'
-import {hollow} from './viru.js'
+import {hollow,opened} from './viru.js'
 import {mended} from './parandus.js'
 import {stay} from './kohad.js'
 export {crisp,send as sent}
@@ -58,8 +59,8 @@ async function shapes(s,seen){
  spans=stay(spans,i=>[1,0].map(k=>k?x0+(c[0][i*3]+c[0][i*3+1]+c[0][i*3+2])*q/3:y0+(c[1][i*3]+c[1][i*3+1]+c[1][i*3+2])*q/3))
  const own=spans.reduce((a,[f,e])=>a+e-f,0)*3,pos=new Float32Array(own*3),uv=new Uint16Array(own*2),rise=new Float32Array(own);let o=0
  for(const [f,e] of spans)for(let i=f*3;i<e*3;i++,o++){pos[o*3]=x0+c[0][i]*q;pos[o*3+1]=c[2][i]*q-1;pos[o*3+2]=-(y0+c[1][i]*q);uv[o*2]=c[3][i];uv[o*2+1]=c[4][i];rise[o]=1+ground[i/3|0]/20}
- // Lines 34 and 44 drive out from under Viru keskus, line 42 below its gallery.
- const cut=(town==='34'||town==='44'||town==='42')&&x0>1000&&x0<2110&&y0>-500&&y0<450?hollow(pos,uv,rise):null,g=new T.BufferGeometry(),{width,height}=(await seen).image;if(!rush)await frame();s.plan=lay(cut?cut[1]:uv,width,height);g.setAttribute('position',new T.BufferAttribute(cut?cut[0]:pos,3));g.setAttribute('uv',new T.BufferAttribute(cut?cut[1]:uv,2,true));g.setAttribute('rise',new T.BufferAttribute(cut?cut[2]:rise,1));g.computeVertexNormals();return g
+ // Lines 34 and 44 drive out from under Viru keskus, and everybody may drive below its gallery.
+ const cut=opened&&x0<2110&&y0<450?hollow(pos,uv,rise):null,g=new T.BufferGeometry(),{width,height}=(await seen).image;if(!rush)await frame();s.plan=lay(cut?cut[1]:uv,width,height);g.setAttribute('position',new T.BufferAttribute(cut?cut[0]:pos,3));g.setAttribute('uv',new T.BufferAttribute(cut?cut[1]:uv,2,true));g.setAttribute('rise',new T.BufferAttribute(cut?cut[2]:rise,1));g.computeVertexNormals();return g
 }
 const load=new T.TextureLoader()
 // The photographs were taken from the air and are soft from close by. Their edges are
@@ -299,22 +300,41 @@ export function boards(scene){
  }
  gather(scene,all,{reach:420,cell:200})
 }
-// Pedestrian crossing signs at both kerbs.
 export function crossingFace(){return canvas(128,128,c=>{
   c.fillStyle='#fff';c.fillRect(0,0,128,128);c.fillStyle='#1659a8';c.fillRect(4,4,120,120);c.fillStyle='#fff';c.beginPath();c.moveTo(64,16);c.lineTo(114,106);c.lineTo(14,106);c.fill()
   c.fillStyle='#111';c.beginPath();c.arc(66,44,7,0,7);c.fill();c.lineWidth=8;c.strokeStyle='#111';c.lineCap='round';c.beginPath();c.moveTo(64,56);c.lineTo(61,74);c.lineTo(48,94);c.moveTo(61,74);c.lineTo(76,94);c.moveTo(64,60);c.lineTo(50,70);c.moveTo(64,60);c.lineTo(79,70);c.stroke();for(const x of [30,48,66,84])c.fillRect(x,98,11,5)
  })}
+// Pedestrian crossing signs at both kerbs: where each stands, which way it faces and how high it hangs. None may hide
+// the lamps of a signal from the driver: by a signal it is on the mast of that, over the lamps, and one that would come
+// before the lamps of a signal further on has a taller post. The driver sits lower than any lamp.
+const HIGH=3.97
+export function crossingPlaces(){
+ const all=[],held=new Set(),lights=masts().map(m=>{const [x,y]=m.path.at(m.s,m.o);return {...m,x,y,h:m.path.heading(m.l.s)}})
+ for(const path of [main,opp])for(const s of path.crossings){
+  if(s<8||s>path.length-8)continue
+  const h=path.heading(s),c=Math.cos(h),n=Math.sin(h)
+  for(const side of [1,-1]){
+   const [x,y]=path.at(s-2.3,side*(path.halfAt(s)+.5));if(paved(x,y))continue
+   // How far on and how far to the right of the sign each signal that faces the same way stands.
+   const near=lights.filter(m=>Math.cos(m.h-h)>.8).map(m=>({m,f:(m.x-x)*c+(m.y-y)*n,r:(m.x-x)*n-(m.y-y)*c})).filter(q=>q.f>-4&&q.f<32&&Math.abs(q.r)<14)
+   const by=near.filter(q=>!q.m.tram&&Math.hypot(q.f,q.r)<6).sort((a,b)=>Math.hypot(a.f,a.r)-Math.hypot(b.f,b.r))[0]?.m
+   if(by){if(!held.has(by)){held.add(by);all.push({x:by.x,y:by.y,h:by.h,up:HIGH,mast:true})}continue}
+   all.push({x,y,h,up:near.some(q=>q.f>0&&hides(path,s-2.3,[x,y],[c,n],q.m))?HIGH:2.55})
+  }
+ }
+ return all
+}
+// Whether a sign at the usual height comes between a signal and somebody driving in any lane towards it.
+function hides(path,s,[x,y],[c,n],m){
+ for(let d=2;d<70&&s-d>0;d+=2)for(const o of [-4,-2.3,-.6,.6]){const [u,v]=path.at(s-d,o),a=(m.x-u)*c+(m.y-v)*n,k=((x-u)*c+(y-v)*n)/a;if(k>0&&k<1&&Math.abs((u+(m.x-u)*k-x)*n-(v+(m.y-v)*k-y)*c)<.5)return true}
+ return false
+}
 export function crossingSigns(scene){
  const face=new T.MeshLambertMaterial({userData:{glow:.12},emissive:0x222222,map:crossingFace()}),post=new T.MeshLambertMaterial({color:0x9aa1a5}),pole=new T.CylinderGeometry(.03,.03,2.9,7),plate=new T.PlaneGeometry(.66,.66),rear=new T.BoxGeometry(.68,.68,.02)
  const all=[]
- for(const path of [main,opp])for(const s of path.crossings){
-  if(s<8||s>path.length-8)continue
-  const h=path.heading(s)
-  for(const side of [1,-1]){
-   const [x,y]=path.at(s-2.3,side*(path.halfAt(s)+.5));if(paved(x,y))continue
-   const a=new T.Mesh(pole,post),b=new T.Mesh(plate,face),c=new T.Mesh(rear,post)
-   a.position.set(x,1.45,-y);b.position.set(x,2.55,-y);b.rotation.y=h-Math.PI/2;c.position.copy(b.position);c.rotation.copy(b.rotation);b.translateZ(.045);c.translateZ(.03);a.castShadow=c.castShadow=true;all.push(a,b,c)
-  }
+ for(const {x,y,h,up,mast} of crossingPlaces()){
+  const a=new T.Mesh(pole,post),b=new T.Mesh(plate,face),c=new T.Mesh(rear,post),foot=mast?3.5:0,top=up+.35
+  a.scale.y=(top-foot)/2.9;a.position.set(x,(foot+top)/2,-y);b.position.set(x,up,-y);b.rotation.y=h-Math.PI/2;c.position.copy(b.position);c.rotation.copy(b.rotation);b.translateZ(.045);c.translateZ(.03);a.castShadow=c.castShadow=true;all.push(a,b,c)
  }
  gather(scene,all)
 }

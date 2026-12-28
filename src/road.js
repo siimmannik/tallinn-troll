@@ -4,6 +4,7 @@ import {towns} from './linnad.js'
 import {machines,pickMachine,numberOf,wayOf} from './masinad.js'
 import {taken,jobOn,planned} from './tellimused.js'
 import {hill,street as hillway,clear,apart} from './plats.js'
+import {dig} from './gonsiori.js'
 import {cutting,together,makeRoom,leaveRoom,tramLights,beside as lateral,along} from './roobas.js'
 const all=Object.values(towns).map(t=>t.map),join=k=>Object.assign({},...all.map(m=>m[k])),map={lane:all[0].lane,paths:join('paths'),stops:join('stops'),wire:join('wire'),scenery:join('scenery')}
 // The runs that can be driven: out to Mustamäe (v) and back (t). 81 and 85 share their city,
@@ -162,7 +163,7 @@ function felled({trees,liigid,omad},rails){
  const stay=trees.map(([x,y])=>!near.has(key(x,y)))
  return {trees:trees.filter((_,i)=>stay[i]),liigid:[...liigid].filter((_,i)=>stay[i]).join(''),omad:stay.slice(0,omad).filter(Boolean).length}
 }
-export function setCity(data){Object.assign(city,data,felled(clear(data.trees||[],data.liigid,data.omad??1e9,town),data.rails||[]));if(uphill)city.parked=[...apart(city.parked||[]),...hill.cars.flatMap(([x,y,h,k])=>[Math.round(x*10),Math.round(y*10),h,k])];city.at=new Map(data.cells.map(c=>[c.i+','+c.j,c]))}
+export function setCity(data){Object.assign(city,data,felled(clear(data.trees||[],data.liigid,data.omad??1e9,town),data.rails||[]));if(uphill)city.parked=[...apart(city.parked||[]),...hill.cars.flatMap(([x,y,h,k])=>[Math.round(x*10),Math.round(y*10),h,k])];dig(city);city.at=new Map(data.cells.map(c=>[c.i+','+c.j,c]))}
 // Ways down from Toompea that this town's map does not go on with: closed by a barrier.
 export const shut=()=>uphill?hill.ends.filter(([a,b,c,d])=>{const x=(a+c)/2,y=(b+d)/2,l=Math.hypot(x-1080,y-250);return !within('asphalt',x+(x-1080)/l*2.5,y+(y-250)/l*2.5)}).map(([a,b,c,d])=>{const x=(a+c)/2,y=(b+d)/2,l=Math.hypot(x-1080,y-250),u=(1080-x)/l*1.6,v=(250-y)/l*1.6;return [a+u,b+v,c+u,d+v]}):[]
 export const paved=(x,y)=>within('asphalt',x,y)||uphill&&hillway(x,y),lawn=(x,y)=>within('grass',x,y),walked=(x,y)=>within('walk',x,y)

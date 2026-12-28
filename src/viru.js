@@ -1,7 +1,7 @@
 // The bus terminal under Viru keskus, where lines 34 and 44 set out: a low hall with columns, lamps in the ceiling and a glazed
 // waiting room. The photographed model knows the building only from above, as a block that stands on the ground, so
 // whatever of it hangs lower than the ceiling is cut away here.
-import {main,opp,outward,town} from './road.js'
+import {main,opp,outward,town,city} from './road.js'
 import * as T from 'three'
 import {Batch,mats,canvas,rand} from './mesh.js'
 import {crossingFace} from './city.js'
@@ -9,6 +9,7 @@ import {height} from './relief.js'
 import {hanging} from './night.js'
 import {post as fixed} from './solid.js'
 import {flight,WIDE,wall,END} from './linnahall.js'
+import * as way from './gonsiori.js'
 // The floor lies 1.4 m below Narva maantee (tools/viru.py): the ceiling has to clear a bus halfway up the way out.
 export const HIGH=5.2
 // The hall seen from above. Sides 5 to 8 are the way out to Narva maantee, along the round front of the building.
@@ -20,14 +21,15 @@ const gap=[[2052.1,BACK-1],[2087,BACK-1],[2085,412.4],[2071.4,429.3],[2057.3,429
 const linnahall=town==='T2'
 const hall=linnahall?[flight(-WIDE,wall),flight(WIDE,wall),flight(WIDE,END),flight(-WIDE,END)]:viru
 const lane=outward?main:opp,here=town==='34'||town==='44'||linnahall,within=(l,x,y)=>{let on=false;for(let i=0,j=l.length-1;i<l.length;j=i++)if(l[i][1]>y!==l[j][1]>y&&x<(l[j][0]-l[i][0])*(y-l[i][1])/(l[j][1]-l[i][1])+l[i][0])on=!on;return on}
-// Line 42 passes below the gallery between Viru keskus and Kaubamaja over Gonsiori tänav, the only line that does. The model of the
-// town stands its walls on the street: what hangs lower than CLEAR over the roadway is cut away. The height is a guess.
-const CLEAR=5.1,gallery=town==='42'?[[2061.4,262.8],[2091.6,264.6],[2089,299.1],[2059,296.7]]:null,under42=[[2057.5,265.3],[2093,265.3],[2093,295.2],[2057.5,295.2]]
+// Every line but 10 and 72 can be driven below the gallery between Viru keskus and Kaubamaja over Gonsiori tänav. The model of the
+// town stands its walls on the street: what hangs lower than CLEAR over the roadway is cut away, but for the stairs in the refuge.
+const CLEAR=5.6,gallery=town==='10'||town==='72'?null:way.gallery,below=[[2060,265.3],[2093,265.3],[2093,295.2],[2058.2,295.2],[2058.9,283],[2061,282.8],[2061.2,276.4],[2060,276.4]]
+export const opened=!!gallery
 // The stop at the airport lies under a canopy of concrete, which the photographed models lack: its outline from the aerial photo.
 const airport=town==='T2'||town==='T4',canopy=[[4467,-1638.5],[4526,-1642.1],[4523.6,-1657.7],[4485.3,-1657.1],[4481.3,-1660],[4472.8,-1665.2],[4471.1,-1664.4],[4471.1,-1645.6]]
 const mid=linnahall?flight(0,39):[2067,376],wide=hall.map(([x,y])=>{const d=Math.hypot(x-mid[0],y-mid[1]),k=1+.9/d;return [mid[0]+(x-mid[0])*k,mid[1]+(y-mid[1])*k]})
 // How far a place is from the deck, for the outside camera (headroom in street.js).
-export const deck=(x,y)=>{if(gallery)return Math.hypot(Math.max(2059-x,0,x-2091.6),Math.max(262-y,0,y-299));if(!linnahall)return 99;const a=(x-1917.5)*.9978+(y-1296)*.067,n=(y-1296)*.9978-(x-1917.5)*.067;return Math.hypot(Math.max(0,Math.abs(a)-WIDE),Math.max(0,wall-n,n-END))}
+export const deck=(x,y)=>{const over=gallery?Math.hypot(Math.max(2059-x,0,x-2091.6),Math.max(262-y,0,y-299)):99;if(!linnahall)return over;const a=(x-1917.5)*.9978+(y-1296)*.067,n=(y-1296)*.9978-(x-1917.5)*.067;return Math.min(over,Math.hypot(Math.max(0,Math.abs(a)-WIDE),Math.max(0,wall-n,n-END)))}
 const halls=[...(here?[wide]:[]),...(airport?[canopy]:[]),...(gallery?[gallery]:[])]
 // While the bus is in the terminal, the outside camera does not go back through its wall.
 export const indoors=(bus,at)=>{if((town==='34'||town==='44')&&within(viru,bus.x,bus.y))at.z=Math.min(at.z,-BACK-.8)}
@@ -39,9 +41,14 @@ export const dryInside=halls.map(inside).join('')
 // The box round the hall is looked at first, for the shader runs along the whole line.
 const boxed=l=>{const [[a,c],[d,e]]=[0,1].map(k=>l.map(p=>p[k])).map(l=>[Math.min(...l),Math.max(...l)].map(v=>v.toFixed(1)));return `if(vPlace.x>${a}&&vPlace.x<${c}&&-vPlace.z>${d}&&-vPlace.z<${e}){vec3 p=vPlace;float fade=1.;${inside(l)}open=min(open,fade);}\n`}
 export const underRoof=code=>halls.length&&code?'float open=1.;'+halls.map(boxed).join('')+code.replace(/\b(snow|slush|wet)\b/g,'($1*open)'):code
-// Cuts the hall out of a sheet of houses: triangles that reach into it are split small, and what lies in it is left out.
+// Cuts the hall and the way below the gallery out of a sheet of houses: triangles that reach into them are split small, and what
+// lies in them is left out.
 export function hollow(pos,uv,rise){
- const hole=gallery?under42:gap,top=gallery?height(2075,280)+CLEAR:height(...mid)+HIGH+1.05,[w,e,a,z]=gallery?[2056,2094,264,296]:[2044,2088,BACK-2,431];let any=false
+ const reaching=[2045,2093,264,431],touches=i=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let k=0;k<3;k++){const x=pos[(i+k)*3],y=-pos[(i+k)*3+2];x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}return x1>reaching[0]&&x0<reaching[1]&&y1>reaching[2]&&y0<reaching[3]}
+ let any=false;for(let i=0;i<rise.length&&!any;i+=3)any=touches(i);if(!any)return null
+ let out=[pos,uv,rise];if(gallery)out=cut(...out,below,height(2075,280)+CLEAR,[2056,2094,264,296]);if(town==='34'||town==='44')out=cut(...out,gap,height(...mid)+HIGH+1.05,[2044,2088,BACK-2,431]);return out
+}
+function cut(pos,uv,rise,hole,top,[w,e,a,z]){
  const at=(i,k)=>[pos[i*3],pos[i*3+1],pos[i*3+2],uv[i*2],uv[i*2+1]][k],P=[],U=[],R=[]
  const half=(a,b)=>a.map((v,i)=>(v+b[i])/2),put=(t,r)=>{for(const v of t){P.push(v[0],v[1],v[2]);U.push(v[3],v[4]);R.push(r)}}
  const split=(t,r,n)=>{
@@ -51,12 +58,12 @@ export function hollow(pos,uv,rise){
   if(l[i]<.7||n>14){const c=[0,1,2].map(k=>(t[0][k]+t[1][k]+t[2][k])/3);if(!(within(hole,c[0],-c[2])&&c[1]+r-1<top))put(t,r);return}
   const m=half(t[i],t[(i+1)%3]);split([t[i],m,t[(i+2)%3]],r,n+1);split([m,t[(i+1)%3],t[(i+2)%3]],r,n+1)
  }
- for(let i=0;i<rise.length;i+=3){const c=[0,1,2].map(k=>[0,1,2,3,4].map(q=>at(i+k,q)));if(c.some(v=>v[0]>2030&&v[0]<2110&&-v[2]>255&&-v[2]<445))any=true;split(c,rise[i],0)}
- return any?[new Float32Array(P),new Uint16Array(U),new Float32Array(R)]:null
+ for(let i=0;i<rise.length;i+=3)split([0,1,2].map(k=>[0,1,2,3,4].map(q=>at(i+k,q))),rise[i],0)
+ return [new Float32Array(P),new Uint16Array(U),new Float32Array(R)]
 }
 export function terminal(scene){
  if(airport)shelter(scene)
- if(gallery)passage(scene)
+ if(gallery&&way.dug)passage(scene)
  if(!here||linnahall)return
  // No snow lies under a roof.
  const m=mats.hall,was=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{was.call(m,s,r);s.fragmentShader=s.fragmentShader.replaceAll('top*snow','0.*snow')};m.customProgramCacheKey=()=>'hall'
@@ -84,16 +91,83 @@ export function terminal(scene){
  b.finish(scene,{reach:420})
  return base
 }
-// The underside of the gallery over Gonsiori tänav: panels, beams, lamps, a dark edge on both faces and a pier at each corner.
+// The bus on its way down to the terminal, as in the photograph: it stands with its rear out of the gallery.
+export const descending=()=>{if(!gallery||!way.dug)return null;const x=2093.4,y=281.95;return {line:'34',at:[x,y,Math.PI+.075,-way.depth(x),Math.atan(way.slope)]}}
+// The glass of the gallery's east face, 20 panels by 3, with the name of the house on it; the photographed one is a blur.
+const glazing=()=>canvas(2048,384,(c,w,h)=>{
+ const r=rand(77),g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#8fa6b6');g.addColorStop(.5,'#8098a9');g.addColorStop(1,'#73899a');c.fillStyle=g;c.fillRect(0,0,w,h)
+ const X=i=>i*w/20,rows=[0,.305,.79,1]
+ for(let i=0;i<20;i++)for(let j=0;j<3;j++){c.fillStyle=r()<.5?'rgba(255,255,255,'+r()*.07+')':'rgba(20,40,56,'+r()*.09+')';c.fillRect(X(i),rows[j]*h,w/20,(rows[j+1]-rows[j])*h)}
+ // The house across the street is seen in the glass.
+ c.fillStyle='rgba(112,104,92,.30)';c.beginPath();c.moveTo(X(10),h);c.lineTo(X(11.2),h*.62);c.lineTo(X(15),h*.36);c.lineTo(X(19.4),h*.3);c.lineTo(X(19.4),h);c.fill()
+ for(let i=0;i<9;i++)for(let j=0;j<2;j++){c.fillStyle='rgba(44,52,58,.28)';c.fillRect(X(12.6+i*.74),h*(.56+j*.21),w*.011,h*.11)}
+ // Windows of the shop by Kaubamaja.
+ for(const i of [1.7,2.75]){c.fillStyle='#3b4952';c.fillRect(X(i),h*.31,w*.046,h*.47)}
+ c.fillStyle='rgba(38,54,66,.55)';for(let i=0;i<=20;i++)c.fillRect(X(i)-1.5,0,3,h);for(const v of rows)c.fillRect(0,v*h-1.5,w,3)
+ c.textAlign='center';c.textBaseline='alphabetic'
+ for(const [t,u,wide,y,size] of [['viru',.706,.236,.615,150],['keskus',.7105,.113,.782,50]]){c.save();c.translate(u*w,y*h);c.font='800 '+size+'px Barlow, Arial';c.scale(wide*w/c.measureText(t).width,1);for(const [o,ink] of [[5,'#4c565d'],[3,'#6f787e'],[0,'#dfe2e2']]){c.fillStyle=ink;c.fillText(t,-o*.7,o*.8)}c.restore()}
+})
+const plate=()=>canvas(512,128,(c,w,h)=>{c.fillStyle='#e8ebec';c.fillRect(0,0,w,h);c.fillStyle='#d9481c';c.beginPath();c.arc(62,64,38,0,7);c.fill();c.fillStyle='#e8ebec';c.fillRect(48,38,9,52);c.strokeStyle='#e8ebec';c.lineWidth=9;c.beginPath();c.moveTo(82,40);c.lineTo(58,64);c.lineTo(82,88);c.stroke();c.fillStyle='#d9481c';c.font='700 62px Barlow, Arial';c.textBaseline='middle';c.fillText('kaubamaja',122,62,370)})
+// Four signs on one picture: no entry, no higher than 3.6 m, pass on either side, and the plate about buses.
+const tokens=()=>canvas(512,512,c=>{
+ const disc=(x,y,r,ink)=>{c.fillStyle=ink;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+ c.fillStyle='#8d9499';c.fillRect(0,0,512,512);disc(128,128,122,'#f4f4f2');disc(128,128,115,'#c4161c');c.fillStyle='#f4f4f2';c.fillRect(38,104,180,48)
+ disc(384,128,122,'#c4161c');disc(384,128,94,'#f6f5f0');c.fillStyle='#16181a';c.font='700 88px Barlow, Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('3,6 m',384,132,168)
+ disc(128,384,122,'#f4f4f2');disc(128,384,115,'#1454a4');c.strokeStyle=c.fillStyle='#f4f4f2';c.lineWidth=20;for(const s of [-1,1]){c.beginPath();c.moveTo(128+s*10,318);c.quadraticCurveTo(128+s*52,346,128+s*58,398);c.stroke();c.beginPath();c.moveTo(128+s*28,392);c.lineTo(128+s*90,392);c.lineTo(128+s*62,446);c.fill()}
+ c.fillStyle='#f6f5f0';c.fillRect(256,256,256,256);c.strokeStyle='#16181a';c.lineWidth=6;c.strokeRect(264,264,240,240);c.fillStyle='#16181a';c.font='700 46px Barlow, Arial';c.fillText('Välja arvatud',384,312,220);c.fillText('liiniveok',384,366,220);c.fillRect(376,398,16,46);c.beginPath();c.moveTo(352,436);c.lineTo(416,436);c.lineTo(384,484);c.fill()})
+// Below the gallery: panels, beams, lamps and round columns along the pavements, the dark way down to the terminal in the
+// refuge, and what hangs and stands in front of it.
 function passage(scene){
- const b=new Batch(true),base=height(2075,280),[A,B,C,D]=gallery,at=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];b.rise=1+base
- b.flat([gallery.flat()],CLEAR-.06,'hall',4,0x8d9294)
- for(const [p,q,o] of [[A,D,-.12],[B,C,.12]])for(let i=0;i<6;i++){const u=at(p,q,i/6),v=at(p,q,(i+1)/6);b.quad([u[0]+o,CLEAR-.4,u[1]],[v[0]+o,CLEAR-.4,v[1]],[v[0]+o,CLEAR+.75,v[1]],[u[0]+o,CLEAR+.75,u[1]],'hall',[0,0,1,1],0x3d4850);b.quad([u[0]-o,CLEAR-.4,u[1]],[v[0]-o,CLEAR-.4,v[1]],[v[0]-o,CLEAR,v[1]],[u[0]-o,CLEAR,u[1]],'hall',[0,0,1,1],0x3d4850)}
- for(let i=1;i<5;i++){const u=at(A,B,i/5),v=at(D,C,i/5);b.beam([u[0],CLEAR-.2,u[1]],[v[0],CLEAR-.2,v[1]],.2,'hall',0x6d7274,4)}
- for(const t of [.1,.3,.5,.7,.9])for(const k of [.18,.42,.66,.88]){const [x,y]=at(at(A,B,t),at(D,C,t),k);b.box((f,r)=>[x+f,y+r],-.8,.8,CLEAR-.14,CLEAR-.07,-.11,.11,'hallituli',0xfff6e2)}
- for(const k of [.3,.7]){const [x,y]=at(at(A,B,.5),at(D,C,.5),k);hanging.push([x,CLEAR-.1,-y,0])}
- for(const [[x,y],o] of [[at(A,D,.07),.1],[at(B,C,.035),-.1],[at(C,B,.09),-.1],[at(D,A,.045),.1]]){b.box((f,r)=>[x+o+f,y+r],-.45,.45,-.6,CLEAR,-.6,.6,'hall',0x8a8f90);fixed(x,y)}
- b.finish(scene,{reach:420})
+ const L=(name,map,glow)=>mats[name]=Object.assign(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map}),{name,userData:{glow}})
+ L('viruklaas',glazing(),.14);L('virusilt',plate(),.6);L('virumargid',tokens(),.12)
+ const b=new Batch(true),base=height(2075,280),[A,B,C,D]=gallery,at=way.under,GREY=0x8a9297,DARK=0x3d4850;b.rise=1+base
+ const upright=(p,q,z0,z1,mat,ink,uv=[0,0,1,1])=>b.quad([p[0],z0,p[1]],[q[0],z0,q[1]],[q[0],z1,q[1]],[p[0],z1,p[1]],mat,uv,ink)
+ const ground=(x,y)=>height(x,y)-base
+ // The roof over the street, its edge on both sides, and the glass.
+ b.flat([gallery.flat()],CLEAR-.06,'hall',4,0x6b7174)
+ for(const [p,q,o] of [[A,D,-.12],[B,C,.12]]){upright([p[0]+o,p[1]],[q[0]+o,q[1]],CLEAR-.25,CLEAR+.05,'hall',DARK);upright([p[0]-o,p[1]],[q[0]-o,q[1]],CLEAR-.25,CLEAR,'hall',DARK)}
+ upright([B[0]+.14,B[1]],[C[0]+.14,C[1]],CLEAR,17.72-base,'viruklaas',0xffffff)
+ for(let i=1;i<6;i++)b.beam([at(i/6,0)[0],CLEAR-.2,at(i/6,0)[1]],[at(i/6,1)[0],CLEAR-.2,at(i/6,1)[1]],.2,'hall',0x5a6063,4)
+ for(const u of [.08,.25,.42,.58,.75,.92])for(const v of [.12,.3,.7,.9]){const [x,y]=at(u,v);b.box((f,r)=>[x+f,y+r],-.8,.8,CLEAR-.14,CLEAR-.07,-.11,.11,'hallituli',0xfff6e2)}
+ for(const v of [.3,.7])for(const u of [.25,.75]){const [x,y]=at(u,v);hanging.push([x,CLEAR-.1,-y,0])}
+ for(const [v,from,n] of [[.155,.06,6],[.835,.06,6],[.962,.06,2]])for(let i=0;i<n;i++){const [x,y]=at(1-from-i*(1-2*from)/5,v),z=ground(x,y);b.post(x,y,[[z-.1,.27],[CLEAR,.27]],'hall',0xb4babd,18);b.post(x,y,[[z+.1,.29],[z+.9,.29]],'hall',0x9aa1a5,18);fixed(x,y)}
+ // Piers where the walls that stay were cut.
+ for(const [x,y,w] of [[2091.5,265.15,.3],[2089.35,295.35,.3],[2061.1,265.15,-.3],[2059.1,295.35,-.3]])b.box((f,r)=>[x+f,y+r],-.45+w*.3,.35+w*.3,ground(x,y)-.3,CLEAR,-.5,.5,'hall',0x8a8f90)
+ // The lower roof before the windows of Kaubamaja, with its name.
+ {const o=.45,[p,q,r,s]=[at(0,.01),at(1,.01),at(1,.205),at(0,.205)],e=v=>[v[0]+o,v[1]];b.flat([[p,e(q),e(r),s].flat()],4.85,'hall',4,0x747b7f);upright(s,e(r),4.85,CLEAR,'hall',0xa9b4bb);upright(e(q),e(r),4.85,CLEAR+.55,'hall',0xc3cdd3);b.flat([[q,e(q),e(r),r].flat()],CLEAR+.55,'hall',4,0x9aa3a8)
+  const [m,n]=[at(1,.115),at(1,.198)].map(v=>[v[0]+o+.03,v[1]]);upright(m,n,5.02,6.0,'virusilt',0xffffff)}
+ // The way down: its floor, its walls and the dark behind them.
+ const S=way.south,N=way.north,street=height(...way.mouth[0])-base,far=6,run=[];for(let k=0;k<2;k++)for(let i=k?1:0;i<=far;i++){const t=i/far,m=(p,q)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],a=m(S[k],S[k+1]),c=m(N[k],N[k+1]);run.push({a,c,z:street+way.depth((a[0]+c[0])/2),in:k===1||i===far})}
+ const mix=(ink,k)=>[16,8,0].reduce((o,s)=>o|Math.round((ink>>s&255)*k)<<s,0)
+ for(let i=0;i+1<run.length;i++){const p=run[i],q=run[i+1],k=q.in?Math.max(.12,.55-.1*(i-far)):1
+  b.quad([p.a[0],p.z,p.a[1]],[p.c[0],p.z,p.c[1]],[q.c[0],q.z,q.c[1]],[q.a[0],q.z,q.a[1]],'hall',[0,0,1,1],mix(0x5d5f60,k))
+  for(const e of ['a','c']){const top=v=>v.in&&q.in?CLEAR:ground(...v[e])+.14;b.quad([p[e][0],p.z,p[e][1]],[q[e][0],q.z,q[e][1]],[q[e][0],top(q),q[e][1]],[p[e][0],top(p),p[e][1]],'hall',[0,0,1,1],mix(0x7d8386,k*(e==='a'?.8:1)))}}
+ {const e=run[run.length-1];upright(e.a,e.c,e.z,CLEAR,'hall',0x060708)}
+ // Its outer walls below the gallery, as far as the stairs, and the piers at its mouth.
+ for(const [v,w] of [[way.LOW-.012,1],[way.HIGH+.012,-1]]){for(let i=0;i<5;i++)upright(at(i/5,v),at((i+1)/5,v),-.4,CLEAR,'hall',0x737b80);const [x,y]=at(1,v+w*.004);b.box((f,r)=>[x+f,y+r],-.35,.12,ground(x,y)-.1,CLEAR,-.27,.27,'hall',GREY)}
+ // Low walls with a railing on both sides of the open part.
+ for(const [l,o] of [[S,-.14],[N,.14]]){const n=6,P=t=>[l[0][0]+(l[1][0]-l[0][0])*t,l[0][1]+(l[1][1]-l[0][1])*t+o];for(let i=0;i<n;i++){const p=P(.12+.88*i/n),q=P(.12+.88*(i+1)/n),g=ground(...p)+.14,h=ground(...q)+.14;for(const d of [-.12,.12])b.quad([p[0],g,p[1]+d],[q[0],h,q[1]+d],[q[0],h+.32,q[1]+d],[p[0],g+.32,p[1]+d],'hall',[0,0,1,1],0x9c9f9e);b.quad([p[0],g+.32,p[1]-.12],[q[0],h+.32,q[1]-.12],[q[0],h+.32,q[1]+.12],[p[0],g+.32,p[1]+.12],'hall',[0,0,1,1],0xb0b3b1);b.beam([p[0],g+.3,p[1]],[p[0],g+1.05,p[1]],.025,'hall',0x596066,5);for(const z of [.7,1.05])b.beam([p[0],g+z,p[1]],[q[0],h+z,q[1]],.022,'hall',0x596066,5)
+   if(!i)b.quad([p[0],g,p[1]-.12],[p[0],g,p[1]+.12],[p[0],g+.32,p[1]+.12],[p[0],g+.32,p[1]-.12],'hall',[0,0,1,1],0x9c9f9e)}}
+ // A sign faces those who come from the east; `cell` is its place on the picture.
+ const token=(x,y,z,size,i,j)=>{const n=20,u=[.25+i*.5,.75-j*.5],m=b.part('virumargid',x,y),o=m.p.length/3;for(const [f,ink] of [[.02,1],[-.02,.5]])for(let k=0;k<n;k++){const t=k/n*6.2832;m.p.push(x+f,z+Math.sin(t)*size,-(y+Math.cos(t)*size));m.uv.push(u[0]+Math.cos(t)*.236,u[1]+Math.sin(t)*.236);m.c.push(ink,ink,ink);m.r.push(b.rise)}
+  for(const f of [0,n])for(let k=1;k+1<n;k++)m.i.push(...f?[o+f,o+f+k+1,o+f+k]:[o+f,o+f+k,o+f+k+1])}
+ // Blue arrows on striped posts at the nose of the refuge on either side of the way down.
+ for(const [x,y] of [[2106.7,280.1],[2106.8,286]]){const g=ground(x,y)+.14;for(let k=0;k<6;k++)b.post(x,y,[[g+k*.2,.09],[g+k*.2+.2,.09]],'hall',k%2?0xf0f1ef:0x1f5aa8,10);b.post(x,y,[[g+1.2,.03],[g+1.9,.03]],'hall',0x9aa1a5,8);token(x+.06,y,g+1.65,.32,0,1);fixed(x,y)}
+ // The mast in the refuge: its long arm carries the signs for the way down and three small lights over it.
+ {const x=2104.6,y=279.75,g=ground(x,y)+.14,H=g+7.3,INK=0x2c3236,arm=o=>[x+.02*o,y+o];b.post(x,y,[[g,.16],[g+.9,.16],[g+1,.11],[H+.15,.09]],'hall',INK,12);b.beam([...arm(-9.6)].toSpliced(1,0,H+.35),[...arm(0)].toSpliced(1,0,H),.055,'hall',INK,8);b.beam([...arm(0)].toSpliced(1,0,H),[...arm(5.4)].toSpliced(1,0,H),.055,'hall',INK,8);fixed(x,y)
+  for(const [o,i] of [[2.55,0],[4.05,1]]){const [p,q]=arm(o);token(p+.1,q,H+.72,.32,i,0);const m=b.part('virumargid',p,q),k=m.p.length/3;for(const [r,z,u,v] of [[-.3,-.42,.5,0],[.3,-.42,1,0],[.3,.32,1,.5],[-.3,.32,.5,.5]]){m.p.push(p+.1,H+z,-(q+r));m.uv.push(u+(u<.75?.01:-.01),v+(v<.25?.01:-.01));m.c.push(1,1,1);m.r.push(b.rise)}m.i.push(k,k+1,k+2,k,k+2,k+3)}
+  for(const o of [2,3.35,4.8]){const [p,q]=arm(o);b.beam([p,H,q],[p,H-1.7,q],.022,'hall',INK,5);b.box((f,r)=>[p+f,q+r],-.12,.12,H-2,H-1.7,-.3,.3,'hall',0x1b1f22)}
+  // Lights for those who come the other way are seen from behind.
+  for(const o of [-1.9,-4.6,-7.4]){const [p,q]=arm(o),z=H+.35*-o/9.6;b.box((f,r)=>[p+f,q+r],-.13,.13,z-.5,z+.5,-.17,.17,'hall',0x1b1f22)}}
+ // The round mark on the stair tower of Kaubamaja. It is read from the south-west; from the street it is seen from behind.
+ {const X=2075.2,Y=261.65,Z=29.3-base,R=1.7,a=-.63,ux=Math.cos(a),uy=Math.sin(a),INK=0x7f888d,P=(u,v,d)=>[X+ux*u-uy*d,Z+v,Y+uy*u+ux*d],n=28
+  const bar=(l,close)=>{for(let i=0;i<l.length-(close?0:1);i++){const [p,q]=[l[i],l[(i+1)%l.length]];for(const [d,f] of [[-.2,-1],[.2,1]])b.quad(...(f>0?[P(p[0],p[1],d),P(q[0],q[1],d),P(q[2],q[3],d),P(p[2],p[3],d)]:[P(q[0],q[1],d),P(p[0],p[1],d),P(p[2],p[3],d),P(q[2],q[3],d)]),'hall',[0,0,1,1],INK);b.quad(P(p[0],p[1],-.2),P(q[0],q[1],-.2),P(q[0],q[1],.2),P(p[0],p[1],.2),'hall',[0,0,1,1],0x5d666b);b.quad(P(p[2],p[3],.2),P(q[2],q[3],.2),P(q[2],q[3],-.2),P(p[2],p[3],-.2),'hall',[0,0,1,1],0x5d666b)}}
+  bar(Array.from({length:n},(_,i)=>{const t=i/n*6.2832,c=Math.cos(t),s=Math.sin(t);return [c*R,s*R,c*(R-.32),s*(R-.32)]}),true)
+  const line=(u,v,p,q,w=.17)=>{const l=Math.hypot(p-u,q-v),x=-(q-v)/l*w,y=(p-u)/l*w;bar([[u+x,v+y,u-x,v-y],[p+x,q+y,p-x,q-y]])};line(-.5,-1.32,-.5,1.32);line(-.4,0,.85,1.12);line(-.4,0,.85,-1.12)
+  b.post(X,Y,[[25.6-base,.11],[Z-R+.1,.11]],'hall',INK,10);b.box((f,r)=>[X+f,Y+r],-1.1,1.1,25.65-base,26.1-base,-.5,.5,'hall',0x6d767b)}
+ b.finish(scene,{reach:700,cast:['hall']})
+ // The crossing before it. Line 42 has its own there.
+ if(town!=='42'){const g=new Batch(),P=(f,r)=>[2112.5-.085*(f-273)+r,.0127,f];for(let y=273.6;y<293;y+=1.1)g.quad(P(y,-1.6),P(y,1.6),P(y+.5,1.6),P(y+.5,-1.6),'paint',[0,0,.5,1]);g.finish(scene)}
 }
 // The canopy at the airport: a slab on round columns, the lane beside the rails, and an island with benches between it and the
 // road of the buses. Measured off a photograph by the gauge of the rails; the spacing of the columns is a guess.
