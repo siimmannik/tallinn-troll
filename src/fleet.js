@@ -3,6 +3,8 @@
 import * as T from 'three'
 import {canvas,mats} from './mesh.js'
 import {coat as gloss} from './paint.js'
+import {lite} from './lite.js'
+import {coarse,shade} from './merge.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 // What colour each model was painted in its picture, so that it can be painted again.
 const coat=[[.62,.63,.64],[.44,.12,.14],[.13,.13,.13],[.16,.24,.50],[.80,.77,.71],[.36,.69,.80]]
@@ -64,7 +66,7 @@ export function dressCar(lod,info){
   o.material=skin
  })
  const tyre=new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.25,side:T.DoubleSide});tyre.onBeforeCompile=s=>{s.uniforms.roll=u.roll;s.vertexShader=rolling('yz')(s.vertexShader);s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n if(vColor.r<.05)roughnessFactor=.9;')};tyre.customProgramCacheKey=()=>'ratas'
- const round=new T.Mesh(wheels(info.shade,u.size.value.x/2),tyre);round.castShadow=round.receiveShadow=true;lod.add(round)
+ const round=new T.Mesh(wheels(info.shade,u.size.value.x/2),tyre);round.castShadow=!lite;round.receiveShadow=true;lod.add(round)
  if(info.taxi){
   const face=canvas(256,72,c=>{c.fillStyle='#f5c518';c.fillRect(0,0,256,72);c.fillStyle='#111';c.font='800 52px Barlow, Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('TAKSO',128,39)}),lit=new T.MeshBasicMaterial({map:face}),side=new T.MeshLambertMaterial({color:0xd9ab10})
   let top=0;lod.traverse(o=>{if(o.isMesh&&o.geometry.boundingBox&&o.geometry.type!=='PlaneGeometry')top=Math.max(top,o.geometry.boundingBox.max.y)})
@@ -114,6 +116,7 @@ export function ownCar(model,info){
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n if(part==3.)totalEmissiveRadiance+=vec3(.55,.58,.62);if(part==4.)totalEmissiveRadiance+=vec3(1.,.03,.02)*(.18+2.4*brake);if(part==5.)totalEmissiveRadiance+=vec3(1.,.4,.02)*turn.x*2.;if(part==6.)totalEmissiveRadiance+=vec3(1.,.4,.02)*turn.y*2.;')
  };m.customProgramCacheKey=()=>'oma-auto'
  const mesh=new T.Mesh(g,m),root=new T.Group(),in2=new T.Group();mesh.position.x=-len/2;in2.add(mesh);in2.rotation.y=Math.PI/2;root.add(in2);mesh.castShadow=mesh.receiveShadow=true
+ if(lite){mesh.castShadow=false;mesh.add(shade(built[name].dark??=coarse(g),T.DoubleSide))}
  const blob=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:mats.shadow.map,depthWrite:false,transparent:true,opacity:.92}));blob.scale.set(3.6,len*1.42,1);blob.rotation.x=-Math.PI/2;blob.position.y=.02;root.add(blob)
  return {root,update(c,time){u.roll.value=(c.rolled||0)/well.z;u.brake.value=c.slowing||0;const on=time%.8<.4?1:0;u.turn.value.set(c.turning>0?on:0,c.turning<0?on:0)}}
 }
@@ -144,7 +147,7 @@ export function cityBus(model,line){
  const pane=new T.MeshStandardMaterial({color:0x0d1114,roughness:.16,metalness:.2});for(const [a,b] of [[1,2.02],[4.78,6.08],[9.72,10.98]]){const d=new T.Mesh(new T.BoxGeometry(b-a,2.05,.04),pane);d.position.set((a+b)/2,1.40,-1.245);src.add(d)}
  // One mesh for each material keeps the bus cheap to draw.
  src.updateMatrixWorld(true);const inv=src.matrixWorld.clone().invert(),by=new Map();src.traverse(o=>{let w=o;while(w&&!/^Ratas_\d_[PV]$/.test(w.name))w=w.parent;if(!o.isMesh||w)return;const q=o.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));for(const k of Object.keys(q.attributes))if(!/^(position|normal|uv)$/.test(k))q.deleteAttribute(k);if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(q)})
- const rest=wheels.slice();src.clear();for(const w of rest)src.add(w);for(const [m,l] of by){const q=mergeGeometries(l);if(!q)continue;const e=new T.Mesh(q,m);e.castShadow=!/Klaas/.test(m.name);e.receiveShadow=true;if(/Klaas/.test(m.name))e.renderOrder=2;src.add(e)}
+ const rest=wheels.slice();src.clear();for(const w of rest)src.add(w);for(const [m,l] of by){const q=mergeGeometries(l);if(!q)continue;const e=new T.Mesh(q,m);e.castShadow=lite?/^(Valge|Kulg|Velg)/.test(m.name):!/Klaas/.test(m.name);e.receiveShadow=true;if(/Klaas/.test(m.name))e.renderOrder=2;src.add(e)}
  src.position.x=-6;src.rotation.set(0,0,0);const turn=new T.Group();turn.add(src);turn.rotation.y=Math.PI/2;g.add(turn)
  const blob=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:mats.shadow.map,depthWrite:false,transparent:true,opacity:.9}));blob.scale.set(4.4,14.5,1);blob.rotation.x=-Math.PI/2;blob.position.y=.02;g.add(blob)
  return {root:g,update(c,time){for(const w of wheels)w.rotation.z=(c.rolled||0)/.478;if(lamps.Pidurituli)lamps.Pidurituli.emissiveIntensity=.4+3*(c.slowing||0);const on=time%.8<.4?1:0;if(lamps.Suund_vasak)lamps.Suund_vasak.emissiveIntensity=c.turning>0&&on?3:.15;if(lamps.Suund_parem)lamps.Suund_parem.emissiveIntensity=c.turning<0&&on?3:.15}}

@@ -14,7 +14,8 @@ import {actor,seated,settle} from './cast.js'
 import {human,passengers,loadSeated} from './actors.js'
 import {grip} from './grip.js'
 import {hhmm} from './timetable.js'
-import {fuse,join} from './merge.js'
+import {fuse,join,coarse,shade} from './merge.js'
+import {lite} from './lite.js'
 import {coat,indoors} from './paint.js'
 import {machines} from './masinad.js'
 import {marks} from './margid.js'
@@ -201,10 +202,8 @@ export async function vehicle(scene){
    for(const [side,l] of still){
     if(l.length<2)continue
     const g=join(l.map(o=>[o.geometry,home.clone().multiply(o.matrixWorld)]));for(const k in g.attributes)if(k!=='position')g.deleteAttribute(k)
-    const one=new T.Mesh(g,new T.MeshBasicMaterial({side,colorWrite:false,depthWrite:false}));one.name='Vari';one.castShadow=true
-    // In the picture itself it has nothing to draw.
-    g.setDrawRange(0,0);one.onBeforeShadow=()=>g.setDrawRange(0,Infinity);one.onAfterShadow=()=>g.setDrawRange(0,0)
-    for(const o of l)o.castShadow=false;m.add(one)
+    m.add(shade(lite?coarse(g):g,side))
+    for(const o of l)o.castShadow=false
    }}}
  // Buttons, stitches and trims of the cab are too small for the mirrors (layer 1), and the
  // lamps in the nose are behind the driver's own dashboard (layer 2).

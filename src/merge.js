@@ -47,5 +47,27 @@ export function gather(scene,roots,{reach=300,cell=120}={}){
  })}
  for(const l of by.values()){const m=new T.Mesh(join(l.map(o=>[o.geometry,o.matrixWorld])),l[0].material);m.castShadow=l[0].castShadow;m.receiveShadow=l[0].receiveShadow;m.userData.reach=reach;scene.add(m)}
 }
+// The same shape for the shadow alone: points nearer to one another than `cell` metres become one, and
+// what falls together with them is left out. One dot of the shadow map is wider than that.
+export function coarse(g,cell=.05){
+ const p=g.attributes.position,to=new Uint32Array(p.count),at=new Map(),sum=[]
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=(Math.round(x/cell)+2048)*16777216+(Math.round(y/cell)+2048)*4096+Math.round(z/cell)+2048;let n=at.get(k);if(n===undefined){at.set(k,n=at.size);sum.push(0,0,0,0)}
+  to[i]=n;n*=4;sum[n]+=x;sum[n+1]+=y;sum[n+2]+=z;sum[n+3]++
+ }
+ const out=new Float32Array(at.size*3),idx=[],had=new Set(),e=g.index?g.index.count:p.count,v=i=>to[g.index?g.index.getX(i):i]
+ for(let i=0;i<at.size;i++)for(let j=0;j<3;j++)out[i*3+j]=sum[i*4+j]/sum[i*4+3]
+ for(let i=0;i<e;i+=3){
+  let a=v(i),b=v(i+1),c=v(i+2);if(a===b||b===c||a===c)continue
+  while(a>b||a>c)[a,b,c]=[b,c,a]
+  const k=a+'/'+b+'/'+c;if(had.has(k))continue;had.add(k);idx.push(a,b,c)
+ }
+ const q=new T.BufferGeometry();q.setAttribute('position',new T.BufferAttribute(out,3));q.setIndex(idx);q.computeBoundingSphere();return q
+}
+// A mesh that throws a shadow and is not to be seen itself.
+export function shade(g,side){
+ const m=new T.Mesh(g,new T.MeshBasicMaterial({side,colorWrite:false,depthWrite:false}));m.name='Vari';m.castShadow=true
+ g.setDrawRange(0,0);m.onBeforeShadow=()=>g.setDrawRange(0,Infinity);m.onAfterShadow=()=>g.setDrawRange(0,0);return m
+}
 // For things that have found their place: it is worked out now and never again.
 export function standing(...list){for(const o of list){o.updateMatrixWorld(true);o.userData.still=true}return list[0]}
