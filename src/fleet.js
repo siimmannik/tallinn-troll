@@ -124,11 +124,12 @@ export function ownCar(model,info){
 export function destination(old,text,ink='#ffb43c',board='#090a0c'){const m=old.clone();m.map=canvas(1024,128,c=>{c.fillStyle=board;c.fillRect(0,0,1024,128);c.fillStyle=ink;c.font='700 88px Arial';c.textBaseline='middle';c.fillText(text,34,68,904)});m.map.flipY=false;m.emissiveMap=m.map;m.emissive.set(0xffffff);return m}
 const fresh=m=>{const c=m.clone();delete c.userData.coat;return gloss(c)}
 // A city bus: the trolley's own body without the poles, in the same colours.
-// Buses at rest at a terminus: one city bus, drawn many times over. `places` as in the map: x, y, heading.
+// Buses at rest at a terminus: one city bus, drawn many times over. `places` as in the map: x, y, heading; and, for one on a
+// slope that the ground does not know, how far below the ground it stands and its pitch, nose down.
 export function restingBuses(model,line,places){
  const {root}=cityBus(model,line),o=new T.Object3D(),out=[];root.updateMatrixWorld(true)
  // Nobody looks inside a bus that rests: the seats and the wheel stay out, and the body alone casts the shadow.
- root.traverse(q=>{const n=q.material?.name||'';if(!q.isMesh||/^(Kangas|Omblus|Puit|Rooli|Kabiin|Vahe$|Hall$)/.test(n))return;let paint=q.material;if(/^Klaas/.test(n)){paint=paint.clone();paint.opacity=.985}const m=new T.InstancedMesh(q.geometry,paint,places.length);places.forEach(([x,y,h],i)=>{o.position.set(x,0,-y);o.rotation.y=Math.atan2(Math.cos(h),-Math.sin(h));o.updateMatrix();m.setMatrixAt(i,o.matrix.clone().multiply(q.matrixWorld))});m.castShadow=/^(Valge|Kulg|Velg)/.test(n);m.receiveShadow=q.receiveShadow;m.renderOrder=q.renderOrder;m.computeBoundingSphere();m.userData.reach=300;out.push(m)})
+ root.traverse(q=>{const n=q.material?.name||'';if(!q.isMesh||/^(Kangas|Omblus|Puit|Rooli|Kabiin|Vahe$|Hall$)/.test(n))return;let paint=q.material;if(/^Klaas/.test(n)){paint=paint.clone();paint.opacity=.985}const m=new T.InstancedMesh(q.geometry,paint,places.length);places.forEach(([x,y,h,low=0,pitch=0],i)=>{o.position.set(x,-low,-y);o.rotation.set(pitch,Math.atan2(Math.cos(h),-Math.sin(h)),0,'YXZ');o.updateMatrix();m.setMatrixAt(i,o.matrix.clone().multiply(q.matrixWorld))});m.castShadow=/^(Valge|Kulg|Velg)/.test(n);m.receiveShadow=q.receiveShadow;m.renderOrder=q.renderOrder;m.computeBoundingSphere();m.userData.reach=300;out.push(m)})
  return out
 }
 export function cityBus(model,line){
