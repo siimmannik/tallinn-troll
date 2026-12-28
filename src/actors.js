@@ -95,6 +95,7 @@ export function rider(id){
  person.receiveShadow=true
  return person
 }
+const toSpine=new T.Matrix4(),aim=new T.Vector3(),hand=new T.Vector3(),reach=new T.Vector3(),across=new T.Vector3(1,0,0)
 const ramp=(v,a,b)=>T.MathUtils.smoothstep(v,a,b)
 const pockets=new Set([2,7,9])
 const coats=new Set([0,3,8,12])
@@ -156,6 +157,11 @@ function skin(geo,id){
  }
  geo.setAttribute('skinIndex',new T.BufferAttribute(idx,4))
  geo.setAttribute('skinWeight',new T.BufferAttribute(w,4))
+ // Where the palms are while standing, for whoever has to hold on to something.
+ geo.userData.palms=[0,1].map(side=>{
+  const l=[];let low=9;for(let i=0;i<p.count;i++){let s=0;for(let k=0;k<4;k++)if(idx[i*4+k]===9+side||idx[i*4+k]===11+side)s+=w[i*4+k];if(s>.9){l.push(i);low=Math.min(low,p.getY(i))}}
+  const c=new T.Vector3(),q=l.filter(i=>p.getY(i)>low+.035*H&&p.getY(i)<low+.075*H);for(const i of q)c.add(new T.Vector3().fromBufferAttribute(p,i));return q.length?c.divideScalar(q.length):null
+ })
 }
 function bone(parent,x,y,z){
  const b=new T.Bone();b.position.set(x,y,z);parent.add(b);return b
@@ -189,10 +195,11 @@ export function human(id,variant=0){
  // How far the legs carry in a full cycle: the feet must not slide on the ground.
  body.userData.rate=Math.PI*2/(4*Math.sin(.42*swing)*.485*h*scale)
  // On a phone's screen those further off take a new pose, and a new step, in every third picture.
- let turn=id
+ let turn=id,rode=false
  body.userData.pose=(now,phase,walk,distance,heading=0,reaction=-1)=>{
   if(lite&&distance>35&&reaction<0&&turn++%3){held=true;return}
   held=false;moved=true
+  if(rode){rode=false;for(const b of bones.slice(9)){b.scale.set(1,1,1);b.rotation.set(0,0,0)}}
   mesh.geometry=list[id*2+(distance<17?1:0)];under.visible=distance<45
   const breath=Math.sin(now*1.91+variant*12),shift=Math.sin(now*.77+variant*17)
   const stride=Math.cos(phase)*walk
@@ -242,15 +249,27 @@ export function human(id,variant=0){
   }
  }
  // On a bicycle: the hips rest on the saddle and the feet follow the pedals.
- body.userData.ride=(turn,distance,now,{seat,crank,arm})=>{
-  held=false;moved=true;mesh.geometry=list[id*2+(distance<17?1:0)]
+ // Each hand is led to its own grip of the handlebar, whatever the length of the arm.
+ body.userData.ride=(turn,distance,now,{seat,crank,arm,grip})=>{
+  held=false;moved=rode=true;mesh.geometry=list[id*2+(distance<17?1:0)]
   const a=.216*h,b=.225*h,k=1/scale,hip=[(seat[0]+.075)*k,(seat[1]+.02)*k]
   pelvis.position.set(0,hip[0],hip[1]);pelvis.rotation.set(.16,0,.03*Math.sin(turn));spine.rotation.set(.26,-.03*Math.sin(turn),-.03*Math.sin(turn));neck.rotation.set(-.30,.18*Math.sin(now*.7+variant*9),0)
   for(let i=0;i<2;i++){
    const q=turn+(i?0:Math.PI),py=(crank[0]-Math.cos(q)*arm+.10)*k,pz=(crank[1]-Math.sin(q)*arm-.05)*k,dy=py-hip[0],dz=pz-hip[1],d=Math.min(a+b-.004,Math.hypot(dy,dz))
    const way=Math.atan2(-dz,-dy),up=Math.acos(Math.max(-1,Math.min(1,(a*a+d*d-b*b)/(2*a*d)))),bend=Math.PI-Math.acos(Math.max(-1,Math.min(1,(a*a+b*b-d*d)/(2*a*b))))
    bones[3+i*3].rotation.x=way-up-.16;bones[4+i*3].rotation.x=bend;bones[5+i*3].rotation.x=-(way-up+bend)+.12
-   bones[9+i].rotation.set(-1.22,0,(i?-1:1)*.09);const e=bones[11+i];if(e)e.rotation.set(-.12,0,0)
+  }
+  pelvis.updateMatrix();spine.updateMatrix();toSpine.multiplyMatrices(pelvis.matrix,spine.matrix).invert()
+  for(let i=0;i<2;i++){
+   const palm=list[id*2+1].userData.palms[i],b=bones[9+i],e=bones[11+i],way=i?1:-1;if(!palm)continue
+   aim.set(way*grip[0]/body.scale.x,grip[1]*k,grip[2]*k).applyMatrix4(toSpine).sub(b.position);const far=aim.length()
+   b.scale.set(1,1,1);hand.set(palm.x,palm.y-h*.586,palm.z).sub(b.position)
+   if(e){
+    // The elbow gives until the hand is as far from the shoulder as the grip.
+    hand.sub(e.position);let lo=0,hi=2.5;for(let n=0;n<14;n++){const m=(lo+hi)/2;if(reach.copy(hand).applyAxisAngle(across,-m).add(e.position).length()>far)lo=m;else hi=m}
+    e.rotation.set(-lo,0,0);hand.applyAxisAngle(across,-lo).add(e.position)
+   }else{const long=Math.sqrt(Math.max(.01,far*far-hand.x*hand.x-hand.z*hand.z))/Math.abs(hand.y);b.scale.y=long;hand.y*=long}
+   b.quaternion.setFromUnitVectors(hand.normalize(),aim.normalize())
   }
  }
  return body
