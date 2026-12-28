@@ -159,7 +159,7 @@ const ready2=async o=>{
 // The trolley is drawn before the street: what its dashboard and walls hide need not be worked out.
 const ahead=()=>bus.model.traverse(o=>{if(o.isMesh&&!o.renderOrder&&[o.material].flat().every(m=>!m.transparent))o.renderOrder=-1})
 async function load(){
- const [tex]=await Promise.all([materials(renderer),loadActors(),data('linn'+town+'.json').then(setCity).then(plant).then(()=>nearby(game.bus.x,-game.bus.y)),buildings().then(()=>foresee(game.bus.s)),document.fonts?.load('800 40px Barlow')])
+ const known=data('linn'+town+'.json').then(setCity),[tex]=await Promise.all([materials(renderer),loadActors(),known.then(plant).then(()=>nearby(game.bus.x,-game.bus.y)),buildings(known).then(()=>foresee(game.bus.s)),document.fonts?.load('800 40px Barlow')])
  sky=new T.Mesh(new T.SphereGeometry(1400,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{map:{value:tex.clouds},photo:{value:tex.taevas},grey:{value:0},hour:{value:new T.Vector2()}},vertexShader:passing.replace('position,1.);}','position,1.);gl_Position.z=gl_Position.w*.999999;}'),fragmentShader:`
   uniform sampler2D map,photo;uniform float grey;uniform vec2 hour;varying vec3 d;
   void main(){

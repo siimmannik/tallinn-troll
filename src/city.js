@@ -41,8 +41,10 @@ export const walls=[]
 // and so on; nothing means all.
 const sheets=list.sheets.map(([i,runs,parts])=>({i,runs,parts,mesh:null,bytes:0,kept:false,away:0,small:false,plan:undefined})),byId=new Map(sheets.map(s=>[s.i,s]));let names
 // The height of the ground. That of every house comes with its sheet.
-async function hill(){
- const land=await bytes(ground);const xs=[...main.x,...opp.x],ys=[...main.y,...opp.y],least=l=>l.reduce((a,v)=>Math.min(a,v)),most=l=>l.reduce((a,v)=>Math.max(a,v)),far=1300;setRelief(gunzipSync(new Uint8Array(land)),[least(xs)-far,least(ys)-far,most(xs)+far,most(ys)+far])
+async function hill(known){
+ const [land]=await Promise.all([bytes(ground),known]);const kesk=city.kesk||[],xs=[...main.x,...opp.x],ys=[...main.y,...opp.y],least=l=>l.reduce((a,v)=>Math.min(a,v)),most=l=>l.reduce((a,v)=>Math.max(a,v)),far=1300,side=(k,l)=>[least([least(l)-far,...kesk.filter((_,i)=>i%2===k).map(v=>v-100)]),most([most(l)+far,...kesk.filter((_,i)=>i%2===k).map(v=>v+100)])],[w,e]=side(0,xs),[s,n]=side(1,ys)
+ // The shared town may reach further than the line does.
+ setRelief(gunzipSync(new Uint8Array(land)),[w,s,e,n])
 }
 export const buildings=hill
 // The houses of a sheet: columns of differences, low bytes before high ones, for the corners

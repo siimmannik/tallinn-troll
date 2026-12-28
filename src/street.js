@@ -57,8 +57,8 @@ function ground(scene){
  const b=new Batch(),spots=new Map(),box=(x,z)=>Math.floor(x/44)*1e5+Math.floor(z/44);for(const p of [main,opp])for(let i=0;i<Math.floor(p.length/12);i++){const q=[p.x[i*12],-p.y[i*12]],k=box(...q);if(!spots.has(k))spots.set(k,[]);spots.get(k).push(q)}
  const close=(x,z)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const q of spots.get(box(x+i*44,z+j*44))||[])if(Math.abs(q[0]-x)<44&&Math.abs(q[1]-z)<44)return true;return false}
  // The wide country beyond the mapped squares, as far as heights are known and then on level
- // to the end of the world.
- const S=city.cell,mapped=new Set(city.cells.map(c=>c.i+','+c.j)),[w0,s0,e0,n0]=extent(),W=Math.floor(w0/S),E=Math.ceil(e0/S),O=Math.floor(s0/S),K=Math.ceil(n0/S),end=Math.max(9e3,...[w0,s0,e0,n0].map(v=>Math.abs(v)+3e3))
+ // to the end of the world. A mapped square may lie outside the heights: the level country begins beyond it.
+ const S=city.cell,mapped=new Set(city.cells.map(c=>c.i+','+c.j)),[w0,s0,e0,n0]=extent(),I=city.cells.map(c=>c.i),J=city.cells.map(c=>c.j),W=Math.min(Math.floor(w0/S),...I),E=Math.max(Math.ceil(e0/S),...I.map(i=>i+1)),O=Math.min(Math.floor(s0/S),...J),K=Math.max(Math.ceil(n0/S),...J.map(j=>j+1)),end=Math.max(9e3,...[w0,s0,e0,n0].map(v=>Math.abs(v)+3e3))
  for(let i=W;i<E;i++)for(let j=O;j<K;j++)if(!mapped.has(i+','+j))b.flat([[i*S,j*S,i*S+S,j*S,i*S+S,j*S+S,i*S,j*S+S]],-.08,'farland',6,0xffffff,()=>false,.4)
  const flat=r=>b.flat([r],-.08,'farland',6,0xffffff,null)
  for(let i=W;i<E;i++){flat([i*S,-end,i*S+S,-end,i*S+S,O*S,i*S,O*S]);flat([i*S,K*S,i*S+S,K*S,i*S+S,end,i*S,end])}

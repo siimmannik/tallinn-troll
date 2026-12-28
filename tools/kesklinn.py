@@ -246,14 +246,14 @@ def town(no,D):
     gaps=gaps.union(D['lead'].intersection(Z.intersection(own)).difference(old).difference(solid.buffer(.3)))
     add=D['road'].intersection(out).union(gaps);road=old.union(add);touch=add.difference(old).buffer(3)
     # Õmbluskohas silutakse vaid uue osa ümbert.
-    road=old.union(road.buffer(.6,join_style=2).buffer(-.6,join_style=2).intersection(touch)).buffer(0);wet=D['water'].intersection(out).difference(road);foot=D['foot'].intersection(out.union(gaps.buffer(3))).difference(road.buffer(.02))
+    road=old.union(road.buffer(.6,join_style=2).buffer(-.6,join_style=2).intersection(touch)).buffer(0);sea=KALAMAJA.buffer(500).intersection(box(-400,1500,1900,2700)).difference(own) if Z.intersects(KALAMAJA.buffer(-50)) else Polygon();wet=D['water'].intersection(out.union(sea)).difference(road);foot=D['foot'].intersection(out.union(gaps.buffer(3))).difference(road.buffer(.02))
     cells={(c['i'],c['j']):c for c in C['cells']};fresh=0
     for (i,j),t in D['tone'].items():
         b=box(i*S,j*S,i*S+S,j*S+S)
-        if not b.intersects(Z):continue
+        if not b.intersects(Z) and not b.intersects(sea):continue
         c=cells.get((i,j));o=c is not None
         if not o:c=dict(i=i,j=j,asphalt=[],walk=[],grass=rings(b),water=[]);C['cells'].append(c);fresh+=1
-        if o and not b.intersects(touch) and not b.intersects(foot):continue
+        if o and not b.intersects(touch) and not b.intersects(foot) and not b.intersects(wet):continue
         for k in('tone','nofoto'):
             if k in t and k not in c:c[k]=t[k]
         a=road.intersection(b);w=wet.intersection(b);c['asphalt']=rings(a);W=area(c['water']).union(w).difference(a) if not w.is_empty else area(c['water']);c['water']=rings(W) if not w.is_empty else c['water']
