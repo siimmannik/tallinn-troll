@@ -13,7 +13,7 @@ from shapely.ops import unary_union
 from shapely.prepared import prep
 from shapely.strtree import STRtree
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PUB=os.path.join(ROOT,'public');STORE=os.path.join(PUB,'majad');sys.path.insert(0,os.path.join(ROOT,'tools'))
-from kesk import KESKLINN,TOOMPEA,VANALINN
+from kesk import KESKLINN,TOOMPEA,UUSMAAILM,VANALINN
 OFF=1000000;OWN=130;S=400;T_=120;CACHE=os.path.join(ROOT,'andmed','kesklinn.pkl')
 # Järjekord ütleb, kelle joonis kehtib seal, kus mitu liini sama tänavat sõidab.
 LINES=('81','2','40','5','73','42','16','36','63','24','83','11','84','34','44','T1','T2','T3','T4','T5','T6')
@@ -81,6 +81,16 @@ def together():
         for h,*p in C.get('fences') or []:fences.append((h,LineString(ring(p)).intersection(WIDE)))
         rails+=[(k,LineString(ring(p)).intersection(WIDE)) for k,p in C['rails'] if len(p)>3];boards+=[b for b in C['boards'] if W.contains(Point(b[1],b[2]))]
         print(no,'asfalt',round(a.area),'maju',len(homes),'puid',len(trees),flush=True)
+    tone.setdefault((1,-4),dict(tone=[144,145,108])) # Uue Maailma nurk, mille ruutu ühelgi liinil ei ole (foto public/street/maa_1_-4.webp)
+    # Uue Maailma majad, mis on kõigist liinidest kaugemal: OpenStreetMapi järgi, pildi saavad nad alast uusmaailm.
+    T=STRtree([h['q'] for h in homes.values()]);L=[h['q'] for h in homes.values()];n=len(homes)
+    for e in json.load(open(os.path.join(ROOT,'andmed','osm_keskus.json'),encoding='utf8'))['elements']:
+        t=e['tags']
+        if e['type']!='way' or t.get('building','no') in('no','roof','bridge') or len(e['geometry'])<4 or num(t.get('layer')):continue
+        g=[xy(p) for p in e['geometry']][:-1];q=Polygon(g).buffer(0)
+        if q.geom_type!='Polygon' or q.area<25 or not UUSMAAILM.buffer(20).contains(q.centroid) or sum(L[j].intersection(q).area for j in T.query(q))>.1*q.area:continue
+        l=num(t.get('building:levels')) or (1 if q.area<60 else 2);homes[round(q.centroid.x),round(q.centroid.y)]=dict(q=q,p=[round(v,1) for p in g for v in p],h=round(l*3+1.5,1),l=l,k='yes',photo=[])
+    print('maju kaardilt juurde',len(homes)-n,flush=True)
     base=unary_union(fine+rough);solid=unary_union([h['q'] for h in homes.values()]);wet=unary_union(water).difference(BASIN)
     # Tänavad, mida ükski liin ei tea: OpenStreetMapi järgi. Toompea omad on eraldi (lossiplats).
     E=[e for e in json.load(open(os.path.join(ROOT,'andmed','osm_keskus.json'),encoding='utf8'))['elements'] if e['type']=='way'];hill=unary_union([poly(p) for g in HILL['road'].values() for p in g]);known=base.buffer(.3);new=[];paths=[];green=[];names=collections.Counter()
@@ -211,7 +221,7 @@ def pictures(no,box_):
 # ---- üks liin
 # Kohad, kus alusandmete asfalt jookseb üle kõnnitee ja autod pääseksid sisse sealt, kust päriselt ei saa: Kosmose kino esine plats
 # (Pärnu mnt poolt eraldavad seda kõnnitee, postid ja kivid; sissesõit on maja 43 kõrvalt).
-SHUT=Polygon([(1310.6,-488.6),(1309.2,-493),(1308.4,-496),(1306.6,-500),(1304.6,-505),(1302.7,-511),(1304.4,-508.6),(1307.1,-507.6),(1315.5,-519.4),(1317.1,-516.9),(1319,-512.4),(1319.3,-509.3),(1321.9,-504.8),(1324.8,-501.7),(1326,-500.4),(1317.4,-486.9),(1315.4,-484.6)])
+SHUT=Polygon([(1310.6,-488.6),(1307.1,-494.9),(1305.75,-500),(1304.4,-505),(1302.7,-511),(1304.4,-508.6),(1307.1,-507.6),(1315.5,-519.4),(1317.1,-516.9),(1319,-512.4),(1319.3,-509.3),(1321.9,-504.8),(1324.8,-501.7),(1326,-500.4),(1317.4,-486.9),(1315.4,-484.6)])
 def shut(C):
     old=area(C['kerbs'])
     if old.intersection(SHUT).area<1:return False
@@ -221,8 +231,14 @@ def shut(C):
         if not b.intersects(SHUT):continue
         a=area(c['asphalt']).difference(SHUT);c['asphalt']=rings(a);c['walk']=rings(area(c['walk']).union(SHUT.intersection(b)).difference(a.buffer(.02)));c['grass']=rings(area(c['grass']).difference(SHUT))
     P=C.get('parked') or [];C['parked']=[v for i in range(0,len(P),4) if not SHUT.buffer(.8).contains(Point(P[i]/10,P[i+1]/10)) for v in P[i:i+4]];return True
+# FRESH on Uue Maailma osa, mida vana ühine südalinn (majad „keskus“) ei katnud.
+FRESH=UUSMAAILM.difference(Polygon([(1864,-918),(1282,-882),(1245,-627),(1100,-373),(845,-609),(409,-736),(409,-227),(1864,-227)]).buffer(60))
+# Majad, mida ükski liin fotoga ei näidanud, on kahes eraldi alas.
+spare=lambda q:'uusmaailm' if q.centroid.within(FRESH) else 'keskus'
+# Uus Maailm läheb kaasa ainult neile liinidele, mis selle kõrvalt mööda sõidavad: teistel jääb fail väiksemaks.
+def centre(no,R):return KESKLINN if no[0]!='T' and R.away(UUSMAAILM)<150 else KESKLINN.difference(UUSMAAILM)
 def town(no,D):
-    f='linn%s.json'%last(no);C=load(f);R=route(no);G=ground(no);old=area(C['kerbs']);own=R.buffer(OWN);Z=KESKLINN.intersection(G)
+    f='linn%s.json'%last(no);C=load(f);R=route(no);G=ground(no);old=area(C['kerbs']);own=R.buffer(OWN);CENTRE=centre(no,R);Z=CENTRE.intersection(G)
     if Z.area<1e4:print(no,'ei puutu südalinna');return
     out=Z.difference(own);solid=unary_union([Polygon(ring(h['p'])).buffer(0) for h in C['houses'] if len(h['p'])>5])
     # Oma ribasse ainult terved tänavad, mis seal veel puuduvad, mitte lähemal kui 25 m liinist.
@@ -254,7 +270,16 @@ def town(no,D):
     P=C.get('parked') or [];T=grid([(P[i]/10,P[i+1]/10) for i in range(0,len(P),4)]);AX=[(LineString(g),1.9 if w<4.7 else 1.) for *_,w,g in D['net']];AS=STRtree([a for a,_ in AX])
     # Auto ei seisa keset kitsast tänavat, muidu buss läbi ei mahu.
     amid=lambda x,y:any(AX[j][0].distance(Point(x,y))<AX[j][1] for j in AS.query(Point(x,y).buffer(2)))
-    more=[c for c in D['cars'] if zone.contains(Point(c[0]/10,c[1]/10)) and not amid(c[0]/10,c[1]/10) and clear(T,c[0]/10,c[1]/10,2.4)];C['parked']=P+[v for c in more for v in c]
+    more=[c for c in D['cars'] if zone.contains(Point(c[0]/10,c[1]/10)) and not amid(c[0]/10,c[1]/10) and clear(T,c[0]/10,c[1]/10,2.4)]
+    # Kahel pool kitsast tänavat vastamisi: üks pool jääb tühjaks, et buss vahelt läbi mahuks.
+    def side(x,y):
+        l=[(AX[j][0].distance(Point(x,y)),j) for j in AS.query(Point(x,y).buffer(3))]
+        if not l:return 0
+        g=AX[min(l)[1]][0];d=g.project(Point(x,y));a,b=g.interpolate(max(d-.5,0)),g.interpolate(min(d+.5,g.length));v=((b.x-a.x)*(y-a.y)-(b.y-a.y)*(x-a.x))/max(math.hypot(b.x-a.x,b.y-a.y),.01);u=1 if (b.x-a.x,b.y-a.y)>(0,0) else -1;return v*u
+    hold=[(P[i]/10,P[i+1]/10) for i in range(0,len(P),4)]+[(c[0]/10,c[1]/10) for c in more];turn=[side(*p) for p in hold];HT=STRtree([Point(p) for p in hold]) if hold else None
+    def tight(x,y):
+        s=side(x,y);return s>0 and any(turn[j]<0 and s-turn[j]<5.2 for j in HT.query(Point(x,y).buffer(8)))
+    more=[c for c in more if not tight(c[0]/10,c[1]/10)];P=[v for i in range(0,len(P),4) if not(zone.contains(Point(P[i]/10,P[i+1]/10)) and tight(P[i]/10,P[i+1]/10)) for v in P[i:i+4]];C['parked']=P+[v for c in more for v in c]
     def lines(key,wrap,least):
         have=unary_union([LineString(ring(wrap(r)[1])) for r in C.get(key) or [] if len(wrap(r)[1])>3]).buffer(.8);o=[]
         for k,g in D[key]:
@@ -272,18 +297,18 @@ def town(no,D):
             p=h['p'] if key=='fill' else h[:-1]
             if len(p)>5:q=Polygon(ring(p)).buffer(0);Q.append((key,i,q))
     ST=STRtree([q for *_,q in Q]);T1=load('toompea','toompea.json')['drop'].get(no,{});T2=load('tornid','tornid.json')['drop'].get(no,{});lost=lambda key,i:i in T1.get(key,()) or i in T2.get(key,())
-    want={};shot=[];packs={};wide=prep(KESKLINN.buffer(250).intersection(G));fresh_=0
+    want={};shot=[];packs={};wide=prep(CENTRE.buffer(250).intersection(G));fresh_=0
     for H in D['homes'].values():
         q=H['q']
         if not wide.contains(q.representative_point()):continue
         m=[Q[j] for j in ST.query(q) if Q[j][2].intersection(q).area>.6*min(q.area,Q[j][2].area)] if len(Q) else []
         if m:key,i,_=max(m,key=lambda e:e[2].intersection(q).area)
         else:key,i='far',len(C['distant']);C['distant'].append([round(v,1) for v in H['p']]+[H['h']]);drawn['far'].add(i);fresh_+=1
-        near=KESKLINN.buffer(60).contains(q.centroid)
-        if H['pack'] and near and (i in drawn[key] or i in T1.get(key,())):packs[key,i]=H['pack'];want.setdefault(min(H['photo'])[1] if H['photo'] else 'keskus',[]).append((key,i,q));continue
+        near=CENTRE.buffer(60).contains(q.centroid)
+        if H['pack'] and near and (i in drawn[key] or i in T1.get(key,())):packs[key,i]=H['pack'];want.setdefault(min(H['photo'])[1] if H['photo'] else spare(q),[]).append((key,i,q));continue
         if H['pack'] and near and not lost(key,i):packs[key,i]=H['pack'];want.setdefault(no,[]).append((key,i,q));continue
         if i not in drawn[key] or lost(key,i):shot.append(q);continue
-        if near:want.setdefault(min(H['photo'])[1] if H['photo'] else 'keskus',[]).append((key,i,q))
+        if near:want.setdefault(min(H['photo'])[1] if H['photo'] else spare(q),[]).append((key,i,q))
     # Toompea paki majad jäävad kaugelt paistma pakist (toompea_linn.py); lähedal astub asemele päris maja (`pack`).
     sheets={s[0]:s for s in L['sheets']};given=collections.defaultdict(set);standin=[];tris=0
     from ruudud import runs_of,shown

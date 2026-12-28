@@ -65,7 +65,7 @@ function ground(scene){
  for(let j=O;j<K;j++){flat([-end,j*S,W*S,j*S,W*S,j*S+S,-end,j*S+S]);flat([E*S,j*S,end,j*S,end,j*S+S,E*S,j*S+S])}
  for(const [x,X] of [[-end,W*S],[E*S,end]])for(const [y,Y] of [[-end,O*S],[K*S,end]])flat([x,y,X,y,X,Y,x,Y])
  for(const c of city.cells){
-  const id='#'+c.i+','+c.j;const photo=squares.make(c.i,c.j,city.cell,c.tone);photos.push({c,photo,flat:photo.value,state:0})
+  const id='#'+c.i+','+c.j;const photo=squares.make(c.i,c.j,city.cell,c.tone,+[.1,.5,.9].some(u=>[.1,.5,.9].some(v=>downtown((c.i+u)*city.cell,(c.j+v)*city.cell))));photos.push({c,photo,flat:photo.value,state:0})
   for(const p of c.asphalt)b.flat(p,0,'asphalt'+id,5,0xffffff,close)
   for(const p of c.grass)b.flat(p,kerbH-.03,'grass'+id,6,0xffffff,()=>false,.07)
   for(const p of c.walk)b.flat(p,kerbH,'walk'+id,3.4,0xffffff,()=>false,.05)

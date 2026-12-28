@@ -77,14 +77,14 @@ export async function materials(renderer){
  // only add grain. Roads take a blurred reading, so that photographed cars vanish.
  const make={asphalt:()=>S('asphalt',{map:tex.tarmac,roughness:.92}),walk:()=>L('walk',{map:tex.tarmac}),grass:()=>L('grass',{map:tex.grass})},body={}
  // One square's asphalt, pavement and lawn, sharing the photograph given later.
- squares.make=(i,j,size,tone)=>{
+ squares.make=(i,j,size,tone,town=0)=>{
   const photo={value:flatTone(tone)},area={value:new T.Vector3(i*size,j*size,size)}
   for(const name of Object.keys(make)){
    const m=make[name]();delete mats[name];m.name=name+'#'+i+','+j;mats[m.name]=m
    m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{photo,area,patina:{value:tex.grime}})
+    Object.assign(s.uniforms,{photo,area,town:{value:town},patina:{value:tex.grime}})
     s.vertexShader='uniform vec3 area;varying vec2 vPhoto;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vPhoto=(vec2(position.x,-position.z)-area.xy)/area.z;')
-    s.fragmentShader='uniform sampler2D photo,patina;varying vec2 vPhoto;\n'+s.fragmentShader.replace('#include <map_fragment>','vec3 grain=texture2D(map,vMapUv).rgb/vec3('+body[name][0]+');\n'+body[name][1])
+    s.fragmentShader='uniform sampler2D photo,patina;uniform float town;varying vec2 vPhoto;\n'+s.fragmentShader.replace('#include <map_fragment>','vec3 grain=texture2D(map,vMapUv).rgb/vec3('+body[name][0]+');\n'+body[name][1])
    }
    m.customProgramCacheKey=()=>'maa-'+name
   }
@@ -111,9 +111,14 @@ export async function materials(renderer){
   diffuseColor.rgb*=mix(vec3(.36,.352,.335),vec3(grey)*vec3(1.04,1.,.95),.35)*mix(vec3(1.),grain,.4)*(.8+.4*w)*.62;`)
  grounded('grass',turf,`
   vec3 tone=texture2D(photo,vPhoto,.4).rgb;
-  float lum=dot(tone,vec3(.3,.55,.15));tone=mix(tone,lum*vec3(.80,1.10,.42),.62*(1.-smoothstep(.26,.46,lum)));
-  tone=max(mix(vec3(dot(tone,vec3(.3,.55,.15))),tone,1.35),vec3(.015));
-  diffuseColor.rgb*=tone*.74*mix(vec3(1.),grain,.62);`)
+  float lum=dot(tone,vec3(.3,.55,.15));
+  // Grey in the photograph is a paved yard, not a lawn: no tint of green, and no whiter than old asphalt in the sun.
+  // Out of town the darkest grey is the shadow of trees on grass; in the centre it is a yard behind houses.
+  float yard=(1.-smoothstep(.12,.30,(min(tone.r,tone.g)-tone.b)/max(lum,.02)))*smoothstep(town>.5?.018:.07,town>.5?.06:.16,lum);
+  vec3 lawn=mix(tone,lum*vec3(.80,1.10,.42),.62*(1.-smoothstep(.26,.46,lum)));
+  lawn=max(mix(vec3(dot(lawn,vec3(.3,.55,.15))),lawn,1.35),vec3(.015))*mix(vec3(1.),grain,.62);
+  vec3 paved=mix(.27,min(lum,.42),.5)*vec3(1.03,1.,.95)*mix(1.,grain.g,.22);
+  diffuseColor.rgb*=mix(lawn,paved,yard)*.74;`)
  L('paint',{color:0xdcdcd6,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
  overlays(r0)
  S('metal',{roughness:.5,metalness:.55});for(const k of ['plain','roof'])L(k,{}).userData.windows=false;L('farland',{color:0x66704c});S('steel',{color:0x8c9094,roughness:.32,metalness:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3});S('water',{color:0x2d4650,roughness:.08,metalness:.1});mats.wire=new T.MeshBasicMaterial({color:0x23272b})

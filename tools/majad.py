@@ -99,7 +99,7 @@ if NO in('5','2','16','36','63','11','73','T3','40','34','T4','10','42','T2','T1
             u=(X-x0)/5-.5;v=(y1-Y)/5-.5;k=(u>=-.5)&(u<999.5)&(v>=-.5)&(v<999.5)
             if k.any():low=min(low,map_coordinates(z,[v[k],u[k]],order=1,mode='nearest').min())
         return low
-osm=[Polygon(np.array(h['p']).reshape(-1,2)).buffer(0) for h in K['houses']]+[Polygon(np.array(h[:-1]).reshape(-1,2)).buffer(0) for h in K['distant']];ot=STRtree(osm);gone=0
+osm=[Polygon(np.array(h['p']).reshape(-1,2)).buffer(0) for h in K['houses']]+[Polygon(np.array(h[:-1]).reshape(-1,2)).buffer(0) for h in K['distant']]+(want if ALA else []);ot=STRtree(osm);gone=0
 keep=[];thin=[];bare=ragged=0
 def walls(own):
     o=[]
