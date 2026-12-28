@@ -1,11 +1,11 @@
 import {sources} from './allikad.js'
 import * as T from 'three'
-import {lite,stay} from './lite.js'
+import {lite,stay,quickShade} from './lite.js'
 import {helm} from './helm.js'
 import {pult} from './pult.js'
 import {materials} from './materials.js'
 import {clearing} from './trees.js'
-import {street,surroundings,headroom,nearby,settled,shelters} from './street.js'
+import {street,thin,surroundings,headroom,nearby,settled,shelters} from './street.js'
 import {parked,distant} from './parked.js'
 import {cityMap} from './kaart.js'
 import {leave as kerbCars} from './solid.js'
@@ -69,6 +69,7 @@ function choose(l){
 choose(language())
 $('lang').onclick=()=>{choose(language()==='et'?'en':'et');rest();offer();keepAgain();charter.redraw()}
 
+quickShade(T.ShaderChunk)
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
 const scene=new T.Scene();
 // Only what moves and is in sight has its place worked out anew.
@@ -78,13 +79,23 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02
 $('world').append(renderer.domElement)
 // Sharpness gives way when the computer can't keep up.
-let sharp=1,slow=0,tried=null,enough=false
+// On a phone the next ride begins with what suited it, for a day.
+let sharp=1,lean=1,slow=0,tried=null;const vain=new Set(),every=lite?90:180
+if(lite)try{const o=JSON.parse(localStorage.getItem('troll-joud'));if(Date.now()-o.at<864e5&&o.sharp>=.4&&o.sharp<=1&&o.lean>=.6&&o.lean<=1){({sharp,lean}=o)}}catch{}
 // Fewer pixels only help when drawing them is what takes the time. A phone saving its battery
 // shows 30 pictures a second whatever is drawn: then the sharpness comes back and stays.
+// A phone may also be held up by the number of things: then small and distant ones go sooner.
+// What a phone does without then: far things sooner, shadows near by only, the rear-view cameras half as often.
+function spare(){thin(lean);reached()}
 function ease(){
- if(tried&&slow>tried.slow*.88){sharp=tried.sharp;enough=true;tried=null;fit();return}
- tried=null;if(enough||slow<=20||sharp<=.55)return
- tried={slow,sharp};sharp*=.75;fit()
+ if(tried){
+  if(slow>tried.slow*(tried.what==='sharp'?.88:.94)){vain.add(tried.what);({sharp,lean}=tried);spare();fit()}
+  else if(lite)try{localStorage.setItem('troll-joud',JSON.stringify({sharp,lean,at:Date.now()}))}catch{}
+  tried=null
+ }
+ if(slow<=20)return
+ const what=sharp>(lite?.6:.55)&&!vain.has('sharp')?'sharp':lite&&lean>.7&&!vain.has('lean')?'lean':null;if(!what)return
+ tried={what,slow,sharp,lean};if(what==='sharp'){sharp*=.75;fit()}else{lean=.65;spare()}
 }
 // From the home screen an iPhone gives a page less height than it shows, by as much as its status bar is high: the rest
 // stayed an empty strip below. The page is then made as tall as the screen.
@@ -99,8 +110,11 @@ scene.fog=new T.FogExp2(0xc6d3dc,.0017)
 const hemi=new T.HemisphereLight(0xdbeaff,0x9c9a86,1.75);scene.add(hemi)
 const sun=new T.DirectionalLight(0xfff0d8,3.1)
 sun.castShadow=true;sun.shadow.mapSize.setScalar(lite?1024:2048)
-Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:5,far:320})
+Object.assign(sun.shadow.camera,{near:5,far:320})
+function reached(){const c=sun.shadow.camera,k=lite?lean<1?34:48:60;c.left=c.bottom=-k;c.right=c.top=k;c.updateProjectionMatrix()}
 sun.shadow.bias=-.0003;sun.shadow.normalBias=.04;scene.add(sun,sun.target)
+// With what is remembered from the last ride.
+spare()
 
 let sort='kuiv';try{sort=localStorage.getItem('troll-ilm')||sort}catch{}
 if(!kinds.includes(sort))sort='kuiv'
@@ -142,9 +156,11 @@ const ready2=async o=>{
  await ready1(o);const seen=new Set();o.traverse(m=>{for(const a of [m.material].flat())if(a)for(const k in a)if(a[k]?.isTexture&&a[k].image&&!a[k].isRenderTargetTexture)seen.add(a[k])})
  for(const t of seen)try{if(!renderer.properties.get(t).__webglTexture){await nextFrame();renderer.initTexture(t)}}catch{}
 }
+// The trolley is drawn before the street: what its dashboard and walls hide need not be worked out.
+const ahead=()=>bus.model.traverse(o=>{if(o.isMesh&&!o.renderOrder&&[o.material].flat().every(m=>!m.transparent))o.renderOrder=-1})
 async function load(){
  const [tex]=await Promise.all([materials(renderer),loadActors(),data('linn'+town+'.json').then(setCity).then(plant).then(()=>nearby(game.bus.x,-game.bus.y)),buildings().then(()=>foresee(game.bus.s)),document.fonts?.load('800 40px Barlow')])
- sky=new T.Mesh(new T.SphereGeometry(1400,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{map:{value:tex.clouds},photo:{value:tex.taevas},grey:{value:0},hour:{value:new T.Vector2()}},vertexShader:passing,fragmentShader:`
+ sky=new T.Mesh(new T.SphereGeometry(1400,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{map:{value:tex.clouds},photo:{value:tex.taevas},grey:{value:0},hour:{value:new T.Vector2()}},vertexShader:passing.replace('position,1.);}','position,1.);gl_Position.z=gl_Position.w*.999999;}'),fragmentShader:`
   uniform sampler2D map,photo;uniform float grey;uniform vec2 hour;varying vec3 d;
   void main(){
    vec3 n=normalize(d);float h=max(0.,n.y);
@@ -173,14 +189,15 @@ async function load(){
    gl_FragColor=vec4(tone,1.);
    #include <colorspace_fragment>
   }`}))
- sky.renderOrder=-10;scene.add(sky)
+ // Drawn after everything solid, behind it all: where houses stand there is no sky to work out.
+ sky.renderOrder=10;scene.add(sky)
  // Reflections: a small environment of sky above and road below.
  const env=new T.Scene()
  env.add(new T.Mesh(new T.SphereGeometry(50,24,16),new T.ShaderMaterial({side:T.BackSide,uniforms:{photo:{value:tex.taevas}},vertexShader:passing,fragmentShader:'uniform sampler2D photo;varying vec3 d;void main(){float h=normalize(d).y;float a=atan(d.z,d.x)*5.,top=.10+.16*(.5+.5*sin(a*1.7+sin(a*3.1)))*step(.0,sin(a*2.3)+.75);vec3 c=h>0.?texture2D(photo,vec2(atan(d.z,d.x)/6.2831853+.5,asin(h)/1.5707963)).rgb*1.25:mix(vec3(.36,.36,.35),vec3(.13),-h);c=mix(c,mix(vec3(.30,.28,.25),vec3(.52,.49,.44),.5+.5*sin(a*4.7)),step(0.,h)*(1.-smoothstep(top-.02,top+.02,h)));c+=vec3(5.,4.6,4.)*smoothstep(.985,.998,dot(normalize(d),normalize(vec3(70.,105.,82.))));gl_FragColor=vec4(c,1.);}'})))
  const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(env,.03).texture;pm.dispose();scene.environmentIntensity=.55
  const autos=await modelFile('street/autod.glb?v=2'),resting=city.parked?.length?modelFile('street/pargitud.glb').catch(e=>(console.error(e),null)):null
  if(game.traffic.trams.list.length)railway=tramcars(scene,(await modelFile('street/tramm.glb?v=3')).scene,game.traffic.trams.list)
- lights=street(scene);if(town==='10'){elron=trains(scene);gardens(scene)};bus=await vehicle(scene);const later=[]
+ lights=street(scene);if(town==='10'){elron=trains(scene);gardens(scene)};bus=await vehicle(scene);ahead();const later=[]
  if(resting)resting.then(async m=>{if(!m)return;
   // Cars in traffic change to the light model once they are far off.
   for(const r of cars){const c=r.userData.own;if(!c||c.shade>9)continue;const far=distant(m.scene,{8:0,9:1,7:2}[c.shade],c.paint||'#e9e9e6');far.visible=false;r.userData.fine=r.children[0];r.userData.far=far;r.add(far)}
@@ -209,7 +226,7 @@ async function load(){
  await Promise.all([around(),...warm]);draw0();for(const id of ['start','demo','resume'])$(id).classList.remove('loading','wanted')
  document.body.classList.add('ready');ready=true;if(LOAD)LOAD.ready=true
  // The rest comes while the menu is looked at or the first metres are driven.
- setTimeout(()=>bus.others().then(async b=>{for(const f of later)await f(b)}).then(()=>bus.board(ready2)).catch(e=>console.error(e)),400)
+ setTimeout(()=>bus.others().then(async b=>{for(const f of later)await f(b)}).then(()=>bus.board(ready2)).then(ahead).catch(e=>console.error(e)),400)
  // Straight on from the other terminus.
  try{const on=JSON.parse(sessionStorage.getItem('troll-edasi'));sessionStorage.removeItem('troll-edasi');if(on?.run===run){await begin(false);game.bus.charge=Math.max(20,+on.charge||20)}}catch{}
  requestAnimationFrame(loop);if(LOAD?.want&&state==='menu')begin(LOAD.want==='demo',LOAD.want==='resume'?cutShort():null)
@@ -654,7 +671,7 @@ function people(dt){
  const b=game.bus
  for(const p of crowd){
   const u=p.userData,{stop,k,s,o}=u.home,mine=stop===game.i
-  p.visible=Math.abs(s-b.s)<150&&!(u.gone>=1)&&(job?stop!==game.last:stop>=game.i&&stop<game.last);if(!p.visible)continue
+  p.visible=Math.abs(s-b.s)<(lite?110:150)&&!(u.gone>=1)&&(job?stop!==game.last:stop>=game.i&&stop<game.last);if(!p.visible)continue
   if(mine&&game.flow&&!game.elsewhere&&(!job||k<game.flow.into&&!game.photo))u.gone=Math.max(u.gone||0,clamp((game.flow.t-game.flow.inAt(k))/game.flow.walk,0,1))
   const since=u.soak?game.time-u.soak:-1;if(since>.05&&!u.damp){u.damp=true;dress(p,true)}if(!u.soak)u.damp=false
   // A quick step back from the kerb, and a slower one forward again.
@@ -695,7 +712,7 @@ function loop(now,once){
  if(once!==true&&ready&&state==='menu'&&(atlas.open||covered()||saving())){last=now;return}
  if(hour==='kell'&&frame%600===0&&state==='run')light()
  const took=now-last,dt=clamp(took/1000,0,.05);last=now;frame++
- if(state==='run'&&once!==true&&took<120){slow+=(took-slow)*.03;if(frame%180===0)ease()}
+ if(state==='run'&&once!==true&&took<120){slow+=(took-slow)*.03;if(frame%every===0)ease()}
  if(state==='menu'||state==='run'){
   if(state==='menu'&&game.phase!=='drive')game=new Shift(plan())
   controls(dt);for(let i=0;i<2;i++)game.step(dt/2,input);handle()
@@ -704,7 +721,7 @@ function loop(now,once){
  game.blink=game.doors!=='closed'||game.stop&&!game.away&&game.left<45&&game.left>1&&b.v>.3?1:0
  bus.update(game,dt,game.crash?2:mode,input,game.aboard);lights(game.time)
  const poses=game.traffic.cars.map(c=>game.traffic.pose(c))
- game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];const away=Math.hypot(at[0]-game.bus.x,at[1]-game.bus.y);m.visible=!c.away&&away<340;if(m.userData.far){const far=away>55;m.userData.far.visible=far;m.userData.fine.visible=!far}const [high,slope]=m.visible?under(at[0],at[1],h):[0,0];m.position.set(at[0],high,-at[1]);m.rotation.set(-Math.atan(slope),Math.atan2(Math.cos(h),-Math.sin(h)),0,'YXZ');if(m.visible)m.userData.update?.(c,game.time,away)})
+ game.traffic.cars.forEach((c,i)=>{const {at,h}=poses[i],m=cars[i];const away=Math.hypot(at[0]-game.bus.x,at[1]-game.bus.y);m.visible=!c.away&&away<(lean<1?230:340);if(m.userData.far){const far=away>55*lean;m.userData.far.visible=far;m.userData.fine.visible=!far}const [high,slope]=m.visible?under(at[0],at[1],h):[0,0];m.position.set(at[0],high,-at[1]);m.rotation.set(-Math.atan(slope),Math.atan2(Math.cos(h),-Math.sin(h)),0,'YXZ');if(m.visible)m.userData.update?.(c,game.time,away)})
  railway?.(game.traffic.trams,game.bus);elron?.(game);towing(game,dt)
  surroundings(game.bus.x,-game.bus.y,frame%15);if(frame%15===0){stretch(scene,renderer,game.bus.s,game.bus.x,game.bus.y);hill(scene,renderer,game.bus.x,game.bus.y,ready1);visit(scene,game.bus.x,game.bus.y,ready1)}
  view(dt,mode);people(dt);looking(game,cam);stir(game.time,game.bus.x,game.bus.y);beat(constable,game,bus,cam);strollers();if(state==='run'||state==='menu'){strolling(game,dt,cam);cycling(game,dt,cam,strolling.folk);const hit=dodging(game,dt,[...crowd,...walkers,...strolling.folk,...cycling.folk]);if(hit&&state==='run'&&!auto)game.scare(hit>1)};if(state==='run')chatter();sky.position.copy(cam.position);cam.updateMatrixWorld()
@@ -714,7 +731,7 @@ function loop(now,once){
  // Nothing moves any more in this frame: every place is worked out once, not once a picture.
  scene.updateMatrixWorld();scene.matrixWorldAutoUpdate=false
  // The rear-view cameras take turns, so that at most one extra picture is drawn per frame.
- const seen=mode===0&&(frame%4===0?bus.mirrors[0]:kit.outside&&frame%8===5?bus.mirrors[1]:game.doors!=='closed'?bus.monitor||bus.mirrors[1]:frame%4===2&&(game.bus.way<0||frame%8===2)?bus.monitor||bus.mirrors[1]:frame%4===1&&pan>.2?bus.mirrors[1]:frame%8===3?bus.saloon:null)
+ const pic=lean<1?frame>>1:frame,seen=mode===0&&!(lean<1&&frame%2)&&(pic%4===0?bus.mirrors[0]:kit.outside&&pic%8===5?bus.mirrors[1]:game.doors!=='closed'?bus.monitor||bus.mirrors[1]:pic%4===2&&(game.bus.way<0||pic%8===2)?bus.monitor||bus.mirrors[1]:pic%4===1&&pan>.2?bus.mirrors[1]:pic%8===3?bus.saloon:null)
  if(seen){
   const inside=seen===bus.saloon||seen===bus.monitor&&game.doors!=='closed'
   if(inside)bus.show(true,game.aboard)

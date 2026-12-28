@@ -118,7 +118,7 @@ export function grow(kind,v,full){
  return [new T.Mesh(mergeGeometries(parts.map(m=>m.geometry)),leaf.material)]
 }
 // From here on the trees beside the line are drawn lightly.
-const AWAY=240
+const AWAY=lite?130:240
 // In the centre houses hide the trees of other streets: they are kept in small squares and come near by.
 const INNER=lite?230:400
 // Where the ground is steep a whole tree stands at the height of its foot.

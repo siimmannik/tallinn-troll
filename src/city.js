@@ -28,9 +28,12 @@ const folder='majad/'
 // How far a camera can be from a point before a wall gets in between.
 const sight=new T.Raycaster()
 sight.layers.enable(1)
+// A phone looks for walls in every fourth picture and goes by the last answer between.
+let looks=0,wall=1/0
 export function clearView(from,to){
- const d=to.clone().sub(from),l=d.length();sight.set(from,d.divideScalar(l));sight.far=l+.6
- const hit=sight.intersectObjects(walls,false)[0];if(hit)to.copy(from).addScaledVector(d,Math.max(2,hit.distance-.7))
+ const d=to.clone().sub(from),l=d.length();d.divideScalar(l)
+ if(!lite||looks++%4===0){sight.set(from,d);sight.far=l+.6;wall=sight.intersectObjects(walls,false)[0]?.distance??1/0}
+ if(wall<l+.6)to.copy(from).addScaledVector(d,Math.max(2,wall-.7))
 }
 export const walls=[]
 // Sheets are fetched some way ahead of the trolley and let go behind it.

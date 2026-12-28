@@ -25,6 +25,15 @@ export async function slim(gltf){
  return gltf
 }
 // Lets go of the copy in ordinary memory once the graphics card has the picture.
+// Shadows on a phone: four looks at the shadow map for each point, blended, in place of sixteen.
+export function quickShade(chunks){
+ if(!lite)return
+ const k='shadowmap_pars_fragment',s=chunks[k],from=s.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'),to=s.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )',from);if(from<0||to<0)return
+ chunks[k]=s.slice(0,from)+`#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+   vec2 texel=1./shadowMapSize,uv=shadowCoord.xy,f=fract(uv*shadowMapSize-.5);uv-=f*texel;float z=shadowCoord.z;
+   shadow=mix(mix(texture2DCompare(shadowMap,uv,z),texture2DCompare(shadowMap,uv+vec2(texel.x,0.),z),f.x),mix(texture2DCompare(shadowMap,uv+vec2(0.,texel.y),z),texture2DCompare(shadowMap,uv+texel,z),f.x),f.y);
+  `+s.slice(to)
+}
 export const release=t=>{if(lite)t.onUpdate=()=>{t.onUpdate=null;t.image?.close?.()};return t}
 // A phone takes a pull from the edge of the screen for "back": the controls keep it. Elsewhere "back"
 // shuts what lies on top, as in any other app, and leaves the game only when nothing does.

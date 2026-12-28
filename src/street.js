@@ -621,13 +621,16 @@ export function headroom(x,z){
 // Called as the trolley moves: shows what is near, fetches ground photographs ahead
 // and lets go of those left behind.
 const still=[],loader=new T.TextureLoader()
+// Below one, what is not seen from far away anyway goes sooner and the light shapes come nearer (main.js, `ease`).
+let share=1
+export const thin=k=>{share=k}
 // All at once, or a fifteenth of it in each frame: slices overlap a little, so that the near
 // and the light shape of a thing, which stand side by side in the list, change places together.
 export function surroundings(x,z,part=-1){
  const n=still.length,size=Math.ceil(n/15),from=part<0?0:part*size,to=part<0?n:Math.min(n,from+size+8)
- for(let i=from;i<to;i++){const o=still[i],b=o.userData.ball??=(o.boundingSphere??o.geometry?.boundingSphere)?.clone()??new T.Sphere(o.position.clone(),2);const d=Math.hypot(b.center.x-x,b.center.z-z)-b.radius;o.visible=d<(o.userData.reach||300)&&!(d<o.userData.from);if(o.userData.shade)o.castShadow=d<o.userData.shade;
+ for(let i=from;i<to;i++){const o=still[i],b=o.userData.ball??=(o.boundingSphere??o.geometry?.boundingSphere)?.clone()??new T.Sphere(o.position.clone(),2);const d=Math.hypot(b.center.x-x,b.center.z-z)-b.radius;const far=o.userData.reach||300;o.visible=d<(far<600?far*share:far)&&!(d<o.userData.from*share);if(o.userData.shade)o.castShadow=d<o.userData.shade;
   // The small pictures of the rear-view cameras leave out what is far away (layer 1).
-  if(!o.children.length)o.layers.set(d>(o.userData.fine?30:/^(lehed|okkad|tyvi|kasetoht)/.test(o.material?.name)?75:150)?1:0)}
+  if(!o.children.length)o.layers.set(d>(o.userData.fine?30:/^(lehed|okkad|tyvi|kasetoht)/.test(o.material?.name)?(lite?50:75):lite?110:150)?1:0)}
  if(part>0)return
  const wait=[]
  for(const p of photos){

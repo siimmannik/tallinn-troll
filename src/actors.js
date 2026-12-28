@@ -1,4 +1,4 @@
-import {shrink} from './lite.js'
+import {lite,shrink} from './lite.js'
 import held from './telefonid.json'
 import {retryDownload} from './reconnect.js'
 import {bytes} from './assets.js'
@@ -178,6 +178,9 @@ export function human(id,variant=0){
  for(const d of [-1,1])bones.push(bone(spine,d*h*.115,h*.181,0))
  if(id===13||id===4)for(let k=0;k<2;k++)bones.push(bone(bones[9+k],(k?1:-1)*h*.033,-h*.16,-.019))
  mesh.bind(new T.Skeleton(bones))
+ // The bones go to the graphics card only when they have moved, not once more for each rear-view camera.
+ const send=mesh.skeleton.update.bind(mesh.skeleton),at=mesh.matrixWorld.elements,was=new Float64Array(16);let moved=true,held=false
+ mesh.skeleton.update=()=>{if(held)return;for(let i=0;i<16;i++)if(at[i]!==was[i]){was[i]=at[i];moved=true}if(moved){moved=false;send()}}
  const scale=.976+.048*(variant%1)
  body.scale.set(scale*(.96+.10*((variant*3.3)%1)),scale,scale)
  const under=shadow(1.15,.87,.018);body.add(under)
@@ -185,7 +188,11 @@ export function human(id,variant=0){
  body.userData.neck=neck;body.userData.h=h
  // How far the legs carry in a full cycle: the feet must not slide on the ground.
  body.userData.rate=Math.PI*2/(4*Math.sin(.42*swing)*.485*h*scale)
+ // On a phone's screen those further off take a new pose, and a new step, in every third picture.
+ let turn=id
  body.userData.pose=(now,phase,walk,distance,heading=0,reaction=-1)=>{
+  if(lite&&distance>35&&reaction<0&&turn++%3){held=true;return}
+  held=false;moved=true
   mesh.geometry=list[id*2+(distance<17?1:0)];under.visible=distance<45
   const breath=Math.sin(now*1.91+variant*12),shift=Math.sin(now*.77+variant*17)
   const stride=Math.cos(phase)*walk
@@ -236,7 +243,7 @@ export function human(id,variant=0){
  }
  // On a bicycle: the hips rest on the saddle and the feet follow the pedals.
  body.userData.ride=(turn,distance,now,{seat,crank,arm})=>{
-  mesh.geometry=list[id*2+(distance<17?1:0)]
+  held=false;moved=true;mesh.geometry=list[id*2+(distance<17?1:0)]
   const a=.216*h,b=.225*h,k=1/scale,hip=[(seat[0]+.075)*k,(seat[1]+.02)*k]
   pelvis.position.set(0,hip[0],hip[1]);pelvis.rotation.set(.16,0,.03*Math.sin(turn));spine.rotation.set(.26,-.03*Math.sin(turn),-.03*Math.sin(turn));neck.rotation.set(-.30,.18*Math.sin(now*.7+variant*9),0)
   for(let i=0;i<2;i++){

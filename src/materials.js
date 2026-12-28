@@ -1,4 +1,4 @@
-import {shrink} from './lite.js'
+import {lite,shrink} from './lite.js'
 import * as T from 'three'
 import {mats,canvas,rand} from './mesh.js'
 // One storey by one window bay, 3 × 3 m, for each kind of building.
@@ -29,7 +29,7 @@ export const kinds=Object.keys(bays)
 function homely(m,r){
  const N=256,data=new Uint8Array(N*N*4*kinds.length)
  kinds.forEach((k,i)=>{const e=document.createElement('canvas');e.width=e.height=N;const c=e.getContext('2d',{willReadFrequently:true});bays[k](c,r);const d=c.getImageData(0,0,N,N).data;for(let y=0;y<N;y++)data.set(d.subarray(y*N*4,(y+1)*N*4),(i*N+N-1-y)*N*4)})
- const tiles=Object.assign(new T.DataArrayTexture(data,N,N,kinds.length),{colorSpace:T.SRGBColorSpace,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,magFilter:T.LinearFilter,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true,anisotropy:8,needsUpdate:true})
+ const tiles=Object.assign(new T.DataArrayTexture(data,N,N,kinds.length),{colorSpace:T.SRGBColorSpace,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,magFilter:T.LinearFilter,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true,anisotropy:lite?4:8,needsUpdate:true})
  m.userData.windows=false;m.customProgramCacheKey=()=>'kodu'
  m.onBeforeCompile=s=>{s.uniforms.tiles={value:tiles};s.fragmentShader='uniform highp sampler2DArray tiles;float pick,pane;\n'+s.fragmentShader.replace('#include <map_fragment>',`
   vec2 cell=floor(vMapUv),bit=fract(vMapUv);float kind=floor(vMapUv.x/128.),bare=step(63.5,vMapUv.y);pick=fract(sin(dot(cell,vec2(127.1,311.7)))*43758.5);float other=fract(pick*97.3);
@@ -67,7 +67,7 @@ export function flatTone([r,g,b]){const t=new T.DataTexture(new Uint8Array([r,g,
 export async function materials(renderer){
  const r0=rand(64)
  const load=new T.TextureLoader(),names=['tarmac','grass','bark','grime','clouds','taevas']
- const tex=Object.fromEntries(await Promise.all(names.map(async n=>{const t=await load.loadAsync('street/'+n+'.webp');t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return [n,await shrink(t,2e6)]})))
+ const tex=Object.fromEntries(await Promise.all(names.map(async n=>{const t=await load.loadAsync('street/'+n+'.webp');t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=lite?4:8;return [n,await shrink(t,2e6)]})))
  // The photographed sky: all the way round, from the skyline to straight up.
  Object.assign(tex.taevas,{generateMipmaps:false,minFilter:T.LinearFilter,wrapT:T.ClampToEdgeWrapping,needsUpdate:true})
  const L=(name,p)=>mats[name]=Object.assign(new T.MeshLambertMaterial({vertexColors:true,...p}),{name})

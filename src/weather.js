@@ -1,6 +1,7 @@
 // How the weather looks: wet reflections, puddles, snow on every surface, falling
 // rain and snow, drops on the windscreen, wipers and spray. What it does to driving
 // is in conditions.js and trolley.js.
+import {lite} from './lite.js'
 import {night,tone,follow,shine,lanterns} from './night.js'
 import * as T from 'three'
 import {conditions} from './conditions.js'
@@ -381,7 +382,7 @@ export function weatherSystem(scene,renderer,bus,sky,sun,hemi,carCount){
    if(night.dark.value&&frame%3===1){const run=g.traffic.trams.list.filter(t=>!t.away);shine(bus,[...g.traffic.cars,...run],[...poses,...run.map(t=>g.traffic.pose(t))])}
    pane.step(g,dt,inside,w,splat)
    // In the cab this takes the one frame in three that the rear-view cameras leave free.
-   if(w.wet>.5&&(inside?mirrorTurn===2:frame%2===0)){const t=Math.min(560,size.x>>1);if(target.width!==t){target.setSize(t,Math.round(t*size.y/size.x))}reflect(cam,inside||saloon)}
+   if(w.wet>.5&&(inside?mirrorTurn===2:frame%(lite?3:2)===0)){const t=Math.min(560,size.x>>1);if(target.width!==t){target.setSize(t,Math.round(t*size.y/size.x))}reflect(cam,inside||saloon)}
   }
  }
 }
