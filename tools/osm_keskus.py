@@ -1,6 +1,6 @@
 # Südalinna tänavad, haljasalad, parklad ja majad ühte faili: python tools/osm_keskus.py estonia-latest.osm.pbf andmed/osm_keskus.json (paar minutit)
 import osmium,json,sys
-X0,Y0,X1,Y1=24.722,59.421,24.780,59.4475;o=[]
+X0,Y0,X1,Y1=24.7185,59.421,24.780,59.4520;o=[]
 for w in osmium.FileProcessor(sys.argv[1]).with_locations():
     if w.type_str()!='w':continue
     t=dict(w.tags)

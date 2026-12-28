@@ -74,6 +74,8 @@ function crisp(m){
   // which windows are lit at night. Paint that is truly blue has far more blue than green, and stays.
   {float y=dot(seen.rgb,vec3(.21,.72,.07)),cold=min(seen.g,seen.b)-seen.r,k=wall*(1.-smoothstep(.09,.34,y))*step(0.,cold)*(1.-smoothstep(1.25,1.45,seen.b/max(seen.g,1e-4)));
   vec3 grey=vec3(seen.r+min(cold*.85,seen.r*.95),seen.g,mix(seen.b,min(seen.b,seen.g*1.02),.7));grey*=dot(seen.rgb,vec3(1.))/max(dot(grey,vec3(1.)),1e-4);seen.rgb=mix(seen.rgb,grey,k);}
+  // In the photographs of Kalamaja and the shore the shade is purple instead: there the green that is missing is put back. Paint in the sun stays.
+  {float lilac=max(min(seen.r,seen.b)-seen.g,0.),k=wall*(1.-smoothstep(.12,.36,dot(seen.rgb,vec3(.21,.72,.07))));vec3 grey=vec3(seen.r,seen.g+lilac*.92,seen.b);grey*=dot(seen.rgb,vec3(1.))/max(dot(grey,vec3(1.)),1e-4);seen.rgb=mix(seen.rgb,grey,k);}
   float close=wall*(1.-smoothstep(14.,46.,distance(cameraPosition,vPlace)));
   vec2 p=vec2(vPlace.x*up.z-vPlace.z*up.x,vPlace.y);float grain=texture2D(cloudy,p*.83).r*.5+texture2D(cloudy,p*3.1+.4).r*.5,stain=texture2D(cloudy,vec2(p.x*.31,p.y*.045)).r;
   seen.rgb*=1.+close*((grain-.5)*.42+(stain-.5)*.16);

@@ -13,7 +13,7 @@ from shapely.ops import unary_union
 from shapely.prepared import prep
 from shapely.strtree import STRtree
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PUB=os.path.join(ROOT,'public');STORE=os.path.join(PUB,'majad');sys.path.insert(0,os.path.join(ROOT,'tools'))
-from kesk import KESKLINN,TOOMPEA,UUSMAAILM,VANALINN
+from kesk import KALAMAJA,KESKLINN,SUDALINN,TOOMPEA,UUSMAAILM,VANALINN
 OFF=1000000;OWN=130;S=400;T_=120;CACHE=os.path.join(ROOT,'andmed','kesklinn.pkl')
 # Järjekord ütleb, kelle joonis kehtib seal, kus mitu liini sama tänavat sõidab.
 LINES=('81','2','40','5','73','42','16','36','63','24','83','11','84','34','44','T1','T2','T3','T4','T5','T6')
@@ -82,13 +82,13 @@ def together():
         rails+=[(k,LineString(ring(p)).intersection(WIDE)) for k,p in C['rails'] if len(p)>3];boards+=[b for b in C['boards'] if W.contains(Point(b[1],b[2]))]
         print(no,'asfalt',round(a.area),'maju',len(homes),'puid',len(trees),flush=True)
     tone.setdefault((1,-4),dict(tone=[144,145,108])) # Uue Maailma nurk, mille ruutu ühelgi liinil ei ole (foto public/street/maa_1_-4.webp)
-    # Uue Maailma majad, mis on kõigist liinidest kaugemal: OpenStreetMapi järgi, pildi saavad nad alast uusmaailm.
+    # Uue Maailma ja Kalamaja majad, mis on kõigist liinidest kaugemal: OpenStreetMapi järgi, pildi saavad nad oma alast (FRESH).
     T=STRtree([h['q'] for h in homes.values()]);L=[h['q'] for h in homes.values()];n=len(homes)
     for e in json.load(open(os.path.join(ROOT,'andmed','osm_keskus.json'),encoding='utf8'))['elements']:
         t=e['tags']
         if e['type']!='way' or t.get('building','no') in('no','roof','bridge') or len(e['geometry'])<4 or num(t.get('layer')):continue
         g=[xy(p) for p in e['geometry']][:-1];q=Polygon(g).buffer(0)
-        if q.geom_type!='Polygon' or q.area<25 or not UUSMAAILM.buffer(20).contains(q.centroid) or sum(L[j].intersection(q).area for j in T.query(q))>.1*q.area:continue
+        if q.geom_type!='Polygon' or q.area<25 or not any(a.buffer(20).contains(q.centroid) for a in(UUSMAAILM,KALAMAJA)) or sum(L[j].intersection(q).area for j in T.query(q))>.1*q.area:continue
         l=num(t.get('building:levels')) or (1 if q.area<60 else 2);homes[round(q.centroid.x),round(q.centroid.y)]=dict(q=q,p=[round(v,1) for p in g for v in p],h=round(l*3+1.5,1),l=l,k='yes',photo=[])
     print('maju kaardilt juurde',len(homes)-n,flush=True)
     base=unary_union(fine+rough);solid=unary_union([h['q'] for h in homes.values()]);wet=unary_union(water).difference(BASIN)
@@ -231,12 +231,12 @@ def shut(C):
         if not b.intersects(SHUT):continue
         a=area(c['asphalt']).difference(SHUT);c['asphalt']=rings(a);c['walk']=rings(area(c['walk']).union(SHUT.intersection(b)).difference(a.buffer(.02)));c['grass']=rings(area(c['grass']).difference(SHUT))
     P=C.get('parked') or [];C['parked']=[v for i in range(0,len(P),4) if not SHUT.buffer(.8).contains(Point(P[i]/10,P[i+1]/10)) for v in P[i:i+4]];return True
-# FRESH on Uue Maailma osa, mida vana ühine südalinn (majad „keskus“) ei katnud.
-FRESH=UUSMAAILM.difference(Polygon([(1864,-918),(1282,-882),(1245,-627),(1100,-373),(845,-609),(409,-736),(409,-227),(1864,-227)]).buffer(60))
-# Majad, mida ükski liin fotoga ei näidanud, on kahes eraldi alas.
-spare=lambda q:'uusmaailm' if q.centroid.within(FRESH) else 'keskus'
-# Uus Maailm läheb kaasa ainult neile liinidele, mis selle kõrvalt mööda sõidavad: teistel jääb fail väiksemaks.
-def centre(no,R):return KESKLINN if no[0]!='T' and R.away(UUSMAAILM)<150 else KESKLINN.difference(UUSMAAILM)
+# Hiljem lisandunud alad ja nende osa, mida vana ühine südalinn (majad „keskus“) ei katnud: sealt saab maja pildi, kui ükski liin seda ei näita.
+FRESH={'uusmaailm':UUSMAAILM.difference(Polygon([(1864,-918),(1282,-882),(1245,-627),(1100,-373),(845,-609),(409,-736),(409,-227),(1864,-227)]).buffer(60)),'kalamaja':KALAMAJA.buffer(20).difference(SUDALINN)}
+spare=lambda q:next((k for k,a in FRESH.items() if q.centroid.within(a)),'keskus')
+# Need alad lähevad kaasa ainult neile liinidele, mis nende kõrvalt mööda sõidavad: teistel jääb fail väiksemaks. Tramm rööbastelt maha ei sõida.
+def centre(no,R):
+    far=[a for a in(UUSMAAILM,KALAMAJA) if no[0]=='T' or R.away(a)>150];return KESKLINN.difference(unary_union(far)) if far else KESKLINN
 def town(no,D):
     f='linn%s.json'%last(no);C=load(f);R=route(no);G=ground(no);old=area(C['kerbs']);own=R.buffer(OWN);CENTRE=centre(no,R);Z=CENTRE.intersection(G)
     if Z.area<1e4:print(no,'ei puutu südalinna');return
@@ -279,7 +279,7 @@ def town(no,D):
     hold=[(P[i]/10,P[i+1]/10) for i in range(0,len(P),4)]+[(c[0]/10,c[1]/10) for c in more];turn=[side(*p) for p in hold];HT=STRtree([Point(p) for p in hold]) if hold else None
     def tight(x,y):
         s=side(x,y);return s>0 and any(turn[j]<0 and s-turn[j]<5.2 for j in HT.query(Point(x,y).buffer(8)))
-    more=[c for c in more if not tight(c[0]/10,c[1]/10)];P=[v for i in range(0,len(P),4) if not(zone.contains(Point(P[i]/10,P[i+1]/10)) and tight(P[i]/10,P[i+1]/10)) for v in P[i:i+4]];C['parked']=P+[v for c in more for v in c]
+    more=[c for c in more if not tight(c[0]/10,c[1]/10)];P=[v for i in range(0,len(P),4) if not(zone.contains(Point(P[i]/10,P[i+1]/10)) and (amid(P[i]/10,P[i+1]/10) or tight(P[i]/10,P[i+1]/10))) for v in P[i:i+4]];C['parked']=P+[v for c in more for v in c]
     def lines(key,wrap,least):
         have=unary_union([LineString(ring(wrap(r)[1])) for r in C.get(key) or [] if len(wrap(r)[1])>3]).buffer(.8);o=[]
         for k,g in D[key]:
