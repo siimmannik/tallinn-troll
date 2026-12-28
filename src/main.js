@@ -78,23 +78,23 @@ const cam=new T.PerspectiveCamera(60,1,.08,1600);cam.layers.enable(1);cam.layers
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02
 $('world').append(renderer.domElement)
-// Sharpness gives way when the computer can't keep up.
-// On a phone the next ride begins with what suited it, for a day.
+// Sharpness gives way when the computer can't keep up, but never on a phone.
+// There the next ride begins with what suited it, for a day.
 let sharp=1,lean=1,slow=0,tried=null;const vain=new Set(),every=lite?90:180
-if(lite)try{const o=JSON.parse(localStorage.getItem('troll-joud'));if(Date.now()-o.at<864e5&&o.sharp>=.4&&o.sharp<=1&&o.lean>=.6&&o.lean<=1){({sharp,lean}=o)}}catch{}
+if(lite)try{const o=JSON.parse(localStorage.getItem('troll-joud'));if(Date.now()-o.at<864e5&&o.lean>=.6&&o.lean<=1)lean=o.lean}catch{}
 // Fewer pixels only help when drawing them is what takes the time. A phone saving its battery
 // shows 30 pictures a second whatever is drawn: then the sharpness comes back and stays.
-// A phone may also be held up by the number of things: then small and distant ones go sooner.
+// A phone stays sharp: there small and distant things go sooner instead.
 // What a phone does without then: far things sooner, shadows near by only, the rear-view cameras half as often.
 function spare(){thin(lean);reached()}
 function ease(){
  if(tried){
   if(slow>tried.slow*(tried.what==='sharp'?.88:.94)){vain.add(tried.what);({sharp,lean}=tried);spare();fit()}
-  else if(lite)try{localStorage.setItem('troll-joud',JSON.stringify({sharp,lean,at:Date.now()}))}catch{}
+  else if(lite)try{localStorage.setItem('troll-joud',JSON.stringify({lean,at:Date.now()}))}catch{}
   tried=null
  }
  if(slow<=20)return
- const what=sharp>(lite?.6:.55)&&!vain.has('sharp')?'sharp':lite&&lean>.7&&!vain.has('lean')?'lean':null;if(!what)return
+ const what=lite?lean>.7&&!vain.has('lean')?'lean':null:sharp>.55&&!vain.has('sharp')?'sharp':null;if(!what)return
  tried={what,slow,sharp,lean};if(what==='sharp'){sharp*=.75;fit()}else{lean=.65;spare()}
 }
 // From the home screen an iPhone gives a page less height than it shows, by as much as its status bar is high: the rest

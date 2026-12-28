@@ -41,8 +41,23 @@ export const warm=url=>{if(!PACKED||!load||load.asked.has(url))return;load.asked
 export const unpack=globalThis.createImageBitmap?.bind(globalThis)
 export const picture=async(load,from,name,flip=true,wide=0)=>shown(load,raw((await pack(from))[name]),flip,wide)
 export const photo=async(load,url,flip=true,wide=0)=>{if(PACKED)return shown(load,await file(url),flip,wide);const t=await load.loadAsync(url);t.flipY=flip;return t}
+// Safari unpacks a picture on the thread that draws, whatever is asked of it, and the street stands still meanwhile.
+// On a phone a helper does it, a picture at a time; where there can be none, it is done here as before.
+let helper;const due=new Map();let count=0
+function aside(blob,how){
+ if(!lite||helper===null||!globalThis.Worker)return unpack(blob,how)
+ try{
+  if(!helper){
+   helper=new Worker(URL.createObjectURL(new Blob(['let line=Promise.resolve();onmessage=({data:{id,blob,how}})=>{line=line.then(async()=>{try{const b=await createImageBitmap(blob,how);postMessage({id,b},[b])}catch(e){postMessage({id})}})}'],{type:'text/javascript'})))
+   const quit=()=>{helper=null;for(const [,d] of due)unpack(d.blob,d.how).then(d.yes,d.no);due.clear()}
+   helper.onmessage=({data:{id,b}})=>{const d=due.get(id);if(!d)return;due.delete(id);if(b)d.yes(b);else unpack(d.blob,d.how).then(d.yes,d.no)}
+   helper.onerror=helper.onmessageerror=quit
+  }
+  return new Promise((yes,no)=>{const id=++count;due.set(id,{blob,how,yes,no});helper.postMessage({id,blob,how})})
+ }catch{helper=null;return unpack(blob,how)}
+}
 async function shown(load,data,flip,wide){
  const blob=new Blob([data],{type:'image/webp'})
- if(unpack)try{const b=await unpack(blob,{imageOrientation:flip?'flipY':'none',premultiplyAlpha:'none',colorSpaceConversion:'none',...(lite&&wide?{resizeWidth:wide,resizeQuality:'high'}:{})}),t=release(new T.Texture(b));t.flipY=false;t.needsUpdate=true;t.addEventListener('dispose',()=>b.close());return t}catch{}
+ if(unpack)try{const b=await aside(blob,{imageOrientation:flip?'flipY':'none',premultiplyAlpha:'none',colorSpaceConversion:'none',...(lite&&wide?{resizeWidth:wide,resizeQuality:'high'}:{})}),t=release(new T.Texture(b));t.flipY=false;t.needsUpdate=true;t.addEventListener('dispose',()=>b.close());return t}catch{}
  const url=URL.createObjectURL(blob);try{const t=await load.loadAsync(url);t.flipY=flip;return t}finally{URL.revokeObjectURL(url)}
 }

@@ -73,16 +73,20 @@ export function hill(scene,renderer,x,y,ready){
  if(asked||!there||Math.hypot(x-1100,y-420)>1700)return
  asked=true;build(scene,renderer,ready).catch(e=>{console.error(e);setTimeout(()=>asked=false,2e4)})
 }
+// Lets the street be drawn whenever the work has taken a few thousandths of a second.
+let since=0
+const rest=async()=>{if(performance.now()-since<4)return;await new Promise(r=>{let once=()=>{once=()=>{};r()};globalThis.requestAnimationFrame?.(()=>once());setTimeout(()=>once(),120)});since=performance.now()}
 async function build(scene,renderer,ready){
  const all=new T.Group()
  const b=gunzipSync(new Uint8Array(await bytes(from+'toompea.bin'))),kin=gunzipSync(new Uint8Array(await bytes(from+'kodud.bin'))),[x0,y0,z0]=info.origin,q=info.step,load=new T.TextureLoader(),pics=info.parts.filter(p=>p[0]!=='kalju').map((_,i)=>PACKED?picture(load,from+'p'+(i>>1),'a'+i,false,wide):load.loadAsync(from+'a'+i+'.webp'));let at=0,sheet=0,told=0;for(const p of pics)p.catch(()=>{})
  for(const [kind,n,l] of info.parts){
+  await rest()
   // Five columns of differences, low bytes before high ones; then the corners of triangles.
   const v=Array.from({length:5},(_,k)=>{const o=at+k*n*2,c=new Uint16Array(n);let s=0;for(let i=0;i<n;i++)c[i]=s=s+(b[o+i]|b[o+n+i]<<8)&65535;return c});at+=n*10
   const idx=n>65535?new Uint32Array(l):new Uint16Array(l);let s=0;for(let i=0;i<l;i++){const e=b[at+i]|b[at+l+i]<<8|b[at+2*l+i]<<16;s+=e>>>1^-(e&1);idx[i]=s}at+=l*4
   const rocky=kind==='kalju',dx=rocky?-60:0,dy=rocky?-100.02:0,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=x0+dx+v[0][i]*q;pos[i*3+1]=z0+v[2][i]*q;pos[i*3+2]=-(y0+dy+v[1][i]*q)}
   // The slope ends where the streets and the terrace above them begin (lossiplats.js).
-  let keep=idx;if(rocky&&town!=='72'){const o=[];for(let i=0;i<l;i+=3){const c=[idx[i],idx[i+1],idx[i+2]],x=k=>pos[c[k]*3],y=k=>-pos[c[k]*3+2];if(![[x(0),y(0)],[x(1),y(1)],[x(2),y(2)],[(x(0)+x(1)+x(2))/3,(y(0)+y(1)+y(2))/3]].some(p=>laid(...p)))o.push(...c)}keep=idx.constructor.from(o)}
+  let keep=idx;if(rocky&&town!=='72'){const o=[];for(let i=0;i<l;i+=3){if(i%600===0)await rest();const c=[idx[i],idx[i+1],idx[i+2]],x=k=>pos[c[k]*3],y=k=>-pos[c[k]*3+2];if(![[x(0),y(0)],[x(1),y(1)],[x(2),y(2)],[(x(0)+x(1)+x(2))/3,(y(0)+y(1)+y(2))/3]].some(p=>laid(...p)))o.push(...c)}keep=idx.constructor.from(o)}
   const g=new T.BufferGeometry();g.setIndex(new T.BufferAttribute(keep,1));g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('rise',new T.BufferAttribute(new Uint8Array(n).fill(1),1))
   let m
   if(rocky){const c=new Uint8Array(n*3);for(let i=0;i<n;i++){c[i*3]=v[3][i]&255;c[i*3+1]=v[3][i]>>8;c[i*3+2]=v[4][i]}g.setAttribute('tint',new T.BufferAttribute(c,3,true));m=cliff()}
@@ -96,9 +100,10 @@ async function build(scene,renderer,ready){
   if(!rocky){parted.push({mesh,all:idx.slice(),from:told});told+=l/3}
  }
  // The whole hill comes into sight at once, with its shaders ready.
- whose=new Uint16Array(kin.length/2);for(let i=0;i<whose.length;i++)whose[i]=kin[i]|kin[whose.length+i]<<8
+ const owner=new Uint16Array(kin.length/2);for(let i=0;i<owner.length;i++)owner[i]=kin[i]|kin[owner.length+i]<<8
  // A house that is drawn by hand (kohad.js) is never shown here.
- for(const {mesh,all:l,from} of parted){const p=mesh.geometry.attributes.position.array;for(let i=0;i<l.length;i+=3){const m=k=>(p[l[i]*3+k]+p[l[i+1]*3+k]+p[l[i+2]*3+k])/3;if(cleared(m(0),-m(2)))whose[from+i/3]=GONE}}
+ for(const {mesh,all:l,from} of parted){const p=mesh.geometry.attributes.position.array;for(let i=0;i<l.length;i+=3){if(i%1500===0)await rest();const m=k=>(p[l[i]*3+k]+p[l[i+1]*3+k]+p[l[i+2]*3+k])/3;if(cleared(m(0),-m(2)))owner[from+i/3]=GONE}}
+ whose=owner
  conceal([]);all.add(...flag());await ready(all);for(const o of [...all.children]){o.userData.reach=SEEN;o.name='toompea';settled(scene,o)}
 }
 // Leaves out of the backdrop the houses with these numbers: their own sheets stand now.
