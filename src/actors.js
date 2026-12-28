@@ -166,10 +166,27 @@ function skin(geo,id){
 function bone(parent,x,y,z){
  const b=new T.Bone();b.position.set(x,y,z);parent.add(b);return b
 }
-export function human(id,variant=0){
- const {list,material}=library.people
- id%=list.length/2
- const base=list[id*2],h=base.boundingBox.max.y
+// The body of a child: chest flat, hips narrow. A grown-up made smaller does not look like one.
+function childish(geo){
+ const g=geo.clone(),p=g.attributes.position,H=geo.boundingBox.max.y,front=[[.56,.066],[.64,.066],[.70,.061],[.76,.050],[.82,.034],[.86,.034]]
+ for(let i=0;i<p.count;i++){
+  const y=p.getY(i)/H,x=p.getX(i)/H,a=Math.abs(x);let z=p.getZ(i)/H;if(a>.115||y<.40||y>.835)continue
+  if(y>.56){const k=Math.max(1,front.findIndex(q=>q[0]>=y)),[y0,z0]=front[k-1],[y1,z1]=front[k],most=(z0+(z1-z0)*(y-y0)/(y1-y0))*(1-.35*(a/.1)**2);if(z>most)z=most+.08*(z-most)}
+  const hip=ramp(y,.40,.50)*(1-ramp(y,.56,.66));if(z<-.062)z+=(-.062-z)*.75*hip
+  p.setX(i,x*(1-.10*hip)*H);p.setZ(i,z*H)
+ }
+ // The light must fall on the new shape: normals afresh, the same on both sides of a seam.
+ const made=g.clone();made.deleteAttribute('normal');made.computeVertexNormals();const n=made.attributes.normal,sum=new Map(),key=i=>p.getX(i).toFixed(4)+'/'+p.getY(i).toFixed(4)+'/'+p.getZ(i).toFixed(4),N=new Float32Array(p.count*3)
+ for(let i=0;i<p.count;i++){const k=key(i),v=sum.get(k)||new T.Vector3();sum.set(k,v.add(aim.fromBufferAttribute(n,i)))}
+ for(let i=0;i<p.count;i++){const y=p.getY(i)/H,k=ramp(y,.40,.44)*(1-ramp(y,.80,.84))*(Math.abs(p.getX(i)/H)<.115?1:0);aim.fromBufferAttribute(geo.attributes.normal,i).lerp(hand.copy(sum.get(key(i))).normalize(),k).normalize().toArray(N,i*3)}
+ g.setAttribute('normal',new T.BufferAttribute(N,3));return g
+}
+const small=new Map()
+export function human(id,variant=0,child=false){
+ const {list:all,material}=library.people
+ id%=all.length/2
+ if(child&&!small.has(id))small.set(id,[childish(all[id*2]),childish(all[id*2+1])])
+ const shapes=child?small.get(id):[all[id*2],all[id*2+1]],base=shapes[0],h=base.boundingBox.max.y
  const body=new T.Group(),mesh=new T.SkinnedMesh(base,material)
  body.add(mesh);mesh.receiveShadow=true
  mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.88,0),1.38)
@@ -200,7 +217,7 @@ export function human(id,variant=0){
   if(lite&&distance>35&&reaction<0&&turn++%3){held=true;return}
   held=false;moved=true
   if(rode){rode=false;for(const b of bones.slice(9)){b.scale.set(1,1,1);b.rotation.set(0,0,0)}}
-  mesh.geometry=list[id*2+(distance<17?1:0)];under.visible=distance<45
+  mesh.geometry=shapes[distance<17?1:0];under.visible=distance<45
   const breath=Math.sin(now*1.91+variant*12),shift=Math.sin(now*.77+variant*17)
   const stride=Math.cos(phase)*walk
   // Lowest when the legs are apart, highest when one passes the other.
@@ -251,7 +268,7 @@ export function human(id,variant=0){
  // On a bicycle: the hips rest on the saddle and the feet follow the pedals.
  // Each hand is led to its own grip of the handlebar, whatever the length of the arm.
  body.userData.ride=(turn,distance,now,{seat,crank,arm,grip})=>{
-  held=false;moved=rode=true;mesh.geometry=list[id*2+(distance<17?1:0)]
+  held=false;moved=rode=true;mesh.geometry=shapes[distance<17?1:0]
   const a=.216*h,b=.225*h,k=1/scale,hip=[(seat[0]+.075)*k,(seat[1]+.02)*k]
   pelvis.position.set(0,hip[0],hip[1]);pelvis.rotation.set(.16,0,.03*Math.sin(turn));spine.rotation.set(.26,-.03*Math.sin(turn),-.03*Math.sin(turn));neck.rotation.set(-.30,.18*Math.sin(now*.7+variant*9),0)
   for(let i=0;i<2;i++){
@@ -261,7 +278,7 @@ export function human(id,variant=0){
   }
   pelvis.updateMatrix();spine.updateMatrix();toSpine.multiplyMatrices(pelvis.matrix,spine.matrix).invert()
   for(let i=0;i<2;i++){
-   const palm=list[id*2+1].userData.palms[i],b=bones[9+i],e=bones[11+i],way=i?1:-1;if(!palm)continue
+   const palm=shapes[1].userData.palms[i],b=bones[9+i],e=bones[11+i],way=i?1:-1;if(!palm)continue
    aim.set(way*grip[0]/body.scale.x,grip[1]*k,grip[2]*k).applyMatrix4(toSpine).sub(b.position);const far=aim.length()
    b.scale.set(1,1,1);hand.set(palm.x,palm.y-h*.586,palm.z).sub(b.position)
    if(e){

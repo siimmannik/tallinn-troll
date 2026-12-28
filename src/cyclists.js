@@ -32,9 +32,9 @@ export const parked=c=>mergeGeometries([frame(c),wheel().translate(0,R,FRONT),wh
 // Grown-ups are drawn from the simulation (riders.js: on the road, in a lane or on a track). Children keep to the pavement, slowly.
 export function cyclists(scene){
  const r=rand(311),metal=new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.3}),round=wheel(),arms=crank(),lampF=new T.MeshBasicMaterial({color:0xfff3d8,toneMapped:false}),lampR=new T.MeshBasicMaterial({color:0xff2a18,toneMapped:false}),dot=new T.SphereGeometry(.028,10,8)
- const shell=(()=>{const l=[new T.SphereGeometry(1,20,10,0,Math.PI*2,0,Math.PI*.52).scale(.112,.118,.142)];for(const x of [-.045,0,.045])l.push(new T.BoxGeometry(.012,.02,.2).translate(x,.112-Math.abs(x)*.35,-.005));return mergeGeometries(l.map((g,i)=>paint(g,i?0x23262a:0xffffff)))})()
+ const shell=(()=>{const l=[new T.SphereGeometry(1,20,10,0,Math.PI*2,0,Math.PI*.52).scale(.112,.118,.142)];for(const x of [-.045,0,.045]){const k=Math.sqrt(1-(x/.112)**2);l.push(new T.TorusGeometry(1,.05,5,16,Math.PI).rotateY(Math.PI/2).scale(.12,.118*k,.142*k).translate(x,0,0))}return mergeGeometries(l.map((g,i)=>paint(g,i?0x23262a:0xffffff)))})()
  const make=(id,k,colour,helmet,child)=>{
-  const root=new T.Group(),lean=new T.Group(),p=human(id,k),b=new T.Mesh(frame(colour),metal),f=new T.Mesh(round,metal),a=new T.Mesh(round,metal),c=new T.Mesh(arms,metal)
+  const root=new T.Group(),lean=new T.Group(),p=human(id,k,!!child),b=new T.Mesh(frame(colour),metal),f=new T.Mesh(round,metal),a=new T.Mesh(round,metal),c=new T.Mesh(arms,metal)
   f.position.set(0,R,FRONT);a.position.set(0,R,REAR);c.position.set(0,...CRANK);for(const m of [b,f,a,c])m.castShadow=true
   const l=new T.Mesh(dot,lampF),q=new T.Mesh(dot,lampR);l.position.set(0,.86,.43);q.position.set(0,.72,-.30)
   const {neck,h}=p.userData
