@@ -105,6 +105,8 @@ export function weathered(m,kind){
    head+='uniform sampler2D twigs;\n';s.uniforms.twigs={value:twigs()}
   }
   if(['road','walk','ground','paint','decal','track','puddle'].includes(kind)){early=underRoof(early);late=underRoof(late)}
+  // In dry weather none of this shows, and the lookups are saved.
+  const calm=(code,when)=>code&&'if('+when+'>0.){'+code+'}';if(kind!=='puddle'){early=calm(early,'wet+snow+slush');late=calm(late,'wet')}
   s.fragmentShader=head+s.fragmentShader
   if(kind==='leaves')s.fragmentShader=s.fragmentShader.replace('#include <alphatest_fragment>',`
     // Trees are bare in winter: twigs stand in for the leaves.

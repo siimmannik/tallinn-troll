@@ -1,6 +1,7 @@
 // Fewer, larger pieces: what never moves on its own is joined with whatever wears the same
 // material, so that a frame takes hundreds of drawing calls instead of over a thousand.
 import * as T from 'three'
+import {coat} from './paint.js'
 const P=new T.Vector3()
 // One geometry from many, each already given with its place.
 export function join(list){
@@ -68,6 +69,23 @@ export function coarse(g,cell=.05){
 export function shade(g,side){
  const m=new T.Mesh(g,new T.MeshBasicMaterial({side,colorWrite:false,depthWrite:false}));m.name='Vari';m.castShadow=true
  g.setDrawRange(0,0);m.onBeforeShadow=()=>g.setDrawRange(0,Infinity);m.onAfterShadow=()=>g.setDrawRange(0,0);return m
+}
+// Plain materials that differ by little more than their colour become one, with the colour in the points.
+// `list`: meshes, whose places are taken as seen from `root`. Gives back what stands for them.
+export function dyed(root,list){
+ root.updateMatrixWorld(true);const home=root.matrixWorld.clone().invert(),by=new Map(),out=[]
+ for(const o of list){
+  const m=o.material;if(o.isSkinnedMesh||o.isInstancedMesh||Array.isArray(m)||!m.isMeshStandardMaterial||m.map||m.emissiveMap||m.normalMap||m.transparent||m.vertexColors||m.alphaTest||m.emissive.r+m.emissive.g+m.emissive.b>0){out.push(o);continue}
+  const u=m.userData,key=[u.coat,u.below,m.side,m.metalness>.45,Math.round(m.roughness*5),o.castShadow,o.receiveShadow].join();if(!by.has(key))by.set(key,[]);by.get(key).push(o)
+ }
+ for(const l of by.values()){
+  if(l.length<2){out.push(l[0]);continue}
+  const mean=k=>l.reduce((a,o)=>a+o.material[k],0)/l.length,m=l[0].material.clone(),was=l[0].material.userData;m.color.set(0xffffff);m.vertexColors=true;m.roughness=mean('roughness');m.metalness=mean('metalness');delete m.userData.coat;coat(m,was.coat)
+  const g=join(l.map(o=>{const q=new T.BufferGeometry(),c=o.material.color,n=o.geometry.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}
+   for(const k of ['position','normal'])q.setAttribute(k,o.geometry.attributes[k]);q.setAttribute('color',new T.BufferAttribute(a,3));q.setIndex(o.geometry.index);return [q,home.clone().multiply(o.matrixWorld)]}))
+  const one=new T.Mesh(g,m);one.name=l.map(o=>o.material.name).join('+');one.castShadow=l[0].castShadow;one.receiveShadow=l[0].receiveShadow;for(const o of l)o.removeFromParent();root.add(one);out.push(one)
+ }
+ return out
 }
 // For things that have found their place: it is worked out now and never again.
 export function standing(...list){for(const o of list){o.updateMatrixWorld(true);o.userData.still=true}return list[0]}

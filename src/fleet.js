@@ -4,7 +4,7 @@ import * as T from 'three'
 import {canvas,mats} from './mesh.js'
 import {coat as gloss} from './paint.js'
 import {lite} from './lite.js'
-import {coarse,shade} from './merge.js'
+import {coarse,shade,dyed} from './merge.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 // What colour each model was painted in its picture, so that it can be painted again.
 const coat=[[.62,.63,.64],[.44,.12,.14],[.13,.13,.13],[.16,.24,.50],[.80,.77,.71],[.36,.69,.80]]
@@ -148,6 +148,7 @@ export function cityBus(model,line){
  // One mesh for each material keeps the bus cheap to draw.
  src.updateMatrixWorld(true);const inv=src.matrixWorld.clone().invert(),by=new Map();src.traverse(o=>{let w=o;while(w&&!/^Ratas_\d_[PV]$/.test(w.name))w=w.parent;if(!o.isMesh||w)return;const q=o.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));for(const k of Object.keys(q.attributes))if(!/^(position|normal|uv)$/.test(k))q.deleteAttribute(k);if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(q)})
  const rest=wheels.slice();src.clear();for(const w of rest)src.add(w);for(const [m,l] of by){const q=mergeGeometries(l);if(!q)continue;const e=new T.Mesh(q,m);e.castShadow=lite?/^(Valge|Kulg|Velg)/.test(m.name):!/Klaas/.test(m.name);e.receiveShadow=true;if(/Klaas/.test(m.name))e.renderOrder=2;src.add(e)}
+ if(lite){for(const w of wheels)dyed(w,w.getObjectsByProperty('isMesh',true));dyed(src,src.children.filter(o=>o.isMesh))}
  src.position.x=-6;src.rotation.set(0,0,0);const turn=new T.Group();turn.add(src);turn.rotation.y=Math.PI/2;g.add(turn)
  const blob=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:mats.shadow.map,depthWrite:false,transparent:true,opacity:.9}));blob.scale.set(4.4,14.5,1);blob.rotation.x=-Math.PI/2;blob.position.y=.02;g.add(blob)
  return {root:g,update(c,time){for(const w of wheels)w.rotation.z=(c.rolled||0)/.478;if(lamps.Pidurituli)lamps.Pidurituli.emissiveIntensity=.4+3*(c.slowing||0);const on=time%.8<.4?1:0;if(lamps.Suund_vasak)lamps.Suund_vasak.emissiveIntensity=c.turning>0&&on?3:.15;if(lamps.Suund_parem)lamps.Suund_parem.emissiveIntensity=c.turning<0&&on?3:.15}}

@@ -94,7 +94,7 @@ export async function vehicle(scene){
   // The trailer has a body of its own, already in the measure of the rear part.
   own.position.set(0,0,0);rear.add(own);rear.position.x=-(size.base+size.front);tail.add(rear);scene.add(tail);body.add(folds.root)
  }else if(long){
-  for(const n of ['Uks_0a','Uks_0b','Ratas_0_P','Ratas_0_V','Varras_V','Varras_P'])rear.getObjectByName(n)?.removeFromParent()
+  for(const n of ['Uks_0a','Uks_0b','Ratas_0_P','Ratas_0_V','Varras_V','Varras_P','Rool','Vajuta_uks','Vajuta_sarv','Vajuta_koja','Vajuta_signaal','Vajuta_kaik','Vajuta_mikrofon'])rear.getObjectByName(n)?.removeFromParent()
   for(const n of ['Uks_2a','Uks_2b'])get(n)?.removeFromParent()
   // The wall above the ceiling at the joint is as dark as the frame of the bellows.
   const frame=new T.MeshLambertMaterial({color:0x3a3d40});for(const m of [model,rear])m.getObjectByName('Vaheseinad')?.traverse(o=>{if(o.isMesh)o.material=frame})
@@ -214,7 +214,10 @@ export async function vehicle(scene){
    const n=o.material.name,l=fine.test(n)?1:nose.test(n)?2:0;if(!l)return
    o.geometry.computeBoundingBox();box.copy(o.geometry.boundingBox).applyMatrix4(home.clone().multiply(o.matrixWorld))
    if(box.max.x<(l===1?3.4:.35))o.layers.set(l)
-  })}
+   // From outside nobody can tell them behind the windscreen either: a phone leaves them out there (layer 3).
+   if(lite&&box.max.x<3.4&&/^(Klahvid|Nupp|Lamp_|Omblus|Vosa)/.test(n))o.layers.set(3)
+  })
+  if(lite)model.traverse(o=>{if(/^Vajuta_(?!mikrofon)/.test(o.name))o.traverse(q=>q.layers.set(3))})}
  return {others,board,body,tail,model,world,show,saloon,buttons,mirrors,monitor,mat,pilot,
   update(g,dt,mode,input,people){
    indoors.value=mode===0||mode===3?1:0

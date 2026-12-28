@@ -74,7 +74,7 @@ const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-perform
 const scene=new T.Scene();
 // Only what moves and is in sight has its place worked out anew.
 scene.updateMatrixWorld=function(force){for(const c of this.children)if(c.visible&&!c.userData.still)c.updateMatrixWorld(force)}
-const cam=new T.PerspectiveCamera(60,1,.08,1600);cam.layers.enable(1);cam.layers.enable(2)
+const cam=new T.PerspectiveCamera(60,1,.08,1600);for(const l of [1,2,3])cam.layers.enable(l)
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02
 $('world').append(renderer.domElement)
@@ -741,6 +741,7 @@ function loop(now,once){
   if(inside)bus.show(false)
  }
  if(mode===0&&!game.crash)cam.layers.disable(2);else cam.layers.enable(2)
+ if(mode===2)cam.layers.disable(3);else cam.layers.enable(3)
  renderer.render(scene,cam);scene.matrixWorldAutoUpdate=true
 }
 prizes.start(()=>sound.chime())
