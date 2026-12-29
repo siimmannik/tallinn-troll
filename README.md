@@ -293,3 +293,4 @@ ja `tools/alumine.py` pani Narva maantee kontorimajale alumise korruse (tehtud, 
 
 Seinad, millel puud sellest hoolimata alles jäid, on käsitsi üle vaadatud ja kirjas failis `tools/seinad/kindel.json`: `python tools/seinad/koik.py <kaust> 6 kindel` parandab ainult need.
 Mida seal seina kohta kirjutada, on kirjas failis `tee.py` (`sheet`). Pelgurannas ja selle ümbruses on see tehtud; uute seinte jaoks tee eraldi nimekiri ja lisa selle faili nimi käsu lõppu.
+`tools/seinad/linn.json` on samasugune nimekiri ülejäänud linna kohta (versioon 5.48.0). Ka see on tehtud, teist korda ära käivita.
