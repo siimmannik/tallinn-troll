@@ -13,7 +13,7 @@ from shapely.ops import unary_union
 from shapely.prepared import prep
 from shapely.strtree import STRtree
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PUB=os.path.join(ROOT,'public');STORE=os.path.join(PUB,'majad');sys.path.insert(0,os.path.join(ROOT,'tools'))
-from kesk import KALAMAJA,KESKLINN,SUDALINN,TOOMPEA,UUSMAAILM,VANALINN
+from kesk import KALAMAJA,KESKLINN,SADAM,SUDALINN,TOOMPEA,UUSMAAILM,VANALINN
 OFF=1000000;OWN=130;S=400;T_=120;CACHE=os.path.join(ROOT,'andmed','kesklinn.pkl')
 # Järjekord ütleb, kelle joonis kehtib seal, kus mitu liini sama tänavat sõidab.
 LINES=('81','2','40','5','73','42','16','36','63','24','83','11','84','34','44','T1','T2','T3','T4','T5','T6')
@@ -43,9 +43,9 @@ class route:
     def buffer(s,d):return unary_union([l.buffer(d) for l in s.lines]) if s.lines else Polygon()
     def away(s,q):return s.tree.geometries[s.tree.nearest(q)].distance(q)
 def ground(no):
-    """Ala, mille kohta on liinil kõrgused olemas (vähem 25 m)."""
+    """Ala, mille kohta on liinil kõrgused olemas (vähem 25 m). Mäng võtab kaasa liini ümbruse ja ühise südalinna (hill failis src/city.js)."""
     f=os.path.join(PUB,'korgus%s.bin'%dict(T3='5',T1='T2',T5='T2',T6='T2').get(no,no));f=f if os.path.exists(f) else os.path.join(PUB,'korgus.bin');w,h,x,y,s,_=struct.unpack('<HHhhHH',gzip.decompress(open(f,'rb').read())[4:16])
-    r=route(no).bounds;return box(max(x,r[0]-1300)+25,max(y,r[1]-1300)+25,min(x+(w-1)*s,r[2]+1300)-25,min(y+(h-1)*s,r[3]+1300)-25)
+    R=route(no);r=R.bounds;k=centre(no,R).bounds;return box(max(x,min(r[0]-1300,k[0]-60))+25,max(y,min(r[1]-1300,k[1]-60))+25,min(x+(w-1)*s,max(r[2]+1300,k[2]+60))-25,min(y+(h-1)*s,max(r[3]+1300,k[3]+60))-25)
 xy=lambda p:(round((p['lon']-24.72)*56750,2),round((p['lat']-59.433)*111400,2))
 num=lambda v:int(float((v or '0').split(';')[0] or 0)) if (v or '0').replace('.','').replace(';','').isdigit() else 0
 # ---- kõik kokku
@@ -82,13 +82,13 @@ def together():
         rails+=[(k,LineString(ring(p)).intersection(WIDE)) for k,p in C['rails'] if len(p)>3];boards+=[b for b in C['boards'] if W.contains(Point(b[1],b[2]))]
         print(no,'asfalt',round(a.area),'maju',len(homes),'puid',len(trees),flush=True)
     tone.setdefault((1,-4),dict(tone=[144,145,108])) # Uue Maailma nurk, mille ruutu ühelgi liinil ei ole (foto public/street/maa_1_-4.webp)
-    # Uue Maailma ja Kalamaja majad, mis on kõigist liinidest kaugemal: OpenStreetMapi järgi, pildi saavad nad oma alast (FRESH).
+    # Uue Maailma, Kalamaja ja sadama majad, mis on kõigist liinidest kaugemal: OpenStreetMapi järgi, pildi saavad nad oma alast (FRESH).
     T=STRtree([h['q'] for h in homes.values()]);L=[h['q'] for h in homes.values()];n=len(homes)
     for e in json.load(open(os.path.join(ROOT,'andmed','osm_keskus.json'),encoding='utf8'))['elements']:
         t=e['tags']
         if e['type']!='way' or t.get('building','no') in('no','roof','bridge') or len(e['geometry'])<4 or num(t.get('layer')):continue
         g=[xy(p) for p in e['geometry']][:-1];q=Polygon(g).buffer(0)
-        if q.geom_type!='Polygon' or q.area<25 or not any(a.buffer(20).contains(q.centroid) for a in(UUSMAAILM,KALAMAJA)) or sum(L[j].intersection(q).area for j in T.query(q))>.1*q.area:continue
+        if q.geom_type!='Polygon' or q.area<25 or not any(a.buffer(20).contains(q.centroid) for a in(UUSMAAILM,KALAMAJA,SADAM)) or sum(L[j].intersection(q).area for j in T.query(q))>.1*q.area:continue
         l=num(t.get('building:levels')) or (1 if q.area<60 else 2);homes[round(q.centroid.x),round(q.centroid.y)]=dict(q=q,p=[round(v,1) for p in g for v in p],h=round(l*3+1.5,1),l=l,k='yes',photo=[])
     print('maju kaardilt juurde',len(homes)-n,flush=True)
     base=unary_union(fine+rough);solid=unary_union([h['q'] for h in homes.values()]);wet=unary_union(water).difference(BASIN)
@@ -232,11 +232,11 @@ def shut(C):
         a=area(c['asphalt']).difference(SHUT);c['asphalt']=rings(a);c['walk']=rings(area(c['walk']).union(SHUT.intersection(b)).difference(a.buffer(.02)));c['grass']=rings(area(c['grass']).difference(SHUT))
     P=C.get('parked') or [];C['parked']=[v for i in range(0,len(P),4) if not SHUT.buffer(.8).contains(Point(P[i]/10,P[i+1]/10)) for v in P[i:i+4]];return True
 # Hiljem lisandunud alad ja nende osa, mida vana ühine südalinn (majad „keskus“) ei katnud: sealt saab maja pildi, kui ükski liin seda ei näita.
-FRESH={'uusmaailm':UUSMAAILM.difference(Polygon([(1864,-918),(1282,-882),(1245,-627),(1100,-373),(845,-609),(409,-736),(409,-227),(1864,-227)]).buffer(60)),'kalamaja':KALAMAJA.buffer(20).difference(SUDALINN)}
+FRESH={'uusmaailm':UUSMAAILM.difference(Polygon([(1864,-918),(1282,-882),(1245,-627),(1100,-373),(845,-609),(409,-736),(409,-227),(1864,-227)]).buffer(60)),'kalamaja':KALAMAJA.buffer(20).difference(SUDALINN),'sadam':SADAM.buffer(20).difference(SUDALINN).difference(KALAMAJA)}
 spare=lambda q:next((k for k,a in FRESH.items() if q.centroid.within(a)),'keskus')
 # Need alad lähevad kaasa ainult neile liinidele, mis nende kõrvalt mööda sõidavad: teistel jääb fail väiksemaks. Tramm rööbastelt maha ei sõida.
 def centre(no,R):
-    far=[a for a in(UUSMAAILM,KALAMAJA) if no[0]=='T' or R.away(a)>150];return KESKLINN.difference(unary_union(far)) if far else KESKLINN
+    far=[a for a in(UUSMAAILM,KALAMAJA,SADAM) if no[0]=='T' or R.away(a)>150];return KESKLINN.difference(unary_union(far)) if far else KESKLINN
 def town(no,D):
     f='linn%s.json'%last(no);C=load(f);R=route(no);G=ground(no);old=area(C['kerbs']);own=R.buffer(OWN);CENTRE=centre(no,R);Z=CENTRE.intersection(G)
     if Z.area<1e4:print(no,'ei puutu südalinna');return
@@ -246,7 +246,7 @@ def town(no,D):
     gaps=gaps.union(D['lead'].intersection(Z.intersection(own)).difference(old).difference(solid.buffer(.3)))
     add=D['road'].intersection(out).union(gaps);road=old.union(add);touch=add.difference(old).buffer(3)
     # Õmbluskohas silutakse vaid uue osa ümbert.
-    road=old.union(road.buffer(.6,join_style=2).buffer(-.6,join_style=2).intersection(touch)).buffer(0);sea=KALAMAJA.buffer(500).intersection(box(-400,1500,1900,2700)).difference(own) if Z.intersects(KALAMAJA.buffer(-50)) else Polygon();wet=D['water'].intersection(out.union(sea)).difference(road);foot=D['foot'].intersection(out.union(gaps.buffer(3))).difference(road.buffer(.02))
+    road=old.union(road.buffer(.6,join_style=2).buffer(-.6,join_style=2).intersection(touch)).buffer(0);sea=unary_union([a.buffer(500).intersection(w).difference(own) for a,w in((KALAMAJA,box(-400,1500,1900,2700)),(SADAM,box(1500,900,4000,2700))) if Z.intersects(a.buffer(-50))]);wet=D['water'].intersection(out.union(sea)).difference(road);foot=D['foot'].intersection(out.union(gaps.buffer(3))).difference(road.buffer(.02))
     cells={(c['i'],c['j']):c for c in C['cells']};fresh=0
     for (i,j),t in D['tone'].items():
         b=box(i*S,j*S,i*S+S,j*S+S)

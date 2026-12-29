@@ -11,10 +11,13 @@ ALAD={'hariduse':(Polygon([(1165,-190),(1300,-175),(1420,-230),(1420,-400),(1345
 # Ühine südalinn: siin saab iga liin ka teiste liinide tänavad, majad ja puud (tools/kesklinn.py).
 # Kalamaja raudteest mereni koos Telliskivi ja Noblessneriga. Osa ühisest südalinnast, majad on oma alas.
 KALAMAJA=Polygon([(500,427),(330,330),(60,300),(50,520),(330,790),(420,900),(140,1120),(20,1290),(40,1560),(60,2095),(620,2095),(1000,2020),(1340,1860),(1500,1650),(1640,1353),(1391,1300),(1318,1045),(936,773),(718,464)])
-SUDALINN=Polygon([(500,427),(718,464),(936,773),(1318,1045),(1391,1300),(1809,1391),(2136,1373),(2373,1300),(2373,1064),(2300,809),(2482,736),(2555,518),(2991,645),(2991,-136),(2627,-191),(2445,-500),(2227,-736),(1864,-918),(1300,-882),(1300,-1090),(1175,-1185),(965,-1295),(890,-1290),(640,-1110),(480,-930),(385,-740),(409,-227),(500,155)]);KESKLINN=SUDALINN.union(KALAMAJA)
+SUDALINN=Polygon([(500,427),(718,464),(936,773),(1318,1045),(1391,1300),(1809,1391),(2136,1373),(2373,1300),(2373,1064),(2300,809),(2482,736),(2555,518),(2991,645),(2991,-136),(2627,-191),(2445,-500),(2227,-736),(1864,-918),(1300,-882),(1300,-1090),(1175,-1185),(965,-1295),(890,-1290),(640,-1110),(480,-930),(385,-740),(409,-227),(500,155)])
+# Vanasadam Linnahallist Reidi teeni ja Narva maanteeni. Osa ühisest südalinnast, majad on oma alas. Serv ei lähe mööda tänavat, muidu katkeb see poole pealt.
+SADAM=Polygon([(1640,1353),(1500,1650),(1340,1860),(1700,2050),(2960,2050),(3200,1840),(3300,1600),(3560,1330),(3700,1260),(4000,1190),(4000,1030),(3880,900),(3700,800),(3480,715),(3300,665),(3150,610),(2991,570),(2991,645),(2555,518),(2482,736),(2300,809),(2373,1064),(2373,1300),(2136,1373),(1809,1391)]).difference(SUDALINN).difference(KALAMAJA)
+KESKLINN=SUDALINN.union(KALAMAJA).union(SADAM).buffer(.01)
 # Südalinna majad, mida ükski liin seni fotoga ei näidanud (vanalinn ja kvartalite sisemus): majad_lae.py, majad.py, korgus.py ja ruudud.py nimega keskus.
 # Vanalinn all-linnas: seal on tänava ja maja vahel sillutis, mitte muru.
 VANALINN=TOOMPEA.difference(Polygon([(900,200),(985,170),(1205,170),(1235,360),(1305,540),(1305,650),(1130,650),(1010,570),(900,430)]))
 # Uus Maailm: Suur-Ameerika tänavast Tehnika tänavani. Osa ühisest südalinnast, aga majad on oma alas, et vana "keskus" jääks puutumata.
 UUSMAAILM=Polygon([(1300,-640),(1300,-1090),(1175,-1185),(965,-1295),(890,-1290),(640,-1110),(480,-930),(385,-740),(400,-620),(640,-560),(860,-590),(1100,-650)])
-ALAD['keskus']=(SUDALINN.difference(UUSMAAILM),'24');ALAD['kalamaja']=(KALAMAJA,'73');ALAD['uusmaailm']=(UUSMAAILM,'36')
+ALAD['keskus']=(SUDALINN.difference(UUSMAAILM),'24');ALAD['kalamaja']=(KALAMAJA,'73');ALAD['sadam']=(SADAM,'34');ALAD['uusmaailm']=(UUSMAAILM,'36')
