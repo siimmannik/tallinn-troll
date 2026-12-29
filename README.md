@@ -272,7 +272,7 @@ python tools/toompea_linn.py 24 36 && python tools/tornid_linn.py 24 36
 Liinide failid enne seda tööriista on kaustas `andmed/enne` (sama kaustapuu nagu `public`; gitist: `git show ad72311:public/linn24.json`). Sealt neid ka loetakse,
 nii et tööriista võib uuesti käivitada. Kui teed mõne liini failid uuesti, pane need enne sinna. Majad, mida ühelgi liinil pildiga ei olnud, on alas `keskus`
 (`majad_lae.py 0 keskus`, `majad.py keskus`, `korgus.py keskus`, `ruudud.py keskus`); fail `public/majad/liinkeskus.json` peab alles jääma.
-Uus Maailm (Suur-Ameerika tänavast Tehnika tänavani) on samamoodi eraldi alas `uusmaailm` ning Kalamaja (raudteest mereni) alas `kalamaja`. Kumbki läheb kaasa liinidele, mis sellest mööda sõidavad (`centre` failis `tools/kesklinn.py`).
+Uus Maailm (Suur-Ameerika tänavast Tehnika tänavani) on samamoodi eraldi alas `uusmaailm`, Kalamaja (raudteest mereni) alas `kalamaja` ja Vanasadam (Linnahallist Reidi teeni ja Narva maanteeni) alas `sadam`. Iga ala läheb kaasa liinidele, mis sellest mööda sõidavad (`centre` failis `tools/kesklinn.py`).
 
 Nende majade pildid laaditakse alles siis, kui sõiduk on lähedal. Seni seisab maja kohal lihtne maja (`standins` failis `src/street.js`) või vanalinnas
 Toompea pildi maja (`conceal` failis `src/toompea.js`, numbrid failis `public/toompea/kodud.bin`).
