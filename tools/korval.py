@@ -45,7 +45,7 @@ def missing(name):
     area,line=ALAD[name];have=[]
     # Kogu südalinn: kesklinn.py on kõik liinid juba läbi vaadanud.
     if name=='keskus':import pickle;return [h['q'] for h in pickle.load(open(os.path.join(ROOT,'andmed','kesklinn.pkl'),'rb'))['homes'].values() if not h['photo'] and area.buffer(60).contains(h['q'].centroid)]
-    if name in('uusmaailm','kalamaja','sadam'):import pickle;from kesklinn import FRESH;return [h['q'] for h in pickle.load(open(os.path.join(ROOT,'andmed','kesklinn.pkl'),'rb'))['homes'].values() if not h['photo'] and h['q'].centroid.within(FRESH[name])]
+    if name in('uusmaailm','kalamaja','sadam','juhkentali'):import pickle;from kesklinn import FRESH;return [h['q'] for h in pickle.load(open(os.path.join(ROOT,'andmed','kesklinn.pkl'),'rb'))['homes'].values() if not h['photo'] and h['q'].centroid.within(FRESH[name])]
     for no in LINES:
         for _,_,P,_ in photographed(no,area):
             A=np.abs(np.cross(P[:,1,:2]-P[:,0,:2],P[:,2,:2]-P[:,0,:2]))/2;have+=[Polygon(t).buffer(.02) for t in P[A>.05][:,:,:2]]

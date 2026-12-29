@@ -13,7 +13,7 @@ from shapely.ops import unary_union
 from shapely.prepared import prep
 from shapely.strtree import STRtree
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PUB=os.path.join(ROOT,'public');STORE=os.path.join(PUB,'majad');sys.path.insert(0,os.path.join(ROOT,'tools'))
-from kesk import KALAMAJA,KESKLINN,SADAM,SUDALINN,TOOMPEA,UUSMAAILM,VANALINN
+from kesk import JUHKENTALI,KALAMAJA,KESKLINN,SADAM,SUDALINN,TOOMPEA,UUSMAAILM,VANALINN
 OFF=1000000;OWN=130;S=400;T_=120;CACHE=os.path.join(ROOT,'andmed','kesklinn.pkl')
 # Järjekord ütleb, kelle joonis kehtib seal, kus mitu liini sama tänavat sõidab.
 LINES=('81','2','40','5','73','42','16','36','63','24','83','11','84','34','44','T1','T2','T3','T4','T5','T6')
@@ -82,13 +82,13 @@ def together():
         rails+=[(k,LineString(ring(p)).intersection(WIDE)) for k,p in C['rails'] if len(p)>3];boards+=[b for b in C['boards'] if W.contains(Point(b[1],b[2]))]
         print(no,'asfalt',round(a.area),'maju',len(homes),'puid',len(trees),flush=True)
     tone.setdefault((1,-4),dict(tone=[144,145,108])) # Uue Maailma nurk, mille ruutu ühelgi liinil ei ole (foto public/street/maa_1_-4.webp)
-    # Uue Maailma, Kalamaja ja sadama majad, mis on kõigist liinidest kaugemal: OpenStreetMapi järgi, pildi saavad nad oma alast (FRESH).
+    # Uue Maailma, Kalamaja, sadama ja Juhkentali majad, mis on kõigist liinidest kaugemal: OpenStreetMapi järgi, pildi saavad nad oma alast (FRESH).
     T=STRtree([h['q'] for h in homes.values()]);L=[h['q'] for h in homes.values()];n=len(homes)
     for e in json.load(open(os.path.join(ROOT,'andmed','osm_keskus.json'),encoding='utf8'))['elements']:
         t=e['tags']
         if e['type']!='way' or t.get('building','no') in('no','roof','bridge') or len(e['geometry'])<4 or num(t.get('layer')):continue
         g=[xy(p) for p in e['geometry']][:-1];q=Polygon(g).buffer(0)
-        if q.geom_type!='Polygon' or q.area<25 or not any(a.buffer(20).contains(q.centroid) for a in(UUSMAAILM,KALAMAJA,SADAM)) or sum(L[j].intersection(q).area for j in T.query(q))>.1*q.area:continue
+        if q.geom_type!='Polygon' or q.area<25 or not any(a.buffer(20).contains(q.centroid) for a in(UUSMAAILM,KALAMAJA,SADAM,JUHKENTALI)) or sum(L[j].intersection(q).area for j in T.query(q))>.1*q.area:continue
         l=num(t.get('building:levels')) or (1 if q.area<60 else 2);homes[round(q.centroid.x),round(q.centroid.y)]=dict(q=q,p=[round(v,1) for p in g for v in p],h=round(l*3+1.5,1),l=l,k='yes',photo=[])
     print('maju kaardilt juurde',len(homes)-n,flush=True)
     base=unary_union(fine+rough);solid=unary_union([h['q'] for h in homes.values()]);wet=unary_union(water).difference(BASIN)
@@ -148,6 +148,20 @@ def together():
         return o
     trees=thin(sorted(trees,key=lambda t:t[0]),1.6);cars=[c[1:] for c in thin([(0,c[0]/10,c[1]/10,c) for c in cars],2.3)];cars=[c[-1] for c in cars]
     hard=prep(road.buffer(.2));trees=[t for t in trees if not hard.contains(Point(t[1],t[2]))];boards=[b[0:1]+b[1:] for b in thin(boards,4)]
+    # Juhkentali kalmistumets: kaardil on puid harva, aga ortofotol on võrad koos. Vahed täidetakse, teed ja majad jäävad vabaks.
+    import random;pick=random.Random(47);G={};path=prep(unary_union([road.buffer(2.5),foot.buffer(1.2)]+[h['q'].buffer(4) for h in homes.values() if JUHKENTALI.buffer(50).contains(h['q'].centroid)]))
+    for _,x,y,_ in trees:G.setdefault((int(x//8),int(y//8)),[]).append((x,y))
+    for e in E:
+        t=e['tags'];name=t.get('name') or '';gap=8 if 'Siselinna' in name else 14 if 'Kaitseväe' in name else 0
+        if t.get('landuse')!='cemetery' or not gap:continue
+        q=Polygon([xy(p) for p in e['geometry']]).buffer(0).buffer(-2)
+        if q.is_empty or not JUHKENTALI.intersects(q):continue
+        x0,y0,x1,y1=q.bounds;inq=prep(q);k0=len(trees)
+        for _ in range(int(q.envelope.area/gap**2*6)):
+            x,y=round(pick.uniform(x0,x1),1),round(pick.uniform(y0,y1),1);c=(int(x//8),int(y//8));r=math.ceil(gap/8)
+            if any(math.hypot(a-x,b-y)<gap for u in range(-r,r+1) for v in range(-r,r+1) for a,b in G.get((c[0]+u,c[1]+v),())) or not inq.contains(Point(x,y)) or path.contains(Point(x,y)):continue
+            G.setdefault(c,[]).append((x,y));trees.append((True,x,y,pick.choices('lmb',(6,2,1))[0]))
+        print(name,'puid juurde',len(trees)-k0,flush=True)
     print('puud ja autod',flush=True)
     def once(l,d):
         o=[];have=None
@@ -232,11 +246,11 @@ def shut(C):
         a=area(c['asphalt']).difference(SHUT);c['asphalt']=rings(a);c['walk']=rings(area(c['walk']).union(SHUT.intersection(b)).difference(a.buffer(.02)));c['grass']=rings(area(c['grass']).difference(SHUT))
     P=C.get('parked') or [];C['parked']=[v for i in range(0,len(P),4) if not SHUT.buffer(.8).contains(Point(P[i]/10,P[i+1]/10)) for v in P[i:i+4]];return True
 # Hiljem lisandunud alad ja nende osa, mida vana ühine südalinn (majad „keskus“) ei katnud: sealt saab maja pildi, kui ükski liin seda ei näita.
-FRESH={'uusmaailm':UUSMAAILM.difference(Polygon([(1864,-918),(1282,-882),(1245,-627),(1100,-373),(845,-609),(409,-736),(409,-227),(1864,-227)]).buffer(60)),'kalamaja':KALAMAJA.buffer(20).difference(SUDALINN),'sadam':SADAM.buffer(20).difference(SUDALINN).difference(KALAMAJA)}
+FRESH={'uusmaailm':UUSMAAILM.difference(Polygon([(1864,-918),(1282,-882),(1245,-627),(1100,-373),(845,-609),(409,-736),(409,-227),(1864,-227)]).buffer(60)),'kalamaja':KALAMAJA.buffer(20).difference(SUDALINN),'sadam':SADAM.buffer(20).difference(SUDALINN).difference(KALAMAJA),'juhkentali':JUHKENTALI.buffer(20).difference(SUDALINN)}
 spare=lambda q:next((k for k,a in FRESH.items() if q.centroid.within(a)),'keskus')
 # Need alad lähevad kaasa ainult neile liinidele, mis nende kõrvalt mööda sõidavad: teistel jääb fail väiksemaks. Tramm rööbastelt maha ei sõida.
 def centre(no,R):
-    far=[a for a in(UUSMAAILM,KALAMAJA,SADAM) if no[0]=='T' or R.away(a)>150];return KESKLINN.difference(unary_union(far)) if far else KESKLINN
+    far=[a for a in(UUSMAAILM,KALAMAJA,SADAM,JUHKENTALI) if no[0]=='T' or R.away(a)>150];return KESKLINN.difference(unary_union(far)) if far else KESKLINN
 def town(no,D):
     f='linn%s.json'%last(no);C=load(f);R=route(no);G=ground(no);old=area(C['kerbs']);own=R.buffer(OWN);CENTRE=centre(no,R);Z=CENTRE.intersection(G)
     if Z.area<1e4:print(no,'ei puutu südalinna');return
