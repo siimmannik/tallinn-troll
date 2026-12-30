@@ -35,7 +35,7 @@ function pack(name){
  return packs.get(name)
 }
 // Asks for a file before anything is ready to use it.
-export const warm=url=>{if(!PACKED||!load||load.asked.has(url))return;load.asked.add(url);const p=load.early[url]=load.take(url);p.catch(()=>{delete load.early[url]})}
+export const warm=url=>{if(!PACKED||!load||load.asked.has(url))return;load.asked.add(url);const p=load.early[url]=load.take(url,'low');p.catch(()=>{delete load.early[url]})}
 // The browser unpacks the picture on another thread; `flip` turns it the way textures
 // usually are.
 export const unpack=globalThis.createImageBitmap?.bind(globalThis)

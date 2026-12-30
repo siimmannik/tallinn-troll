@@ -159,7 +159,7 @@ const ready2=async o=>{
 // The trolley is drawn before the street: what its dashboard and walls hide need not be worked out.
 const ahead=()=>bus.model.traverse(o=>{if(o.isMesh&&!o.renderOrder&&[o.material].flat().every(m=>!m.transparent))o.renderOrder=-1})
 async function load(){
- const known=data('linn'+town+'.json').then(setCity),[tex]=await Promise.all([materials(renderer),loadActors(),known.then(plant).then(()=>nearby(game.bus.x,-game.bus.y)),buildings(known).then(()=>foresee(game.bus.s)),document.fonts?.load('800 40px Barlow')])
+ const known=data('linn'+town+'.json').then(setCity),[tex]=await Promise.all([materials(renderer),loadActors(),known.then(plant).then(()=>nearby(game.bus.x,-game.bus.y)),buildings(known),document.fonts?.load('800 40px Barlow')])
  sky=new T.Mesh(new T.SphereGeometry(1400,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{map:{value:tex.clouds},photo:{value:tex.taevas},grey:{value:0},hour:{value:new T.Vector2()}},vertexShader:passing.replace('position,1.);}','position,1.);gl_Position.z=gl_Position.w*.999999;}'),fragmentShader:`
   uniform sampler2D map,photo;uniform float grey;uniform vec2 hour;varying vec3 d;
   void main(){
@@ -197,7 +197,8 @@ async function load(){
  const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(env,.03).texture;pm.dispose();scene.environmentIntensity=.55
  const autos=await modelFile('street/autod.glb?v=2'),resting=city.parked?.length?modelFile('street/pargitud.glb').catch(e=>(console.error(e),null)):null
  if(game.traffic.trams.list.length)railway=tramcars(scene,(await modelFile('street/tramm.glb?v=3')).scene,game.traffic.trams.list)
- lights=street(scene);if(town==='10'){elron=trains(scene);gardens(scene)};bus=await vehicle(scene);ahead();const later=[]
+ // The houses are fetched while the street is being built, which takes the page but not the line.
+ foresee(game.bus.s);await new Promise(r=>setTimeout(r));lights=street(scene);if(town==='10'){elron=trains(scene);gardens(scene)};bus=await vehicle(scene);ahead();const later=[]
  if(resting)resting.then(async m=>{if(!m)return;
   // Cars in traffic change to the light model once they are far off.
   for(const r of cars){const c=r.userData.own;if(!c||c.shade>9)continue;const far=distant(m.scene,{8:0,9:1,7:2}[c.shade],c.paint||'#e9e9e6');far.visible=false;r.userData.fine=r.children[0];r.userData.far=far;r.add(far)}

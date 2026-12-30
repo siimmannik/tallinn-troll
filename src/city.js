@@ -141,6 +141,8 @@ async function raise(scene,renderer,s){
  try{await rise(scene,renderer,s,turn)}finally{if(s.turn===turn){s.rising=false;if(s.soon){s.soon=false;rush--}}}
 }
 async function rise(scene,renderer,s,turn){
+ // While the start waits for the nearest, the others do not take the line from them.
+ await null;while(rush&&!s.soon)await frame();if(!s.wanted||s.turn!==turn)return
  const pic=photo(load,folder+'a'+s.i+'.webp',false,1024),shape=shapes(s,pic);shape.catch(()=>{});const seen=await pic;seen.colorSpace=T.SRGBColorSpace;seen.flipY=false;seen.anisotropy=8
  if(!s.wanted||s.turn!==turn){seen.dispose();return}
  const g=await shape;if(!s.wanted||s.turn!==turn){seen.dispose();g.dispose();return}

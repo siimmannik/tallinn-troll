@@ -12,6 +12,19 @@ export function canvas(w,h,draw,live=false){
 export const mats={}
 // How far off a thing that is flat or thin can still be told, in metres from the edge of its square.
 const sight={paint:520,kerb:lite?320:560,steel:480,rail:480,rohurail:480,narmas:160,seam:300,gutter:300,wheel:500,slab:420,bike:200,patchDark:300,patchPale:300,crack0:180,crack1:180,crack2:180,crack3:180,hole:200,cover:200,pane:420,wire:520}
+const tones=new Map(),tone=c=>{let k=typeof c==='number'?tones.get(c):null;if(!k){k=new T.Color(c);if(typeof c==='number')tones.set(c,k)}return k}
+// The same as computeVertexNormals, straight from the lists.
+function normals(p,index){
+ const n=new Float32Array(p.length)
+ for(let i=0;i<index.length;i+=3){
+  const a=index[i]*3,b=index[i+1]*3,c=index[i+2]*3,bx=p[b],by=p[b+1],bz=p[b+2],ux=p[c]-bx,uy=p[c+1]-by,uz=p[c+2]-bz,vx=p[a]-bx,vy=p[a+1]-by,vz=p[a+2]-bz,x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx
+  // Each corner is read before any is written, as there.
+  const a0=n[a]+x,a1=n[a+1]+y,a2=n[a+2]+z,b0=n[b]+x,b1=n[b+1]+y,b2=n[b+2]+z,c0=n[c]+x,c1=n[c+1]+y,c2=n[c+2]+z
+  n[a]=a0;n[a+1]=a1;n[a+2]=a2;n[b]=b0;n[b+1]=b1;n[b+2]=b2;n[c]=c0;n[c+1]=c1;n[c+2]=c2
+ }
+ for(let i=0;i<n.length;i+=3){const x=n[i],y=n[i+1],z=n[i+2],l=1/(Math.sqrt(x*x+y*y+z*z)||1);n[i]=x*l;n[i+1]=y*l;n[i+2]=z*l}
+ return n
+}
 // Collects triangles by material, in east / up / north metres.
 export class Batch{
  constructor(whole=false,cell=400){this.parts={};this.rise=0;this.whole=whole;this.cell=cell}
@@ -28,14 +41,14 @@ export class Batch{
   this.lay(a,b,c,d,mat,uv,col)
  }
  lay(a,b,c,d,mat,uv,col){
-  const z=this.part(mat,a[0],a[2]),n=z.p.length/3,k=new T.Color(col)
+  const z=this.part(mat,a[0],a[2]),n=z.p.length/3,k=tone(col)
   for(const q of [a,b,c,d]){z.p.push(q[0],q[1],-q[2]);z.c.push(k.r,k.g,k.b);z.r.push(this.rise)}
   z.uv.push(uv[0],uv[1],uv[2],uv[1],uv[2],uv[3],uv[0],uv[3]);z.i.push(n,n+1,n+2,n,n+2,n+3)
  }
  // A flat polygon with holes; rings are flat lists of east, north.
  flat(rings,y,mat,scale=4,col=0xffffff,near=()=>false,loose=.06){
   const V=rings.map(r=>{const o=[];for(let i=0;i<r.length;i+=2)o.push(new T.Vector2(r[i],r[i+1]));return o})
-  let tri=T.ShapeUtils.triangulateShape(V[0],V.slice(1));const z=this.part(mat,rings[0][0],rings[0][1]),n=z.p.length/3,k=new T.Color(col)
+  let tri=T.ShapeUtils.triangulateShape(V[0],V.slice(1));const z=this.part(mat,rings[0][0],rings[0][1]),n=z.p.length/3,k=tone(col)
   let all=V.flat();if(!this.rise&&near){const c=all.map(v=>[v.x,-v.y]);tri=drape(c,tri,near,loose);all=c.map(([x,z])=>({x,y:-z}))}
   for(const v of all){z.p.push(v.x,y,-v.y);z.uv.push(v.x/scale,v.y/scale);z.c.push(k.r,k.g,k.b);z.r.push(this.rise)}
   for(const [a,b,c] of tri){
@@ -65,7 +78,7 @@ export class Batch{
   for(const z of Object.values(this.parts)){
    const key=z.mat
    const g=new T.BufferGeometry();g.setIndex(z.i)
-   g.setAttribute('position',new T.Float32BufferAttribute(z.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(z.uv,2));g.setAttribute('color',new T.Float32BufferAttribute(z.c,3));if(z.r.some(v=>v))g.setAttribute('rise',new T.Float32BufferAttribute(z.r,1));g.computeVertexNormals()
+   g.setAttribute('position',new T.Float32BufferAttribute(z.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(z.uv,2));g.setAttribute('color',new T.Float32BufferAttribute(z.c,3));if(z.r.some(v=>v))g.setAttribute('rise',new T.Float32BufferAttribute(z.r,1));g.setAttribute('normal',new T.BufferAttribute(normals(g.attributes.position.array,z.i),3))
    const m=new T.Mesh(g,mats[key]);m.castShadow=cast.includes(key);m.receiveShadow=receive;g.computeBoundingSphere();m.userData.reach=reach||sight[key]||900;group.add(m)
   }
   this.parts={};return group

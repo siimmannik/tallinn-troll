@@ -72,10 +72,15 @@ export class Path{
  halfAt(s){return this.value(this.half,s)}
  // The kerb itself: beyond the traffic lanes where a cycle lane runs beside them.
  edge(s){return this.halfAt(s)+(this.extra?this.value(this.extra,s):0)}
+ // The widest gap between two neighbouring points, a little over a metre.
+ widest(){let g=1;for(let i=1;i<=this.length;i++)g=Math.max(g,Math.hypot(this.x[i]-this.x[i-1],this.y[i]-this.y[i-1]));return g*1.001}
  // Nearest place on the axis: chainage and offset. `near` keeps the search local.
  project(x,y,near=null){
   let best=0,dist=Infinity
-  if(near==null)for(let i=0;i<=this.length;i+=7){const d=(this.x[i]-x)**2+(this.y[i]-y)**2;if(d<dist){dist=d;best=i}}
+  const pace=near==null?this.pace??=this.widest():1
+  if(near==null)for(let i=0;i<=this.length;){const d=(this.x[i]-x)**2+(this.y[i]-y)**2;if(d<dist){dist=d;best=i}
+   // From far off nothing nearer can come for as many metres as that is farther than the best.
+   i+=7*Math.max(1,Math.floor((Math.sqrt(d)-Math.sqrt(dist))/pace/7))}
   const from=Math.max(0,near==null?best-12:Math.floor(near)-30),to=Math.min(this.length,near==null?best+12:Math.ceil(near)+30);dist=Infinity
   for(let i=from;i<=to;i++){const d=(this.x[i]-x)**2+(this.y[i]-y)**2;if(d<dist){dist=d;best=i}}
   const h=this.heading(best),dx=x-this.x[best],dy=y-this.y[best]

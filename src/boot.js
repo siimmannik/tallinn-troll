@@ -23,7 +23,7 @@ import {jobOn} from './tellimused.js'
   }}
  const s=document.createElement('script');s.src=files[0]+'?v='+TOWNS['v:'+files[0]];s.fetchPriority='high';s.onload=()=>load.add(size(files[0]));document.body.append(s)
  // The program first, for it makes the menu work; the rest as soon as that is through.
- let gone=false;const rest=()=>{if(gone)return;gone=true;for(const f of files.slice(1))if(!load.asked.has(f)){const p=load.early[f]=load.take(f);p.catch(()=>{delete load.early[f]})}for(const f of NEEDS.pictures)new Image().src=f}
+ let gone=false;const rest=()=>{if(gone)return;gone=true;for(const f of files.slice(1))if(!load.asked.has(f)){const p=load.early[f]=load.take(f,f.startsWith('majad/')?'low':'auto');p.catch(()=>{delete load.early[f]})}for(const f of NEEDS.pictures)new Image().src=f}
  s.addEventListener('load',rest);setTimeout(rest,900)
  for(const id of ['start','demo'])document.getElementById(id).onclick=()=>{load.want=id;for(const k of ['start','demo'])document.getElementById(k).classList.toggle('wanted',k===id);load.show()}
  load.show()

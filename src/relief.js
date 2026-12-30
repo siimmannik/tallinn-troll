@@ -95,9 +95,9 @@ export function bends(ax,az,bx,bz,most){
 // of 32 m stays whole where it is even, and is cut down to 4 m where it curves. `near` says
 // where the paint and the wear lie close upon the street, so that millimetres count. The
 // cuts depend on the place alone, so neighbours always agree.
-const BLOCK=32,sizes=new Map()
+const BLOCK=32,sizes=new Map(),asked=new WeakMap()
 function size(i,j,near,loose){
- const close=near(i*BLOCK+16,j*BLOCK+16),most=close?.008:loose,k=(i+2048)*4096+j+2048+(close?0:loose*1e3+1)*2**24;let s=sizes.get(k);if(s!==undefined)return s
+ let seen=asked.get(near);if(!seen)asked.set(near,seen=new Map());const at=(i+2048)*4096+j+2048;let close=seen.get(at);if(close===undefined)seen.set(at,close=near(i*BLOCK+16,j*BLOCK+16));const most=close?.008:loose,k=(i+2048)*4096+j+2048+(close?0:loose*1e3+1)*2**24;let s=sizes.get(k);if(s!==undefined)return s
  const x=i*BLOCK,z=j*BLOCK,h=[];for(let b=0;b<=8;b++)for(let a=0;a<=8;a++)h.push(rises(x+a*4,z+b*4))
  for(s=BLOCK;s>4;s/=2){const n=s/4;let far=0
   for(let b=0;b<8;b+=n)for(let a=0;a<8;a+=n){const p=h[b*9+a],q=h[b*9+a+n],r=h[(b+n)*9+a],t=h[(b+n)*9+a+n];for(let d=0;d<=n;d++)for(let c=0;c<=n;c++){const f=c/n,g=d/n,y=h[(b+d)*9+a+c];far=Math.max(far,Math.abs((f+g<=1?p+(q-p)*f+(r-p)*g:t+(r-t)*(1-f)+(q-t)*(1-g))-y),Math.abs((f>g?p+(q-p)*f+(t-q)*g:p+(r-p)*g+(t-r)*f)-y))}}
