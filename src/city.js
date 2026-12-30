@@ -21,6 +21,7 @@ import {lay,weight} from './pakk.js'
 import {hollow,opened} from './viru.js'
 import {mended} from './parandus.js'
 import {stay} from './kohad.js'
+import {packed,early,sheet as pressed,heavy,halve} from './ktx.js'
 export {crisp,send as sent}
 export const list=towns[town].homes
 const folder='majad/'
@@ -60,7 +61,7 @@ async function shapes(s,seen){
  const own=spans.reduce((a,[f,e])=>a+e-f,0)*3,pos=new Float32Array(own*3),uv=new Uint16Array(own*2),rise=new Float32Array(own);let o=0
  for(const [f,e] of spans)for(let i=f*3;i<e*3;i++,o++){pos[o*3]=x0+c[0][i]*q;pos[o*3+1]=c[2][i]*q-1;pos[o*3+2]=-(y0+c[1][i]*q);uv[o*2]=c[3][i];uv[o*2+1]=c[4][i];rise[o]=1+ground[i/3|0]/20}
  // Lines 34 and 44 drive out from under Viru keskus, and everybody may drive below its gallery.
- const cut=opened&&x0<2110&&y0<450?hollow(pos,uv,rise):null,g=new T.BufferGeometry(),{width,height}=(await seen).image;if(!rush)await frame();s.plan=lay(cut?cut[1]:uv,width,height);g.setAttribute('position',new T.BufferAttribute(cut?cut[0]:pos,3));g.setAttribute('uv',new T.BufferAttribute(cut?cut[1]:uv,2,true));g.setAttribute('rise',new T.BufferAttribute(cut?cut[2]:rise,1));g.computeVertexNormals();return g
+ const cut=opened&&x0<2110&&y0<450?hollow(pos,uv,rise):null,g=new T.BufferGeometry(),{width,height}=(await seen).image;if(!rush)await frame();s.plan=packed(s.i)?null:lay(cut?cut[1]:uv,width,height);g.setAttribute('position',new T.BufferAttribute(cut?cut[0]:pos,3));g.setAttribute('uv',new T.BufferAttribute(cut?cut[1]:uv,2,true));g.setAttribute('rise',new T.BufferAttribute(cut?cut[2]:rise,1));g.computeVertexNormals();return g
 }
 const load=new T.TextureLoader()
 // The photographs were taken from the air and are soft from close by. Their edges are
@@ -107,6 +108,10 @@ const spare=[],plain={imageOrientation:'none',premultiplyAlpha:'none',colorSpace
 export function send(renderer,map,sheet=null){
  const turn=sheet?.turn,past=()=>sheet&&(!sheet.wanted||sheet.turn!==turn),job=line.then(async()=>{
   const whole=map.image;let b=whole;if(past())return map
+  if(map.isCompressedTexture){
+   const full=heavy(map);sheet.bytes=0;sheet.small=!fits(sheets,full,lower)&&sheet.away>CLOSE&&full>87e3;sheet.full=full;if(sheet.small)halve(map);sheet.bytes=heavy(map)
+   if(!rush)await frame();renderer.initTexture(map);if(lite)map.mipmaps=map.mipmaps.map(({width,height})=>({width,height,data:null}));return map
+  }
   if(sheet){
    const {w,h}=sheet.plan||{w:b.width,h:b.height},full=weight(w,h);sheet.bytes=0;sheet.small=!fits(sheets,full,lower)&&sheet.away>CLOSE&&w*h>65536
    sheet.full=full;sheet.bytes=sheet.small?full/4:full;if(sheet.plan||sheet.small)b=await cutOut(whole,sheet.plan,sheet.small)
@@ -143,7 +148,7 @@ async function raise(scene,renderer,s){
 async function rise(scene,renderer,s,turn){
  // While the start waits for the nearest, the others do not take the line from them.
  await null;while(rush&&!s.soon)await frame();if(!s.wanted||s.turn!==turn)return
- const pic=photo(load,folder+'a'+s.i+'.webp',false,1024),shape=shapes(s,pic);shape.catch(()=>{});const seen=await pic;seen.colorSpace=T.SRGBColorSpace;seen.flipY=false;seen.anisotropy=8
+ const pic=packed(s.i)?pressed(renderer,s.i):photo(load,folder+'a'+s.i+'.webp',false,1024),shape=shapes(s,pic);shape.catch(()=>{});const seen=await pic;seen.colorSpace=T.SRGBColorSpace;seen.flipY=false;seen.anisotropy=8
  if(!s.wanted||s.turn!==turn){seen.dispose();return}
  const g=await shape;if(!s.wanted||s.turn!==turn){seen.dispose();g.dispose();return}
  const map=await send(renderer,seen,s);map.colorSpace=T.SRGBColorSpace;map.flipY=false
@@ -155,7 +160,7 @@ async function rise(scene,renderer,s,turn){
 async function sharpen(renderer,s){
  const turn=s.turn;s.rising=true
  try{
-  const seen=await photo(load,folder+'a'+s.i+'.webp',false,1024);seen.colorSpace=T.SRGBColorSpace;seen.flipY=false;seen.anisotropy=8
+  const seen=await(packed(s.i)?pressed(renderer,s.i):photo(load,folder+'a'+s.i+'.webp',false,1024));seen.colorSpace=T.SRGBColorSpace;seen.flipY=false;seen.anisotropy=8
   if(s.turn!==turn||!s.mesh){seen.dispose();return}
   const map=await send(renderer,seen,s);map.colorSpace=T.SRGBColorSpace;map.flipY=false
   if(s.turn!==turn||!s.mesh){map.dispose();return}
@@ -169,7 +174,7 @@ function lower(s){
 }
 // Asks for the pictures the start will wait for, while everything else is still on its way.
 export function foresee(place){
- const at=refAt(place),[x,y]=way.at(place);for(const s of sheets)if(reach(s.parts,at,x,y).close){warm(folder+'a'+s.i+'.webp');warm(folder+'a'+s.i+'.bin')}
+ const at=refAt(place),[x,y]=way.at(place);for(const s of sheets)if(reach(s.parts,at,x,y).close){if(packed(s.i))early(s.i);else warm(folder+'a'+s.i+'.webp');warm(folder+'a'+s.i+'.bin')}
 }
 // Resolves once everything beside the given place is standing.
 export function stretch(scene,renderer,place,x=null,y=null){

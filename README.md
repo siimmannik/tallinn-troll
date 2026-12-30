@@ -75,6 +75,8 @@ Majapiltide kogumahul on ülempiir (`ROOM` failis `src/lehed.js`, telefonil väi
 lehed ja kaugemad majad tulevad poole väiksema pildiga, kuni sõiduk nende juurde jõuab. Ükski maja ei jää välja.
 `TELEFON=1 node tools/malu.mjs` arvutab iga liini suurima mahu ja annab vea, kui telefonil läheb üle 300 MB (`LIIN=T2v` ainult ühe); käivita see pärast uue liini lisamist.
 
+Katse: kui aadressis on `?ktx2`, võtab mäng majapildid kaustast `public/ktx` (KTX2, `src/ktx.js`), kus on praegu ainult sõidu 24v lehed. Ilma selleta ei muutu midagi.
+
 ### Uue liini lisamine
 
 ```
