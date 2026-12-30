@@ -299,3 +299,4 @@ Mida seal seina kohta kirjutada, on kirjas failis `tee.py` (`sheet`). Pelguranna
 
 `tools/seinad/mustamae.json` on Mustamäe paneelmajade nimekiri (versioon 5.49.0, tehtud, teist korda ära käivita). Seal on uus võte `korrus` (`tools/seinad/korrus.py`):
 mis ühel korrusel puu taga on, võetakse sama maja puhtalt korruselt otse ülalt või alt või sama maja teisest trepikojast.
+`tools/seinad/linnaosad.json` on samasugune nimekiri Kristiine, Haabersti, Lasnamäe lääneosa, Kopli ja Pelguranna kohta (versioon 5.50.0, tehtud, teist korda ära käivita).

@@ -105,7 +105,8 @@ def storeys(q,own,bad,k,foot=None,P=None,least=.05,far=9,eaves=.5):
     b=bad[H:];g=own[H:]&~b
     if foot>2 and b.any():
         col=np.median(q[H:][g],0) if g.sum()>k*k else np.median(q[good],0)*.8;n=h-H
-        z=np.stack([np.median(q[H+v][g[v]],0) if g[v].sum()>.05*w else col for v in range(n)]).astype(np.float32);z=np.repeat(z[:,None],w,1)+cv2.GaussianBlur(rnd.normal(0,1,(n,w)).astype(np.float32),(0,0),max(.8,.15*k))[...,None]*9
+        z=np.stack([np.median(q[H+v][g[v]],0) if g[v].sum()>.05*w else col for v in range(n)]).astype(np.float32);l=(z@np.float32([.3,.59,.11]))[:,None];z=l+(z-l)*np.minimum(1,.16*l/np.maximum(np.abs(z-l).max(1,keepdims=True),1)) # no painted balcony at the foot
+        z=np.repeat(z[:,None],w,1)+cv2.GaussianBlur(rnd.normal(0,1,(n,w)).astype(np.float32),(0,0),max(.8,.15*k))[...,None]*9
         a=cv2.GaussianBlur(cv2.dilate(b.astype(np.uint8),np.ones((5,5),np.uint8)).astype(np.float32),(0,0),max(1,.15*k))[...,None];out[H:]=z*a+out[H:]*(1-a);done[H:]|=b;left[H:]=False
     return np.clip(out,0,255),done&own,left&own
 def by(q,own,k,do):
