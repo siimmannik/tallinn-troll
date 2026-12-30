@@ -2,6 +2,7 @@
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lehed import *;import puu
 from paranda import Wall,mend,tone,rows as plain,grainy
+import korrus
 ROUGH=.045
 def hidden(q,own,k,sure=False):
     """sure: somebody has seen the tree on this wall (kindel.json), so fainter signs of it are enough"""
@@ -41,7 +42,8 @@ def place(o,x0,x1,y0,y1,fx,fy=None):
 def sheet(i,least=4,only=None):
     # None: mends whatever is found. only: {first triangle of a wall: what to do}, walls that somebody has looked at (kindel.json); the others are left alone.
     # What to do: [] find the tree with a lighter hand; [[x0,x1,y0,y1],...] the tree is there (parts of the width and of the height from the top);
-    # a fifth number says where along the wall to copy it from (-1: plain wall), a sixth from what height; 'uus' or ['uus',r,g,b] draw the wall anew
+    # a fifth number says where along the wall to copy it from (-1: plain wall), a sixth from what height; 'uus' or ['uus',r,g,b] draw the wall anew;
+    # ['korrus',...] blocks of flats, storey by storey (korrus.py)
     P,U,h=tris(i);im=photo(i);H,Wd=im.shape[:2];WW=walls(P,U,Wd,H,least);ho=houses(P);out=im.astype(np.float32).copy();by={};rows=[];homes=None if only is None else {ho[w['t'][0]] for w in WW if int(w['t'][0]) in only}
     for w in WW:
         k=w['dens']
@@ -54,7 +56,8 @@ def sheet(i,least=4,only=None):
         mine=only is not None and int(w['t'][0]) in only;do=only[int(w['t'][0])] if mine else None;ink0=None
         if do and do[0]=='uus':ink0=np.float32(do[1:]);do='uus'
         bad=hidden(q,own,k,mine and not isinstance(do,list) or do==[]);o=Wall(q,bad,own,k,w['v1']);o.sure=mine;o.anew=do=='uus';o.ink=ink0;o.done=np.zeros_like(own)
-        if mine and isinstance(do,list) and do:
+        if mine and isinstance(do,list) and do and do[0]=='korrus':(o.ready,o.done,_),o.bad=korrus.by(q,own,k,do);o.good=own&~o.bad
+        elif mine and isinstance(do,list) and do:
             hh,ww=own.shape;m=np.zeros_like(own)
             for a,b,c,d,*e in do:
                 if e:place(o,a,b,c,d,*e);continue
@@ -73,9 +76,9 @@ def sheet(i,least=4,only=None):
             seed=int(abs(o.w['mid'][0]*10)+abs(o.w['mid'][1]*10))
             # the two halves of a wall are drawn alike
             if o.anew:seed=int(round(o.w['u0']*2)*7919+round(o.w['u1']*2)*104729+round(o.w['v1']*2)*31)%1000003
-            new,took=mend(o,near,c,seed)
+            new,took=(o.ready,{'korrus':1}) if getattr(o,'ready',None) is not None else mend(o,near,c,seed)
             if 'kept' in took and not o.done.any():continue
-            o.bad=o.bad|o.done
+            o.bad=o.done if 'korrus' in took else o.bad|o.done
             o.new=new;o.took=took;rows.append(o)
             # back onto the sheet, with the padding round the piece
             K2=o.M;hh,ww=o.bad.shape;cs=np.array([[0,0,1],[ww,0,1],[0,hh,1],[ww,hh,1]],float)@K2.T;x0,y0=np.floor(cs.min(0)).astype(int)-3;x1,y1=np.ceil(cs.max(0)).astype(int)+4;x0,y0=max(0,x0),max(0,y0);x1,y1=min(Wd,x1),min(H,y1)
