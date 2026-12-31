@@ -53,7 +53,8 @@ function aside(blob,how){
    helper.onmessage=({data:{id,b}})=>{const d=due.get(id);if(!d)return;due.delete(id);if(b)d.yes(b);else unpack(d.blob,d.how).then(d.yes,d.no)}
    helper.onerror=helper.onmessageerror=quit
   }
-  return new Promise((yes,no)=>{const id=++count;due.set(id,{blob,how,yes,no});helper.postMessage({id,blob,how})})
+  // A helper that the phone has let go says nothing more; then what waits for it is done here.
+  return new Promise((yes,no)=>{const id=++count,mine=helper;due.set(id,{blob,how,yes,no});helper.postMessage({id,blob,how});setTimeout(()=>{if(due.has(id)&&helper===mine)helper.onerror()},15e3)})
  }catch{helper=null;return unpack(blob,how)}
 }
 async function shown(load,data,flip,wide){

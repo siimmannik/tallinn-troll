@@ -16,10 +16,17 @@ import pressed from '../public/ktx/lehed.json' with {type:'json'}
   // Whatever is fetched before the start counts towards the bar.
   add(n){if(this.ready)return;this.got=Math.min(this.total*.99,this.got+n);this.show()},
   show(){const b=document.getElementById(this.want||'start');if(!this.ready&&b){b.style.setProperty('--done',Math.round(this.got/this.total*100)+'%');b.classList.add('loading')}},
+  // On a phone's network an answer may never come, or stop halfway: what has been silent for so long is asked for anew.
   async take(url,priority='auto'){
-   const r=await fetch(url,{priority});if(!r.ok)throw Error('Download '+r.status+' '+url)
+   for(const s of [10,20,40]){
+    const stop=new AbortController();let timer;const heard=()=>{clearTimeout(timer);timer=setTimeout(()=>stop.abort(),s*1e3)};heard()
+    try{return await this.ask(url,priority,stop.signal,heard)}catch(e){if(!stop.signal.aborted||s===40)throw e}finally{clearTimeout(timer)}
+   }
+  },
+  async ask(url,priority,signal,heard){
+   const r=await fetch(url,{priority,signal});heard();if(!r.ok)throw Error('Download '+r.status+' '+url)
    if(!r.body?.getReader){const b=await r.arrayBuffer();this.add(b.byteLength);return new Uint8Array(b)}
-   const from=r.body.getReader(),parts=[];let n=0;for(;;){const {done,value}=await from.read();if(done)break;parts.push(value);n+=value.length;this.add(value.length)}
+   const from=r.body.getReader(),parts=[];let n=0;for(;;){const {done,value}=await from.read();if(done)break;heard();parts.push(value);n+=value.length;this.add(value.length)}
    const out=new Uint8Array(n);let at=0;for(const p of parts){out.set(p,at);at+=p.length}return out
   }}
  const s=document.createElement('script');s.src=files[0]+'?v='+TOWNS['v:'+files[0]];s.fetchPriority='high';s.onload=()=>load.add(size(files[0]));document.body.append(s)
